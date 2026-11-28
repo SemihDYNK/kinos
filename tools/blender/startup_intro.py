@@ -34,7 +34,7 @@ CLAP = 4.6
 K_DEPTH = 12.0  # profondeur du K
 REST = 3.4  # distance finale caméra-K
 ROWS, ROW_FIRST, ROW_GAP = 11, 1.6, 1.45
-CORRIDOR = 0.55
+CORRIDOR = 0.55  # demi-largeur libre, au bord intérieur des lames
 
 # La signature (repère du signe, 256 unités, y vers le bas).
 STEM = [(20, 26), (80, 26), (80, 230), (20, 230)]
@@ -164,10 +164,11 @@ def gallery(glass):
             x += width + rnd.uniform(0.05, 0.35)
             # Le couloir de la caméra ; devant le K, un dégagement plus
             # large ; derrière lui, la galerie continue.
-            clear = CORRIDOR + 0.2
+            clear = CORRIDOR
             if K_DEPTH - REST - 0.5 < y < K_DEPTH + 3.0:
                 clear = 1.5
-            if abs(cx) < clear:
+            # Mesuré au bord intérieur de la lame : la caméra louvoie.
+            if abs(cx) - width / 2 < clear:
                 continue
             height = rnd.uniform(5.0, 7.0)
             bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, y, 0))
@@ -187,8 +188,12 @@ def gallery(glass):
             # Plus discrètes près du couloir, en premier plan flou.
             near = min(1.0, (abs(cx) - CORRIDOR) / 1.5)
             peak = 3.5 * (0.3 + 0.7 * near)
+            # Au clap, une onde part du K et rallume les arêtes, des plus
+            # proches aux plus lointaines.
+            wave = CLAP + 0.07 * math.hypot(cx, y - K_DEPTH)
             key(emit.inputs["Strength"],
-                [(start, 0.0), (start + 0.2, peak), (start + 0.9, 0.0)])
+                [(start, 0.0), (start + 0.2, peak), (start + 0.9, 0.0),
+                 (wave, 0.0), (wave + 0.06, peak * 0.7), (wave + 0.8, 0.0)])
             bpy.ops.mesh.primitive_cube_add(size=1)
             edge = bpy.context.object
             edge.parent = pane
@@ -197,26 +202,62 @@ def gallery(glass):
             edge.data.materials.append(edge_mat)
 
 
+def place(obj, keys):
+    """Images clés (secondes, décalage de position, rotation) d'une pièce,
+    autour de sa place finale."""
+    home = obj.location.copy()
+    for seconds, offset, rotation in keys:
+        obj.location = home + Vector(offset)
+        obj.rotation_euler = rotation
+        obj.keyframe_insert("location", frame=frame(seconds))
+        obj.keyframe_insert("rotation_euler", frame=frame(seconds))
+
+
 def signature():
-    """Le K : trois pièces de verre émissif ; la branche du haut claque."""
+    """Le K se construit, pièce par pièce, lentement, comme une enseigne de
+    studio : la barre monte de l'ombre, les deux branches pivotent depuis
+    la profondeur et se posent ; puis la branche du haut s'ouvre, prend son
+    élan et claque."""
     k_mat = bpy.data.materials.new("K")
     k_mat.use_nodes = True
     p = k_mat.node_tree.nodes["Principled BSDF"]
-    p.inputs["Base Color"].default_value = (0.9, 0.9, 0.9, 1)
-    p.inputs["Roughness"].default_value = 0.2
+    # Du verre sombre, qui s'allume de l'intérieur.
+    p.inputs["Base Color"].default_value = (0.12, 0.12, 0.12, 1)
+    p.inputs["Roughness"].default_value = 0.12
+    p.inputs["Transmission Weight"].default_value = 0.5
+    p.inputs["Coat Weight"].default_value = 1.0
     p.inputs["Emission Color"].default_value = (1, 1, 1, 1)
-    clap_t = CLAP
     key(p.inputs["Emission Strength"],
-        [(0, 0.0), (LIT_FROM, 0.0), (LIT_FROM + LIT_TIME, 2.0),
-         (clap_t - 0.01, 2.0), (clap_t + 0.05, 7.0), (clap_t + 0.6, 4.0)])
-    k_piece("barre", STEM, k_mat)
+        [(0, 0.0), (2.6, 0.0), (3.6, 0.5), (4.1, 1.2), (CLAP - 0.01, 1.4),
+         (CLAP + 0.04, 4.0), (CLAP + 0.7, 2.4)])
+    stem = k_piece("barre", STEM, k_mat)
+    bottom = k_piece("branche basse", sample(BOTTOM_LEAF), k_mat, pivot=HINGE)
     top = k_piece("branche haute", sample(TOP_LEAF), k_mat, pivot=HINGE)
-    k_piece("branche basse", sample(BOTTOM_LEAF), k_mat, pivot=HINGE)
-    # Le clap : la branche s'ouvre, prend son élan, se referme.
-    for seconds, angle in [(4.30, 0.0), (4.52, -0.32), (4.56, -0.39),
-                           (CLAP, 0.0)]:
-        top.rotation_euler = (0, -angle, 0)
-        top.keyframe_insert("rotation_euler", frame=frame(seconds))
+    zero = (0, 0, 0)
+    # La barre monte de sous le cadre, basculée, et se redresse.
+    place(stem, [(2.3, (0, 0.3, -0.75), (math.radians(55), 0, 0)),
+                 (3.4, zero, zero)])
+    # Les branches arrivent de la profondeur en pivotant sur la tranche.
+    place(bottom, [(2.7, (0.45, 1.4, -0.15), (0, 0, math.radians(80))),
+                   (3.75, zero, zero)])
+    # Celle du haut se pose, s'ouvre (le K prend son élan), et claque :
+    # elle accélère jusqu'au choc, puis rebondit à peine.
+    opened = 0.42
+    place(top, [(3.0, (0.45, 1.4, 0.15), (0, 0, math.radians(-80))),
+                (4.0, zero, zero),
+                (4.12, zero, zero),
+                (4.40, zero, (0, -opened, 0)),
+                (4.47, zero, (0, -opened * 1.04, 0)),
+                (4.56, zero, (0, -opened * 0.3, 0)),
+                (CLAP, zero, zero),
+                (CLAP + 0.05, zero, (0, -0.025, 0)),
+                (CLAP + 0.12, zero, zero)])
+    # La chute du clap en accélération franche, sans ralenti à l'impact.
+    action = top.animation_data.action
+    for fc in getattr(action, "fcurves", []) or []:
+        for kp in fc.keyframe_points:
+            if frame(4.47) <= kp.co[0] <= frame(CLAP):
+                kp.interpolation = "LINEAR"
 
 
 def lights():
@@ -232,10 +273,23 @@ def lights():
     # Ni son reflet dans les lames (un éclat à côté du K).
     back.visible_glossy = False
     for seconds, energy in [(0, 0), (LIT_FROM, 0), (LIT_FROM + LIT_TIME, 90),
-                            (CLAP - 0.01, 90), (CLAP + 0.05, 380),
-                            (CLAP + 0.8, 200)]:
+                            (CLAP - 0.01, 90), (CLAP + 0.05, 200),
+                            (CLAP + 0.8, 130)]:
         back.data.energy = energy
         back.data.keyframe_insert("energy", frame=frame(seconds))
+    # La brillance du K : une lumière à sa place, dont le reflet court
+    # dans toutes les lames ; au clap, elle les embrase.
+    bpy.ops.object.light_add(type="POINT", location=(0, K_DEPTH - 0.25, 0))
+    glow = bpy.context.object
+    glow.data.shadow_soft_size = 0.12
+    glow.visible_camera = False
+    # Elle se reflète dans le verre sans emplir la brume (une boule grise).
+    glow.visible_volume_scatter = False
+    for seconds, energy in [(0, 0), (2.6, 0), (3.6, 25), (4.1, 60),
+                            (CLAP - 0.01, 70), (CLAP + 0.04, 260),
+                            (CLAP + 0.9, 110)]:
+        glow.data.energy = energy
+        glow.data.keyframe_insert("energy", frame=frame(seconds))
     bpy.ops.object.light_add(type="POINT", location=(0, 0, 0.6))
     roam = bpy.context.object
     roam.data.energy = 90
@@ -269,26 +323,78 @@ def world(scene):
 
 
 def camera(scene, roam):
+    """Un travelling qui louvoie entre les lames, roule un peu, monte du
+    bas comme une grue, et vise toujours vers le K ; il finit en lente
+    poussée."""
     bpy.ops.object.camera_add(location=(0, 0, 0))
     cam = bpy.context.object
-    cam.rotation_euler = (math.radians(90), 0, 0)
     cam.data.lens = 32
     cam.data.dof.use_dof = True
     cam.data.dof.aperture_fstop = 4.5
     scene.camera = cam
     end = K_DEPTH - REST
-    for i in range(0, frame(DOLLY_END) + 1, 2):
-        t = min(1, (i / FPS) / DOLLY_END)
+    for i in range(0, FRAMES + 1, 2):
+        s = i / FPS
+        t = min(1, s / DOLLY_END)
         e = 4 * t ** 3 if t < .5 else 1 - (-2 * t + 2) ** 3 / 2
-        y = end * e
-        side = 0.35 * math.sin((i / FPS) * 0.55) * (1 - e)
-        cam.location = (side, y, 0)
+        free = (1 - e) ** 1.3
+        # Après l'arrivée, elle avance encore, à peine.
+        y = end * e + 0.35 * max(0.0, s - DOLLY_END) / (SECONDS - DOLLY_END)
+        x = 0.32 * math.sin(s * 1.25 + 0.4) * free
+        z = -0.45 * free
+        roll = 0.08 * math.sin(s * 0.8 + 1.0) * free
+        aim = Vector((x * 0.3, K_DEPTH, 0.04)) - Vector((x, y, z))
+        pitch = math.atan2(aim.z, math.hypot(aim.x, aim.y))
+        yaw = -math.atan2(aim.x, aim.y)
+        cam.location = (x, y, z)
+        cam.rotation_euler = (math.radians(90) + pitch, roll, yaw)
         cam.keyframe_insert("location", frame=i + 1)
-        cam.data.dof.focus_distance = max(0.5, K_DEPTH - y)
+        cam.keyframe_insert("rotation_euler", frame=i + 1)
+        cam.data.dof.focus_distance = max(0.5, aim.length)
         cam.data.dof.keyframe_insert("focus_distance", frame=i + 1)
-        roam.location = (side, y + 2.2, 0.6)
+        roam.location = (x, y + 2.2, 0.6)
         roam.keyframe_insert("location", frame=i + 1)
+    # Le flou de mouvement : le clap et le louvoiement se lisent.
+    scene.render.use_motion_blur = True
+    scene.render.motion_blur_shutter = 0.5
     return cam
+
+
+def compositor(scene):
+    """Le reflet d'objectif, posé sur toute l'image (lames comprises) : un
+    halo, un trait anamorphique horizontal et des reflets fantômes, qui
+    éclatent au clap."""
+    tree = bpy.data.node_groups.new("objectif", "CompositorNodeTree")
+    tree.interface.new_socket("Image", in_out="OUTPUT",
+                              socket_type="NodeSocketColor")
+    nodes, links = tree.nodes, tree.links
+    source = nodes.new("CompositorNodeRLayers")
+    out = nodes.new("NodeGroupOutput")
+
+    def glare(kind, threshold, strength_keys, **extra):
+        node = nodes.new("CompositorNodeGlare")
+        node.inputs["Type"].default_value = kind
+        node.inputs["Threshold"].default_value = threshold
+        for name, value in extra.items():
+            node.inputs[name].default_value = value
+        key(node.inputs["Strength"], strength_keys)
+        return node
+
+    bloom = glare("Bloom", 1.2, [(0, 0.3), (CLAP - 0.01, 0.3),
+                                 (CLAP + 0.05, 0.55), (CLAP + 1.0, 0.35)],
+                  Size=0.6)
+    streak = glare("Streaks", 2.0, [(0, 0.0), (3.6, 0.1),
+                                    (CLAP - 0.01, 0.12), (CLAP + 0.04, 0.5),
+                                    (CLAP + 1.2, 0.15)],
+                   Streaks=2, **{"Streaks Angle": 0.0, "Fade": 0.8})
+    ghosts = glare("Ghosts", 3.0, [(0, 0.0), (CLAP - 0.01, 0.0),
+                                   (CLAP + 0.04, 0.3), (CLAP + 1.0, 0.05)])
+    links.new(source.outputs["Image"], bloom.inputs["Image"])
+    links.new(bloom.outputs[0], streak.inputs["Image"])
+    links.new(streak.outputs[0], ghosts.inputs["Image"])
+    links.new(ghosts.outputs[0], out.inputs[0])
+    scene.compositing_node_group = tree
+    scene.render.use_compositing = True
 
 
 def render_settings(scene, size, out):
@@ -342,6 +448,7 @@ def main():
     roam = lights()
     world(scene)
     camera(scene, roam)
+    compositor(scene)
     render_settings(scene, size, out)
     if "--samples" in sys.argv:
         use_cycles(scene, int(sys.argv[sys.argv.index("--samples") + 1]))
