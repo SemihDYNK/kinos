@@ -151,10 +151,11 @@ def key(socket, values):
         socket.keyframe_insert("default_value", frame=frame(seconds))
 
 
-def gallery(glass, wide=(K_DEPTH - REST - 0.5, K_DEPTH + 3.0), edges=True):
+def gallery(glass, wide=(K_DEPTH - REST - 0.5, K_DEPTH + 3.0), edges=True,
+            wide_clear=1.5):
     """Les rangées de lames ; leurs arêtes s'allument une à une vers le
     fond (de fines baguettes émissives sur les bords verticaux). `wide` :
-    les profondeurs où le couloir s'élargit autour du K."""
+    les profondeurs où le couloir s'élargit autour du K, de `wide_clear`."""
     rnd = random.Random(7)
     for row in range(ROWS):
         y = ROW_FIRST + row * ROW_GAP
@@ -167,7 +168,7 @@ def gallery(glass, wide=(K_DEPTH - REST - 0.5, K_DEPTH + 3.0), edges=True):
             # large ; derrière lui, la galerie continue.
             clear = CORRIDOR
             if wide[0] < y < wide[1]:
-                clear = 1.5
+                clear = wide_clear
             # Mesuré au bord intérieur de la lame : la caméra louvoie.
             if abs(cx) - width / 2 < clear:
                 continue

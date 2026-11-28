@@ -11,7 +11,7 @@
 
 Usage (sans interface) :
   blender --background --factory-startup --python intro_concepts.py -- \\
-      --concept anamorphose|projecteurs|fusion --out /chemin/ --size 640x360 \\
+      --concept anamorphose|projecteurs|fusion|complet --out /chemin/ --size 640x360 \\
       --samples 48 [--frames 30,90]
 """
 
@@ -392,6 +392,189 @@ def fusion(scene):
     orbit(scene, fstop=9.0, drift=0.0)
 
 
+# --- La maquette complète ---------------------------------------------------
+
+# Le mot (cf. AppMotion.startupIntroWord) : de la fin de l'assemblage à la
+# pose du mot, en secondes de l'intro.
+WORD = (0.798 * S.SECONDS, 0.927 * S.SECONDS)
+WORD_SLIDE = (0.0, 0.8)
+LETTERS = [(.05, .70), (.12, .78), (.19, .86), (.26, .94)]
+TRACKING = 48.0  # écart des lettres à leur arrivée (unités du signe)
+K_LEFT, WORD_RIGHT = 20.0, 928.88
+WORD_SHIFT = ((K_LEFT + WORD_RIGHT) / 2 - 128) * S.UNIT
+
+# Les lettres INOS du logotype (wordmark_letters.dart), même repère que le K.
+INOS = [
+    'M316.96 26V230H260V26Z',
+    'M336.96 230V26H395.01L444.71 106.09Q447.99 111.3 452.99 120.26Q457.99 129.23 463.53 139.5Q469.08 149.77 473.87 158.81L467.02 174.69Q466.34 163.6 465.93 149.43Q465.52 135.26 465.31 122.04Q465.11 108.83 465.11 100.75V26H522.06V230H464.01L417.6 155.52Q413.49 148.81 407.4 138.34Q401.3 127.86 394.39 114.99Q387.48 102.12 380.49 88.71L391.72 85.42Q392.82 99.8 393.3 113.62Q393.77 127.45 393.84 138.41Q393.91 149.36 393.91 155.52V230Z',
+    'M641.19 233.29Q613.39 233.29 590.87 221.1Q568.35 208.92 555.21 185.43Q542.06 161.95 542.06 128.14Q542.06 94.05 555.21 70.5Q568.35 46.95 590.87 34.83Q613.39 22.71 641.19 22.71Q668.98 22.71 691.43 34.83Q713.89 46.95 727.1 70.5Q740.31 94.05 740.31 128.14Q740.31 162.09 727.1 185.57Q713.89 209.05 691.43 221.17Q668.98 233.29 641.19 233.29ZM641.19 184Q654.6 184 663.91 177.36Q673.22 170.72 678.02 158.19Q682.81 145.66 682.81 128.14Q682.81 110.48 678.02 97.88Q673.22 85.28 663.91 78.64Q654.6 72 641.19 72Q627.91 72 618.6 78.64Q609.29 85.28 604.43 97.88Q599.57 110.48 599.57 128.14Q599.57 145.66 604.43 158.19Q609.29 170.72 618.6 177.36Q627.91 184 641.19 184Z',
+    'M841.94 233.29Q813.73 233.29 794.15 225.07Q774.57 216.86 764.44 200.91Q754.31 184.96 754.31 162.09H808.12Q808.53 170.31 812.84 176.19Q817.15 182.08 824.75 185.23Q832.35 188.38 842.62 188.38Q851.66 188.38 858.37 186.12Q865.07 183.86 868.84 179.82Q872.6 175.78 872.6 170.44Q872.6 165.51 869.04 161.82Q865.48 158.12 858.09 155.38Q850.7 152.64 839.2 150.45L818.93 146.62Q789.36 141.01 773.75 125.81Q758.14 110.61 758.14 87.88Q758.14 68.44 768.69 53.79Q779.23 39.14 797.99 30.93Q816.74 22.71 841.52 22.71Q866.99 22.71 885.34 30.79Q903.68 38.87 913.81 54.07Q923.95 69.26 924.63 90.62H872.33Q871.37 79.94 863.36 73.78Q855.35 67.62 842.62 67.62Q834.68 67.62 828.52 69.88Q822.36 72.14 818.87 76.04Q815.37 79.94 815.37 85.15Q815.37 90.08 818.52 93.5Q821.67 96.92 828.45 99.45Q835.23 101.99 845.77 103.9L862.2 106.92Q879.72 110.2 892.39 115.27Q905.05 120.33 913.13 127.59Q921.21 134.85 925.04 144.43Q928.88 154.01 928.88 166.2Q928.88 187.56 918.68 202.55Q908.48 217.54 889.03 225.41Q869.59 233.29 841.94 233.29Z',
+]
+
+
+def svg_loops(data, steps=6):
+    """Les contours d'un tracé SVG absolu (M, L, H, V, Q, Z), en unités du
+    signe."""
+    import re
+    tokens = re.findall(r"[MLHVQZ]|-?\d*\.?\d+", data)
+    loops, loop, cur, i, cmd = [], [], (0.0, 0.0), 0, None
+    while i < len(tokens):
+        t = tokens[i]
+        if t.isalpha():
+            cmd = t
+            i += 1
+            if cmd == "Z":
+                loops.append(loop)
+                loop = []
+            continue
+        num = lambda k: float(tokens[i + k])  # noqa: E731
+        if cmd == "M":
+            if loop:
+                loops.append(loop)
+            cur = (num(0), num(1))
+            loop = [cur]
+            i += 2
+            cmd = "L"
+        elif cmd == "L":
+            cur = (num(0), num(1))
+            loop.append(cur)
+            i += 2
+        elif cmd == "H":
+            cur = (num(0), cur[1])
+            loop.append(cur)
+            i += 1
+        elif cmd == "V":
+            cur = (cur[0], num(0))
+            loop.append(cur)
+            i += 1
+        elif cmd == "Q":
+            c, end = (num(0), num(1)), (num(2), num(3))
+            for k in range(1, steps + 1):
+                u = k / steps
+                loop.append(tuple((1 - u) ** 2 * cur[j] + 2 * (1 - u) * u
+                                  * c[j] + u * u * end[j] for j in (0, 1)))
+            cur = end
+            i += 4
+    if loop:
+        loops.append(loop)
+    return [[p for n, p in enumerate(lp) if n == 0 or p != lp[n - 1]]
+            for lp in loops]
+
+
+def letter(name, data, material):
+    """Une lettre en relief, à la place qu'elle a dans le mot posé."""
+    curve = bpy.data.curves.new(name, "CURVE")
+    curve.dimensions = "2D"
+    curve.fill_mode = "BOTH"
+    curve.extrude = 0.025
+    curve.bevel_depth = 0.004
+    for loop in svg_loops(data):
+        spline = curve.splines.new("POLY")
+        spline.points.add(len(loop) - 1)
+        for point, p in zip(spline.points, loop):
+            x, z = S.to_scene(p)
+            point.co = (x, z, 0, 1)
+        spline.use_cyclic_u = True
+    obj = bpy.data.objects.new(name, curve)
+    bpy.context.collection.objects.link(obj)
+    obj.rotation_euler = (math.radians(90), 0, 0)
+    obj.location = (0, S.K_DEPTH, 0)
+    obj.data.materials.append(material)
+    return obj
+
+
+def word_progress(seconds):
+    return (seconds - WORD[0]) / (WORD[1] - WORD[0])
+
+
+def word_time(fraction):
+    return WORD[0] + fraction * (WORD[1] - WORD[0])
+
+
+def complete(scene):
+    """La maquette complète : la caméra traverse la galerie, dont les
+    arêtes s'allument une à une ; le K, en éclats de verre fumé et en
+    tronçons de contour dispersés en profondeur, s'aligne à son arrivée et
+    s'éclaire de sa propre lumière ; il devient plein, claque, et sa
+    lumière éclate sur les lames ; puis il glisse et KINOS se pose."""
+    S.gallery(S.glass_material(), wide=(4.0, S.K_DEPTH + 6.0),
+              wide_clear=2.4)
+    roam = S.lights()
+    S.world(scene)
+
+    line, emit = S.emission_material("contour", 0.0)
+    S.key(emit.inputs["Strength"],
+          [(0, 0.0), (0.8, 0.0), (2.0, 0.6), (3.6, 1.6), (4.1, 2.6),
+           (S.CLAP - 0.01, 2.6), (S.CLAP + 0.04, 8.0), (S.CLAP + 0.8, 3.0),
+           (WORD[0], 2.0), (WORD[1], 0.0)])
+    glass = smoked_glass("verre fumé")
+    built = k_fragments(random.Random(11), glass, line, spread=(0.55, 1.9),
+                        depth=0.05)
+    eye = Vector((0, EYE, 0))
+    for obj, k, kind in built:
+        home, final = obj.location.copy(), (0.97 if kind == "contour"
+                                            else 1.0) / k
+        for seconds, factor in [(0, 1.0), (JOIN[0], 1.0), (JOIN[1], final)]:
+            obj.location = eye + (home - eye) * factor
+            obj.scale = (factor,) * 3
+            obj.keyframe_insert("location", frame=S.frame(seconds))
+            obj.keyframe_insert("scale", frame=S.frame(seconds))
+        if kind == "éclat":
+            show(obj, until=JOIN[1])
+    pieces = [S.k_piece("barre", S.STEM, glass),
+              S.k_piece("basse", S.sample(S.BOTTOM_LEAF), glass,
+                        pivot=S.HINGE),
+              S.k_piece("haute", S.sample(S.TOP_LEAF), glass, pivot=S.HINGE)]
+    for piece in pieces:
+        piece.modifiers["épaisseur"].thickness = 0.05
+        piece.modifiers["arrondi"].width = 0.008
+        piece.modifiers["arrondi"].segments = 4
+        show(piece, since=JOIN[1])
+    clap_keys(pieces[2])
+
+    # Le mot : le K (pièces et contour) glisse à gauche pendant que les
+    # lettres arrivent écartées, se resserrent et s'allument.
+    slide = [pieces[0], pieces[1], pieces[2]] + [
+        o for o, _, kind in built if kind == "contour"]
+    for obj in slide:
+        base = obj.location.copy()
+        for f in (0.0, 0.2, 0.4, 0.6, 0.8):
+            u = f / WORD_SLIDE[1]
+            out = 1 - (1 - u) ** 2  # easeOut
+            obj.location = base - Vector((WORD_SHIFT * out, 0, 0))
+            obj.keyframe_insert("location", frame=S.frame(word_time(f)))
+    for i, data in enumerate(INOS):
+        mat = smoked_glass(f"lettre {i}")
+        p = mat.node_tree.nodes["Principled BSDF"]
+        start, end = LETTERS[i]
+        S.key(p.inputs["Alpha"], [(0, 0.0), (word_time(start), 0.0),
+                                  (word_time(end), 1.0)])
+        obj = letter("INOS"[i], data, mat)
+        base = obj.location.copy() - Vector((WORD_SHIFT, 0, 0))
+        for t, f in [(0, 0.0), (word_time(start), 0.0), (word_time(end), 1.0)]:
+            obj.location = base + Vector(
+                (TRACKING * (i + 1) * (1 - f) * S.UNIT, 0, 0))
+            obj.keyframe_insert("location", frame=S.frame(t))
+
+    # La caméra : elle remonte le couloir en louvoyant et descend comme une
+    # grue ; là où la galerie s'ouvre, elle s'écarte en arc puis revient
+    # face au K, à l'œil exact, quand il s'aligne.
+    cam = new_camera(scene, fstop=9.0)
+    for i in range(0, S.FRAMES + 1, 2):
+        s = i / S.FPS
+        e = eased(s / S.DOLLY_END)
+        free = (1 - e) ** 1.5
+        u = max(0.0, min(1.0, (s - 1.9) / (S.DOLLY_END - 1.9)))
+        y = 1.0 + (EYE - 1.0) * e
+        x = 0.28 * math.sin(s * 1.1 + 0.5) * free + \
+            1.3 * math.sin(math.pi * u) ** 2 * (1 - u)
+        z = 0.9 * free
+        roll = 0.06 * math.sin(s * 0.8 + 1.0) * free
+        aim_camera(cam, (x, y, z), (0, S.K_DEPTH, 0.0), roll, s)
+        roam.location = (x, y + 2.2, 0.6)
+        roam.keyframe_insert("location", frame=i + 1)
+
+
 def main():
     out, frames, size = S.args()
     scene = S.reset()
@@ -399,6 +582,8 @@ def main():
         projecteurs(scene)
     elif concept() == "fusion":
         fusion(scene)
+    elif concept() == "complet":
+        complete(scene)
     else:
         anamorphose(scene)
     S.compositor(scene)
