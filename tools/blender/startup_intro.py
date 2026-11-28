@@ -151,9 +151,10 @@ def key(socket, values):
         socket.keyframe_insert("default_value", frame=frame(seconds))
 
 
-def gallery(glass):
+def gallery(glass, wide=(K_DEPTH - REST - 0.5, K_DEPTH + 3.0), edges=True):
     """Les rangées de lames ; leurs arêtes s'allument une à une vers le
-    fond (de fines baguettes émissives sur les bords verticaux)."""
+    fond (de fines baguettes émissives sur les bords verticaux). `wide` :
+    les profondeurs où le couloir s'élargit autour du K."""
     rnd = random.Random(7)
     for row in range(ROWS):
         y = ROW_FIRST + row * ROW_GAP
@@ -165,7 +166,7 @@ def gallery(glass):
             # Le couloir de la caméra ; devant le K, un dégagement plus
             # large ; derrière lui, la galerie continue.
             clear = CORRIDOR
-            if K_DEPTH - REST - 0.5 < y < K_DEPTH + 3.0:
+            if wide[0] < y < wide[1]:
                 clear = 1.5
             # Mesuré au bord intérieur de la lame : la caméra louvoie.
             if abs(cx) - width / 2 < clear:
@@ -181,7 +182,7 @@ def gallery(glass):
             # Une lame sur deux environ reçoit un éclat sur une arête, à son
             # tour, d'avant en arrière ; il s'éteint ensuite tout à fait :
             # rester allumées, elles faisaient un rideau de traits.
-            if rnd.random() > 0.45:
+            if rnd.random() > 0.45 or not edges:
                 continue
             start = 0.5 + row * 0.2 + rnd.uniform(0, 0.4)
             edge_mat, emit = emission_material(f"arête {row}-{cx:.2f}", 0.0)
@@ -273,8 +274,8 @@ def lights():
     # Ni son reflet dans les lames (un éclat à côté du K).
     back.visible_glossy = False
     for seconds, energy in [(0, 0), (LIT_FROM, 0), (LIT_FROM + LIT_TIME, 90),
-                            (CLAP - 0.01, 90), (CLAP + 0.05, 200),
-                            (CLAP + 0.8, 130)]:
+                            (CLAP - 0.01, 90), (CLAP + 0.05, 130),
+                            (CLAP + 0.8, 100)]:
         back.data.energy = energy
         back.data.keyframe_insert("energy", frame=frame(seconds))
     # La brillance du K : une lumière à sa place, dont le reflet court
@@ -381,8 +382,8 @@ def compositor(scene):
         return node
 
     bloom = glare("Bloom", 1.2, [(0, 0.3), (CLAP - 0.01, 0.3),
-                                 (CLAP + 0.05, 0.55), (CLAP + 1.0, 0.35)],
-                  Size=0.6)
+                                 (CLAP + 0.05, 0.4), (CLAP + 1.0, 0.3)],
+                  Size=0.45)
     streak = glare("Streaks", 2.0, [(0, 0.0), (3.6, 0.1),
                                     (CLAP - 0.01, 0.12), (CLAP + 0.04, 0.5),
                                     (CLAP + 1.2, 0.15)],
@@ -450,6 +451,12 @@ def main():
     camera(scene, roam)
     compositor(scene)
     render_settings(scene, size, out)
+    render(scene, out, frames)
+
+
+def render(scene, out, frames):
+    """Cycles si --samples est donné, sinon EEVEE ; les images demandées
+    ou toute l'animation."""
     if "--samples" in sys.argv:
         use_cycles(scene, int(sys.argv[sys.argv.index("--samples") + 1]))
     if frames:
@@ -461,4 +468,5 @@ def main():
         bpy.ops.render.render(animation=True)
 
 
-main()
+if __name__ == "__main__":
+    main()
