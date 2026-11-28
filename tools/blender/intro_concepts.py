@@ -65,10 +65,15 @@ def fcurves_of(owner):
     if action is None:
         return []
     curves = list(getattr(action, "fcurves", []) or [])
+    # Une même action peut animer plusieurs données (l'objet caméra et ses
+    # réglages) dans des emplacements distincts : seul celui-ci compte.
+    slot = getattr(data, "action_slot", None)
     for layer in getattr(action, "layers", []):
         for strip in layer.strips:
-            for bag in strip.channelbags:
-                curves += list(bag.fcurves)
+            bags = [strip.channelbag(slot)] if slot else strip.channelbags
+            for bag in bags:
+                if bag:
+                    curves += list(bag.fcurves)
     return curves
 
 
@@ -1352,6 +1357,98 @@ def imax(scene):
         roam.keyframe_insert("location", frame=i + 1)
 
 
+# --- La boucle d'attente -------------------------------------------------------
+
+# Quatre secondes qui reviennent exactement à leur départ, lui-même la
+# première image de l'intro : Kinos la joue en boucle tant qu'il charge,
+# puis enchaîne l'intro au tour suivant, sans couture.
+LOOP_SECONDS = 4.0
+
+
+def freeze_at(frame_number):
+    """Fige toute l'animation de la scène à l'image donnée : chaque valeur
+    animée garde sa valeur à cet instant, et ses images clés disparaissent."""
+    owners = []
+    for collection in (bpy.data.objects, bpy.data.lights, bpy.data.cameras,
+                       bpy.data.node_groups):
+        owners += list(collection)
+    owners += [m.node_tree for m in bpy.data.materials if m.node_tree]
+    owners += [w.node_tree for w in bpy.data.worlds if w.node_tree]
+    for owner in owners:
+        values = [(c.data_path, c.array_index, c.evaluate(frame_number))
+                  for c in fcurves_of(owner)]
+        if not values:
+            continue
+        owner.animation_data_clear()
+        for path, index, value in values:
+            holder, _, attr = path.rpartition(".")
+            target = owner.path_resolve(holder) if holder else owner
+            current = getattr(target, attr)
+            if hasattr(current, "__len__") and not isinstance(current, str):
+                current[index] = value
+            else:
+                setattr(target, attr, type(current)(value)
+                        if isinstance(current, (bool, int)) else value)
+
+
+def make_loop(scene):
+    """La boucle d'attente : l'intro figée à sa première image, animée de
+    mouvements qui reviennent tous à leur point de départ au bout de
+    LOOP_SECONDS (des sinus d'un nombre entier de tours)."""
+    freeze_at(1)
+    frames = round(LOOP_SECONDS * S.FPS)
+    rnd = random.Random(33)
+    step = 4
+
+    def turn(f):
+        return 2 * math.pi * (f - 1) / frames
+
+    def animate(obj, path, base, offset):
+        for f in range(1, frames + 2, step):
+            setattr(obj, path, base + offset(turn(f)))
+            obj.keyframe_insert(path, frame=f)
+
+    # La caméra respire sur place.
+    cam = scene.camera
+    animate(cam, "location", cam.location.copy(),
+            lambda a: Vector((0.025 * math.sin(a), 0.03 * math.sin(a),
+                              0.018 * math.sin(2 * a))))
+    for obj in scene.objects:
+        material = obj.active_material
+        name = material.name if material else ""
+        if obj.type == "MESH" and name.startswith(("verre", "verre irisé",
+                                                   "verre dépoli")):
+            # Chaque lame oscille à peine, à son rythme (1 ou 2 tours).
+            k, amp = rnd.choice((1, 2)), rnd.uniform(-0.012, 0.012)
+            animate(obj, "rotation_euler", Vector(obj.rotation_euler),
+                    lambda a, k=k, amp=amp: Vector((0, amp * math.sin(k * a),
+                                                    0.5 * amp * math.sin(a))))
+        elif name == "poussière":
+            animate(obj, "location", obj.location.copy(),
+                    lambda a: Vector((0.04 * math.sin(a), 0,
+                                      0.05 * math.sin(a) * math.cos(a))))
+    # Les bandes de couleur ondulent dans le verre, puis reviennent.
+    for material in bpy.data.materials:
+        if not material.node_tree:
+            continue
+        for node in material.node_tree.nodes:
+            if node.type == "TEX_NOISE" and node.noise_dimensions == "4D":
+                socket = node.inputs["W"]
+                base = socket.default_value
+                for f in range(1, frames + 2, step):
+                    socket.default_value = base + 0.12 * math.sin(turn(f))
+                    socket.keyframe_insert("default_value", frame=f)
+        if material.name.startswith("arête"):
+            emit = material.node_tree.nodes.get("Emission")
+            if emit and emit.inputs["Strength"].default_value > 0:
+                socket = emit.inputs["Strength"]
+                base, k = socket.default_value, rnd.choice((1, 2, 3))
+                for f in range(1, frames + 2, step):
+                    socket.default_value = base * (1 + 0.3 * math.sin(k * turn(f)))
+                    socket.keyframe_insert("default_value", frame=f)
+    scene.frame_start, scene.frame_end = 1, frames
+
+
 def main():
     out, frames, size = S.args()
     if "--fps" in sys.argv:
@@ -1377,6 +1474,8 @@ def main():
     if concept() == "v6":
         ease_out(scene.compositing_node_group, S.CLAP + 0.05)
     S.render_settings(scene, size, out)
+    if "--loop" in sys.argv:
+        make_loop(scene)
     S.render(scene, out, frames)
 
 
