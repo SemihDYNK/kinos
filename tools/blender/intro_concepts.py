@@ -710,7 +710,8 @@ def weave(s):
     return Vector((x, y, z)), roll
 
 
-def glowing_glass(share=1.0, strength_scale=1.0, sharpness=6.0):
+def glowing_glass(share=1.0, strength_scale=1.0, sharpness=6.0,
+                  pulse=False):
     """v5 : le verre des lames porte une lueur colorée, comme l'intro
     actuelle (cf. startup_liquid.frag, `spread` et `iris`) : des bandes
     larges, plus vives au cœur de la lame, qui ondulent lentement le long
@@ -778,6 +779,59 @@ def glowing_glass(share=1.0, strength_scale=1.0, sharpness=6.0):
         links.new(level.outputs[0], gate.inputs[0])
         links.new(chosen.outputs[0], gate.inputs[1])
         level = gate
+    if pulse:
+        # Au clap, le verre s'illumine de l'intérieur : un éclat qui part
+        # du mot et gagne chaque lame avec un retard selon sa distance,
+        # puis retombe un peu au-dessus de son niveau d'avant.
+        clock = nodes.new("ShaderNodeValue")
+        S.key(clock.outputs[0], [(0, -S.CLAP), (S.SECONDS, S.SECONDS - S.CLAP)])
+        for curve in fcurves_of(m.node_tree):
+            for kp in curve.keyframe_points:
+                kp.interpolation = "LINEAR"
+        far = nodes.new("ShaderNodeVectorMath")
+        far.operation = "DISTANCE"
+        far.inputs[1].default_value = (0, S.K_DEPTH, 0)
+        links.new(info.outputs["Location"], far.inputs[0])
+        delay = nodes.new("ShaderNodeMath")
+        delay.operation = "MULTIPLY_ADD"
+        delay.inputs[1].default_value = -0.07
+        links.new(far.outputs["Value"], delay.inputs[0])
+        links.new(clock.outputs[0], delay.inputs[2])
+        since = nodes.new("ShaderNodeMath")
+        since.operation = "MAXIMUM"
+        since.inputs[1].default_value = 0.0
+        links.new(delay.outputs[0], since.inputs[0])
+        started = nodes.new("ShaderNodeMath")
+        started.operation = "GREATER_THAN"
+        started.inputs[1].default_value = 0.0
+        links.new(delay.outputs[0], started.inputs[0])
+        decay = nodes.new("ShaderNodeMath")
+        decay.operation = "MULTIPLY"
+        decay.inputs[1].default_value = -2.5
+        links.new(since.outputs[0], decay.inputs[0])
+        burst = nodes.new("ShaderNodeMath")
+        burst.operation = "EXPONENT"
+        links.new(decay.outputs[0], burst.inputs[0])
+        flash = nodes.new("ShaderNodeMath")
+        flash.operation = "MULTIPLY"
+        links.new(burst.outputs[0], flash.inputs[0])
+        links.new(started.outputs[0], flash.inputs[1])
+        # 1 avant ; 1 + 3,5 à l'éclat ; 1,5 ensuite.
+        rest = nodes.new("ShaderNodeMath")
+        rest.operation = "MULTIPLY_ADD"
+        rest.inputs[1].default_value = 0.5
+        rest.inputs[2].default_value = 1.0
+        links.new(started.outputs[0], rest.inputs[0])
+        gain = nodes.new("ShaderNodeMath")
+        gain.operation = "MULTIPLY_ADD"
+        gain.inputs[1].default_value = 3.0
+        links.new(flash.outputs[0], gain.inputs[0])
+        links.new(rest.outputs[0], gain.inputs[2])
+        lifted = nodes.new("ShaderNodeMath")
+        lifted.operation = "MULTIPLY"
+        links.new(level.outputs[0], lifted.inputs[0])
+        links.new(gain.outputs[0], lifted.inputs[1])
+        level = lifted
     links.new(level.outputs[0], strength.inputs[0])
     # La teinte : propre à chaque lame et à chaque bande, autour de la
     # référence.
@@ -1172,7 +1226,9 @@ def v6_gallery(glass, frosted):
             # Les lames de côté sont dépolies : les rayons du halo les
             # illuminent en les traversant.
             pane.data.materials.append(frosted if kind == "côté" else glass)
-            if rnd.random() > 0.3:
+            # Autour du mot, chaque lame a son arête : l'onde du clap les
+            # allume toutes.
+            if rnd.random() > (0.3 if kind == "traversée" else 1.0):
                 continue
             start = rnd.uniform(-1.0, 0.2) if rnd.random() < 0.4 \
                 else 0.3 + y * 0.2 + rnd.uniform(0, 0.5)
@@ -1187,15 +1243,40 @@ def v6_gallery(glass, frosted):
                   [(max(0.0, start), 0.0 if start > 0 else peak * 0.6),
                    (max(0.0, start) + 0.2, peak),
                    (max(0.0, start) + 1.2, 0.0),
-                   (wave, 0.0), (wave + 0.08, peak * 0.6),
-                   (wave + 0.7, peak * 0.35 * halo),
-                   (WORD[1], peak * 0.5 * halo)])
+                   (wave, 0.0), (wave + 0.08, peak * 0.75),
+                   (wave + 0.7, peak * max(0.18, 0.35 * halo)),
+                   (WORD[1], peak * max(0.22, 0.4 * halo))])
             bpy.ops.mesh.primitive_cube_add(size=1)
             edge = bpy.context.object
             edge.parent = pane
             edge.location = (rnd.choice((-0.5, 0.5)), 0, 0)
             edge.scale = (0.014 / width, 1.2, 1.0)
             edge.data.materials.append(mat)
+
+    # Deux lames placées à la main, une de chaque côté, à mi-chemin entre
+    # l'œil et le mot : elles encadrent KINOS sans le toucher, et captent
+    # l'éclat du clap.
+    for side in (-1, 1):
+        y = EYE6 + 2.3
+        width = 0.75
+        cx = side * (0.36 * (y - EYE6) + width / 2)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, y, 0))
+        pane = bpy.context.object
+        pane.scale = (width, 0.012, 14.0)
+        pane.rotation_euler = (0, 0.02 * side, -0.22 * side)
+        pane.data.materials.append(frosted)
+        mat, emit = S.emission_material(f"arête cadre {side}", 0.0)
+        emit.inputs["Color"].default_value = tint(saturation=0.5)
+        wave = S.CLAP + 0.07 * math.hypot(cx, y - S.K_DEPTH)
+        S.key(emit.inputs["Strength"],
+              [(0, 0.0), (wave, 0.0), (wave + 0.08, 1.2), (wave + 0.7, 0.4),
+               (WORD[1], 0.5)])
+        bpy.ops.mesh.primitive_cube_add(size=1)
+        edge = bpy.context.object
+        edge.parent = pane
+        edge.location = (-0.5 * side, 0, 0)
+        edge.scale = (0.014 / width, 1.2, 1.0)
+        edge.data.materials.append(mat)
 
 
 def dusty_haze():
@@ -1278,8 +1359,8 @@ def imax(scene):
     frosted.name = "verre dépoli"
     frosted.node_tree.nodes["Principled BSDF"].inputs[
         "Roughness"].default_value = 0.4
-    v6_gallery(glowing_glass(share=0.35, strength_scale=1.6, sharpness=8.0),
-               frosted)
+    v6_gallery(glowing_glass(share=0.35, strength_scale=1.6, sharpness=8.0,
+                             pulse=True), frosted)
     roam = S.lights()
     S.world(scene)
     scene.world.node_tree.nodes["Principled Volume"].inputs[
