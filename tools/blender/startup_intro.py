@@ -454,6 +454,22 @@ def use_cycles(scene, samples):
     scene.cycles.max_bounces = 12
     scene.cycles.transmission_bounces = 12
     scene.cycles.volume_bounces = 1
+    if "--fast" in sys.argv:
+        # Rendu rapide : la scène gardée en mémoire d'une image à l'autre
+        # (sinon reconstruite à chaque fois), l'échantillonnage arrêté plus
+        # tôt là où l'image est déjà propre (le noir, majoritaire), moins de
+        # rebonds que l'œil n'en distingue, une brume échantillonnée moins
+        # finement, et le débruitage sur le GPU.
+        scene.render.use_persistent_data = True
+        c = scene.cycles
+        c.use_adaptive_sampling = True
+        c.adaptive_threshold = 0.03
+        c.max_bounces = 8
+        c.transmission_bounces = 8
+        c.glossy_bounces = 4
+        c.diffuse_bounces = 2
+        c.volume_step_rate = 2.0
+        c.denoising_use_gpu = True
 
 
 def main():
