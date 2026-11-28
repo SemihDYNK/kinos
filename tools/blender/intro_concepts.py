@@ -78,7 +78,9 @@ def ease_out(owner, since=0.0):
     for curve in fcurves_of(owner):
         for kp in curve.keyframe_points:
             if kp.co[0] >= S.frame(since) - 0.5:
-                kp.interpolation = "CUBIC"
+                # Sinus : la plus proche de Curves.easeOut (le cubique de
+                # Blender freine trop tard).
+                kp.interpolation = "SINE"
                 kp.easing = "EASE_OUT"
 
 
@@ -1218,11 +1220,11 @@ def dust():
     rnd = random.Random(21)
     mesh = bpy.data.meshes.new("poussière")
     bm = bmesh.new()
-    for _ in range(1400):
+    for _ in range(450):
         c = Vector((rnd.uniform(-3.8, 3.8),
                     rnd.uniform(S.K_DEPTH - 2.6, S.K_DEPTH + 0.4),
                     rnd.uniform(-1.7, 1.7)))
-        r = rnd.uniform(0.0015, 0.0035)
+        r = rnd.uniform(0.001, 0.0025)
         corners = [bm.verts.new(c + Vector(v) * r) for v in
                    ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1))]
         for a, b, d in ((0, 1, 2), (0, 3, 1), (0, 2, 3), (1, 3, 2)):
@@ -1236,7 +1238,7 @@ def dust():
     nodes, links = m.node_tree.nodes, m.node_tree.links
     nodes.remove(nodes["Principled BSDF"])
     glow = nodes.new("ShaderNodeBsdfTranslucent")
-    glow.inputs["Color"].default_value = tint(saturation=0.25, value=0.7)
+    glow.inputs["Color"].default_value = tint(saturation=0.25, value=0.45)
     links.new(glow.outputs[0], nodes["Material Output"].inputs[0])
     cloud.data.materials.append(m)
     cloud.visible_shadow = False
@@ -1317,8 +1319,11 @@ def imax(scene):
     clap_keys(pieces[2])
 
     def letter_glass(name, alpha):
+        # Chaque lettre s'allume avec sa propre arrivée (elles
+        # s'allumaient toutes ensemble, en décalage avec leur mouvement).
+        (_, _), (start, _), (end, _) = alpha
         return imax_glass(name, alpha=alpha, glow=[
-            (0, 0.0), (WORD[0], 0.0), (WORD[1], 1.6)])
+            (0, 0.0), (start, 0.0), (end, 1.6)])
     word_reveal(pieces, make=letter_glass)
     for obj in bpy.data.objects:
         if obj.type == "CURVE" and obj.name in "INOS":
@@ -1336,6 +1341,10 @@ def imax(scene):
 
 def main():
     out, frames, size = S.args()
+    if "--fps" in sys.argv:
+        # 60 images/s : le glissement des lettres saccade à 30.
+        S.FPS = int(sys.argv[sys.argv.index("--fps") + 1])
+        S.FRAMES = round(S.FPS * S.SECONDS)
     scene = S.reset()
     if concept() == "projecteurs":
         projecteurs(scene)
