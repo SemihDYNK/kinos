@@ -233,10 +233,10 @@ def anamorphose(scene):
 
 # --- A : les projecteurs ----------------------------------------------------
 
-def smoked_glass(name):
+def smoked_glass(name, glow=None):
     """Un verre fumé, satiné sous un vernis brillant : un faisceau s'étale
     sur ses faces, et ses biseaux en accrochent un reflet net. Il s'allume
-    au clap."""
+    au clap, ou selon `glow` (secondes, force)."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     p = m.node_tree.nodes["Principled BSDF"]
@@ -250,8 +250,8 @@ def smoked_glass(name):
     p.inputs["Thin Film Thickness"].default_value = 450.0
     p.inputs["Emission Color"].default_value = (1, 1, 1, 1)
     S.key(p.inputs["Emission Strength"],
-          [(0, 0.0), (S.CLAP - 0.01, 0.0), (S.CLAP + 0.04, 2.5),
-           (S.CLAP + 0.8, 1.0)])
+          glow or [(0, 0.0), (S.CLAP - 0.01, 0.0), (S.CLAP + 0.04, 2.5),
+                   (S.CLAP + 0.8, 1.0)])
     return m
 
 
@@ -491,6 +491,10 @@ def word_time(fraction):
     return WORD[0] + fraction * (WORD[1] - WORD[0])
 
 
+# L'éclat des lettres posées (au-dessus du seuil du halo).
+LETTER_GLOW = 1.8
+
+
 def word_reveal(slide):
     """Le mot : le K (les objets de `slide`) glisse à gauche pendant que les
     lettres INOS arrivent écartées, se resserrent et s'allument (cf.
@@ -503,9 +507,12 @@ def word_reveal(slide):
             obj.location = base - Vector((WORD_SHIFT * out, 0, 0))
             obj.keyframe_insert("location", frame=S.frame(word_time(f)))
     for i, data in enumerate(INOS):
-        mat = smoked_glass(f"lettre {i}")
-        p = mat.node_tree.nodes["Principled BSDF"]
         start, end = LETTERS[i]
+        # Chaque lettre s'allume comme le K : le halo et le flare prennent
+        # tout le mot.
+        mat = smoked_glass(f"lettre {i}", glow=[
+            (0, 0.0), (word_time(start), 0.0), (word_time(end), LETTER_GLOW)])
+        p = mat.node_tree.nodes["Principled BSDF"]
         S.key(p.inputs["Alpha"], [(0, 0.0), (word_time(start), 0.0),
                                   (word_time(end), 1.0)])
         obj = letter("INOS"[i], data, mat)
@@ -586,12 +593,14 @@ def weave(s):
     s'arrêter avant l'arrivée, louvoie d'un interstice à l'autre, monte et
     roule un peu ; elle finit face au K, à l'œil."""
     t = min(1.0, s / S.DOLLY_END)
-    progress = 0.3 * t + 0.7 * eased(t)
-    free = (1 - eased(t)) ** 1.2
-    y = 0.4 + (EYE - 0.4) * progress
-    x = 0.42 * math.sin(2.0 * s + 0.4) * free
-    z = 0.45 * math.sin(1.2 * s + 2.0) * free
-    roll = 0.08 * math.sin(1.1 * s + 0.6) * free
+    # Une courbe douce (vitesse de pointe 1,5 fois la moyenne, contre 3
+    # pour un cubique) : un mouvement ample, jamais pressé.
+    progress = t * t * (3 - 2 * t)
+    free = (1 - progress) ** 1.2
+    y = 1.2 + (EYE - 1.2) * progress
+    x = 0.38 * math.sin(1.15 * s + 0.4) * free
+    z = 0.4 * math.sin(0.8 * s + 2.0) * free
+    roll = 0.05 * math.sin(0.7 * s + 0.6) * free
     return Vector((x, y, z)), roll
 
 
@@ -674,18 +683,34 @@ def contrejour(scene):
                   and abs(o.location.y - S.K_DEPTH) < 1.0]:
         light.data.animation_data_clear()
         back = light.data.type == "AREA"
-        keys = ([(0, 90), (2.5, 150), (4.2, 230), (S.CLAP - 0.01, 230),
-                 (S.CLAP + 0.05, 320), (S.CLAP + 0.9, 200)] if back else
+        keys = ([(0, 160), (2.5, 260), (4.2, 380), (S.CLAP - 0.01, 380),
+                 (S.CLAP + 0.05, 520), (S.CLAP + 0.9, 380), (WORD[1], 520)]
+                if back else
                 [(0, 4), (2.5, 12), (4.2, 30), (S.CLAP - 0.01, 30),
                  (S.CLAP + 0.04, 260), (S.CLAP + 0.9, 110)])
         for seconds, energy in keys:
             light.data.energy = energy
             light.data.keyframe_insert("energy", frame=S.frame(seconds))
         if back:
-            # Un contre-jour un peu plus large : il découpe tout le K et
-            # borde ses biseaux de lumière.
-            light.data.size = 0.9
+            # Un halo large et doux, reculé : une source petite et vive
+            # juste derrière le K dessinait des formes claires dans ses
+            # encoches. Après le clap, il s'étire sur tout le mot.
+            light.location.y = S.K_DEPTH + 2.2
+            light.data.shape = "RECTANGLE"
+            for seconds, (sx, sy) in [(0, (2.2, 2.2)), (WORD[0], (2.2, 2.2)),
+                                      (WORD[1], (4.6, 1.6))]:
+                light.data.size, light.data.size_y = sx, sy
+                light.data.keyframe_insert("size", frame=S.frame(seconds))
+                light.data.keyframe_insert("size_y", frame=S.frame(seconds))
             # Sa forme, vue à travers une lame, faisait un rectangle blanc.
+            light.visible_transmission = False
+    # La lumière du K éclaire sans se refléter (son reflet faisait un
+    # éclat net, ou des disques) : les lames reflètent le K lumineux
+    # lui-même.
+    for light in scene.objects:
+        if light.type == "LIGHT" and light.data.type == "POINT" and \
+                abs(light.location.y - S.K_DEPTH) < 1.0:
+            light.visible_glossy = False
             light.visible_transmission = False
     # La lumière qui suit la caméra éclairait le K de face : à peine
     # présente, elle laisse le K en silhouette.
@@ -702,9 +727,12 @@ def contrejour(scene):
     p.inputs["Coat Roughness"].default_value = 0.02
     p.inputs["Thin Film Thickness"].default_value = 450.0
     p.inputs["Emission Color"].default_value = (1, 1, 1, 1)
+    # Comme dans l'intro actuelle : le K s'éclaire en retenue pendant
+    # l'approche (une silhouette découpée laissait la lumière dessiner des
+    # formes dans ses encoches), puis prend toute sa brillance au clap.
     S.key(p.inputs["Emission Strength"],
-          [(0, 0.0), (S.CLAP - 0.01, 0.0), (S.CLAP + 0.04, 3.0),
-           (S.CLAP + 0.8, 1.2)])
+          [(0, 0.0), (1.6, 0.0), (3.8, 0.55), (S.CLAP - 0.01, 0.65),
+           (S.CLAP + 0.04, 3.0), (S.CLAP + 0.8, LETTER_GLOW)])
     pieces = [S.k_piece("barre", S.STEM, glass),
               S.k_piece("basse", S.sample(S.BOTTOM_LEAF), glass,
                         pivot=S.HINGE),
