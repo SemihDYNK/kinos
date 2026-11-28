@@ -57,6 +57,31 @@ def concept():
         else "anamorphose"
 
 
+def fcurves_of(owner):
+    """Les courbes d'animation d'un objet, d'un réglage de lumière ou d'un
+    arbre de nœuds (actions en couches de Blender 4.4 et plus)."""
+    data = getattr(owner, "animation_data", None)
+    action = data.action if data else None
+    if action is None:
+        return []
+    curves = list(getattr(action, "fcurves", []) or [])
+    for layer in getattr(action, "layers", []):
+        for strip in layer.strips:
+            for bag in strip.channelbags:
+                curves += list(bag.fcurves)
+    return curves
+
+
+def ease_out(owner, since=0.0):
+    """Départ vif, arrivée lente (Curves.easeOut de l'app) sur toutes les
+    images clés de `owner` à partir de `since` (s)."""
+    for curve in fcurves_of(owner):
+        for kp in curve.keyframe_points:
+            if kp.co[0] >= S.frame(since) - 0.5:
+                kp.interpolation = "CUBIC"
+                kp.easing = "EASE_OUT"
+
+
 def eased(t):
     t = max(0.0, min(1.0, t))
     return 4 * t ** 3 if t < .5 else 1 - (-2 * t + 2) ** 3 / 2
@@ -448,7 +473,10 @@ WORD_SHIFT = ((K_LEFT + WORD_RIGHT) / 2 - 128) * S.UNIT
 # Les lettres INOS du logotype (wordmark_letters.dart), même repère que le K.
 INOS = [
     'M316.96 26V230H260V26Z',
-    'M336.96 230V26H395.01L444.71 106.09Q447.99 111.3 452.99 120.26Q457.99 129.23 463.53 139.5Q469.08 149.77 473.87 158.81L467.02 174.69Q466.34 163.6 465.93 149.43Q465.52 135.26 465.31 122.04Q465.11 108.83 465.11 100.75V26H522.06V230H464.01L417.6 155.52Q413.49 148.81 407.4 138.34Q401.3 127.86 394.39 114.99Q387.48 102.12 380.49 88.71L391.72 85.42Q392.82 99.8 393.3 113.62Q393.77 127.45 393.84 138.41Q393.91 149.36 393.91 155.52V230Z',
+    # N redessiné sans recoupement : le tracé du logotype se recoupe à la
+    # jonction de la diagonale (deux encoches), que le remplissage d'une
+    # courbe Blender creuse en trous.
+    'M336.96 230V26H395.01L465.11 141.6V26H522.06V230H464.01L393.91 114.4V230Z',
     'M641.19 233.29Q613.39 233.29 590.87 221.1Q568.35 208.92 555.21 185.43Q542.06 161.95 542.06 128.14Q542.06 94.05 555.21 70.5Q568.35 46.95 590.87 34.83Q613.39 22.71 641.19 22.71Q668.98 22.71 691.43 34.83Q713.89 46.95 727.1 70.5Q740.31 94.05 740.31 128.14Q740.31 162.09 727.1 185.57Q713.89 209.05 691.43 221.17Q668.98 233.29 641.19 233.29ZM641.19 184Q654.6 184 663.91 177.36Q673.22 170.72 678.02 158.19Q682.81 145.66 682.81 128.14Q682.81 110.48 678.02 97.88Q673.22 85.28 663.91 78.64Q654.6 72 641.19 72Q627.91 72 618.6 78.64Q609.29 85.28 604.43 97.88Q599.57 110.48 599.57 128.14Q599.57 145.66 604.43 158.19Q609.29 170.72 618.6 177.36Q627.91 184 641.19 184Z',
     'M841.94 233.29Q813.73 233.29 794.15 225.07Q774.57 216.86 764.44 200.91Q754.31 184.96 754.31 162.09H808.12Q808.53 170.31 812.84 176.19Q817.15 182.08 824.75 185.23Q832.35 188.38 842.62 188.38Q851.66 188.38 858.37 186.12Q865.07 183.86 868.84 179.82Q872.6 175.78 872.6 170.44Q872.6 165.51 869.04 161.82Q865.48 158.12 858.09 155.38Q850.7 152.64 839.2 150.45L818.93 146.62Q789.36 141.01 773.75 125.81Q758.14 110.61 758.14 87.88Q758.14 68.44 768.69 53.79Q779.23 39.14 797.99 30.93Q816.74 22.71 841.52 22.71Q866.99 22.71 885.34 30.79Q903.68 38.87 913.81 54.07Q923.95 69.26 924.63 90.62H872.33Q871.37 79.94 863.36 73.78Q855.35 67.62 842.62 67.62Q834.68 67.62 828.52 69.88Q822.36 72.14 818.87 76.04Q815.37 79.94 815.37 85.15Q815.37 90.08 818.52 93.5Q821.67 96.92 828.45 99.45Q835.23 101.99 845.77 103.9L862.2 106.92Q879.72 110.2 892.39 115.27Q905.05 120.33 913.13 127.59Q921.21 134.85 925.04 144.43Q928.88 154.01 928.88 166.2Q928.88 187.56 918.68 202.55Q908.48 217.54 889.03 225.41Q869.59 233.29 841.94 233.29Z',
 ]
@@ -544,11 +572,10 @@ def word_reveal(slide, flat=False, make=None):
     AppMotion.startupIntroWord)."""
     for obj in slide:
         base = obj.location.copy()
-        for f in (0.0, 0.2, 0.4, 0.6, 0.8):
-            u = f / WORD_SLIDE[1]
-            out = 1 - (1 - u) ** 2  # easeOut
+        for f, out in ((0.0, 0.0), (WORD_SLIDE[1], 1.0)):
             obj.location = base - Vector((WORD_SHIFT * out, 0, 0))
             obj.keyframe_insert("location", frame=S.frame(word_time(f)))
+        ease_out(obj, WORD[0])
     for i, data in enumerate(INOS):
         start, end = LETTERS[i]
         # Chaque lettre s'allume comme le K : le halo et le flare prennent
@@ -571,6 +598,8 @@ def word_reveal(slide, flat=False, make=None):
             obj.location = base + Vector(
                 (TRACKING * (i + 1) * (1 - f) * S.UNIT, 0, 0))
             obj.keyframe_insert("location", frame=S.frame(t))
+        ease_out(obj, WORD[0])
+        ease_out(mat.node_tree, WORD[0])
 
 
 def complete(scene):
@@ -1114,7 +1143,8 @@ def v6_gallery(glass, frosted):
                 if ratio < (0.3 if kind == "côté" else 0.26) or \
                         (kind == "côté" and ratio > 0.8):
                     continue
-            height = rnd.uniform(5.0, 7.0)
+            # Toutes dépassent du cadre, même penchées.
+            height = 14.0
             bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, y, 0))
             pane = bpy.context.object
             pane.scale = (width, 0.012, height)
@@ -1158,7 +1188,7 @@ def dusty_haze():
     bpy.ops.mesh.primitive_cube_add(size=1,
                                     location=(0, (near + far) / 2, 0))
     box = bpy.context.object
-    box.scale = (9.0, far - near, 5.5)
+    box.scale = (12.0, far - near, 5.5)
     m = bpy.data.materials.new("brume")
     m.use_nodes = True
     nodes, links = m.node_tree.nodes, m.node_tree.links
@@ -1178,6 +1208,44 @@ def dusty_haze():
     links.new(ramp.outputs[0], volume.inputs["Density"])
     links.new(volume.outputs[0], nodes["Material Output"].inputs["Volume"])
     box.data.materials.append(m)
+
+
+def dust():
+    """La poussière : de fines particules dans la brume, qui dérivent
+    lentement et ne scintillent que là où un faisceau les traverse
+    (matière translucide, éclairée par derrière)."""
+    import bmesh
+    rnd = random.Random(21)
+    mesh = bpy.data.meshes.new("poussière")
+    bm = bmesh.new()
+    for _ in range(1400):
+        c = Vector((rnd.uniform(-3.8, 3.8),
+                    rnd.uniform(S.K_DEPTH - 2.6, S.K_DEPTH + 0.4),
+                    rnd.uniform(-1.7, 1.7)))
+        r = rnd.uniform(0.0015, 0.0035)
+        corners = [bm.verts.new(c + Vector(v) * r) for v in
+                   ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1))]
+        for a, b, d in ((0, 1, 2), (0, 3, 1), (0, 2, 3), (1, 3, 2)):
+            bm.faces.new((corners[a], corners[b], corners[d]))
+    bm.to_mesh(mesh)
+    bm.free()
+    cloud = bpy.data.objects.new("poussière", mesh)
+    bpy.context.collection.objects.link(cloud)
+    m = bpy.data.materials.new("poussière")
+    m.use_nodes = True
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    nodes.remove(nodes["Principled BSDF"])
+    glow = nodes.new("ShaderNodeBsdfTranslucent")
+    glow.inputs["Color"].default_value = tint(saturation=0.25, value=0.7)
+    links.new(glow.outputs[0], nodes["Material Output"].inputs[0])
+    cloud.data.materials.append(m)
+    cloud.visible_shadow = False
+    for seconds, drift in ((0, (0, 0, 0)), (S.SECONDS, (0.12, -0.05, 0.22))):
+        cloud.location = drift
+        cloud.keyframe_insert("location", frame=S.frame(seconds))
+    for curve in fcurves_of(cloud):
+        for kp in curve.keyframe_points:
+            kp.interpolation = "LINEAR"
 
 
 def imax(scene):
@@ -1215,9 +1283,11 @@ def imax(scene):
                 # les ombres des lettres découpent des faisceaux nets dans
                 # la brume. Elle suit le centre du mot (le K glisse).
                 light.location = (0, S.K_DEPTH + 0.7, 0)
-                light.data.shape = "DISK"
-                light.data.size = 0.12
-                light.data.spread = math.radians(160)
+                # Une ligne horizontale fine : les faisceaux s'ouvrent en
+                # éventail vers les côtés, jusqu'aux lames latérales.
+                light.data.shape = "RECTANGLE"
+                light.data.size, light.data.size_y = 1.6, 0.05
+                light.data.spread = math.radians(170)
                 keys = [(0, 0), (1.8, 10), (4.2, 45), (S.CLAP - 0.01, 45),
                         (S.CLAP + 0.05, 320), (S.CLAP + 0.7, 160),
                         (WORD[1], 260)]
@@ -1227,7 +1297,9 @@ def imax(scene):
             for seconds, energy in keys:
                 light.data.energy = energy
                 light.data.keyframe_insert("energy", frame=S.frame(seconds))
+            ease_out(light.data, S.CLAP + 0.05)
     roam.data.energy = 15
+    dust()
 
     k_glass = imax_glass("K de verre")
     pieces = [S.k_piece("barre", S.STEM, k_glass),
@@ -1237,6 +1309,9 @@ def imax(scene):
                         pivot=S.HINGE)]
     for piece in pieces:
         piece.modifiers["épaisseur"].thickness = 0.05
+        # Centrée sur le plan du mot, comme l'épaisseur des lettres : le K
+        # reculait, les lettres avançaient, et le mot paraissait décalé.
+        piece.modifiers["épaisseur"].offset = 0.0
         piece.modifiers["arrondi"].width = 0.008
         piece.modifiers["arrondi"].segments = 3
     clap_keys(pieces[2])
@@ -1275,7 +1350,10 @@ def main():
     else:
         anamorphose(scene)
     S.compositor(scene, flare=concept() not in ("contrejour", "v5", "v6"),
-                 rays={"v5": 1.0, "v6": 0.4}.get(concept(), False))
+                 rays={"v5": 1.0, "v6": 0.55}.get(concept(), False),
+                 rays_size=0.85 if concept() == "v6" else 0.55)
+    if concept() == "v6":
+        ease_out(scene.compositing_node_group, S.CLAP + 0.05)
     S.render_settings(scene, size, out)
     S.render(scene, out, frames)
 

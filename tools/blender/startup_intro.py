@@ -362,7 +362,7 @@ def camera(scene, roam):
     return cam
 
 
-def compositor(scene, flare=True, rays=False):
+def compositor(scene, flare=True, rays=False, rays_size=0.55):
     """Le reflet d'objectif, posé sur toute l'image (lames comprises) : un
     halo, un trait anamorphique horizontal et des reflets fantômes, qui
     éclatent au clap."""
@@ -404,7 +404,7 @@ def compositor(scene, flare=True, rays=False):
                                          (CLAP + 0.05, 0.55 * k),
                                          (CLAP + 0.8, 0.2 * k),
                                          (5.7, 0.3 * k)],
-                      Size=0.55)
+                      Size=rays_size)
         links.new(bloom.outputs[0], beams.inputs["Image"])
         links.new(beams.outputs[0], out.inputs[0])
     else:
