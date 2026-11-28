@@ -11,7 +11,7 @@
 
 Usage (sans interface) :
   blender --background --factory-startup --python intro_concepts.py -- \\
-      --concept anamorphose|projecteurs|fusion|complet --out /chemin/ --size 640x360 \\
+      --concept anamorphose|projecteurs|fusion|complet|contrejour --out /chemin/ --size 640x360 \\
       --samples 48 [--frames 30,90]
 """
 
@@ -491,6 +491,31 @@ def word_time(fraction):
     return WORD[0] + fraction * (WORD[1] - WORD[0])
 
 
+def word_reveal(slide):
+    """Le mot : le K (les objets de `slide`) glisse à gauche pendant que les
+    lettres INOS arrivent écartées, se resserrent et s'allument (cf.
+    AppMotion.startupIntroWord)."""
+    for obj in slide:
+        base = obj.location.copy()
+        for f in (0.0, 0.2, 0.4, 0.6, 0.8):
+            u = f / WORD_SLIDE[1]
+            out = 1 - (1 - u) ** 2  # easeOut
+            obj.location = base - Vector((WORD_SHIFT * out, 0, 0))
+            obj.keyframe_insert("location", frame=S.frame(word_time(f)))
+    for i, data in enumerate(INOS):
+        mat = smoked_glass(f"lettre {i}")
+        p = mat.node_tree.nodes["Principled BSDF"]
+        start, end = LETTERS[i]
+        S.key(p.inputs["Alpha"], [(0, 0.0), (word_time(start), 0.0),
+                                  (word_time(end), 1.0)])
+        obj = letter("INOS"[i], data, mat)
+        base = obj.location.copy() - Vector((WORD_SHIFT, 0, 0))
+        for t, f in [(0, 0.0), (word_time(start), 0.0), (word_time(end), 1.0)]:
+            obj.location = base + Vector(
+                (TRACKING * (i + 1) * (1 - f) * S.UNIT, 0, 0))
+            obj.keyframe_insert("location", frame=S.frame(t))
+
+
 def complete(scene):
     """La maquette complète : la caméra traverse la galerie, dont les
     arêtes s'allument une à une ; le K, en éclats de verre fumé et en
@@ -532,29 +557,8 @@ def complete(scene):
         show(piece, since=JOIN[1])
     clap_keys(pieces[2])
 
-    # Le mot : le K (pièces et contour) glisse à gauche pendant que les
-    # lettres arrivent écartées, se resserrent et s'allument.
-    slide = [pieces[0], pieces[1], pieces[2]] + [
-        o for o, _, kind in built if kind == "contour"]
-    for obj in slide:
-        base = obj.location.copy()
-        for f in (0.0, 0.2, 0.4, 0.6, 0.8):
-            u = f / WORD_SLIDE[1]
-            out = 1 - (1 - u) ** 2  # easeOut
-            obj.location = base - Vector((WORD_SHIFT * out, 0, 0))
-            obj.keyframe_insert("location", frame=S.frame(word_time(f)))
-    for i, data in enumerate(INOS):
-        mat = smoked_glass(f"lettre {i}")
-        p = mat.node_tree.nodes["Principled BSDF"]
-        start, end = LETTERS[i]
-        S.key(p.inputs["Alpha"], [(0, 0.0), (word_time(start), 0.0),
-                                  (word_time(end), 1.0)])
-        obj = letter("INOS"[i], data, mat)
-        base = obj.location.copy() - Vector((WORD_SHIFT, 0, 0))
-        for t, f in [(0, 0.0), (word_time(start), 0.0), (word_time(end), 1.0)]:
-            obj.location = base + Vector(
-                (TRACKING * (i + 1) * (1 - f) * S.UNIT, 0, 0))
-            obj.keyframe_insert("location", frame=S.frame(t))
+    word_reveal([pieces[0], pieces[1], pieces[2]] + [
+        o for o, _, kind in built if kind == "contour"])
 
     # La caméra : elle remonte le couloir en louvoyant et descend comme une
     # grue ; là où la galerie s'ouvre, elle s'écarte en arc puis revient
@@ -575,6 +579,152 @@ def complete(scene):
         roam.keyframe_insert("location", frame=i + 1)
 
 
+# --- A + C : le contre-jour et la traversée ---------------------------------
+
+def weave(s):
+    """La caméra de la traversée à l'instant `s` : elle avance sans jamais
+    s'arrêter avant l'arrivée, louvoie d'un interstice à l'autre, monte et
+    roule un peu ; elle finit face au K, à l'œil."""
+    t = min(1.0, s / S.DOLLY_END)
+    progress = 0.3 * t + 0.7 * eased(t)
+    free = (1 - eased(t)) ** 1.2
+    y = 0.4 + (EYE - 0.4) * progress
+    x = 0.42 * math.sin(2.0 * s + 0.4) * free
+    z = 0.45 * math.sin(1.2 * s + 2.0) * free
+    roll = 0.08 * math.sin(1.1 * s + 0.6) * free
+    return Vector((x, y, z)), roll
+
+
+def crossing_gallery(glass):
+    """Des rangées de lames en travers du chemin : à chacune, un interstice
+    s'ouvre là où la caméra la franchit (elles passent tout près de
+    l'objectif). Devant le K, la dernière rangée s'écarte pour le laisser
+    voir. Quelques arêtes sont déjà allumées à la première image, les
+    autres s'allument à leur tour ; au clap, l'onde les rallume."""
+    rnd = random.Random(5)
+    crossing = {}
+    for i in range(0, S.FRAMES + 1):
+        position, _ = weave(i / S.FPS)
+        crossing[round(position.y, 2)] = position
+    def camera_at(y):
+        return crossing[min(crossing, key=lambda k: abs(k - y))]
+    for row in range(S.ROWS):
+        y = S.ROW_FIRST + row * S.ROW_GAP
+        cam = camera_at(y)
+        reveal = EYE - 0.3 < y < S.K_DEPTH + 0.6
+        x = -6.0
+        while x < 6.0:
+            width = rnd.uniform(0.45, 1.0)
+            cx = x + width / 2
+            x += width + rnd.uniform(0.04, 0.25)
+            lean = rnd.uniform(-0.22, 0.22) if rnd.random() < 0.2 \
+                else rnd.uniform(-0.04, 0.04)
+            yaw = rnd.uniform(-0.3, 0.3)
+            half = width / 2 * math.cos(yaw) + abs(math.sin(lean)) * 1.2
+            if reveal and abs(cx) - half < 1.5:
+                continue
+            # L'interstice de la caméra (avec une marge pour l'objectif).
+            if y > EYE + 0.2 and not reveal:
+                pass
+            elif abs(cx - cam.x) < half + 0.3:
+                continue
+            height = rnd.uniform(5.0, 7.0)
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, y, 0))
+            pane = bpy.context.object
+            pane.scale = (width, 0.012, height)
+            pane.rotation_euler = (0, lean, yaw)
+            pane.data.materials.append(glass)
+            if rnd.random() > 0.3:
+                continue
+            # Une arête sur trois environ : allumée dès le début pour les
+            # premières, à son tour pour les autres ; l'onde du clap.
+            start = rnd.uniform(-1.0, 0.2) if rnd.random() < 0.25 \
+                else 0.3 + row * 0.25 + rnd.uniform(0, 0.5)
+            mat, emit = S.emission_material(f"arête {row}-{cx:.2f}", 0.0)
+            near = min(1.0, abs(cx - cam.x) / 1.5)
+            peak = 2.6 * (0.35 + 0.65 * near)
+            wave = S.CLAP + 0.07 * math.hypot(cx, y - S.K_DEPTH)
+            keys = [(max(0.0, start), 0.0 if start > 0 else peak * 0.6),
+                    (max(0.0, start) + 0.2, peak),
+                    (max(0.0, start) + 1.2, 0.0),
+                    (wave, 0.0), (wave + 0.06, peak * 0.7),
+                    (wave + 0.7, 0.0)]
+            S.key(emit.inputs["Strength"], keys)
+            bpy.ops.mesh.primitive_cube_add(size=1)
+            edge = bpy.context.object
+            edge.parent = pane
+            edge.location = (rnd.choice((-0.5, 0.5)), 0, 0)
+            edge.scale = (0.006 / width, 1.2, 1.0)
+            edge.data.materials.append(mat)
+
+
+def contrejour(scene):
+    """A + C : on traverse des rangées de lames de verre ; au fond, le halo
+    de Kinos est là dès la première image, ses rayons dans la brume, et
+    grandit à l'approche. Le K, d'abord vu à travers les lames et dans
+    leurs reflets, est un verre sombre et épais découpé par sa propre
+    lumière ; il ne s'allume de l'intérieur qu'au clap. Puis KINOS."""
+    crossing_gallery(S.glass_material())
+    roam = S.lights()
+    S.world(scene)
+    # Le halo dès le début : le contre-jour et la lumière du K montent
+    # avec l'approche, puis éclatent au clap.
+    for light in [o for o in scene.objects if o.type == "LIGHT"
+                  and o.data.type in ("AREA", "POINT")
+                  and abs(o.location.y - S.K_DEPTH) < 1.0]:
+        light.data.animation_data_clear()
+        back = light.data.type == "AREA"
+        keys = ([(0, 90), (2.5, 150), (4.2, 230), (S.CLAP - 0.01, 230),
+                 (S.CLAP + 0.05, 320), (S.CLAP + 0.9, 200)] if back else
+                [(0, 4), (2.5, 12), (4.2, 30), (S.CLAP - 0.01, 30),
+                 (S.CLAP + 0.04, 260), (S.CLAP + 0.9, 110)])
+        for seconds, energy in keys:
+            light.data.energy = energy
+            light.data.keyframe_insert("energy", frame=S.frame(seconds))
+        if back:
+            # Un contre-jour un peu plus large : il découpe tout le K et
+            # borde ses biseaux de lumière.
+            light.data.size = 0.9
+            # Sa forme, vue à travers une lame, faisait un rectangle blanc.
+            light.visible_transmission = False
+    # La lumière qui suit la caméra éclairait le K de face : à peine
+    # présente, elle laisse le K en silhouette.
+    roam.data.energy = 20
+
+    glass = bpy.data.materials.new("K sombre")
+    glass.use_nodes = True
+    p = glass.node_tree.nodes["Principled BSDF"]
+    p.inputs["Base Color"].default_value = (0.02, 0.02, 0.02, 1)
+    p.inputs["Roughness"].default_value = 0.08
+    p.inputs["IOR"].default_value = 1.5
+    p.inputs["Transmission Weight"].default_value = 0.3
+    p.inputs["Coat Weight"].default_value = 1.0
+    p.inputs["Coat Roughness"].default_value = 0.02
+    p.inputs["Thin Film Thickness"].default_value = 450.0
+    p.inputs["Emission Color"].default_value = (1, 1, 1, 1)
+    S.key(p.inputs["Emission Strength"],
+          [(0, 0.0), (S.CLAP - 0.01, 0.0), (S.CLAP + 0.04, 3.0),
+           (S.CLAP + 0.8, 1.2)])
+    pieces = [S.k_piece("barre", S.STEM, glass),
+              S.k_piece("basse", S.sample(S.BOTTOM_LEAF), glass,
+                        pivot=S.HINGE),
+              S.k_piece("haute", S.sample(S.TOP_LEAF), glass, pivot=S.HINGE)]
+    for piece in pieces:
+        piece.modifiers["épaisseur"].thickness = 0.07
+        piece.modifiers["arrondi"].width = 0.012
+        piece.modifiers["arrondi"].segments = 4
+    clap_keys(pieces[2])
+    word_reveal(pieces)
+
+    cam = new_camera(scene, fstop=5.6)
+    for i in range(0, S.FRAMES + 1, 2):
+        s = i / S.FPS
+        position, roll = weave(s)
+        aim_camera(cam, position, (0, S.K_DEPTH, 0.0), roll, s)
+        roam.location = position + Vector((0, 2.0, 0.6))
+        roam.keyframe_insert("location", frame=i + 1)
+
+
 def main():
     out, frames, size = S.args()
     scene = S.reset()
@@ -584,6 +734,8 @@ def main():
         fusion(scene)
     elif concept() == "complet":
         complete(scene)
+    elif concept() == "contrejour":
+        contrejour(scene)
     else:
         anamorphose(scene)
     S.compositor(scene)
