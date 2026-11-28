@@ -255,6 +255,28 @@ def smoked_glass(name, glow=None):
     return m
 
 
+def flat_light(name, glow, alpha=None):
+    """De la lumière à plat, sans matière : une émission blanche, qui
+    apparaît selon `alpha` (secondes, opacité) si donné."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    nodes.remove(nodes["Principled BSDF"])
+    emit = nodes.new("ShaderNodeEmission")
+    emit.inputs["Color"].default_value = (1, 1, 1, 1)
+    S.key(emit.inputs["Strength"], glow)
+    shader = emit.outputs[0]
+    if alpha:
+        clear = nodes.new("ShaderNodeBsdfTransparent")
+        mix = nodes.new("ShaderNodeMixShader")
+        links.new(clear.outputs[0], mix.inputs[1])
+        links.new(emit.outputs[0], mix.inputs[2])
+        S.key(mix.inputs["Fac"], alpha)
+        shader = mix.outputs[0]
+    links.new(shader, nodes["Material Output"].inputs[0])
+    return m
+
+
 def hall(scene):
     """La salle : la galerie au loin, la brume, et quatre projecteurs qui
     balaient le K tour à tour avant de tous se braquer sur lui ; au clap,
@@ -461,13 +483,14 @@ def svg_loops(data, steps=6):
             for lp in loops]
 
 
-def letter(name, data, material):
-    """Une lettre en relief, à la place qu'elle a dans le mot posé."""
+def letter(name, data, material, flat=False):
+    """Une lettre, en relief ou à plat, à la place qu'elle a dans le mot
+    posé."""
     curve = bpy.data.curves.new(name, "CURVE")
     curve.dimensions = "2D"
     curve.fill_mode = "BOTH"
-    curve.extrude = 0.025
-    curve.bevel_depth = 0.004
+    curve.extrude = 0.0 if flat else 0.025
+    curve.bevel_depth = 0.0 if flat else 0.004
     for loop in svg_loops(data):
         spline = curve.splines.new("POLY")
         spline.points.add(len(loop) - 1)
@@ -495,7 +518,7 @@ def word_time(fraction):
 LETTER_GLOW = 1.8
 
 
-def word_reveal(slide):
+def word_reveal(slide, flat=False):
     """Le mot : le K (les objets de `slide`) glisse à gauche pendant que les
     lettres INOS arrivent écartées, se resserrent et s'allument (cf.
     AppMotion.startupIntroWord)."""
@@ -510,12 +533,16 @@ def word_reveal(slide):
         start, end = LETTERS[i]
         # Chaque lettre s'allume comme le K : le halo et le flare prennent
         # tout le mot.
-        mat = smoked_glass(f"lettre {i}", glow=[
-            (0, 0.0), (word_time(start), 0.0), (word_time(end), LETTER_GLOW)])
-        p = mat.node_tree.nodes["Principled BSDF"]
-        S.key(p.inputs["Alpha"], [(0, 0.0), (word_time(start), 0.0),
-                                  (word_time(end), 1.0)])
-        obj = letter("INOS"[i], data, mat)
+        glow = [(0, 0.0), (word_time(start), 0.0),
+                (word_time(end), LETTER_GLOW)]
+        alpha = [(0, 0.0), (word_time(start), 0.0), (word_time(end), 1.0)]
+        if flat:
+            mat = flat_light(f"lettre {i}", glow, alpha)
+        else:
+            mat = smoked_glass(f"lettre {i}", glow=glow)
+            S.key(mat.node_tree.nodes["Principled BSDF"].inputs["Alpha"],
+                  alpha)
+        obj = letter("INOS"[i], data, mat, flat=flat)
         base = obj.location.copy() - Vector((WORD_SHIFT, 0, 0))
         for t, f in [(0, 0.0), (word_time(start), 0.0), (word_time(end), 1.0)]:
             obj.location = base + Vector(
@@ -653,11 +680,15 @@ def crossing_gallery(glass):
             near = min(1.0, abs(cx - cam.x) / 1.5)
             peak = 2.6 * (0.35 + 0.65 * near)
             wave = S.CLAP + 0.07 * math.hypot(cx, y - S.K_DEPTH)
+            # Après l'onde, les arêtes proches du mot gardent sa lumière,
+            # d'autant plus qu'elles en sont près.
+            halo = max(0.0, 1 - math.hypot(cx, y - S.K_DEPTH) / 3.5)
             keys = [(max(0.0, start), 0.0 if start > 0 else peak * 0.6),
                     (max(0.0, start) + 0.2, peak),
                     (max(0.0, start) + 1.2, 0.0),
                     (wave, 0.0), (wave + 0.06, peak * 0.7),
-                    (wave + 0.7, 0.0)]
+                    (wave + 0.7, peak * 0.35 * halo),
+                    (WORD[1], peak * 0.5 * halo)]
             S.key(emit.inputs["Strength"], keys)
             bpy.ops.mesh.primitive_cube_add(size=1)
             edge = bpy.context.object
@@ -665,6 +696,47 @@ def crossing_gallery(glass):
             edge.location = (rnd.choice((-0.5, 0.5)), 0, 0)
             edge.scale = (0.006 / width, 1.2, 1.0)
             edge.data.materials.append(mat)
+
+
+def halo_card():
+    """Le halo du mot dans les lames : une lueur ovale, dégradée jusqu'à
+    rien, derrière le mot. La caméra ne la voit pas ; seules les lames la
+    reflètent, d'autant plus qu'elles sont proches."""
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, S.K_DEPTH + 0.8, 0))
+    card = bpy.context.object
+    card.rotation_euler = (math.radians(90), 0, 0)
+    card.scale = (6.0, 2.6, 1)
+    card.visible_camera = False
+    card.visible_shadow = False
+    card.visible_volume_scatter = False
+    # Ni vue à travers le verre (éteinte, elle y bouchait la vue).
+    card.visible_transmission = False
+    m = bpy.data.materials.new("halo")
+    m.use_nodes = True
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    nodes.remove(nodes["Principled BSDF"])
+    coord = nodes.new("ShaderNodeTexCoord")
+    mapping = nodes.new("ShaderNodeMapping")
+    mapping.inputs["Location"].default_value = (-1, -1, 0)
+    mapping.inputs["Scale"].default_value = (2, 2, 1)
+    gradient = nodes.new("ShaderNodeTexGradient")
+    gradient.gradient_type = "SPHERICAL"
+    soft = nodes.new("ShaderNodeMath")
+    soft.operation = "POWER"
+    soft.inputs[1].default_value = 2.0
+    level = nodes.new("ShaderNodeMath")
+    level.operation = "MULTIPLY"
+    S.key(level.inputs[1], [(0, 0.0), (S.CLAP - 0.01, 0.0),
+                            (S.CLAP + 0.05, 2.5), (S.CLAP + 0.9, 1.2),
+                            (WORD[1], 2.0)])
+    emit = nodes.new("ShaderNodeEmission")
+    links.new(coord.outputs["Generated"], mapping.inputs["Vector"])
+    links.new(mapping.outputs[0], gradient.inputs["Vector"])
+    links.new(gradient.outputs["Fac"], soft.inputs[0])
+    links.new(soft.outputs[0], level.inputs[0])
+    links.new(level.outputs[0], emit.inputs["Strength"])
+    links.new(emit.outputs[0], nodes["Material Output"].inputs[0])
+    card.data.materials.append(m)
 
 
 def contrejour(scene):
@@ -702,7 +774,8 @@ def contrejour(scene):
                 light.data.size, light.data.size_y = sx, sy
                 light.data.keyframe_insert("size", frame=S.frame(seconds))
                 light.data.keyframe_insert("size_y", frame=S.frame(seconds))
-            # Sa forme, vue à travers une lame, faisait un rectangle blanc.
+            # Sa forme, vue à travers une lame ou reflétée, faisait un
+            # rectangle (cf. halo_card).
             light.visible_transmission = False
     # La lumière du K éclaire sans se refléter (son reflet faisait un
     # éclat net, ou des disques) : les lames reflètent le K lumineux
@@ -716,33 +789,24 @@ def contrejour(scene):
     # présente, elle laisse le K en silhouette.
     roam.data.energy = 20
 
-    glass = bpy.data.materials.new("K sombre")
-    glass.use_nodes = True
-    p = glass.node_tree.nodes["Principled BSDF"]
-    p.inputs["Base Color"].default_value = (0.02, 0.02, 0.02, 1)
-    p.inputs["Roughness"].default_value = 0.08
-    p.inputs["IOR"].default_value = 1.5
-    p.inputs["Transmission Weight"].default_value = 0.3
-    p.inputs["Coat Weight"].default_value = 1.0
-    p.inputs["Coat Roughness"].default_value = 0.02
-    p.inputs["Thin Film Thickness"].default_value = 450.0
-    p.inputs["Emission Color"].default_value = (1, 1, 1, 1)
-    # Comme dans l'intro actuelle : le K s'éclaire en retenue pendant
-    # l'approche (une silhouette découpée laissait la lumière dessiner des
-    # formes dans ses encoches), puis prend toute sa brillance au clap.
-    S.key(p.inputs["Emission Strength"],
-          [(0, 0.0), (1.6, 0.0), (3.8, 0.55), (S.CLAP - 0.01, 0.65),
-           (S.CLAP + 0.04, 3.0), (S.CLAP + 0.8, LETTER_GLOW)])
-    pieces = [S.k_piece("barre", S.STEM, glass),
-              S.k_piece("basse", S.sample(S.BOTTOM_LEAF), glass,
+    # Le K et le mot : de la lumière à plat, comme la marque de l'app. Le
+    # relief, le vernis et le flare en faisaient un logo de générique
+    # télé ; toute la matière reste dans les lames. Comme dans l'intro
+    # actuelle, le K s'éclaire en retenue pendant l'approche, puis prend
+    # toute sa brillance au clap.
+    light = flat_light("K", [(0, 0.0), (1.6, 0.0), (3.8, 0.55),
+                             (S.CLAP - 0.01, 0.65), (S.CLAP + 0.04, 3.0),
+                             (S.CLAP + 0.8, LETTER_GLOW)])
+    pieces = [S.k_piece("barre", S.STEM, light),
+              S.k_piece("basse", S.sample(S.BOTTOM_LEAF), light,
                         pivot=S.HINGE),
-              S.k_piece("haute", S.sample(S.TOP_LEAF), glass, pivot=S.HINGE)]
+              S.k_piece("haute", S.sample(S.TOP_LEAF), light, pivot=S.HINGE)]
     for piece in pieces:
-        piece.modifiers["épaisseur"].thickness = 0.07
-        piece.modifiers["arrondi"].width = 0.012
-        piece.modifiers["arrondi"].segments = 4
+        for modifier in list(piece.modifiers):
+            piece.modifiers.remove(modifier)
     clap_keys(pieces[2])
-    word_reveal(pieces)
+    word_reveal(pieces, flat=True)
+    halo_card()
 
     cam = new_camera(scene, fstop=5.6)
     for i in range(0, S.FRAMES + 1, 2):
@@ -766,7 +830,7 @@ def main():
         contrejour(scene)
     else:
         anamorphose(scene)
-    S.compositor(scene)
+    S.compositor(scene, flare=concept() != "contrejour")
     S.render_settings(scene, size, out)
     S.render(scene, out, frames)
 

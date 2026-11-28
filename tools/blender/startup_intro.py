@@ -362,7 +362,7 @@ def camera(scene, roam):
     return cam
 
 
-def compositor(scene):
+def compositor(scene, flare=True):
     """Le reflet d'objectif, posé sur toute l'image (lames comprises) : un
     halo, un trait anamorphique horizontal et des reflets fantômes, qui
     éclatent au clap."""
@@ -392,9 +392,13 @@ def compositor(scene):
     ghosts = glare("Ghosts", 3.0, [(0, 0.0), (CLAP - 0.01, 0.0),
                                    (CLAP + 0.04, 0.3), (CLAP + 1.0, 0.05)])
     links.new(source.outputs["Image"], bloom.inputs["Image"])
-    links.new(bloom.outputs[0], streak.inputs["Image"])
-    links.new(streak.outputs[0], ghosts.inputs["Image"])
-    links.new(ghosts.outputs[0], out.inputs[0])
+    if flare:
+        links.new(bloom.outputs[0], streak.inputs["Image"])
+        links.new(streak.outputs[0], ghosts.inputs["Image"])
+        links.new(ghosts.outputs[0], out.inputs[0])
+    else:
+        # Le halo seul, sans trait ni reflets fantômes.
+        links.new(bloom.outputs[0], out.inputs[0])
     scene.compositing_node_group = tree
     scene.render.use_compositing = True
 
