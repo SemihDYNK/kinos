@@ -572,6 +572,18 @@ def word_reveal(slide, flat=False, make=None):
     """Le mot : le K (les objets de `slide`) glisse à gauche pendant que les
     lettres INOS arrivent écartées, se resserrent et s'allument (cf.
     AppMotion.startupIntroWord)."""
+    # Le support du mot glisse comme le K : les lettres y sont accrochées
+    # (cf. StartupMark._paintWord, qui décale tout le mot avant de placer
+    # chaque lettre). Elles naissent donc à droite du K, près du centre, et
+    # partent avec lui en se resserrant, au lieu de surgir chacune à sa
+    # place finale.
+    bpy.ops.object.empty_add(location=(0, 0, 0))
+    carrier = bpy.context.object
+    carrier.name = "mot"
+    for f, out in ((0.0, 0.0), (WORD_SLIDE[1], 1.0)):
+        carrier.location = (-WORD_SHIFT * out, 0, 0)
+        carrier.keyframe_insert("location", frame=S.frame(word_time(f)))
+    ease_out(carrier, WORD[0])
     for obj in slide:
         base = obj.location.copy()
         for f, out in ((0.0, 0.0), (WORD_SLIDE[1], 1.0)):
@@ -595,7 +607,8 @@ def word_reveal(slide, flat=False, make=None):
             S.key(mat.node_tree.nodes["Principled BSDF"].inputs["Alpha"],
                   alpha)
         obj = letter("INOS"[i], data, mat, flat=flat)
-        base = obj.location.copy() - Vector((WORD_SHIFT, 0, 0))
+        obj.parent = carrier
+        base = obj.location.copy()
         for t, f in [(0, 0.0), (word_time(start), 0.0), (word_time(end), 1.0)]:
             obj.location = base + Vector(
                 (TRACKING * (i + 1) * (1 - f) * S.UNIT, 0, 0))
