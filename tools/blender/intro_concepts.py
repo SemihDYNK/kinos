@@ -6,10 +6,12 @@
   A, « projecteurs » : un grand K de verre, invisible dans le noir, que des
   faisceaux de projecteur révèlent en le balayant tour à tour ; au clap,
   tous se braquent sur lui.
+  « fusion » : la salle et les projecteurs de A, le K en fragments de B,
+  alignés par l'arc de la caméra.
 
 Usage (sans interface) :
   blender --background --factory-startup --python intro_concepts.py -- \\
-      --concept anamorphose|projecteurs --out /chemin/ --size 640x360 \\
+      --concept anamorphose|projecteurs|fusion --out /chemin/ --size 640x360 \\
       --samples 48 [--frames 30,90]
 """
 
@@ -88,6 +90,49 @@ def clap_keys(obj, axis_index=1):
 
 # --- B : l'anamorphose ------------------------------------------------------
 
+def k_fragments(rnd, shard_mat, line_mat, spread, depth=0.0):
+    """Le K en éclats de verre et en tronçons de contour lumineux, chacun
+    repoussé à sa profondeur (`spread`) : vus de l'œil, ils forment le K.
+    `depth` : l'épaisseur des éclats (à la profondeur du K), 0 pour des
+    éclats plats."""
+    hinge = S.to_scene(S.HINGE)
+    pieces = [("barre", S.STEM, True, False),
+              ("basse", S.sample(S.BOTTOM_LEAF, 5), False, False),
+              ("haute", S.sample(S.TOP_LEAF, 5), False, True)]
+    for name, polygon, stem, top in pieces:
+        for i, tri in enumerate(shards(polygon, rnd, stem)):
+            k = rnd.uniform(*spread)
+            obj = fragment(f"éclat {name} {i}", [tri], k, shard_mat,
+                           hinge if top else None)
+            if depth:
+                # Épaisseur et biseau à l'échelle de la profondeur : l'éclat
+                # garde, vu de l'œil, la même allure que les autres.
+                solid = obj.modifiers.new("épaisseur", "SOLIDIFY")
+                solid.thickness = depth * k
+                bevel = obj.modifiers.new("arrondi", "BEVEL")
+                bevel.width = depth * 0.15 * k
+                bevel.segments = 2
+            if top:
+                clap_keys(obj)
+        outline = [S.to_scene(pt) for pt in
+                   (polygon if stem else S.sample(
+                       S.TOP_LEAF if top else S.BOTTOM_LEAF, 12))]
+        edges = list(zip(outline, outline[1:] + outline[:1]))
+        # Le contour en tronçons de quelques segments, chacun à sa
+        # profondeur.
+        i = 0
+        while i < len(edges):
+            n = rnd.randint(2, 4)
+            chunk = edges[i:i + n]
+            i += n
+            obj = fragment(f"contour {name} {i}",
+                           [strip(a, b, 0.004) for a, b in chunk],
+                           rnd.uniform(*spread), line_mat,
+                           hinge if top else None)
+            if top:
+                clap_keys(obj)
+
+
 def projected(point, k):
     """Un point du plan du K, repoussé le long du rayon qui part de l'œil :
     à `k` fois la distance œil-K. Vu de l'œil, il reste au même endroit."""
@@ -142,7 +187,6 @@ def strip(p, q, width):
 def anamorphose(scene):
     S.gallery(S.glass_material(), wide=(EYE - 1.2, S.K_DEPTH + 6.0))
     rnd = random.Random(11)
-    hinge = S.to_scene(S.HINGE)
 
     # Les éclats : du verre sombre, qui s'allume au clap.
     glass = bpy.data.materials.new("éclat")
@@ -162,32 +206,7 @@ def anamorphose(scene):
           [(0, 0.0), (0.8, 0.0), (2.2, 1.2), (ARRIVE, 3.0),
            (S.CLAP - 0.01, 3.0), (S.CLAP + 0.04, 9.0), (S.CLAP + 0.8, 4.0)])
 
-    pieces = [("barre", S.STEM, True, False),
-              ("basse", S.sample(S.BOTTOM_LEAF, 5), False, False),
-              ("haute", S.sample(S.TOP_LEAF, 5), False, True)]
-    for name, polygon, stem, top in pieces:
-        for i, tri in enumerate(shards(polygon, rnd, stem)):
-            obj = fragment(f"éclat {name} {i}", [tri], rnd.uniform(0.35, 3.4),
-                           glass, hinge if top else None)
-            if top:
-                clap_keys(obj)
-        outline = [S.to_scene(pt) for pt in
-                   (polygon if stem else S.sample(
-                       S.TOP_LEAF if top else S.BOTTOM_LEAF, 12))]
-        edges = list(zip(outline, outline[1:] + outline[:1]))
-        # Le contour en tronçons de quelques segments, chacun à sa
-        # profondeur.
-        i = 0
-        while i < len(edges):
-            n = rnd.randint(2, 4)
-            chunk = edges[i:i + n]
-            i += n
-            obj = fragment(f"contour {name} {i}",
-                           [strip(a, b, 0.004) for a, b in chunk],
-                           rnd.uniform(0.35, 3.4), line,
-                           hinge if top else None)
-            if top:
-                clap_keys(obj)
+    k_fragments(rnd, glass, line, spread=(0.35, 3.4))
 
     roam = S.lights()
     roam.hide_render = True
@@ -210,15 +229,13 @@ def anamorphose(scene):
 
 # --- A : les projecteurs ----------------------------------------------------
 
-def projecteurs(scene):
-    S.gallery(S.glass_material(), wide=(4.0, S.K_DEPTH + 6.0), edges=False)
-    # Le K : du verre épais ; dans le noir, seuls les faisceaux qui le
-    # balaient le révèlent.
-    k = bpy.data.materials.new("K de verre")
-    k.use_nodes = True
-    p = k.node_tree.nodes["Principled BSDF"]
-    # Un verre fumé, satiné sous un vernis brillant : un faisceau s'étale
-    # sur ses faces, et ses biseaux en accrochent un reflet net.
+def smoked_glass(name):
+    """Un verre fumé, satiné sous un vernis brillant : un faisceau s'étale
+    sur ses faces, et ses biseaux en accrochent un reflet net. Il s'allume
+    au clap."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    p = m.node_tree.nodes["Principled BSDF"]
     p.inputs["Base Color"].default_value = (0.35, 0.35, 0.35, 1)
     p.inputs["Roughness"].default_value = 0.25
     p.inputs["IOR"].default_value = 1.5
@@ -231,22 +248,19 @@ def projecteurs(scene):
     S.key(p.inputs["Emission Strength"],
           [(0, 0.0), (S.CLAP - 0.01, 0.0), (S.CLAP + 0.04, 2.5),
            (S.CLAP + 0.8, 1.0)])
-    pieces = [S.k_piece("barre", S.STEM, k),
-              S.k_piece("basse", S.sample(S.BOTTOM_LEAF), k, pivot=S.HINGE),
-              S.k_piece("haute", S.sample(S.TOP_LEAF), k, pivot=S.HINGE)]
-    for piece in pieces:
-        piece.modifiers["épaisseur"].thickness = 0.07
-        piece.modifiers["arrondi"].width = 0.012
-        piece.modifiers["arrondi"].segments = 4
-    clap_keys(pieces[2])
+    return m
 
+
+def hall(scene):
+    """La salle : la galerie au loin, la brume, et quatre projecteurs qui
+    balaient le K tour à tour avant de tous se braquer sur lui ; au clap,
+    le contre-jour et la lumière du K s'allument enfin."""
+    S.gallery(S.glass_material(), wide=(4.0, S.K_DEPTH + 6.0), edges=False)
     roam = S.lights()
     roam.hide_render = True
     S.world(scene)
     scene.world.node_tree.nodes["Principled Volume"].inputs[
         "Density"].default_value = 0.012
-    # Seuls les projecteurs révèlent le K : le contre-jour et la lumière du
-    # K, qui le traversaient, attendent le clap.
     for light in [o for o in scene.objects if o.type == "LIGHT"
                   and o.data.type in ("AREA", "POINT")
                   and abs(o.location.y - S.K_DEPTH) < 1.0]:
@@ -256,21 +270,18 @@ def projecteurs(scene):
             light.data.energy = energy
             light.data.keyframe_insert("energy", frame=S.frame(seconds))
 
-    # Les projecteurs : hauts, de part et d'autre ; chacun balaie le K à
-    # son tour (une cible qui glisse), puis tous se braquent sur lui.
     centre = Vector((0, S.K_DEPTH, 0))
     rigs = [((-2.6, S.K_DEPTH - 1.6, 2.4), 0.5, -1),
             ((2.8, S.K_DEPTH - 0.8, 2.8), 1.3, 1),
             ((-2.2, S.K_DEPTH + 1.8, 3.0), 2.1, 1),
             ((2.0, S.K_DEPTH + 1.2, -2.2), 2.9, -1)]
-    for n, (where, start, way) in enumerate(rigs):
+    for where, start, way in rigs:
         bpy.ops.object.light_add(type="SPOT", location=where)
         spot = bpy.context.object
         spot.data.spot_size = math.radians(14)
         spot.data.spot_blend = 0.35
         # Une source assez large pour que son reflet coure sur les biseaux.
         spot.data.shadow_soft_size = 0.4
-        # Le faisceau passe juste derrière le K : le verre le réfracte.
         bpy.ops.object.empty_add(location=centre)
         target = bpy.context.object
         track = spot.constraints.new("TRACK_TO")
@@ -290,19 +301,53 @@ def projecteurs(scene):
             spot.data.energy = energy
             spot.data.keyframe_insert("energy", frame=S.frame(seconds))
 
-    # La caméra : un lent arc de cercle, de trois quarts à face, qui descend
-    # un peu ; elle finit face au K.
-    cam = new_camera(scene, fstop=5.6)
+
+def orbit(scene, fstop, drift=0.12):
+    """Un lent arc de cercle, de trois quarts à face, qui descend un peu ;
+    il finit face au K, exactement à l'œil (EYE) si `drift` est nul."""
+    cam = new_camera(scene, fstop=fstop)
     for i in range(0, S.FRAMES + 1, 2):
         s = i / S.FPS
         e = eased(s / S.DOLLY_END)
         angle = math.radians(38) * (1 - e)
         radius = 5.2 + (S.REST - 5.2) * e
         height = 0.6 * (1 - e)
-        drift = 0.12 * max(0.0, s - S.DOLLY_END) / (S.SECONDS - S.DOLLY_END)
+        push = drift * max(0.0, s - S.DOLLY_END) / (S.SECONDS - S.DOLLY_END)
         position = (radius * math.sin(angle),
-                    S.K_DEPTH - radius * math.cos(angle) + drift, height)
+                    S.K_DEPTH - radius * math.cos(angle) + push, height)
         aim_camera(cam, position, (0, S.K_DEPTH, 0.03), 0.0, s)
+
+
+def projecteurs(scene):
+    """A : un grand K de verre fumé, que seuls les faisceaux révèlent."""
+    k = smoked_glass("K de verre")
+    pieces = [S.k_piece("barre", S.STEM, k),
+              S.k_piece("basse", S.sample(S.BOTTOM_LEAF), k, pivot=S.HINGE),
+              S.k_piece("haute", S.sample(S.TOP_LEAF), k, pivot=S.HINGE)]
+    for piece in pieces:
+        piece.modifiers["épaisseur"].thickness = 0.07
+        piece.modifiers["arrondi"].width = 0.012
+        piece.modifiers["arrondi"].segments = 4
+    clap_keys(pieces[2])
+    hall(scene)
+    orbit(scene, fstop=5.6)
+
+
+def fusion(scene):
+    """A et B : la salle et les projecteurs de A ; le K en éclats de verre
+    épais et en tronçons de contour, dispersés en profondeur. Les faisceaux
+    accrochent ces fragments flottants pendant l'arc de la caméra, et ils
+    s'alignent en K quand elle arrive face à lui ; puis le clap."""
+    line, emit = S.emission_material("contour", 0.0)
+    S.key(emit.inputs["Strength"],
+          [(0, 0.0), (0.6, 0.0), (1.6, 0.35), (3.6, 1.4), (S.DOLLY_END, 2.6),
+           (S.CLAP - 0.01, 2.6), (S.CLAP + 0.04, 8.0), (S.CLAP + 0.8, 3.5)])
+    k_fragments(random.Random(11), smoked_glass("éclat"), line,
+                spread=(0.55, 1.9), depth=0.05)
+    hall(scene)
+    # Profondeur de champ large : les fragments, à toutes les distances,
+    # restent lisibles.
+    orbit(scene, fstop=9.0, drift=0.0)
 
 
 def main():
@@ -310,6 +355,8 @@ def main():
     scene = S.reset()
     if concept() == "projecteurs":
         projecteurs(scene)
+    elif concept() == "fusion":
+        fusion(scene)
     else:
         anamorphose(scene)
     S.compositor(scene)
