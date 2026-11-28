@@ -11,7 +11,7 @@
 
 Usage (sans interface) :
   blender --background --factory-startup --python intro_concepts.py -- \\
-      --concept anamorphose|projecteurs|fusion|complet|contrejour --out /chemin/ --size 640x360 \\
+      --concept anamorphose|projecteurs|fusion|complet|contrejour|v5 --out /chemin/ --size 640x360 \\
       --samples 48 [--frames 30,90]
 """
 
@@ -25,6 +25,26 @@ from mathutils import Vector, geometry
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import startup_intro as S  # noqa: E402
+
+import colorsys  # noqa: E402
+
+# v5 : rendu en couleur autour d'une teinte de référence ; Kinos fait
+# tourner les teintes pour amener la référence sur la dominante du film
+# (les écarts d'irisation suivent, les blancs restent blancs).
+REF_HUE = 0.55
+
+
+def colour():
+    return concept() == "v5"
+
+
+def tint(offset=0.0, saturation=0.6, value=1.0):
+    """Une couleur autour de la teinte de référence (blanc hors v5)."""
+    if not colour():
+        return (value, value, value, 1)
+    r, g, b = colorsys.hsv_to_rgb((REF_HUE + offset) % 1.0, saturation, value)
+    return (r, g, b, 1)
+
 
 ARRIVE = 4.0  # anamorphose : la caméra au point de vue exact
 EYE = S.K_DEPTH - S.REST  # profondeur de ce point de vue
@@ -255,7 +275,7 @@ def smoked_glass(name, glow=None):
     return m
 
 
-def flat_light(name, glow, alpha=None):
+def flat_light(name, glow, alpha=None, color=(1, 1, 1, 1)):
     """De la lumière à plat, sans matière : une émission blanche, qui
     apparaît selon `alpha` (secondes, opacité) si donné."""
     m = bpy.data.materials.new(name)
@@ -263,7 +283,7 @@ def flat_light(name, glow, alpha=None):
     nodes, links = m.node_tree.nodes, m.node_tree.links
     nodes.remove(nodes["Principled BSDF"])
     emit = nodes.new("ShaderNodeEmission")
-    emit.inputs["Color"].default_value = (1, 1, 1, 1)
+    emit.inputs["Color"].default_value = color
     S.key(emit.inputs["Strength"], glow)
     shader = emit.outputs[0]
     if alpha:
@@ -537,7 +557,8 @@ def word_reveal(slide, flat=False):
                 (word_time(end), LETTER_GLOW)]
         alpha = [(0, 0.0), (word_time(start), 0.0), (word_time(end), 1.0)]
         if flat:
-            mat = flat_light(f"lettre {i}", glow, alpha)
+            mat = flat_light(f"lettre {i}", glow, alpha,
+                             color=tint(saturation=0.22))
         else:
             mat = smoked_glass(f"lettre {i}", glow=glow)
             S.key(mat.node_tree.nodes["Principled BSDF"].inputs["Alpha"],
@@ -638,6 +659,89 @@ def weave(s):
     return Vector((x, y, z)), roll
 
 
+def glowing_glass():
+    """v5 : le verre des lames porte une lueur colorée, comme l'intro
+    actuelle (cf. startup_liquid.frag, `spread` et `iris`) : des bandes
+    larges, plus vives au cœur de la lame, qui ondulent lentement le long
+    de sa hauteur ; chaque lame a sa teinte autour de la référence. La
+    réfraction du verre reste réelle par-dessus."""
+    m = S.glass_material()
+    m.name = "verre irisé"
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    out = nodes["Material Output"]
+    glass = nodes["Principled BSDF"]
+    coord = nodes.new("ShaderNodeTexCoord")
+    info = nodes.new("ShaderNodeObjectInfo")
+    split = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(coord.outputs["Generated"], split.inputs[0])
+    # Au cœur de la lame, pas sur ses bords : sin(pi x)^2.
+    across = nodes.new("ShaderNodeMath")
+    across.operation = "MULTIPLY"
+    across.inputs[1].default_value = math.pi
+    links.new(split.outputs["X"], across.inputs[0])
+    sine = nodes.new("ShaderNodeMath")
+    sine.operation = "SINE"
+    links.new(across.outputs[0], sine.inputs[0])
+    core = nodes.new("ShaderNodeMath")
+    core.operation = "POWER"
+    core.inputs[1].default_value = 2.0
+    links.new(sine.outputs[0], core.inputs[0])
+    # Des bandes qui ondulent le long de la hauteur (bruit 4D animé).
+    wave = nodes.new("ShaderNodeTexNoise")
+    wave.noise_dimensions = "4D"
+    wave.inputs["Scale"].default_value = 1.6
+    S.key(wave.inputs["W"], [(0, 0.0), (S.SECONDS, 1.4)])
+    for fc in getattr(getattr(m.node_tree.animation_data, "action", None),
+                      "fcurves", []) or []:
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"
+    shift = nodes.new("ShaderNodeVectorMath")
+    shift.operation = "ADD"
+    links.new(coord.outputs["Generated"], shift.inputs[0])
+    links.new(info.outputs["Random"], shift.inputs[1])
+    links.new(shift.outputs[0], wave.inputs["Vector"])
+    bands = nodes.new("ShaderNodeMath")
+    bands.operation = "POWER"
+    bands.inputs[1].default_value = 6.0
+    links.new(wave.outputs["Fac"], bands.inputs[0])
+    level = nodes.new("ShaderNodeMath")
+    level.operation = "MULTIPLY"
+    links.new(core.outputs[0], level.inputs[0])
+    links.new(bands.outputs[0], level.inputs[1])
+    strength = nodes.new("ShaderNodeMath")
+    strength.operation = "MULTIPLY"
+    # Faible : elle s'additionne à travers toutes les lames empilées.
+    S.key(strength.inputs[1], [(0, 0.5), (S.CLAP - 0.01, 0.6),
+                               (S.CLAP + 0.1, 1.0), (S.SECONDS, 0.6)])
+    links.new(level.outputs[0], strength.inputs[0])
+    # La teinte : propre à chaque lame et à chaque bande, autour de la
+    # référence.
+    hue_mix = nodes.new("ShaderNodeMath")
+    hue_mix.operation = "MULTIPLY_ADD"
+    hue_mix.inputs[1].default_value = 0.5
+    links.new(info.outputs["Random"], hue_mix.inputs[0])
+    links.new(wave.outputs["Fac"], hue_mix.inputs[2])
+    hue = nodes.new("ShaderNodeMapRange")
+    hue.inputs["From Min"].default_value = 0.3
+    hue.inputs["From Max"].default_value = 1.2
+    hue.inputs["To Min"].default_value = REF_HUE - 0.16
+    hue.inputs["To Max"].default_value = REF_HUE + 0.16
+    links.new(hue_mix.outputs[0], hue.inputs["Value"])
+    hsv = nodes.new("ShaderNodeCombineColor")
+    hsv.mode = "HSV"
+    hsv.inputs[1].default_value = 0.8
+    hsv.inputs[2].default_value = 1.0
+    links.new(hue.outputs[0], hsv.inputs[0])
+    emit = nodes.new("ShaderNodeEmission")
+    links.new(hsv.outputs[0], emit.inputs["Color"])
+    links.new(strength.outputs[0], emit.inputs["Strength"])
+    add = nodes.new("ShaderNodeAddShader")
+    links.new(glass.outputs[0], add.inputs[0])
+    links.new(emit.outputs[0], add.inputs[1])
+    links.new(add.outputs[0], out.inputs["Surface"])
+    return m
+
+
 def crossing_gallery(glass, frosted):
     """Des rangées de lames en travers du chemin : à chacune, un interstice
     s'ouvre là où la caméra la franchit (elles passent tout près de
@@ -684,9 +788,14 @@ def crossing_gallery(glass, frosted):
                 continue
             # Une arête sur trois environ : allumée dès le début pour les
             # premières, à son tour pour les autres ; l'onde du clap.
-            start = rnd.uniform(-1.0, 0.2) if rnd.random() < 0.25 \
+            # Dès la première image, une part des arêtes brille déjà (plus
+            # en v5 : pas de passage noir).
+            start = rnd.uniform(-1.0, 0.2) \
+                if rnd.random() < (0.45 if colour() else 0.25) \
                 else 0.3 + row * 0.25 + rnd.uniform(0, 0.5)
             mat, emit = S.emission_material(f"arête {row}-{cx:.2f}", 0.0)
+            emit.inputs["Color"].default_value = tint(
+                rnd.uniform(-0.1, 0.1), saturation=0.5)
             near = min(1.0, abs(cx - cam.x) / 1.5)
             peak = 1.5 * (0.35 + 0.65 * near)
             wave = S.CLAP + 0.07 * math.hypot(cx, y - S.K_DEPTH)
@@ -728,15 +837,31 @@ def glass_environment(scene):
     band.inputs[0].default_value = 1.0
     sharp = nodes.new("ShaderNodeMath")
     sharp.operation = "POWER"
-    sharp.inputs[1].default_value = 8.0
+    sharp.inputs[1].default_value = 4.0 if colour() else 8.0
     noise = nodes.new("ShaderNodeTexNoise")
     noise.inputs["Scale"].default_value = 2.5
     patchy = nodes.new("ShaderNodeMath")
     patchy.operation = "MULTIPLY"
     level = nodes.new("ShaderNodeMath")
     level.operation = "MULTIPLY"
-    level.inputs[1].default_value = 1.0
+    level.inputs[1].default_value = 3.0 if colour() else 1.0
     sky = nodes.new("ShaderNodeBackground")
+    if colour():
+        # Des bandes de couleur, la teinte variant autour de la référence
+        # (les irisations de l'intro actuelle).
+        hue_noise = nodes.new("ShaderNodeTexNoise")
+        hue_noise.inputs["Scale"].default_value = 1.3
+        spread = nodes.new("ShaderNodeMapRange")
+        spread.inputs["To Min"].default_value = REF_HUE - 0.16
+        spread.inputs["To Max"].default_value = REF_HUE + 0.16
+        hsv = nodes.new("ShaderNodeCombineColor")
+        hsv.mode = "HSV"
+        hsv.inputs[1].default_value = 0.9
+        hsv.inputs[2].default_value = 1.0
+        links.new(coord.outputs["Generated"], hue_noise.inputs["Vector"])
+        links.new(hue_noise.outputs["Fac"], spread.inputs["Value"])
+        links.new(spread.outputs[0], hsv.inputs[0])
+        links.new(hsv.outputs[0], sky.inputs["Color"])
     mix = nodes.new("ShaderNodeMixShader")
     links.new(coord.outputs["Generated"], split.inputs[0])
     links.new(split.outputs["Z"], height.inputs[0])
@@ -785,6 +910,7 @@ def halo_card():
                             (S.CLAP + 0.05, 2.5), (S.CLAP + 0.9, 1.2),
                             (WORD[1], 2.0)])
     emit = nodes.new("ShaderNodeEmission")
+    emit.inputs["Color"].default_value = tint(saturation=0.75)
     links.new(coord.outputs["Generated"], mapping.inputs["Vector"])
     links.new(mapping.outputs[0], gradient.inputs["Vector"])
     links.new(gradient.outputs["Fac"], soft.inputs[0])
@@ -804,7 +930,8 @@ def contrejour(scene):
     frosted.name = "verre dépoli"
     frosted.node_tree.nodes["Principled BSDF"].inputs[
         "Roughness"].default_value = 0.35
-    crossing_gallery(S.glass_material(), frosted)
+    crossing_gallery(glowing_glass() if colour() else S.glass_material(),
+                     frosted)
     roam = S.lights()
     S.world(scene)
     glass_environment(scene)
@@ -821,6 +948,7 @@ def contrejour(scene):
                   and abs(o.location.y - S.K_DEPTH) < 1.0]:
         light.data.animation_data_clear()
         back = light.data.type == "AREA"
+        light.data.color = tint(saturation=0.7)[:3]
         keys = ([(0, 160), (2.5, 260), (4.2, 380), (S.CLAP - 0.01, 380),
                  (S.CLAP + 0.05, 520), (S.CLAP + 0.9, 380), (WORD[1], 520)]
                 if back else
@@ -865,7 +993,8 @@ def contrejour(scene):
     light = flat_light("K", [(0, 0.0), (1.6, 0.0), (3.8, 0.55),
                              (S.CLAP - 0.01, 0.65), (S.CLAP + 0.04, 3.0),
                              (S.CLAP + 0.8, LETTER_GLOW)],
-                       alpha=[(0, 0.0), (1.6, 0.0), (2.8, 1.0)])
+                       alpha=[(0, 0.0), (1.6, 0.0), (2.8, 1.0)],
+                       color=tint(saturation=0.22))
     pieces = [S.k_piece("barre", S.STEM, light),
               S.k_piece("basse", S.sample(S.BOTTOM_LEAF), light,
                         pivot=S.HINGE),
@@ -895,11 +1024,12 @@ def main():
         fusion(scene)
     elif concept() == "complet":
         complete(scene)
-    elif concept() == "contrejour":
+    elif concept() in ("contrejour", "v5"):
         contrejour(scene)
     else:
         anamorphose(scene)
-    S.compositor(scene, flare=concept() != "contrejour")
+    S.compositor(scene, flare=concept() not in ("contrejour", "v5"),
+                 rays=concept() == "v5")
     S.render_settings(scene, size, out)
     S.render(scene, out, frames)
 

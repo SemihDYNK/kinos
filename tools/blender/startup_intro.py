@@ -362,7 +362,7 @@ def camera(scene, roam):
     return cam
 
 
-def compositor(scene, flare=True):
+def compositor(scene, flare=True, rays=False):
     """Le reflet d'objectif, posé sur toute l'image (lames comprises) : un
     halo, un trait anamorphique horizontal et des reflets fantômes, qui
     éclatent au clap."""
@@ -396,6 +396,15 @@ def compositor(scene, flare=True):
         links.new(bloom.outputs[0], streak.inputs["Image"])
         links.new(streak.outputs[0], ghosts.inputs["Image"])
         links.new(ghosts.outputs[0], out.inputs[0])
+    elif rays:
+        # Le halo, et les rayons qui partent des lettres dans la brume
+        # (comme dans l'intro actuelle) : au clap, puis sur le mot.
+        beams = glare("Sun Beams", 1.4, [(0, 0.0), (CLAP - 0.01, 0.0),
+                                         (CLAP + 0.05, 0.55),
+                                         (CLAP + 0.8, 0.2), (5.7, 0.3)],
+                      Size=0.55)
+        links.new(bloom.outputs[0], beams.inputs["Image"])
+        links.new(beams.outputs[0], out.inputs[0])
     else:
         # Le halo seul, sans trait ni reflets fantômes.
         links.new(bloom.outputs[0], out.inputs[0])
