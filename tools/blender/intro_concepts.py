@@ -615,23 +615,30 @@ def complete(scene):
 
 # --- A + C : le contre-jour et la traversée ---------------------------------
 
+# La traversée arrive à l'œil juste après le clap.
+ARRIVAL = S.CLAP + 0.3
+
+
 def weave(s):
     """La caméra de la traversée à l'instant `s` : elle avance sans jamais
     s'arrêter avant l'arrivée, louvoie d'un interstice à l'autre, monte et
     roule un peu ; elle finit face au K, à l'œil."""
-    t = min(1.0, s / S.DOLLY_END)
+    t = min(1.0, s / ARRIVAL)
     # Une courbe douce (vitesse de pointe 1,5 fois la moyenne, contre 3
-    # pour un cubique) : un mouvement ample, jamais pressé.
-    progress = t * t * (3 - 2 * t)
+    # pour un cubique), mêlée d'un peu d'allure constante : la caméra ne
+    # s'arrête pas avant le clap ; elle arrive juste après, puis pousse
+    # encore, à peine, jusqu'à la fin.
+    progress = 0.6 * t * t * (3 - 2 * t) + 0.4 * t
     free = (1 - progress) ** 1.2
-    y = 1.2 + (EYE - 1.2) * progress
+    push = 0.25 * max(0.0, s - ARRIVAL) / (S.SECONDS - ARRIVAL)
+    y = 1.2 + (EYE - 1.2) * progress + push
     x = 0.38 * math.sin(1.15 * s + 0.4) * free
     z = 0.4 * math.sin(0.8 * s + 2.0) * free
     roll = 0.05 * math.sin(0.7 * s + 0.6) * free
     return Vector((x, y, z)), roll
 
 
-def crossing_gallery(glass):
+def crossing_gallery(glass, frosted):
     """Des rangées de lames en travers du chemin : à chacune, un interstice
     s'ouvre là où la caméra la franchit (elles passent tout près de
     l'objectif). Devant le K, la dernière rangée s'écarte pour le laisser
@@ -669,7 +676,10 @@ def crossing_gallery(glass):
             pane = bpy.context.object
             pane.scale = (width, 0.012, height)
             pane.rotation_euler = (0, lean, yaw)
-            pane.data.materials.append(glass)
+            # Près du K, un verre dépoli : un verre clair y renvoyait des
+            # copies nettes du K, qui se lisaient comme des doublons.
+            pane.data.materials.append(
+                frosted if abs(y - S.K_DEPTH) < 2.6 else glass)
             if rnd.random() > 0.3:
                 continue
             # Une arête sur trois environ : allumée dès le début pour les
@@ -678,7 +688,7 @@ def crossing_gallery(glass):
                 else 0.3 + row * 0.25 + rnd.uniform(0, 0.5)
             mat, emit = S.emission_material(f"arête {row}-{cx:.2f}", 0.0)
             near = min(1.0, abs(cx - cam.x) / 1.5)
-            peak = 2.6 * (0.35 + 0.65 * near)
+            peak = 1.5 * (0.35 + 0.65 * near)
             wave = S.CLAP + 0.07 * math.hypot(cx, y - S.K_DEPTH)
             # Après l'onde, les arêtes proches du mot gardent sa lumière,
             # d'autant plus qu'elles en sont près.
@@ -686,7 +696,7 @@ def crossing_gallery(glass):
             keys = [(max(0.0, start), 0.0 if start > 0 else peak * 0.6),
                     (max(0.0, start) + 0.2, peak),
                     (max(0.0, start) + 1.2, 0.0),
-                    (wave, 0.0), (wave + 0.06, peak * 0.7),
+                    (wave, 0.0), (wave + 0.08, peak * 0.6),
                     (wave + 0.7, peak * 0.35 * halo),
                     (WORD[1], peak * 0.5 * halo)]
             S.key(emit.inputs["Strength"], keys)
@@ -694,8 +704,53 @@ def crossing_gallery(glass):
             edge = bpy.context.object
             edge.parent = pane
             edge.location = (rnd.choice((-0.5, 0.5)), 0, 0)
-            edge.scale = (0.006 / width, 1.2, 1.0)
+            # Plus large et moins vive : une lueur, pas un fil blanc.
+            edge.scale = (0.014 / width, 1.2, 1.0)
             edge.data.materials.append(mat)
+
+
+def glass_environment(scene):
+    """Ce que le verre reflète : un ciel sombre avec une bande claire et
+    irrégulière à hauteur d'horizon, vu seulement dans les reflets (la
+    caméra et la brume n'en voient rien). Les lames, inclinées chacune à
+    sa façon, en font glisser des lueurs sur leurs faces quand on passe."""
+    tree = scene.world.node_tree
+    nodes, links = tree.nodes, tree.links
+    out = nodes["World Output"]
+    black = nodes["Background"]
+    path = nodes.new("ShaderNodeLightPath")
+    coord = nodes.new("ShaderNodeTexCoord")
+    split = nodes.new("ShaderNodeSeparateXYZ")
+    height = nodes.new("ShaderNodeMath")
+    height.operation = "ABSOLUTE"
+    band = nodes.new("ShaderNodeMath")
+    band.operation = "SUBTRACT"
+    band.inputs[0].default_value = 1.0
+    sharp = nodes.new("ShaderNodeMath")
+    sharp.operation = "POWER"
+    sharp.inputs[1].default_value = 8.0
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 2.5
+    patchy = nodes.new("ShaderNodeMath")
+    patchy.operation = "MULTIPLY"
+    level = nodes.new("ShaderNodeMath")
+    level.operation = "MULTIPLY"
+    level.inputs[1].default_value = 1.0
+    sky = nodes.new("ShaderNodeBackground")
+    mix = nodes.new("ShaderNodeMixShader")
+    links.new(coord.outputs["Generated"], split.inputs[0])
+    links.new(split.outputs["Z"], height.inputs[0])
+    links.new(height.outputs[0], band.inputs[1])
+    links.new(band.outputs[0], sharp.inputs[0])
+    links.new(coord.outputs["Generated"], noise.inputs["Vector"])
+    links.new(sharp.outputs[0], patchy.inputs[0])
+    links.new(noise.outputs["Fac"], patchy.inputs[1])
+    links.new(patchy.outputs[0], level.inputs[0])
+    links.new(level.outputs[0], sky.inputs["Strength"])
+    links.new(path.outputs["Is Glossy Ray"], mix.inputs["Fac"])
+    links.new(black.outputs[0], mix.inputs[1])
+    links.new(sky.outputs[0], mix.inputs[2])
+    links.new(mix.outputs[0], out.inputs["Surface"])
 
 
 def halo_card():
@@ -745,9 +800,20 @@ def contrejour(scene):
     grandit à l'approche. Le K, d'abord vu à travers les lames et dans
     leurs reflets, est un verre sombre et épais découpé par sa propre
     lumière ; il ne s'allume de l'intérieur qu'au clap. Puis KINOS."""
-    crossing_gallery(S.glass_material())
+    frosted = S.glass_material()
+    frosted.name = "verre dépoli"
+    frosted.node_tree.nodes["Principled BSDF"].inputs[
+        "Roughness"].default_value = 0.35
+    crossing_gallery(S.glass_material(), frosted)
     roam = S.lights()
     S.world(scene)
+    glass_environment(scene)
+    # Les deux longues lumières latérales se reflétaient en barres fixes
+    # en haut de l'image : l'environnement du verre les remplace.
+    for light in scene.objects:
+        if light.type == "LIGHT" and light.data.type == "AREA" and \
+                light.data.size_y > 10:
+            light.hide_render = True
     # Le halo dès le début : le contre-jour et la lumière du K montent
     # avec l'approche, puis éclatent au clap.
     for light in [o for o in scene.objects if o.type == "LIGHT"
@@ -794,9 +860,12 @@ def contrejour(scene):
     # télé ; toute la matière reste dans les lames. Comme dans l'intro
     # actuelle, le K s'éclaire en retenue pendant l'approche, puis prend
     # toute sa brillance au clap.
+    # Invisible tant qu'il ne s'éclaire pas : éteint, il faisait une
+    # découpe noire sur le halo.
     light = flat_light("K", [(0, 0.0), (1.6, 0.0), (3.8, 0.55),
                              (S.CLAP - 0.01, 0.65), (S.CLAP + 0.04, 3.0),
-                             (S.CLAP + 0.8, LETTER_GLOW)])
+                             (S.CLAP + 0.8, LETTER_GLOW)],
+                       alpha=[(0, 0.0), (1.6, 0.0), (2.8, 1.0)])
     pieces = [S.k_piece("barre", S.STEM, light),
               S.k_piece("basse", S.sample(S.BOTTOM_LEAF), light,
                         pivot=S.HINGE),
