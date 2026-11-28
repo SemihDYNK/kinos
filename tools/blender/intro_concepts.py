@@ -94,8 +94,9 @@ def k_fragments(rnd, shard_mat, line_mat, spread, depth=0.0):
     """Le K en éclats de verre et en tronçons de contour lumineux, chacun
     repoussé à sa profondeur (`spread`) : vus de l'œil, ils forment le K.
     `depth` : l'épaisseur des éclats (à la profondeur du K), 0 pour des
-    éclats plats."""
+    éclats plats. Rend la liste (objet, profondeur, sorte)."""
     hinge = S.to_scene(S.HINGE)
+    built = []
     pieces = [("barre", S.STEM, True, False),
               ("basse", S.sample(S.BOTTOM_LEAF, 5), False, False),
               ("haute", S.sample(S.TOP_LEAF, 5), False, True)]
@@ -104,6 +105,7 @@ def k_fragments(rnd, shard_mat, line_mat, spread, depth=0.0):
             k = rnd.uniform(*spread)
             obj = fragment(f"éclat {name} {i}", [tri], k, shard_mat,
                            hinge if top else None)
+            built.append((obj, k, "éclat"))
             if depth:
                 # Épaisseur et biseau à l'échelle de la profondeur : l'éclat
                 # garde, vu de l'œil, la même allure que les autres.
@@ -125,12 +127,14 @@ def k_fragments(rnd, shard_mat, line_mat, spread, depth=0.0):
             n = rnd.randint(2, 4)
             chunk = edges[i:i + n]
             i += n
+            k = rnd.uniform(*spread)
             obj = fragment(f"contour {name} {i}",
                            [strip(a, b, 0.004) for a, b in chunk],
-                           rnd.uniform(*spread), line_mat,
-                           hinge if top else None)
+                           k, line_mat, hinge if top else None)
+            built.append((obj, k, "contour"))
             if top:
                 clap_keys(obj)
+    return built
 
 
 def projected(point, k):
@@ -333,6 +337,18 @@ def projecteurs(scene):
     orbit(scene, fstop=5.6)
 
 
+# Fusion : les fragments rejoignent le plan du K entre ces deux instants.
+JOIN = (3.7, 4.15)
+
+
+def show(obj, since=None, until=None):
+    """Visible au rendu à partir de `since`, ou jusqu'à `until` (s)."""
+    for seconds, hidden in ([(0, True), (since, False)] if since is not None
+                            else [(0, False), (until, True)]):
+        obj.hide_render = hidden
+        obj.keyframe_insert("hide_render", frame=S.frame(seconds))
+
+
 def fusion(scene):
     """A et B : la salle et les projecteurs de A ; le K en éclats de verre
     épais et en tronçons de contour, dispersés en profondeur. Les faisceaux
@@ -342,8 +358,34 @@ def fusion(scene):
     S.key(emit.inputs["Strength"],
           [(0, 0.0), (0.6, 0.0), (1.6, 0.35), (3.6, 1.4), (S.DOLLY_END, 2.6),
            (S.CLAP - 0.01, 2.6), (S.CLAP + 0.04, 8.0), (S.CLAP + 0.8, 3.5)])
-    k_fragments(random.Random(11), smoked_glass("éclat"), line,
-                spread=(0.55, 1.9), depth=0.05)
+    glass = smoked_glass("verre fumé")
+    built = k_fragments(random.Random(11), glass, line, spread=(0.55, 1.9),
+                        depth=0.05)
+    # Les fragments rejoignent le plan du K en glissant chacun le long de
+    # son rayon de vue (immobiles vus de l'œil), puis les éclats cèdent la
+    # place au K plein, de même forme : plus aucune jointure. Le contour
+    # reste posé sur lui, à peine devant.
+    eye = Vector((0, EYE, 0))
+    for obj, k, kind in built:
+        home, final = obj.location.copy(), (0.97 if kind == "contour"
+                                            else 1.0) / k
+        for seconds, factor in [(0, 1.0), (JOIN[0], 1.0), (JOIN[1], final)]:
+            obj.location = eye + (home - eye) * factor
+            obj.scale = (factor,) * 3
+            obj.keyframe_insert("location", frame=S.frame(seconds))
+            obj.keyframe_insert("scale", frame=S.frame(seconds))
+        if kind == "éclat":
+            show(obj, until=JOIN[1])
+    pieces = [S.k_piece("barre", S.STEM, glass),
+              S.k_piece("basse", S.sample(S.BOTTOM_LEAF), glass,
+                        pivot=S.HINGE),
+              S.k_piece("haute", S.sample(S.TOP_LEAF), glass, pivot=S.HINGE)]
+    for piece in pieces:
+        piece.modifiers["épaisseur"].thickness = 0.05
+        piece.modifiers["arrondi"].width = 0.008
+        piece.modifiers["arrondi"].segments = 4
+        show(piece, since=JOIN[1])
+    clap_keys(pieces[2])
     hall(scene)
     # Profondeur de champ large : les fragments, à toutes les distances,
     # restent lisibles.
