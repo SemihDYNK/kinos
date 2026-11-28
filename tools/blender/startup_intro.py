@@ -165,7 +165,7 @@ def gallery(glass):
             # Le couloir de la caméra ; devant le K, un dégagement plus
             # large ; derrière lui, la galerie continue.
             clear = CORRIDOR + 0.2
-            if K_DEPTH - REST - 0.5 < y < K_DEPTH + 0.6:
+            if K_DEPTH - REST - 0.5 < y < K_DEPTH + 3.0:
                 clear = 1.5
             if abs(cx) < clear:
                 continue
@@ -173,21 +173,26 @@ def gallery(glass):
             bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, y, 0))
             pane = bpy.context.object
             pane.scale = (width, 0.012, height)
-            lean = rnd.uniform(-0.45, 0.45) if rnd.random() < 0.3 \
-                else rnd.uniform(-0.05, 0.05)
+            lean = rnd.uniform(-0.25, 0.25) if rnd.random() < 0.15 \
+                else rnd.uniform(-0.04, 0.04)
             pane.rotation_euler = (0, lean, rnd.uniform(-0.35, 0.35))
             pane.data.materials.append(glass)
             # Les arêtes : allumées à leur tour, d'avant en arrière.
             start = 0.7 + row * 0.42 + rnd.uniform(0, 0.5)
             edge_mat, emit = emission_material(f"arête {row}-{cx:.2f}", 0.0)
+            # Plus discrètes près du couloir : en premier plan flou, elles
+            # faisaient de grands disques clairs.
+            near = min(1.0, (abs(cx) - CORRIDOR) / 1.5)
+            peak = 3.5 * (0.3 + 0.7 * near)
             key(emit.inputs["Strength"],
-                [(start, 0.0), (start + 0.25, 9.0), (start + 1.2, 2.2)])
+                [(start, 0.0), (start + 0.25, peak),
+                 (start + 1.2, peak * 0.2)])
             for side in (-0.5, 0.5):
                 bpy.ops.mesh.primitive_cube_add(size=1)
                 edge = bpy.context.object
                 edge.parent = pane
                 edge.location = (side, 0, 0)
-                edge.scale = (0.012 / width, 1.2, 1.0)
+                edge.scale = (0.006 / width, 1.2, 1.0)
                 edge.data.materials.append(edge_mat)
 
 
@@ -218,18 +223,24 @@ def lights():
     lumière douce qui avance avec la caméra sur les lames."""
     bpy.ops.object.light_add(type="AREA", location=(0, K_DEPTH + 0.7, 0))
     back = bpy.context.object
-    back.rotation_euler = (math.radians(90), 0, 0)
+    # Tournée vers la caméra : un contre-jour, pas un projecteur vers le fond.
+    back.rotation_euler = (math.radians(-90), 0, 0)
     back.data.size = 0.5
     back.data.energy = 0
-    for seconds, energy in [(0, 0), (LIT_FROM, 0), (LIT_FROM + LIT_TIME, 250),
-                            (CLAP - 0.01, 250), (CLAP + 0.05, 900),
-                            (CLAP + 0.8, 520)]:
+    back.visible_camera = False
+    for seconds, energy in [(0, 0), (LIT_FROM, 0), (LIT_FROM + LIT_TIME, 90),
+                            (CLAP - 0.01, 90), (CLAP + 0.05, 380),
+                            (CLAP + 0.8, 200)]:
         back.data.energy = energy
         back.data.keyframe_insert("energy", frame=frame(seconds))
     bpy.ops.object.light_add(type="POINT", location=(0, 0, 0.6))
     roam = bpy.context.object
     roam.data.energy = 90
     roam.data.shadow_soft_size = 1.5
+    # Elle éclaire le verre sans s'y refléter : son reflet, une grosse
+    # sphère, faisait des disques gris dans chaque lame.
+    roam.visible_glossy = False
+    roam.visible_transmission = False
     # Deux lumières rasantes, hautes sur les côtés : le verre a quelque
     # chose à refléter.
     for x in (-4.5, 4.5):
@@ -239,25 +250,6 @@ def lights():
         rim.data.size, rim.data.size_y = 0.4, 14.0
         rim.data.energy = 260
         rim.rotation_euler = (0, math.radians(-150 if x < 0 else 150), 0)
-    # Au fond de la galerie, un mur très sombre et dégradé, que les lames
-    # réfractent.
-    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, K_DEPTH + 4, 0))
-    wall = bpy.context.object
-    wall.scale = (30, 1, 14)
-    wall.rotation_euler = (math.radians(90), 0, 0)
-    mat, emit = emission_material("fond", 0.06)
-    nodes = mat.node_tree.nodes
-    grad = nodes.new("ShaderNodeTexGradient")
-    grad.gradient_type = "SPHERICAL"
-    coord = nodes.new("ShaderNodeTexCoord")
-    mapping = nodes.new("ShaderNodeMapping")
-    mapping.inputs["Location"].default_value = (0.5, 0.5, 0)
-    mapping.inputs["Scale"].default_value = (2, 2, 1)
-    links = mat.node_tree.links
-    links.new(coord.outputs["UV"], mapping.inputs["Vector"])
-    links.new(mapping.outputs[0], grad.inputs["Vector"])
-    links.new(grad.outputs["Fac"], emit.inputs["Strength"])
-    wall.data.materials.append(mat)
     return roam
 
 
@@ -267,7 +259,7 @@ def world(scene):
     bg = w.node_tree.nodes["Background"]
     bg.inputs["Color"].default_value = (0, 0, 0, 1)
     vol = w.node_tree.nodes.new("ShaderNodeVolumePrincipled")
-    vol.inputs["Density"].default_value = 0.012
+    vol.inputs["Density"].default_value = 0.006
     w.node_tree.links.new(vol.outputs[0],
                           w.node_tree.nodes["World Output"].inputs["Volume"])
     scene.world = w
@@ -279,7 +271,7 @@ def camera(scene, roam):
     cam.rotation_euler = (math.radians(90), 0, 0)
     cam.data.lens = 32
     cam.data.dof.use_dof = True
-    cam.data.dof.aperture_fstop = 2.2
+    cam.data.dof.aperture_fstop = 4.5
     scene.camera = cam
     end = K_DEPTH - REST
     for i in range(0, frame(DOLLY_END) + 1, 2):
@@ -300,7 +292,8 @@ def render_settings(scene, size, out):
     scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x, scene.render.resolution_y = size
     scene.render.resolution_percentage = 100
-    scene.view_settings.view_transform = "Standard"
+    # AgX : les hautes lumières s'adoucissent au lieu de saturer en blanc.
+    scene.view_settings.view_transform = "AgX"
     e = scene.eevee
     for attr, value in [("taa_render_samples", 48), ("volumetric_end", 30.0),
                         ("volumetric_tile_size", "4"),
