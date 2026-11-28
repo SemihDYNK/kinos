@@ -399,9 +399,11 @@ def compositor(scene, flare=True, rays=False):
     elif rays:
         # Le halo, et les rayons qui partent des lettres dans la brume
         # (comme dans l'intro actuelle) : au clap, puis sur le mot.
+        k = float(rays)  # True : 1
         beams = glare("Sun Beams", 1.4, [(0, 0.0), (CLAP - 0.01, 0.0),
-                                         (CLAP + 0.05, 0.55),
-                                         (CLAP + 0.8, 0.2), (5.7, 0.3)],
+                                         (CLAP + 0.05, 0.55 * k),
+                                         (CLAP + 0.8, 0.2 * k),
+                                         (5.7, 0.3 * k)],
                       Size=0.55)
         links.new(bloom.outputs[0], beams.inputs["Image"])
         links.new(beams.outputs[0], out.inputs[0])

@@ -11,7 +11,7 @@
 
 Usage (sans interface) :
   blender --background --factory-startup --python intro_concepts.py -- \\
-      --concept anamorphose|projecteurs|fusion|complet|contrejour|v5 --out /chemin/ --size 640x360 \\
+      --concept anamorphose|projecteurs|fusion|complet|contrejour|v5|v6 --out /chemin/ --size 640x360 \\
       --samples 48 [--frames 30,90]
 """
 
@@ -35,7 +35,7 @@ REF_HUE = 0.55
 
 
 def colour():
-    return concept() == "v5"
+    return concept() in ("v5", "v6")
 
 
 def tint(offset=0.0, saturation=0.6, value=1.0):
@@ -538,7 +538,7 @@ def word_time(fraction):
 LETTER_GLOW = 1.8
 
 
-def word_reveal(slide, flat=False):
+def word_reveal(slide, flat=False, make=None):
     """Le mot : le K (les objets de `slide`) glisse à gauche pendant que les
     lettres INOS arrivent écartées, se resserrent et s'allument (cf.
     AppMotion.startupIntroWord)."""
@@ -556,7 +556,9 @@ def word_reveal(slide, flat=False):
         glow = [(0, 0.0), (word_time(start), 0.0),
                 (word_time(end), LETTER_GLOW)]
         alpha = [(0, 0.0), (word_time(start), 0.0), (word_time(end), 1.0)]
-        if flat:
+        if make:
+            mat = make(f"lettre {i}", alpha)
+        elif flat:
             mat = flat_light(f"lettre {i}", glow, alpha,
                              color=tint(saturation=0.22))
         else:
@@ -659,7 +661,7 @@ def weave(s):
     return Vector((x, y, z)), roll
 
 
-def glowing_glass():
+def glowing_glass(share=1.0, strength_scale=1.0, sharpness=6.0):
     """v5 : le verre des lames porte une lueur colorée, comme l'intro
     actuelle (cf. startup_liquid.frag, `spread` et `iris`) : des bandes
     larges, plus vives au cœur de la lame, qui ondulent lentement le long
@@ -702,7 +704,7 @@ def glowing_glass():
     links.new(shift.outputs[0], wave.inputs["Vector"])
     bands = nodes.new("ShaderNodeMath")
     bands.operation = "POWER"
-    bands.inputs[1].default_value = 6.0
+    bands.inputs[1].default_value = sharpness
     links.new(wave.outputs["Fac"], bands.inputs[0])
     level = nodes.new("ShaderNodeMath")
     level.operation = "MULTIPLY"
@@ -711,8 +713,22 @@ def glowing_glass():
     strength = nodes.new("ShaderNodeMath")
     strength.operation = "MULTIPLY"
     # Faible : elle s'additionne à travers toutes les lames empilées.
-    S.key(strength.inputs[1], [(0, 0.5), (S.CLAP - 0.01, 0.6),
-                               (S.CLAP + 0.1, 1.0), (S.SECONDS, 0.6)])
+    S.key(strength.inputs[1], [(0, 0.5 * strength_scale),
+                               (S.CLAP - 0.01, 0.6 * strength_scale),
+                               (S.CLAP + 0.1, 1.0 * strength_scale),
+                               (S.SECONDS, 0.6 * strength_scale)])
+    if share < 1.0:
+        # Une lame sur quelques-unes seulement : des poches de couleur
+        # dans le noir, pas un voile.
+        chosen = nodes.new("ShaderNodeMath")
+        chosen.operation = "LESS_THAN"
+        chosen.inputs[1].default_value = share
+        links.new(info.outputs["Random"], chosen.inputs[0])
+        gate = nodes.new("ShaderNodeMath")
+        gate.operation = "MULTIPLY"
+        links.new(level.outputs[0], gate.inputs[0])
+        links.new(chosen.outputs[0], gate.inputs[1])
+        level = gate
     links.new(level.outputs[0], strength.inputs[0])
     # La teinte : propre à chaque lame et à chaque bande, autour de la
     # référence.
@@ -1015,6 +1031,234 @@ def contrejour(scene):
         roam.keyframe_insert("location", frame=i + 1)
 
 
+# --- v6 : l'IMAX -------------------------------------------------------------
+
+# La caméra s'arrête plus loin : le mot tient un tiers de l'écran, dans le
+# noir, comme dans l'intro actuelle.
+EYE6 = S.K_DEPTH - 5.2
+
+
+def weave6(s):
+    """La traversée de la v6 : comme `weave`, jusqu'à l'œil plus lointain."""
+    t = min(1.0, s / ARRIVAL)
+    progress = 0.6 * t * t * (3 - 2 * t) + 0.4 * t
+    free = (1 - progress) ** 1.2
+    push = 0.3 * max(0.0, s - ARRIVAL) / (S.SECONDS - ARRIVAL)
+    y = 0.4 + (EYE6 - 0.4) * progress + push
+    x = 0.38 * math.sin(1.15 * s + 0.4) * free
+    z = 0.4 * math.sin(0.8 * s + 2.0) * free
+    roll = 0.05 * math.sin(0.7 * s + 0.6) * free
+    return Vector((x, y, z)), roll
+
+
+def imax_glass(name, alpha=None, glow=None):
+    """Le verre des lettres : épais, dépoli, teinté ; la lumière de derrière
+    le traverse et l'illumine de l'intérieur."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    p = m.node_tree.nodes["Principled BSDF"]
+    p.inputs["Base Color"].default_value = tint(saturation=0.45)
+    p.inputs["Roughness"].default_value = 0.22
+    p.inputs["IOR"].default_value = 1.45
+    # Assez dense pour faire de l'ombre dans la brume (les rayons sont
+    # dessinés par ces ombres), éclairé de l'intérieur comme un néon.
+    p.inputs["Transmission Weight"].default_value = 0.35
+    p.inputs["Coat Weight"].default_value = 0.6
+    p.inputs["Coat Roughness"].default_value = 0.03
+    p.inputs["Emission Color"].default_value = tint(saturation=0.55)
+    S.key(p.inputs["Emission Strength"], glow or [
+        (0, 0.0), (1.6, 0.0), (3.8, 0.5), (S.CLAP - 0.01, 0.6),
+        (S.CLAP + 0.04, 3.0), (S.CLAP + 0.8, 1.6)])
+    if alpha:
+        S.key(p.inputs["Alpha"], alpha)
+    return m
+
+
+def v6_gallery(glass, frosted):
+    """Les rangées que la caméra franchit (un interstice à chaque fois),
+    puis, entre l'œil et le mot, des lames sur les côtés du cadre final :
+    les rayons du halo les traversent. Derrière le mot, la galerie
+    continue, dégagée en son centre."""
+    rnd = random.Random(9)
+    path = {}
+    for i in range(0, S.FRAMES + 1):
+        position, _ = weave6(i / S.FPS)
+        path[round(position.y, 2)] = position
+
+    def camera_at(y):
+        return path[min(path, key=lambda k: abs(k - y))]
+
+    rows = ([("traversée", 1.0 + 1.1 * i) for i in range(5)] +
+            [("côté", EYE6 + 0.9 + 1.2 * i) for i in range(4)] +
+            [("fond", S.K_DEPTH + 1.6 + 1.4 * i) for i in range(3)])
+    for kind, y in rows:
+        cam = camera_at(y)
+        depth = y - EYE6
+        x = -7.0
+        while x < 7.0:
+            width = rnd.uniform(0.45, 1.0)
+            cx = x + width / 2
+            x += width + rnd.uniform(0.05, 0.3)
+            lean = rnd.uniform(-0.2, 0.2) if rnd.random() < 0.2 \
+                else rnd.uniform(-0.04, 0.04)
+            yaw = rnd.uniform(-0.3, 0.3)
+            half = width / 2 * math.cos(yaw) + abs(math.sin(lean)) * 1.2
+            inner = abs(cx) - half
+            if kind == "traversée":
+                if abs(cx - cam.x) < half + 0.3:
+                    continue
+            else:
+                # Hors du mot (et de sa marge) vu de l'œil ; inutile
+                # au-delà du bord du cadre.
+                ratio = inner / depth
+                if ratio < (0.3 if kind == "côté" else 0.26) or \
+                        (kind == "côté" and ratio > 0.8):
+                    continue
+            height = rnd.uniform(5.0, 7.0)
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, y, 0))
+            pane = bpy.context.object
+            pane.scale = (width, 0.012, height)
+            pane.rotation_euler = (0, lean, yaw)
+            # Les lames de côté sont dépolies : les rayons du halo les
+            # illuminent en les traversant.
+            pane.data.materials.append(frosted if kind == "côté" else glass)
+            if rnd.random() > 0.3:
+                continue
+            start = rnd.uniform(-1.0, 0.2) if rnd.random() < 0.4 \
+                else 0.3 + y * 0.2 + rnd.uniform(0, 0.5)
+            mat, emit = S.emission_material(f"arête {kind}-{y:.1f}-{cx:.2f}",
+                                            0.0)
+            emit.inputs["Color"].default_value = tint(
+                rnd.uniform(-0.1, 0.1), saturation=0.5)
+            peak = 1.5 * (0.35 + 0.65 * min(1.0, abs(cx - cam.x) / 1.5))
+            wave = S.CLAP + 0.07 * math.hypot(cx, y - S.K_DEPTH)
+            halo = max(0.0, 1 - math.hypot(cx, y - S.K_DEPTH) / 4.5)
+            S.key(emit.inputs["Strength"],
+                  [(max(0.0, start), 0.0 if start > 0 else peak * 0.6),
+                   (max(0.0, start) + 0.2, peak),
+                   (max(0.0, start) + 1.2, 0.0),
+                   (wave, 0.0), (wave + 0.08, peak * 0.6),
+                   (wave + 0.7, peak * 0.35 * halo),
+                   (WORD[1], peak * 0.5 * halo)])
+            bpy.ops.mesh.primitive_cube_add(size=1)
+            edge = bpy.context.object
+            edge.parent = pane
+            edge.location = (rnd.choice((-0.5, 0.5)), 0, 0)
+            edge.scale = (0.014 / width, 1.2, 1.0)
+            edge.data.materials.append(mat)
+
+
+def dusty_haze():
+    """La brume, seulement autour du mot et devant lui (le reste reste
+    noir) ; sa densité varie, en poussière : les rayons y prennent de la
+    matière."""
+    # Seulement les derniers mètres devant le mot : la caméra n'est pas
+    # dans la brume (un voile gris sur toute l'image).
+    near, far = S.K_DEPTH - 2.5, S.K_DEPTH + 1.6
+    bpy.ops.mesh.primitive_cube_add(size=1,
+                                    location=(0, (near + far) / 2, 0))
+    box = bpy.context.object
+    box.scale = (9.0, far - near, 5.5)
+    m = bpy.data.materials.new("brume")
+    m.use_nodes = True
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    nodes.remove(nodes["Principled BSDF"])
+    volume = nodes.new("ShaderNodeVolumePrincipled")
+    coord = nodes.new("ShaderNodeTexCoord")
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 3.5
+    noise.inputs["Detail"].default_value = 6.0
+    ramp = nodes.new("ShaderNodeMapRange")
+    ramp.inputs["From Min"].default_value = 0.35
+    ramp.inputs["From Max"].default_value = 0.75
+    ramp.inputs["To Min"].default_value = 0.0
+    ramp.inputs["To Max"].default_value = 0.05
+    links.new(coord.outputs["Object"], noise.inputs["Vector"])
+    links.new(noise.outputs["Fac"], ramp.inputs["Value"])
+    links.new(ramp.outputs[0], volume.inputs["Density"])
+    links.new(volume.outputs[0], nodes["Material Output"].inputs["Volume"])
+    box.data.materials.append(m)
+
+
+def imax(scene):
+    """v6 : la traversée de la galerie, dans le noir, entre des poches de
+    couleur ; au fond, le K de verre épais s'illumine de la lumière qui le
+    traverse, claque, puis KINOS se forme, en verre lui aussi, et la
+    lumière qui passe à travers le mot jette ses rayons dans la brume et
+    sur les lames de côté."""
+    frosted = S.glass_material()
+    frosted.name = "verre dépoli"
+    frosted.node_tree.nodes["Principled BSDF"].inputs[
+        "Roughness"].default_value = 0.4
+    v6_gallery(glowing_glass(share=0.35, strength_scale=1.6, sharpness=8.0),
+               frosted)
+    roam = S.lights()
+    S.world(scene)
+    scene.world.node_tree.nodes["Principled Volume"].inputs[
+        "Density"].default_value = 0.0015
+    dusty_haze()
+    for light in list(scene.objects):
+        if light.type != "LIGHT":
+            continue
+        if light.data.type == "AREA" and light.data.size_y > 10:
+            light.hide_render = True  # les longues lumières latérales
+        elif abs(light.location.y - S.K_DEPTH) < 1.0:
+            light.data.animation_data_clear()
+            light.data.color = tint(saturation=0.6)[:3]
+            light.visible_glossy = False
+            light.visible_transmission = False
+            if light.data.type == "AREA":
+                # Derrière le mot, une source large et orientée vers la
+                # caméra : la lumière traverse les lettres et part en
+                # faisceaux.
+                # Une source presque ponctuelle, juste derrière le mot :
+                # les ombres des lettres découpent des faisceaux nets dans
+                # la brume. Elle suit le centre du mot (le K glisse).
+                light.location = (0, S.K_DEPTH + 0.7, 0)
+                light.data.shape = "DISK"
+                light.data.size = 0.12
+                light.data.spread = math.radians(160)
+                keys = [(0, 0), (1.8, 10), (4.2, 45), (S.CLAP - 0.01, 45),
+                        (S.CLAP + 0.05, 320), (S.CLAP + 0.7, 160),
+                        (WORD[1], 260)]
+            else:
+                keys = [(0, 0), (2.0, 4), (4.2, 14), (S.CLAP - 0.01, 14),
+                        (S.CLAP + 0.04, 120), (S.CLAP + 0.9, 50)]
+            for seconds, energy in keys:
+                light.data.energy = energy
+                light.data.keyframe_insert("energy", frame=S.frame(seconds))
+    roam.data.energy = 15
+
+    k_glass = imax_glass("K de verre")
+    pieces = [S.k_piece("barre", S.STEM, k_glass),
+              S.k_piece("basse", S.sample(S.BOTTOM_LEAF), k_glass,
+                        pivot=S.HINGE),
+              S.k_piece("haute", S.sample(S.TOP_LEAF), k_glass,
+                        pivot=S.HINGE)]
+    for piece in pieces:
+        piece.modifiers["épaisseur"].thickness = 0.05
+        piece.modifiers["arrondi"].width = 0.008
+        piece.modifiers["arrondi"].segments = 3
+    clap_keys(pieces[2])
+
+    def letter_glass(name, alpha):
+        return imax_glass(name, alpha=alpha, glow=[
+            (0, 0.0), (WORD[0], 0.0), (WORD[1], 1.6)])
+    word_reveal(pieces, make=letter_glass)
+    for obj in bpy.data.objects:
+        if obj.type == "CURVE" and obj.name in "INOS":
+            obj.data.extrude = 0.025
+            obj.data.bevel_depth = 0.004
+
+    cam = new_camera(scene, fstop=5.6)
+    for i in range(0, S.FRAMES + 1, 2):
+        s = i / S.FPS
+        position, roll = weave6(s)
+        aim_camera(cam, position, (0, S.K_DEPTH, 0.0), roll, s)
+        roam.location = position + Vector((0, 2.0, 0.6))
+        roam.keyframe_insert("location", frame=i + 1)
+
+
 def main():
     out, frames, size = S.args()
     scene = S.reset()
@@ -1026,10 +1270,12 @@ def main():
         complete(scene)
     elif concept() in ("contrejour", "v5"):
         contrejour(scene)
+    elif concept() == "v6":
+        imax(scene)
     else:
         anamorphose(scene)
-    S.compositor(scene, flare=concept() not in ("contrejour", "v5"),
-                 rays=concept() == "v5")
+    S.compositor(scene, flare=concept() not in ("contrejour", "v5", "v6"),
+                 rays={"v5": 1.0, "v6": 0.4}.get(concept(), False))
     S.render_settings(scene, size, out)
     S.render(scene, out, frames)
 
