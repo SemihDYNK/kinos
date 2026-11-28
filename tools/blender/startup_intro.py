@@ -177,23 +177,24 @@ def gallery(glass):
                 else rnd.uniform(-0.04, 0.04)
             pane.rotation_euler = (0, lean, rnd.uniform(-0.35, 0.35))
             pane.data.materials.append(glass)
-            # Les arêtes : allumées à leur tour, d'avant en arrière.
-            start = 0.7 + row * 0.42 + rnd.uniform(0, 0.5)
+            # Une lame sur deux environ reçoit un éclat sur une arête, à son
+            # tour, d'avant en arrière ; il s'éteint ensuite tout à fait :
+            # rester allumées, elles faisaient un rideau de traits.
+            if rnd.random() > 0.45:
+                continue
+            start = 0.5 + row * 0.2 + rnd.uniform(0, 0.4)
             edge_mat, emit = emission_material(f"arête {row}-{cx:.2f}", 0.0)
-            # Plus discrètes près du couloir : en premier plan flou, elles
-            # faisaient de grands disques clairs.
+            # Plus discrètes près du couloir, en premier plan flou.
             near = min(1.0, (abs(cx) - CORRIDOR) / 1.5)
             peak = 3.5 * (0.3 + 0.7 * near)
             key(emit.inputs["Strength"],
-                [(start, 0.0), (start + 0.25, peak),
-                 (start + 1.2, peak * 0.2)])
-            for side in (-0.5, 0.5):
-                bpy.ops.mesh.primitive_cube_add(size=1)
-                edge = bpy.context.object
-                edge.parent = pane
-                edge.location = (side, 0, 0)
-                edge.scale = (0.006 / width, 1.2, 1.0)
-                edge.data.materials.append(edge_mat)
+                [(start, 0.0), (start + 0.2, peak), (start + 0.9, 0.0)])
+            bpy.ops.mesh.primitive_cube_add(size=1)
+            edge = bpy.context.object
+            edge.parent = pane
+            edge.location = (rnd.choice((-0.5, 0.5)), 0, 0)
+            edge.scale = (0.006 / width, 1.2, 1.0)
+            edge.data.materials.append(edge_mat)
 
 
 def signature():
@@ -228,6 +229,8 @@ def lights():
     back.data.size = 0.5
     back.data.energy = 0
     back.visible_camera = False
+    # Ni son reflet dans les lames (un éclat à côté du K).
+    back.visible_glossy = False
     for seconds, energy in [(0, 0), (LIT_FROM, 0), (LIT_FROM + LIT_TIME, 90),
                             (CLAP - 0.01, 90), (CLAP + 0.05, 380),
                             (CLAP + 0.8, 200)]:
@@ -310,7 +313,21 @@ def use_cycles(scene, samples):
     scene.render.engine = "CYCLES"
     scene.cycles.samples = samples
     scene.cycles.use_denoising = True
+    # Le GPU (HIP sur Radeon) s'il est là, sinon le processeur.
+    prefs = bpy.context.preferences.addons["cycles"].preferences
     scene.cycles.device = "CPU"
+    for kind in ("HIP", "OPTIX", "CUDA"):
+        try:
+            prefs.compute_device_type = kind
+        except TypeError:
+            continue
+        prefs.get_devices()
+        gpus = [d for d in prefs.devices if d.type == kind]
+        if gpus:
+            for d in prefs.devices:
+                d.use = d.type == kind
+            scene.cycles.device = "GPU"
+            break
     scene.cycles.max_bounces = 12
     scene.cycles.transmission_bounces = 12
     scene.cycles.volume_bounces = 1
