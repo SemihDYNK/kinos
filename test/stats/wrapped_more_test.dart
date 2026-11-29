@@ -14,7 +14,6 @@ import 'package:kinos/stats/wrapped/film_facts.dart';
 import 'package:kinos/stats/wrapped/wrapped_audio.dart';
 import 'package:kinos/stats/wrapped/wrapped_data.dart';
 import 'package:kinos/stats/wrapped/wrapped_export.dart';
-import 'package:kinos/stats/wrapped/wrapped_media.dart';
 import 'package:kinos/stats/wrapped/wrapped_more.dart';
 import 'package:kinos/stats/wrapped/wrapped_motion.dart';
 import 'package:kinos/stats/wrapped/wrapped_quotes.dart';

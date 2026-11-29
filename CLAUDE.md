@@ -153,12 +153,11 @@ chapitres et l'aperçu au survol dans le lecteur, et le nouvel écran de
 chargement.
 v0.18.1 (27 novembre) répare la mise à jour intégrée sous Windows.
 v0.18.2 (27 novembre) ajoute l'identification manuelle Letterboxd et F11.
-v0.19.0 (28 novembre) ajoute la nouvelle intro (galerie de verre, cloches,
+v0.19.0 (29 novembre) ajoute l'intro Galaxie (vidéo précalculée sous
+Blender, ouverture par une lame de verre), le choix du style de l'intro
+(Galaxie, Galerie de verre, Aurore), les sons de l'intro (cloches,
 célesta), la deuxième vague du Wrapped, la nouvelle fenêtre de demande
 Seerr et l'aperçu au survol du lecteur — détail dans `PROJET.md`.
-v0.20.0 (29 novembre) ajoute l'intro Galaxie (vidéo précalculée sous
-Blender, ouverture par une lame de verre) et le choix du style de l'intro
-(Galaxie, Galerie de verre, Aurore) — détail dans `PROJET.md`.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 

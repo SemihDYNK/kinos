@@ -96,7 +96,7 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
   amélioré, options du lecteur enrichies
   (`video_player_options_sheet.dart`), ajustements de `lib_mpv.dart`.
 
-## v0.20.0 (29 novembre)
+## v0.19.0 (29 novembre)
 
 - **Intro Galaxie** (style par défaut) : version longue précalculée sous
   Blender (`tools/blender/intro_concepts.py`, concept v6, Cycles HIP),
@@ -114,17 +114,14 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
   ou Aurore, l'intro de la v0.18.2 gardée telle quelle
   (`lib/screens/shared/classic/`, temps d'origine dans `AppClassicIntro`).
   Les lancements rapides gardent l'intro calculée.
-
-## v0.19.0 (28 novembre)
-
-- **Intro de démarrage** : travelling dans une galerie de lames de verre
+- **Galerie de verre** : travelling dans une galerie de lames de verre
   (`shaders/startup_liquid.frag`, plans empilés, lames qui s'allument une à
   une, irisées aux teintes du film), le K rétroéclairé au fond, rayons et
   poussière, reflet d'objectif au clap (`StartupAurora.galleryAt`). Sons :
   nappe de cristal et bol chantant dès le noir, célesta et interrupteur au
   clap, ouverture silencieuse (`startup_sounds.dart`, CC0 crédités dans
   `NOTICE`). Les autres pistes explorées restent sur des branches locales
-  (`intro/*`) ; une version précalculée sous Blender est prévue.
+  (`intro/*`).
 - **Wrapped** : quatre actes ; heures et jours de visionnage, rythme et
   séries terminées, profil de spectateur et sa story d'archétype, l'an
   prochain ; puis l'an dernier, tour du monde (pays de production en cache
