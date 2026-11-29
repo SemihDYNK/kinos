@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -483,12 +484,12 @@ class _VideoWaitLine extends StatelessWidget {
       );
 }
 
-/// L'ouverture sur l'intro vidéo : un éblouissement. La lumière du mot
-/// grandit, dans la teinte du film, jusqu'à remplir l'écran ; la vidéo
-/// s'efface pendant ce temps sur l'accueil, puis la lumière retombe. (Le
-/// faisceau de l'intro calculée part du creux du K et passe entre ses
-/// branches, qui pivotent ; sur la vidéo, sans ces volets, il tranchait le
-/// mot.)
+/// L'ouverture sur l'intro vidéo : une lame de verre traverse l'écran.
+/// Devant elle, la vidéo ; dans la lame, l'accueil déjà là mais réfracté
+/// (serré vers son axe) ; derrière, l'accueil net sous une traînée de
+/// lumière dans la teinte du film, qui s'éteint. La vidéo n'est peinte
+/// qu'une fois (deux vues de la même texture font tomber Kinos sous
+/// Linux) : la lame réfracte l'accueil, peint sous le rideau.
 class _StartupVideoBeam extends StatelessWidget {
   const _StartupVideoBeam(
       {required this.video,
@@ -503,75 +504,174 @@ class _StartupVideoBeam extends StatelessWidget {
   final bool waiting;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, constraints) {
-          final markSize = StartupVideo.markSizeFor(constraints.biggest);
+  Widget build(BuildContext context) {
+    final view = Stack(fit: StackFit.expand, children: [
+      StartupVideoView(video: video, tint: tint),
+      _VideoWaitLine(active: waiting),
+    ]);
+    return LayoutBuilder(
+      builder: (context, constraints) => AnimatedBuilder(
+        animation: progress,
+        child: view,
+        builder: (context, child) {
+          final blade = _Blade(constraints.biggest,
+              AppMotion.startupVideoBlade.transform(progress.value));
           return Stack(fit: StackFit.expand, children: [
-            AnimatedBuilder(
-              animation: progress,
-              child: StartupVideoView(video: video, tint: tint),
-              builder: (context, child) => Opacity(
-                opacity: 1 -
-                    AppMotion.startupVideoDazzleFade.transform(progress.value),
-                child: child,
+            ClipPath(
+              clipper: _BladeClip(blade, blade.back, blade.front),
+              child: BackdropFilter(
+                filter: ImageFilter.matrix(blade.refraction.storage),
+                child: const SizedBox.expand(),
               ),
             ),
-            AnimatedBuilder(
-              animation: progress,
-              builder: (context, _) => CustomPaint(
-                painter: _VideoDazzle(progress.value,
-                    tint: tint, markSize: markSize),
-              ),
+            ClipPath(
+              clipper: _BladeClip(blade, blade.front, double.infinity),
+              child: child,
             ),
-            _VideoWaitLine(active: waiting),
+            CustomPaint(
+              painter: _BladeLight(blade,
+                  tint: tint,
+                  trail: 1 -
+                      AppMotion.startupVideoBladeTrailOut
+                          .transform(progress.value)),
+            ),
           ]);
         },
-      );
+      ),
+    );
+  }
 }
 
-/// La lumière de l'éblouissement : une lueur additive, centrée sur le mot,
-/// qui s'étend jusqu'aux bords puis retombe.
-class _VideoDazzle extends CustomPainter {
-  const _VideoDazzle(this.progress,
-      {required this.tint, required this.markSize});
-  final double progress;
-  final Color? tint;
-  final double markSize;
+/// La lame à un instant : inclinée, elle part hors champ à gauche et sort
+/// à droite.
+class _Blade {
+  _Blade(this.size, double t)
+      : lean = math.tan(AppBrand.startupVideoBladeAngle * math.pi / 180) {
+    final width = size.width * AppBrand.startupVideoBladeWidth;
+    final reach = lean * size.height / 2;
+    final centre = -width - reach + (size.width + 2 * (width + reach)) * t;
+    back = centre - width / 2;
+    front = centre + width / 2;
+  }
+
+  final Size size;
+  final double lean;
+  late final double back, front;
+
+  double get centre => (back + front) / 2;
+
+  /// Abscisse, à la hauteur [y], du bord incliné qui passe en [x] à
+  /// mi-hauteur.
+  double at(double x, double y) => x + lean * (y - size.height / 2);
+
+  /// Incline le dessin comme la lame (x décalé selon la hauteur).
+  Matrix4 get shear => Matrix4.identity()
+    ..setEntry(0, 1, lean)
+    ..setEntry(0, 3, -lean * size.height / 2);
+
+  /// L'accueil vu à travers la lame : serré vers son axe.
+  Matrix4 get refraction {
+    const squeeze = AppBrand.startupVideoBladeSqueeze;
+    const lift = AppBrand.startupVideoBladeLift;
+    return Matrix4.identity()
+      ..setEntry(0, 0, squeeze)
+      ..setEntry(0, 3, centre * (1 - squeeze))
+      ..setEntry(1, 1, lift)
+      ..setEntry(1, 3, size.height / 2 * (1 - lift));
+  }
+}
+
+/// La bande entre deux bords inclinés de la lame ([to] infini : jusqu'au
+/// bord de l'écran).
+class _BladeClip extends CustomClipper<Path> {
+  const _BladeClip(this.blade, this.from, this.to);
+  final _Blade blade;
+  final double from, to;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final rise = AppMotion.startupVideoDazzleIn.transform(progress);
-    final fall = AppMotion.startupVideoDazzleOut.transform(progress);
-    final level = AppBrand.startupVideoDazzleGlow * rise * (1 - fall);
-    if (level <= 0) return;
-    final centre = size.center(Offset.zero);
-    final radius = markSize +
-        (size.longestSide * AppBrand.startupVideoDazzleReach - markSize) * rise;
-    // Blanche au cœur, teintée de la dominante vers les bords.
-    final light = tint == null
-        ? AppColors.textPrimary
-        : Color.lerp(
-            AppColors.textPrimary, tint, AppBrand.startupVideoDazzleTint)!;
-    canvas.drawRect(
-        Offset.zero & size,
-        Paint()
-          ..blendMode = BlendMode.plus
-          ..shader = RadialGradient(colors: [
-            AppColors.textPrimary.withValues(alpha: level),
-            light.withValues(alpha: level * .7),
-            light.withValues(alpha: 0),
-          ], stops: const [
-            0,
-            .45,
-            1
-          ]).createShader(Rect.fromCircle(center: centre, radius: radius)));
+  Path getClip(Size size) {
+    final end = to.isFinite ? to : size.width + blade.lean * size.height;
+    return Path()
+      ..moveTo(blade.at(from, 0), 0)
+      ..lineTo(blade.at(end, 0), 0)
+      ..lineTo(blade.at(end, size.height), size.height)
+      ..lineTo(blade.at(from, size.height), size.height)
+      ..close();
   }
 
   @override
-  bool shouldRepaint(_VideoDazzle oldDelegate) =>
-      oldDelegate.progress != progress ||
+  bool shouldReclip(_BladeClip oldClipper) =>
+      oldClipper.from != from ||
+      oldClipper.to != to ||
+      oldClipper.blade.size != blade.size;
+}
+
+/// La lumière de la lame : un reflet qui monte vers l'arête avant, les
+/// deux arêtes, et la traînée derrière elle (éteinte en fin d'ouverture,
+/// [trail] de 1 à 0).
+class _BladeLight extends CustomPainter {
+  const _BladeLight(this.blade, {required this.tint, required this.trail});
+  final _Blade blade;
+  final Color? tint;
+  final double trail;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final light = tint == null
+        ? AppColors.textPrimary
+        : Color.lerp(
+            AppColors.textPrimary, tint, AppBrand.startupVideoBladeTint)!;
+    final width = blade.front - blade.back;
+    final behind = size.width * AppBrand.startupVideoBladeTrail;
+    canvas.save();
+    canvas.transform(blade.shear.storage);
+    final glow = AppBrand.startupVideoBladeTrailGlow * trail;
+    if (glow > 0) {
+      final from = Offset(blade.back - behind, 0);
+      canvas.drawRect(
+          Rect.fromLTWH(from.dx, 0, behind, size.height),
+          Paint()
+            ..blendMode = BlendMode.plus
+            ..shader = LinearGradient(colors: [
+              light.withValues(alpha: 0),
+              light.withValues(alpha: glow),
+            ]).createShader(Rect.fromLTWH(from.dx, 0, behind, size.height)));
+    }
+    final sheen = Rect.fromLTWH(blade.back, 0, width, size.height);
+    canvas.drawRect(
+        sheen,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = LinearGradient(colors: [
+            light.withValues(alpha: AppBrand.startupVideoBladeSheen * .15),
+            light.withValues(alpha: AppBrand.startupVideoBladeSheen * .45),
+            AppColors.textPrimary
+                .withValues(alpha: AppBrand.startupVideoBladeSheen),
+          ], stops: const [
+            0,
+            .7,
+            1
+          ]).createShader(sheen));
+    canvas.restore();
+    void edge(double x, double alpha, double stroke) => canvas.drawLine(
+        Offset(blade.at(x, 0), 0),
+        Offset(blade.at(x, size.height), size.height),
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..strokeWidth = stroke
+          ..color = AppColors.textPrimary.withValues(alpha: alpha));
+    edge(blade.front, AppBrand.startupVideoBladeEdge,
+        AppBrand.startupVideoBladeEdgeWidth);
+    edge(blade.back, AppBrand.startupVideoBladeBackEdge,
+        AppBrand.startupVideoBladeBackEdgeWidth);
+  }
+
+  @override
+  bool shouldRepaint(_BladeLight oldDelegate) =>
+      oldDelegate.blade.back != blade.back ||
+      oldDelegate.blade.size != blade.size ||
       oldDelegate.tint != tint ||
-      oldDelegate.markSize != markSize;
+      oldDelegate.trail != trail;
 }
 
 /// Trait d'attente sous le signe : invisible pendant

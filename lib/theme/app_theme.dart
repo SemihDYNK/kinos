@@ -138,12 +138,23 @@ abstract final class AppBrand {
   static const startupVideoSaturationGain = 3.0;
   static const startupVideoSaturationMin = 1.5;
   static const startupVideoSaturationMax = 2.0;
-  // L'éblouissement de son ouverture : intensité de la lueur, portée (en
-  // multiple du grand côté de l'écran) et part de la dominante dans sa
-  // couleur.
-  static const startupVideoDazzleGlow = .9;
-  static const startupVideoDazzleReach = 1.1;
-  static const startupVideoDazzleTint = .45;
+  // La lame de verre de son ouverture : inclinaison (degrés), largeur (part
+  // de la largeur de l'écran), réfraction de l'accueil dans la lame
+  // (resserrement horizontal, léger agrandissement vertical), traînée
+  // (longueur, part de la largeur ; lueur), reflet, arêtes (opacité,
+  // épaisseur) et part de la dominante dans la lumière.
+  static const startupVideoBladeAngle = 14.0;
+  static const startupVideoBladeWidth = .094;
+  static const startupVideoBladeSqueeze = .55;
+  static const startupVideoBladeLift = 1.04;
+  static const startupVideoBladeTrail = .28;
+  static const startupVideoBladeTrailGlow = .22;
+  static const startupVideoBladeSheen = .32;
+  static const startupVideoBladeEdge = .85;
+  static const startupVideoBladeEdgeWidth = 2.0;
+  static const startupVideoBladeBackEdge = .35;
+  static const startupVideoBladeBackEdgeWidth = 1.0;
+  static const startupVideoBladeTint = .45;
 }
 
 abstract final class AppNavigation {
@@ -937,12 +948,10 @@ abstract final class AppMotion {
   // pendant l'élargissement.
   static const startupIntroBeamGlow = .28;
   // Ouverture de l'intro vidéo (sur AppDurations.startupIntroReveal) : la
-  // lumière du mot monte et s'étend, la vidéo s'efface sur l'accueil, puis
-  // la lumière retombe.
-  static const startupVideoDazzleIn = Interval(0, .4, curve: Curves.easeIn);
-  static const startupVideoDazzleFade =
-      Interval(.25, .8, curve: Curves.easeInOut);
-  static const startupVideoDazzleOut = Interval(.4, 1, curve: easeOut);
+  // lame traverse l'écran, puis sa traînée s'éteint.
+  static const startupVideoBlade = Interval(0, 1, curve: Curves.easeInOutCubic);
+  static const startupVideoBladeTrailOut =
+      Interval(.7, 1, curve: Curves.easeOut);
   static const startupIntroBeamGlowOut = Interval(.50, .85, curve: easeOut);
   // Le rayon traverse l'écran et tient un instant à l'angle de la bouche
   // du K avant de s'élargir : sinon on ne voit jamais le projecteur.
