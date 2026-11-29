@@ -314,8 +314,8 @@ class _StartupIntroPainter extends CustomPainter {
 /// vraie place.
 /// Ce que [StartupIntroBeam] dessine : tout (l'intro calculée), ou,
 /// sur l'intro vidéo, le rideau seul (le masque qui découpe la vidéo,
-/// bords adoucis et fondu à l'allumage compris) et la lumière avec le K
-/// par-dessus.
+/// bords adoucis et fondu à l'allumage compris) et la lueur du faisceau
+/// par-dessus ; le K reste celui de la vidéo.
 enum StartupBeamLayer { all, curtain, light }
 
 class StartupIntroBeam extends CustomPainter {
@@ -415,9 +415,7 @@ class StartupIntroBeam extends CustomPainter {
     // Sans dominante (pas encore calculée), l'aurore neutre en gris profonds.
     final aurora =
         tint == null ? StartupAurora.neutral : StartupAurora.colorsFor(tint!);
-    // Sur l'intro vidéo, le K de Flutter prend le blanc du mot de la vidéo
-    // (teinté par la lumière, pas par la dominante).
-    StartupAurora.letters = tint == null || layer == StartupBeamLayer.light
+    StartupAurora.letters = tint == null
         ? StartupAurora.letterNeutral
         : StartupAurora.letterColorsFor(tint!);
     const glowing = 1.0;
@@ -536,12 +534,10 @@ class StartupIntroBeam extends CustomPainter {
               [0, mouth, math.max(mouth, .55), 1],
             ));
     }
-    if (lightOnly) {
-      // Le K de Flutter (les volets du projecteur) remplace celui de la
-      // vidéo, retiré du rideau à la même place.
-      _paintMark(canvas, toScreen, unit, half, progress);
-      return;
-    }
+    // Sur l'intro vidéo, la lueur seule : le K reste celui de la vidéo
+    // (un K plat dessiné par-dessus jurait avec son verre), et le faisceau
+    // parti de son creux l'engloutit en s'élargissant.
+    if (lightOnly) return;
     // Le rideau (bords adoucis compris) est dessiné dans un calque, puis
     // recoloré par l'aurore du clap là où il couvre : sa transparence
     // dans les bords est conservée.
@@ -575,17 +571,6 @@ class StartupIntroBeam extends CustomPainter {
           ));
 
     if (curtainOnly) {
-      // Le K de la vidéo est retiré du rideau : celui de Flutter le
-      // remplace, et ses volets pivotent sans laisser l'autre derrière eux.
-      // INOS reste celui de la vidéo, que le faisceau recouvre.
-      canvas.save();
-      canvas.translate(toScreen(Offset.zero).dx, toScreen(Offset.zero).dy);
-      canvas.scale(unit);
-      final erase = Paint()..blendMode = BlendMode.dstOut;
-      for (final part in _StartupMarkPainter._parts) {
-        canvas.drawPath(part, erase);
-      }
-      canvas.restore();
       canvas.restore();
       return;
     }
@@ -624,8 +609,7 @@ class StartupIntroBeam extends CustomPainter {
       canvas.restore();
     }
 
-    // Sur l'intro vidéo, INOS est celui de la vidéo.
-    final letters = word && layer != StartupBeamLayer.light
+    final letters = word
         ? 1 - AppMotion.startupIntroWordOut.transform(progress)
         : 0.0;
     if (letters > 0) {
