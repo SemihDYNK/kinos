@@ -49,6 +49,10 @@ class StartupVideo {
   /// Instants (horloge du journal) de l'arrêt sur la dernière image et du
   /// départ de la lame.
   Duration? _heldAt, _bladeAt;
+
+  /// La vidéo est arrivée au bout de l'intro (arrêtée sur sa dernière image,
+  /// ou déjà dans la lame).
+  final atEnd = ValueNotifier(false);
   bool get _held => _heldAt != null && _bladeAt == null;
 
   void _holdAtEnd(Duration at) {
@@ -57,6 +61,7 @@ class StartupVideo {
     _toEnd = null;
     if (!_open) return;
     _heldAt = _clock.elapsed;
+    atEnd.value = true;
     if (_bladeAsked) {
       unawaited(_jumpToBlade());
       return;
@@ -322,6 +327,7 @@ class StartupVideo {
   Future<void> _jumpToBlade() async {
     if (!_open || _bladeAt != null) return;
     _bladeAt = _clock.elapsed;
+    atEnd.value = true;
     _zoomOff();
     startupVideoLog('saut vers la lame');
     await _setLoop(null, null);

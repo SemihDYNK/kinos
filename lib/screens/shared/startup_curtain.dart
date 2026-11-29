@@ -150,6 +150,17 @@ class _StartupCurtainState extends State<StartupCurtain>
       }
       _soundAt(previous, next, duration);
       _markPhase(next);
+      // L'accueil se construit avant la fin de l'intro, pendant que mpv la
+      // joue encore (fluide même quand Flutter est occupé) : à la fin, il
+      // ne fait plus sauter d'images au zoom de l'attente.
+      if (video != null &&
+          !_handedEarly &&
+          next < 1 &&
+          next >= _handoff(duration)) {
+        _handedEarly = true;
+        startupVideoLog('accueil lancé avant la fin de l\'intro');
+        widget.onLogoReady?.call();
+      }
       if (next >= 1) {
         _finish(true);
       } else {
@@ -158,6 +169,19 @@ class _StartupCurtainState extends State<StartupCurtain>
     })
       ..start();
     return run.future;
+  }
+
+  bool _handedEarly = false;
+
+  /// Avancement de l'intro vidéo où l'accueil part :
+  /// [AppDurations.startupVideoHandoffLead] avant la fin, jamais avant le
+  /// clap (il sonne depuis ce rideau-ci).
+  double _handoff(int duration) {
+    final clap = widget.word
+        ? AppMotion.startupIntroAssemblyEnd * AppMotion.startupIntroClap
+        : AppMotion.startupIntroClap;
+    return math.max(clap + AppMotion.startupVideoHandoffAfterClap,
+        1 - AppDurations.startupVideoHandoffLead.inMicroseconds / duration);
   }
 
   /// Le son du clap (l'ouverture est silencieuse), au moment où
@@ -520,7 +544,13 @@ class _StartupVideoBeam extends StatelessWidget {
   Widget build(BuildContext context) {
     final view = Stack(fit: StackFit.expand, children: [
       StartupVideoView(video: video, tint: tint),
-      _VideoWaitLine(active: waiting),
+      // Le rideau arrive avant la fin de l'intro : le trait attend que la
+      // vidéo s'arrête sur sa dernière image.
+      ValueListenableBuilder<bool>(
+        valueListenable: video.atEnd,
+        builder: (context, atEnd, _) =>
+            _VideoWaitLine(active: waiting && atEnd),
+      ),
     ]);
     return LayoutBuilder(
       builder: (context, constraints) => AnimatedBuilder(

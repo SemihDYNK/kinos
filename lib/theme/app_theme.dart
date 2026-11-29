@@ -772,6 +772,8 @@ abstract final class AppDurations {
   static const startupVideoBlade = Duration(milliseconds: 1800);
   // Ralenti du zoom de l'attente une fois la lame partie.
   static const startupVideoZoomSettle = Duration(milliseconds: 500);
+  // L'accueil se construit ce temps avant la fin de l'intro vidéo.
+  static const startupVideoHandoffLead = Duration(milliseconds: 900);
   // Passage du zoom de l'attente de sa vitesse de départ à la dérive lente
   // (constante de temps).
   static const startupVideoZoomEase = Duration(milliseconds: 1500);
@@ -843,6 +845,8 @@ abstract final class AppMotion {
       Interval(.919, .929, curve: Cubic(.6, 0, 1, .6));
   // Instant du clap (fin de la fermeture), puis choc encaissé sans rebond.
   static const startupIntroClap = .929;
+  // Marge après le clap avant que l'intro vidéo passe la main à l'accueil.
+  static const startupVideoHandoffAfterClap = .02;
   static const startupIntroImpact = .04;
   static const startupIntroImpactIn = Interval(.929, .937);
   static const startupIntroImpactOut = Interval(.937, .99, curve: easeOut);
