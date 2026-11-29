@@ -390,8 +390,9 @@ class StartupIntroBeam extends CustomPainter {
   }
 
   /// Sur l'intro vidéo, la part de l'écran où la vidéo reste : tout, sauf
-  /// le faisceau et (dès qu'il s'allume) le mot, que le K de Flutter
-  /// remplace à la même place. `null` : toute la vidéo.
+  /// le faisceau et (dès qu'il s'allume) le K, que celui de Flutter (les
+  /// volets du projecteur) remplace à la même place. `null` : toute la
+  /// vidéo.
   Path? videoClip(Size size) {
     if (size.isEmpty || _on <= 0 || _length(size) <= 0) return null;
     final glyphs = Path();
@@ -400,10 +401,10 @@ class StartupIntroBeam extends CustomPainter {
           _toScreen(size, Offset.zero).dx, _toScreen(size, Offset.zero).dy,
           0, 1)
       ..scaleByDouble(_unit, _unit, 1, 1);
-    for (final part in [
-      ..._StartupMarkPainter._parts,
-      if (word) ...wordmarkLetters
-    ]) {
+    // Le K seul : INOS reste celui de la vidéo, que le faisceau recouvre
+    // en s'élargissant (découpé, il laissait voir l'accueil à travers des
+    // lettres pendant leur fondu).
+    for (final part in _StartupMarkPainter._parts) {
       glyphs.addPath(part.transform(matrix.storage), Offset.zero);
     }
     return Path.combine(
@@ -624,7 +625,8 @@ class StartupIntroBeam extends CustomPainter {
       canvas.restore();
     }
 
-    final letters = word
+    // Sur l'intro vidéo, INOS est celui de la vidéo.
+    final letters = word && layer != StartupBeamLayer.light
         ? 1 - AppMotion.startupIntroWordOut.transform(progress)
         : 0.0;
     if (letters > 0) {

@@ -154,10 +154,15 @@ class StartupVideo {
     final angle = hsl == null
         ? 0.0
         : (hsl.hue - AppBrand.startupVideoReferenceHue) * math.pi / 180;
-    // Une dominante terne garde une vidéo plus douce, jamais tout à fait
-    // grise.
-    final saturation =
-        (hsl == null ? 0.0 : (hsl.saturation * 1.4).clamp(.35, 1.0)) * amount;
+    // La vidéo est rendue peu saturée : la dominante est renforcée (comme
+    // les couleurs de l'intro calculée, cf. StartupAurora.colorsFor), une
+    // dominante terne gardant une vidéo nettement colorée.
+    final saturation = (hsl == null
+            ? 0.0
+            : (hsl.saturation * AppBrand.startupVideoSaturationGain).clamp(
+                AppBrand.startupVideoSaturationMin,
+                AppBrand.startupVideoSaturationMax)) *
+        amount;
     final c = math.cos(angle), s = math.sin(angle);
     // Rotation de teinte à luminance constante (coefficients Rec. 709).
     final hue = [

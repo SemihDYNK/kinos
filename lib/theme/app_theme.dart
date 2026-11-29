@@ -133,6 +133,11 @@ abstract final class AppBrand {
   static const startupVideoAspect = 16 / 9;
   static const startupVideoReferenceHue = 198.0;
   static const startupVideoWordWidth = .4041;
+  // Saturation appliquée à la vidéo d'après celle de la dominante (gain,
+  // bornes) : rendue peu saturée, elle paraissait grise.
+  static const startupVideoSaturationGain = 3.0;
+  static const startupVideoSaturationMin = 1.5;
+  static const startupVideoSaturationMax = 2.0;
 }
 
 abstract final class AppNavigation {
