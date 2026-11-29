@@ -96,6 +96,25 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
   amélioré, options du lecteur enrichies
   (`video_player_options_sheet.dart`), ajustements de `lib_mpv.dart`.
 
+## v0.20.0 (29 novembre)
+
+- **Intro Galaxie** (style par défaut) : version longue précalculée sous
+  Blender (`tools/blender/intro_concepts.py`, concept v6, Cycles HIP),
+  jouée par mpv et teintée à l'affichage d'une rotation de teinte vers la
+  dominante (`startup_video.dart`). Un seul fichier
+  (`assets/intro/intro.mp4`) : boucle d'attente, intro, boucle de fin de
+  secours, lame de verre. L'ouverture découpe la vidéo le long de l'arête
+  arrière de la lame d'après sa trace (`assets/intro/blade_track.json`),
+  l'accueil derrière, sous une traînée de lumière.
+- **Attentes** : la vidéo s'arrête sur sa première ou sa dernière image et
+  Kinos la pousse d'un zoom lent, parti à la vitesse de la caméra ; la
+  lame part dès que l'accueil est prêt. L'accueil se construit 0,9 s avant
+  la fin de l'intro, pendant que mpv joue encore.
+- **Style de l'intro** (`StartupIntroStyle`) : Galaxie, Galerie de verre,
+  ou Aurore, l'intro de la v0.18.2 gardée telle quelle
+  (`lib/screens/shared/classic/`, temps d'origine dans `AppClassicIntro`).
+  Les lancements rapides gardent l'intro calculée.
+
 ## v0.19.0 (28 novembre)
 
 - **Intro de démarrage** : travelling dans une galerie de lames de verre
