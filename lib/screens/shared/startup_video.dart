@@ -72,25 +72,37 @@ class StartupVideo {
     }());
   }
 
-  /// Agrandissement de la vue (1 au départ). Il croît à
-  /// [AppBrand.startupVideoZoomRate] par seconde tant que la vidéo est
+  /// Agrandissement de la vue (1 au départ). Tant que la vidéo est
   /// arrêtée sur une image (la première, en attendant la dominante ; la
-  /// dernière, en attendant l'accueil), puis ralentit jusqu'à l'arrêt en
-  /// [AppDurations.startupVideoZoomSettle] quand elle repart : le mouvement
-  /// de la vidéo prend le relais, et l'agrandissement atteint reste.
+  /// dernière, en attendant l'accueil), il croît à la vitesse de la caméra
+  /// en fin d'intro ([AppBrand.startupVideoZoomRate]) puis ralentit vers
+  /// [AppBrand.startupVideoZoomRateSlow] (constante de temps
+  /// [AppDurations.startupVideoZoomEase]) : une longue attente ne grossit
+  /// pas l'image sans fin. Quand la vidéo repart, il s'arrête en
+  /// [AppDurations.startupVideoZoomSettle] : le mouvement de la vidéo prend
+  /// le relais, et l'agrandissement atteint reste.
   double get zoom {
     final now = _clock.elapsed;
-    double seconds(Duration d) => d.inMicroseconds / 1e6;
-    const rate = AppBrand.startupVideoZoomRate;
     final from = _zoomFrom, stop = _zoomStop;
-    if (from != null) return _zoomBase + rate * seconds(now - from);
+    if (from != null) return _zoomBase + _pushed(_seconds(now - from));
     if (stop == null) return _zoomBase;
-    final settle = seconds(AppDurations.startupVideoZoomSettle);
-    final u = (seconds(now - stop) / settle).clamp(0.0, 1.0);
-    return _zoomBase + rate * settle * (u - u * u / 2);
+    final settle = _seconds(AppDurations.startupVideoZoomSettle);
+    final u = (_seconds(now - stop) / settle).clamp(0.0, 1.0);
+    return _zoomBase + _zoomSpeed * settle * (u - u * u / 2);
   }
 
-  double _zoomBase = 1;
+  static double _seconds(Duration d) => d.inMicroseconds / 1e6;
+  static const _fast = AppBrand.startupVideoZoomRate;
+  static const _slow = AppBrand.startupVideoZoomRateSlow;
+  static final _ease = _seconds(AppDurations.startupVideoZoomEase);
+
+  /// Agrandissement gagné après [t] secondes de poussée, et sa vitesse.
+  static double _pushed(double t) =>
+      _slow * t + (_fast - _slow) * _ease * (1 - math.exp(-t / _ease));
+  static double _speed(double t) =>
+      _slow + (_fast - _slow) * math.exp(-t / _ease);
+
+  double _zoomBase = 1, _zoomSpeed = 0;
   Duration? _zoomFrom, _zoomStop;
 
   void _zoomOn() {
@@ -101,8 +113,10 @@ class StartupVideo {
   }
 
   void _zoomOff() {
-    if (_zoomFrom == null) return;
+    final from = _zoomFrom;
+    if (from == null) return;
     _zoomBase = zoom;
+    _zoomSpeed = _speed(_seconds(_clock.elapsed - from));
     _zoomFrom = null;
     _zoomStop = _clock.elapsed;
   }
