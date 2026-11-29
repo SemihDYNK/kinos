@@ -748,6 +748,9 @@ abstract final class AppDurations {
   // La boucle d'attente au début de l'intro vidéo (un tour), et l'attente
   // maximale de la dominante du film avant de lancer l'intro quand même.
   static const startupVideoLoop = Duration(seconds: 4);
+  // L'intro vidéo attend la dominante sur sa première image, au plus ce
+  // temps, avant de tourner en boucle.
+  static const startupVideoHold = Duration(milliseconds: 1200);
   static const startupVideoTintWait = Duration(milliseconds: 7500);
   // Délai avant de libérer le lecteur de l'intro vidéo, une fois plus
   // rien à l'écran pour la montrer.

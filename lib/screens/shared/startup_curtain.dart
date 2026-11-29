@@ -121,6 +121,7 @@ class _StartupCurtainState extends State<StartupCurtain>
           elapsed.inMicroseconds >
               duration +
                   (AppDurations.startupVideoGrace +
+                          AppDurations.startupVideoHold +
                           AppDurations.startupVideoTintWait +
                           AppDurations.startupVideoLoop)
                       .inMicroseconds;

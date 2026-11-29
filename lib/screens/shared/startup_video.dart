@@ -80,19 +80,40 @@ class StartupVideo {
   bool get _open => backgroundPlayerOpen(player);
   bool _intro = false, _playing = false;
 
-  /// Lance la lecture : la boucle, ou directement l'intro si elle est déjà
-  /// demandée (la dominante était prête avant la première image).
+  bool _wantsPlay = false;
+  Timer? _hold;
+
+  /// Lance la lecture. La première image reste d'abord à l'écran, au plus
+  /// [AppDurations.startupVideoHold] : la dominante arrive souvent juste
+  /// après, et l'intro part alors directement, sans boucle. Sinon, la
+  /// boucle tourne jusqu'à son arrivée.
   void play() {
+    if (!_open || _wantsPlay) return;
+    _wantsPlay = true;
+    if (_intro) {
+      _start();
+    } else {
+      _hold = Timer(AppDurations.startupVideoHold, _start);
+    }
+  }
+
+  void _start() {
+    _hold?.cancel();
     if (!_open || _playing) return;
     _playing = true;
     if (_intro) player.seek(_loop);
     player.play();
   }
 
-  /// Lève la boucle : l'intro suit à la fin du tour en cours.
+  /// Lève la boucle : l'intro part tout de suite si la lecture attend
+  /// encore sur la première image, sinon à la fin du tour en cours.
   void startIntro() {
     if (_intro || !_open) return;
     _intro = true;
+    if (_wantsPlay && !_playing) {
+      _start();
+      return;
+    }
     final native = player.platform;
     if (native is mpv.NativePlayer) {
       unawaited(native.setProperty('ab-loop-a', 'no'));
@@ -136,7 +157,10 @@ class StartupVideo {
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  Future<void> dispose() => disposeBackgroundPlayer(player);
+  Future<void> dispose() {
+    _hold?.cancel();
+    return disposeBackgroundPlayer(player);
+  }
 
   /// Côté du signe (cf. [StartupMark]) qui recouvre exactement le mot de
   /// la dernière image, la vidéo couvrant [screen] : la passation au mot

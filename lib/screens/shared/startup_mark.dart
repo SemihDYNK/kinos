@@ -438,7 +438,9 @@ class StartupIntroBeam extends CustomPainter {
     // Sans dominante (pas encore calculée), l'aurore neutre en gris profonds.
     final aurora =
         tint == null ? StartupAurora.neutral : StartupAurora.colorsFor(tint!);
-    StartupAurora.letters = tint == null
+    // Sur l'intro vidéo, le K de Flutter prend le blanc du mot de la vidéo
+    // (teinté par la lumière, pas par la dominante).
+    StartupAurora.letters = tint == null || layer == StartupBeamLayer.light
         ? StartupAurora.letterNeutral
         : StartupAurora.letterColorsFor(tint!);
     const glowing = 1.0;
