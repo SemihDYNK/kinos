@@ -1704,6 +1704,110 @@ def make_dive(scene, out):
     scene.frame_start, scene.frame_end = 1, frames
 
 
+# La lame qui ouvre sur l'accueil, à la suite de la dernière image de
+# l'intro.
+BLADE_SECONDS = 1.8
+BLADE_DISTANCE = 2.0  # devant la caméra (m)
+BLADE_SHARE = 0.24  # largeur de la lame, part de la largeur du cadre
+BLADE_LEAN = math.radians(14)  # inclinaison dans le cadre
+BLADE_YAW = 0.35  # tournée sur son axe : elle accroche la lumière
+BLADE_THICKNESS = 0.04
+
+
+def make_blade(scene, out):
+    """La lame : à partir de la dernière image de l'intro, la caméra garde
+    son allure (0,23 m/s) et une lame de verre épais, inclinée, entre par
+    la gauche et traverse le cadre devant elle ; ses arêtes s'allument
+    dans la teinte. Exporte aussi, image par image, ses deux arêtes à
+    l'écran (blade_track.json) : Kinos montre l'accueil derrière l'arête
+    arrière."""
+    import json
+    import os
+    from bpy_extras.object_utils import world_to_camera_view
+
+    freeze_at(S.FRAMES)
+    frames = round(BLADE_SECONDS * S.FPS)
+    cam = scene.camera
+
+    # La caméra continue d'avancer, sans à-coup ; le diaphragme se ferme
+    # un peu : la lame, proche, reste assez nette pour que l'accueil
+    # suive son arête.
+    start = cam.location.copy()
+    for f in (1, frames + 1):
+        t = (f - 1) / S.FPS
+        cam.location = start + Vector((0, 0.23 * t, 0))
+        cam.keyframe_insert("location", frame=f)
+    for c in fcurves_of(cam):
+        for point in c.keyframe_points:
+            point.interpolation = "LINEAR"
+    fstop = cam.data.dof.aperture_fstop
+    for seconds, value in [(0, fstop), (0.5, 11.0)]:
+        cam.data.dof.aperture_fstop = value
+        cam.data.dof.keyframe_insert("aperture_fstop", frame=S.frame(seconds))
+
+    # Le cadre à la distance de la lame (repère de la caméra : elle
+    # regarde vers -z).
+    corners = cam.data.view_frame(scene=scene)
+    half_w = max(c.x for c in corners) * BLADE_DISTANCE / -corners[0].z
+    half_h = max(c.y for c in corners) * BLADE_DISTANCE / -corners[0].z
+    width = 2 * half_w * BLADE_SHARE
+    height = 3 * half_h
+
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    blade = bpy.context.object
+    blade.name = "lame"
+    blade.parent = cam
+    blade.scale = (width, height, BLADE_THICKNESS)
+    blade.rotation_euler = (0, BLADE_YAW, BLADE_LEAN)
+    blade.data.materials.append(S.glass_material())
+
+    # Ses arêtes : l'avant franche, l'arrière fine.
+    strips = []
+    for side, strip, peak in [(1, 0.006, 3.0), (-1, 0.003, 1.6)]:
+        mat, emit = S.emission_material(f"arête lame {side}", 0.0)
+        emit.inputs["Color"].default_value = tint(saturation=0.5)
+        S.key(emit.inputs["Strength"], [(0, peak * 0.4), (0.3, peak),
+                                        (BLADE_SECONDS, peak)])
+        bpy.ops.mesh.primitive_cube_add(size=1)
+        edge = bpy.context.object
+        edge.parent = blade
+        edge.location = (side * (0.5 + strip / width / 2), 0, 0)
+        edge.scale = (strip / width, 1.0, 1.05)
+        edge.data.materials.append(mat)
+        strips.append(strip)
+
+    # La traversée : de hors champ à gauche à hors champ à droite, en
+    # accélérant puis en ralentissant.
+    reach = half_w + width / 2 * math.cos(BLADE_YAW) + \
+        half_h * math.tan(BLADE_LEAN) + 0.1
+    for f in range(1, frames + 2):
+        t = (f - 1) / frames
+        eased_t = 4 * t ** 3 if t < 0.5 else 1 - (-2 * t + 2) ** 3 / 2
+        blade.location = (-reach + 2 * reach * eased_t, 0, -BLADE_DISTANCE)
+        blade.keyframe_insert("location", frame=f)
+
+    # Les arêtes à l'écran, image par image (repère de l'image : 0 à 1, y
+    # vers le bas) : [haut x, haut y, bas x, bas y] de l'arête arrière
+    # (bord extérieur de sa baguette), puis de l'arête avant.
+    def edge_line(x):
+        line = []
+        for y in (0.5, -0.5):
+            p = world_to_camera_view(scene, cam,
+                                     blade.matrix_world @ Vector((x, y, 0)))
+            line += [round(p.x, 5), round(1 - p.y, 5)]
+        return line
+
+    track = []
+    for f in range(1, frames + 1):
+        scene.frame_set(f)
+        track.append(edge_line(-0.5 - strips[1] / width) +
+                     edge_line(0.5 + strips[0] / width))
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "blade_track.json"), "w") as file:
+        json.dump({"fps": S.FPS, "frames": track}, file)
+    scene.frame_start, scene.frame_end = 1, frames
+
+
 def main():
     out, frames, size = S.args()
     if "--fps" in sys.argv:
@@ -1737,6 +1841,8 @@ def main():
         make_dazzle(scene)
     elif "--dive" in sys.argv:
         make_dive(scene, out)
+    elif "--blade" in sys.argv:
+        make_blade(scene, out)
     S.render(scene, out, frames)
 
 
