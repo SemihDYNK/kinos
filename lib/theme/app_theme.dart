@@ -138,22 +138,11 @@ abstract final class AppBrand {
   static const startupVideoSaturationGain = 3.0;
   static const startupVideoSaturationMin = 1.5;
   static const startupVideoSaturationMax = 2.0;
-  // La lame de verre de son ouverture : inclinaison (degrés), largeur (part
-  // de la largeur de l'écran), réfraction de l'accueil dans la lame
-  // (resserrement horizontal, léger agrandissement vertical), traînée
-  // (longueur, part de la largeur ; lueur), reflet, arêtes (opacité,
-  // épaisseur) et part de la dominante dans la lumière.
-  static const startupVideoBladeAngle = 14.0;
-  static const startupVideoBladeWidth = .094;
-  static const startupVideoBladeSqueeze = .55;
-  static const startupVideoBladeLift = 1.04;
+  // La traînée derrière la lame de son ouverture (la lame elle-même est
+  // dans la vidéo) : longueur (part de la largeur de l'écran), lueur, part
+  // de la dominante dans sa couleur.
   static const startupVideoBladeTrail = .28;
   static const startupVideoBladeTrailGlow = .22;
-  static const startupVideoBladeSheen = .32;
-  static const startupVideoBladeEdge = .85;
-  static const startupVideoBladeEdgeWidth = 2.0;
-  static const startupVideoBladeBackEdge = .35;
-  static const startupVideoBladeBackEdgeWidth = 1.0;
   static const startupVideoBladeTint = .45;
 }
 
@@ -772,6 +761,10 @@ abstract final class AppDurations {
   // Délai avant de libérer le lecteur de l'intro vidéo, une fois plus
   // rien à l'écran pour la montrer.
   static const startupVideoRelease = Duration(seconds: 1);
+  // Après l'intro vidéo : la boucle de fin (un tour, jouée tant que
+  // l'accueil n'est pas prêt) puis la lame qui ouvre sur l'accueil.
+  static const startupVideoTail = Duration(seconds: 4);
+  static const startupVideoBlade = Duration(milliseconds: 1800);
   // Attente maximale des vignettes de l'accueil avant d'ouvrir le rideau.
   static const startupArtworkBudget = Duration(milliseconds: 600);
 }
@@ -947,9 +940,8 @@ abstract final class AppMotion {
   // Lueur du cône de lumière (opacité maximale près du K), éteinte
   // pendant l'élargissement.
   static const startupIntroBeamGlow = .28;
-  // Ouverture de l'intro vidéo (sur AppDurations.startupIntroReveal) : la
-  // lame traverse l'écran, puis sa traînée s'éteint.
-  static const startupVideoBlade = Interval(0, 1, curve: Curves.easeInOutCubic);
+  // Ouverture de l'intro vidéo : la traînée de la lame s'éteint à la fin
+  // de son passage.
   static const startupVideoBladeTrailOut =
       Interval(.7, 1, curve: Curves.easeOut);
   static const startupIntroBeamGlowOut = Interval(.50, .85, curve: easeOut);

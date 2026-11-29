@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart' as mpv;
 import 'package:media_kit_video/media_kit_video.dart';
 
@@ -29,7 +32,7 @@ void startupVideoLog(String message) {
 final _clock = Stopwatch()..start();
 
 class StartupVideo {
-  StartupVideo._(this.player, this.controller) {
+  StartupVideo._(this.player, this.controller, this._track) {
     player.stream.completed.listen((done) {
       if (done) startupVideoLog('fin du fichier atteinte');
     });
@@ -38,16 +41,38 @@ class StartupVideo {
   final mpv.Player player;
   final VideoController controller;
 
-  /// La boucle d'attente puis l'intro, dans un seul fichier : la boucle
-  /// ([AppDurations.startupVideoLoop]) revient exactement à son point de
-  /// départ, qui est aussi la première image de l'intro. mpv la rejoue
-  /// (boucle A-B) tant que la dominante du film n'est pas connue ; levée,
-  /// la lecture continue dans l'intro, sans coupure.
+  /// Un seul fichier, quatre parties : la boucle d'attente du début, l'intro,
+  /// la boucle de fin, la lame.
+  ///
+  /// La boucle du début ([AppDurations.startupVideoLoop]) revient
+  /// exactement à son point de départ, qui est aussi la première image de
+  /// l'intro. mpv la rejoue (boucle A-B) tant que la dominante du film
+  /// n'est pas connue ; levée, la lecture continue dans l'intro, sans
+  /// coupure.
+  ///
+  /// La boucle de fin part de la dernière image de l'intro et y revient, à
+  /// la fin de son tour comme en son milieu (des sinus d'un nombre entier
+  /// de tours) ; la lame part de cette même image. mpv rejoue la boucle de
+  /// fin tant que l'accueil n'est pas prêt, puis la lecture saute à la
+  /// lame à l'un de ces instants : rien ne se voit.
   static const _asset = 'asset:///assets/intro/intro.mp4';
+
+  /// Les arêtes de la lame à l'écran, image par image (cf. `make_blade`
+  /// dans `tools/blender/intro_concepts.py`).
+  static const _trackAsset = 'assets/intro/blade_track.json';
 
   /// Durée de l'intro : celle de l'intro longue.
   static final duration = AppDurations.startupIntro;
   static final _loop = AppDurations.startupVideoLoop;
+  static final _introEnd = _loop + duration;
+  static final _tailEnd = _introEnd + AppDurations.startupVideoTail;
+  static final _tailMiddle = _introEnd + AppDurations.startupVideoTail ~/ 2;
+
+  /// Début de la lame dans le fichier.
+  static final bladeStart = _tailEnd;
+  static final bladeDuration = AppDurations.startupVideoBlade;
+
+  final BladeTrack _track;
 
   /// Le lecteur de ce lancement : un seul, quel que soit le nombre
   /// d'écrans de démarrage qui le demandent (la garde de navigation peut en
@@ -80,10 +105,11 @@ class StartupVideo {
       }
       await player.setVolume(0);
       await player.open(mpv.Media(_asset), play: false);
+      final track = BladeTrack.parse(await rootBundle.loadString(_trackAsset));
       await controller.waitUntilFirstFrameRendered
           .timeout(AppDurations.startupVideoPrepare);
       startupVideoLog('première image prête');
-      return StartupVideo._(player, controller);
+      return StartupVideo._(player, controller, track);
     } catch (error) {
       startupVideoLog('indisponible ($error) : intro calculée');
       if (player != null) unawaited(disposeBackgroundPlayer(player));
@@ -120,22 +146,28 @@ class StartupVideo {
     _playing = true;
     startupVideoLog(_intro ? 'lecture : intro directe' : 'lecture : boucle');
     if (_intro) {
-      // La boucle levée d'abord : son point B est le début de l'intro, et
-      // y sauter sans la lever renvoyait la lecture au début, sans fin.
-      await _liftLoop();
+      // La boucle du début levée d'abord (remplacée par celle de la fin) :
+      // son point B est le début de l'intro, et y sauter sans la lever
+      // renvoyait la lecture au début, sans fin.
+      await _loopTail();
       if (!_open) return;
       await player.seek(_loop);
     }
     if (_open) await player.play();
   }
 
-  Future<void> _liftLoop() async {
+  Future<void> _setLoop(Duration? a, Duration? b) async {
     final native = player.platform;
+    String at(Duration? d) => d == null ? 'no' : '${d.inMicroseconds / 1e6}';
     if (native is mpv.NativePlayer) {
-      await native.setProperty('ab-loop-a', 'no');
-      await native.setProperty('ab-loop-b', 'no');
+      await native.setProperty('ab-loop-a', at(a));
+      await native.setProperty('ab-loop-b', at(b));
     }
   }
+
+  /// La boucle de fin, jouée dès la fin de l'intro tant que la lame n'est
+  /// pas demandée.
+  Future<void> _loopTail() => _setLoop(_introEnd, _tailEnd);
 
   /// Lève la boucle : l'intro part tout de suite si la lecture attend
   /// encore sur la première image, sinon à la fin du tour en cours.
@@ -147,12 +179,12 @@ class StartupVideo {
     if (_wantsPlay && !_playing) {
       unawaited(_start());
     } else {
-      unawaited(_liftLoop());
+      unawaited(_loopTail());
     }
   }
 
-  /// Avancement de l'intro, de 0 à 1 (0 pendant la boucle). mpv s'arrête
-  /// au début de la dernière image : elle compte comme la fin.
+  /// Avancement de l'intro, de 0 à 1 (0 pendant la boucle du début ; 1
+  /// dès sa dernière image).
   double get progress {
     if (player.state.completed) return 1;
     final into = player.state.position - _loop;
@@ -175,10 +207,69 @@ class StartupVideo {
     _intro = true;
     _wantsPlay = true;
     _playing = true;
-    await _liftLoop();
+    await _loopTail();
     if (!_open) return;
-    await player.seek(_loop + duration - _frame);
+    await player.seek(_introEnd - _frame);
     if (_open) await player.play();
+  }
+
+  bool _bladeAsked = false;
+  StreamSubscription<Duration>? _toBlade;
+
+  /// Lance la lame : la boucle de fin levée, la lecture saute au début de
+  /// la lame au prochain instant où la boucle de fin repasse par la
+  /// dernière image de l'intro (fin de l'intro, milieu du tour) ; passé le
+  /// milieu, elle y arrive d'elle-même, à la fin du tour.
+  void openBlade() {
+    if (!_open || _bladeAsked) return;
+    _bladeAsked = true;
+    _hold?.cancel();
+    _intro = _wantsPlay = _playing = true;
+    final position = player.state.position;
+    startupVideoLog('lame demandée, position ${position.inMilliseconds} ms');
+    unawaited(() async {
+      await _setLoop(null, null);
+      if (!_open) return;
+      if (player.state.position >= _tailMiddle) {
+        if (!player.state.playing) await player.play();
+        return;
+      }
+      final join =
+          player.state.position < _introEnd - _frame ? _introEnd : _tailMiddle;
+      Future<void> jump() async {
+        await _toBlade?.cancel();
+        _toBlade = null;
+        if (!_open) return;
+        startupVideoLog('saut vers la lame');
+        await player.seek(bladeStart);
+        if (_open) await player.play();
+      }
+
+      if (player.state.position >= join - _frame) {
+        await jump();
+        return;
+      }
+      _toBlade = player.stream.position.listen((at) {
+        if (at >= join - _frame && _toBlade != null) unawaited(jump());
+      });
+      if (!player.state.playing) await player.play();
+    }());
+  }
+
+  /// Avancement de la lame, de 0 à 1 (0 avant elle).
+  double get bladeProgress {
+    if (player.state.completed) return 1;
+    final into = player.state.position - bladeStart;
+    if (into.isNegative) return 0;
+    return (into.inMicroseconds / (bladeDuration - _frame).inMicroseconds)
+        .clamp(0.0, 1.0);
+  }
+
+  /// Les arêtes de la lame à l'image affichée (`null` avant elle).
+  BladeEdges? get bladeEdges {
+    final into = player.state.position - bladeStart;
+    if (into.isNegative) return null;
+    return _track.at(into);
   }
 
   bool _released = false;
@@ -199,6 +290,7 @@ class StartupVideo {
 
   Future<void> dispose() {
     _hold?.cancel();
+    unawaited(_toBlade?.cancel());
     return disposeBackgroundPlayer(player);
   }
 
@@ -286,4 +378,50 @@ class StartupVideoView extends StatelessWidget {
           fill: AppColors.background,
         ),
       );
+}
+
+/// Une arête de la lame à l'écran : une droite, par deux points en
+/// coordonnées de l'image (0 à 1, y vers le bas).
+@immutable
+class BladeLine {
+  const BladeLine(this.x0, this.y0, this.x1, this.y1);
+  final double x0, y0, x1, y1;
+
+  /// Abscisse (0 à 1) de la droite à la hauteur [y] (0 à 1).
+  double xAt(double y) => x0 + (x1 - x0) * (y - y0) / (y1 - y0);
+}
+
+@immutable
+class BladeEdges {
+  const BladeEdges(this.back, this.front);
+
+  /// L'arête arrière (l'accueil derrière elle) et l'arête avant.
+  final BladeLine back, front;
+}
+
+/// Les arêtes de la lame, image par image, exportées de Blender.
+class BladeTrack {
+  BladeTrack(this.fps, this.frames);
+
+  factory BladeTrack.parse(String json) {
+    final data = jsonDecode(json) as Map<String, dynamic>;
+    final frames = [
+      for (final f in data['frames'] as List)
+        () {
+          final v = [for (final n in f as List) (n as num).toDouble()];
+          return BladeEdges(BladeLine(v[0], v[1], v[2], v[3]),
+              BladeLine(v[4], v[5], v[6], v[7]));
+        }(),
+    ];
+    return BladeTrack((data['fps'] as num).toInt(), frames);
+  }
+
+  final int fps;
+  final List<BladeEdges> frames;
+
+  /// Les arêtes [into] après le début de la lame (la dernière image au-delà).
+  BladeEdges at(Duration into) {
+    final index = (into.inMicroseconds * fps / 1e6).floor();
+    return frames[index.clamp(0, frames.length - 1)];
+  }
 }
