@@ -112,13 +112,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         // part aux couleurs du film, ou au plus tard après
         // [AppDurations.startupVideoTintWait].
         if (ref.read(startupTintProvider) != null) {
-          video.startIntro('couleur déjà connue');
+          video.startIntro();
         }
         ref.listenManual(startupTintProvider, (_, tint) {
-          if (tint != null) video.startIntro('couleur arrivée');
+          if (tint != null) video.startIntro();
         });
-        _tintWait = Timer(AppDurations.startupVideoTintWait,
-            () => video.startIntro('attente de la couleur dépassée'));
+        _tintWait =
+            Timer(AppDurations.startupVideoTintWait, video.startIntro);
       }));
     }
     // Relevé des images lentes, jusqu'à la fin de la révélation.

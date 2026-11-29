@@ -139,15 +139,6 @@ class _StartupCurtainState extends State<StartupCurtain>
           : blade != null
               ? (bladeStalled ? 1.0 : math.max(previous, blade.bladeProgress))
               : previous + step.inMicroseconds / duration;
-      if (blade != null && next >= 1) {
-        startupVideoLog('lame passée après ${elapsed.inMilliseconds} ms'
-            '${bladeStalled ? ' (vidéo bloquée)' : ''}');
-      }
-      if (video != null && next >= 1) {
-        startupVideoLog('intro finie après ${elapsed.inMilliseconds} ms '
-            '(${stalled ? 'vidéo bloquée' : 'vidéo à sa fin'}, position '
-            '${video.player.state.position.inMilliseconds} ms)');
-      }
       _soundAt(previous, next, duration);
       _markPhase(next);
       // L'accueil se construit avant la fin de l'intro, pendant que mpv la
@@ -158,7 +149,6 @@ class _StartupCurtainState extends State<StartupCurtain>
           next < 1 &&
           next >= _handoff(duration)) {
         _handedEarly = true;
-        startupVideoLog('accueil lancé avant la fin de l\'intro');
         widget.onLogoReady?.call();
       }
       if (next >= 1) {
@@ -305,9 +295,6 @@ class _StartupCurtainState extends State<StartupCurtain>
 
   Future<void> _begin() async {
     if (!mounted) return;
-    if (widget.video != null) {
-      startupVideoLog(_exiting ? 'ouverture du faisceau' : 'début de l\'intro');
-    }
     if (_exiting) {
       setState(() {});
       widget.onOpening?.call();

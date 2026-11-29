@@ -13,6 +13,9 @@ import 'package:kinos/screens/shared/startup_mark.dart';
 import 'package:kinos/services/background_players.dart';
 import 'package:kinos/theme/app_theme.dart';
 
+/// Horloge du zoom de l'attente.
+final _clock = Stopwatch()..start();
+
 /// L'intro vidéo à l'essai (`KINOS_STARTUP_INTRO=video`) : la version
 /// longue précalculée dans Blender (`tools/blender/intro_concepts.py`,
 /// concept v6), jouée par mpv sans son (les sons restent ceux de
@@ -23,19 +26,8 @@ import 'package:kinos/theme/app_theme.dart';
 /// ([AppBrand.startupVideoReferenceHue]) : une rotation de teinte l'amène
 /// sur la dominante, les écarts d'irisation suivent et les blancs restent
 /// blancs.
-/// Journal de l'intro vidéo à l'essai, dans le terminal (mise au point).
-void startupVideoLog(String message) {
-  // ignore: avoid_print
-  print('[intro vidéo] ${_clock.elapsedMilliseconds} ms : $message');
-}
-
-final _clock = Stopwatch()..start();
-
 class StartupVideo {
   StartupVideo._(this.player, this.controller, this._track) {
-    player.stream.completed.listen((done) {
-      if (done) startupVideoLog('fin du fichier atteinte');
-    });
     _toEnd = player.stream.position.listen(_holdAtEnd);
   }
 
@@ -66,7 +58,6 @@ class StartupVideo {
       unawaited(_jumpToBlade());
       return;
     }
-    startupVideoLog('dernière image tenue, zoom lent');
     _zoomOn();
     unawaited(() async {
       await player.pause();
@@ -194,10 +185,8 @@ class StartupVideo {
       final track = BladeTrack.parse(await rootBundle.loadString(_trackAsset));
       await controller.waitUntilFirstFrameRendered
           .timeout(AppDurations.startupVideoPrepare);
-      startupVideoLog('première image prête');
       return StartupVideo._(player, controller, track);
-    } catch (error) {
-      startupVideoLog('indisponible ($error) : intro calculée');
+    } catch (_) {
       if (player != null) unawaited(disposeBackgroundPlayer(player));
       return null;
     }
@@ -216,9 +205,6 @@ class StartupVideo {
   void play() {
     if (!_open || _wantsPlay) return;
     _wantsPlay = true;
-    startupVideoLog(_intro
-        ? 'lecture demandée, couleur déjà là'
-        : 'lecture demandée, attente de la couleur sur la première image');
     if (_intro) {
       unawaited(_start());
     } else {
@@ -232,7 +218,6 @@ class StartupVideo {
     if (!_open || _playing) return;
     _playing = true;
     _zoomOff();
-    startupVideoLog(_intro ? 'lecture : intro directe' : 'lecture : boucle');
     if (_intro) {
       // La boucle du début levée d'abord (remplacée par celle de la fin) :
       // son point B est le début de l'intro, et y sauter sans la lever
@@ -259,11 +244,9 @@ class StartupVideo {
 
   /// Lève la boucle : l'intro part tout de suite si la lecture attend
   /// encore sur la première image, sinon à la fin du tour en cours.
-  void startIntro([String reason = '']) {
+  void startIntro() {
     if (_intro || !_open) return;
     _intro = true;
-    startupVideoLog('intro demandée ($reason), position '
-        '${player.state.position.inMilliseconds} ms');
     if (_wantsPlay && !_playing) {
       unawaited(_start());
     } else {
@@ -290,7 +273,6 @@ class StartupVideo {
   /// vers la fin, laissaient parfois la vidéo sur la boucle).
   Future<void> skipToEnd() async {
     if (!_open) return;
-    startupVideoLog('intro passée');
     _hold?.cancel();
     _zoomOff();
     _intro = true;
@@ -311,8 +293,6 @@ class StartupVideo {
     _bladeAsked = true;
     _hold?.cancel();
     _intro = _wantsPlay = _playing = true;
-    startupVideoLog('lame demandée, position '
-        '${player.state.position.inMilliseconds} ms');
     if (_held) {
       unawaited(_jumpToBlade());
     } else if (_toEnd == null) {
@@ -329,7 +309,6 @@ class StartupVideo {
     _bladeAt = _clock.elapsed;
     atEnd.value = true;
     _zoomOff();
-    startupVideoLog('saut vers la lame');
     await _setLoop(null, null);
     if (!_open) return;
     await player.seek(bladeStart);
