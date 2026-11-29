@@ -41,7 +41,8 @@ void setStartupSound(WidgetRef ref, bool enabled) {
 /// « MUSCChim_Atonal Crystal Chime Texture 1_EM » par newlocknew (772279)
 /// mêlé à « Singing Bowl, long without reverb » par hollandm (573805,
 /// filtré, très bas) ; « Celesta Chime Descending » par Qvantor (879801,
-/// ralenti, réverbéré).
+/// ralenti, réverbéré, puis étiré sans changer sa hauteur : sa cascade
+/// s'égrène jusqu'à la pose de KINOS).
 class StartupSounds {
   StartupSounds._(this._clap, this._bed, this._celesta);
 
