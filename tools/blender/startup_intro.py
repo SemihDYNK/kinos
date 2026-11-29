@@ -470,6 +470,15 @@ def use_cycles(scene, samples):
         c.diffuse_bounces = 2
         c.volume_step_rate = 2.0
         c.denoising_use_gpu = True
+    if "--sharp" in sys.argv:
+        # Plus net : un filtre de pixel plus étroit (1,5 px par défaut
+        # adoucit tout) et le débruitage le plus soigneux, qui garde les
+        # arêtes fines au lieu de les lisser.
+        c = scene.cycles
+        c.filter_width = 0.75
+        c.denoising_prefilter = "ACCURATE"
+        if hasattr(c, "denoising_quality"):
+            c.denoising_quality = "HIGH"
 
 
 def main():
