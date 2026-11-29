@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -336,7 +335,13 @@ class _StartupCurtainState extends State<StartupCurtain>
       }
       return _skippable(Stack(fit: StackFit.expand, children: [
         StartupVideoView(video: video, tint: widget.tint),
-        _VideoWaitLine(active: _assembled),
+        // Le trait d'attente pendant la boucle du début (l'intro attend la
+        // dominante du film), puis sur le mot posé si l'accueil tarde.
+        AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) =>
+              _VideoWaitLine(active: _assembled || _controller.value <= 0),
+        ),
       ]));
     }
     final mark =
@@ -469,10 +474,13 @@ class _VideoWaitLine extends StatelessWidget {
 }
 
 /// L'ouverture sur l'intro vidéo : autour du faisceau, la vidéo (le mot
-/// posé) reste à l'écran, découpée par le rideau du faisceau ; par-dessus,
-/// sa lumière et le K dessinés par Flutter, à la taille exacte du mot de
-/// la vidéo.
-class _StartupVideoBeam extends StatefulWidget {
+/// posé) reste à l'écran, découpée selon le faisceau
+/// ([StartupIntroBeam.videoClip]) ; par-dessus, sa lumière et le K
+/// dessinés par Flutter, à la taille exacte du mot de la vidéo.
+///
+/// Un simple tracé : un masque d'image refait à chaque image, appliqué à
+/// la texture de la vidéo, faisait tomber Kinos sous Linux (Impeller).
+class _StartupVideoBeam extends StatelessWidget {
   const _StartupVideoBeam(
       {required this.video,
       required this.progress,
@@ -486,81 +494,44 @@ class _StartupVideoBeam extends StatefulWidget {
   final bool waiting;
 
   @override
-  State<_StartupVideoBeam> createState() => _StartupVideoBeamState();
-}
-
-class _StartupVideoBeamState extends State<_StartupVideoBeam> {
-  // Le masque du rideau, refait à chaque image en demi-résolution (ses
-  // bords sont adoucis : la différence ne se voit pas). L'image d'avant
-  // est libérée une image plus tard, quand plus rien ne la dessine.
-  static const _maskScale = .5;
-  ui.Image? _mask, _previous;
-
-  @override
-  void dispose() {
-    _mask?.dispose();
-    _previous?.dispose();
-    super.dispose();
-  }
-
-  ui.Image _curtain(Size size, double markSize) {
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)..scale(_maskScale);
-    StartupIntroBeam(widget.progress.value,
-            markSize: markSize,
-            tint: widget.tint,
-            word: widget.word,
-            layer: StartupBeamLayer.curtain)
-        .paint(canvas, size);
-    final picture = recorder.endRecording();
-    final image = picture.toImageSync(
-        math.max(1, (size.width * _maskScale).ceil()),
-        math.max(1, (size.height * _maskScale).ceil()));
-    picture.dispose();
-    _previous?.dispose();
-    _previous = _mask;
-    _mask = image;
-    return image;
-  }
-
-  @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, constraints) {
-          final size = constraints.biggest;
-          final markSize = StartupVideo.markSizeFor(size);
+          final markSize = StartupVideo.markSizeFor(constraints.biggest);
+          StartupIntroBeam beam() => StartupIntroBeam(progress.value,
+              markSize: markSize,
+              tint: tint,
+              word: word,
+              layer: StartupBeamLayer.light);
           return Stack(fit: StackFit.expand, children: [
             const StartupAuroraTicker(),
             AnimatedBuilder(
-              animation: widget.progress,
-              builder: (context, _) {
-                final mask = _curtain(size, markSize);
-                return ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (bounds) => ImageShader(
-                      mask,
-                      TileMode.clamp,
-                      TileMode.clamp,
-                      Matrix4.diagonal3Values(1 / _maskScale, 1 / _maskScale, 1)
-                          .storage),
-                  child:
-                      StartupVideoView(video: widget.video, tint: widget.tint),
-                );
-              },
+              animation: progress,
+              child: StartupVideoView(video: video, tint: tint),
+              builder: (context, child) =>
+                  ClipPath(clipper: _VideoClipper(beam()), child: child),
             ),
             AnimatedBuilder(
-              animation: widget.progress,
-              builder: (context, _) => CustomPaint(
-                painter: StartupIntroBeam(widget.progress.value,
-                    markSize: markSize,
-                    tint: widget.tint,
-                    word: widget.word,
-                    layer: StartupBeamLayer.light),
-              ),
+              animation: progress,
+              builder: (context, _) => CustomPaint(painter: beam()),
             ),
-            _VideoWaitLine(active: widget.waiting),
+            _VideoWaitLine(active: waiting),
           ]);
         },
       );
+}
+
+class _VideoClipper extends CustomClipper<Path> {
+  const _VideoClipper(this.beam);
+  final StartupIntroBeam beam;
+
+  @override
+  Path getClip(Size size) =>
+      beam.videoClip(size) ?? (Path()..addRect(Offset.zero & size));
+
+  @override
+  bool shouldReclip(_VideoClipper oldClipper) =>
+      oldClipper.beam.progress != beam.progress ||
+      oldClipper.beam.markSize != beam.markSize;
 }
 
 /// Trait d'attente sous le signe : invisible pendant

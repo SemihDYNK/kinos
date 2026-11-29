@@ -313,9 +313,9 @@ class _StartupIntroPainter extends CustomPainter {
 /// jusqu'à couvrir l'écran. On voit dans le faisceau le vrai accueil, à sa
 /// vraie place.
 /// Ce que [StartupIntroBeam] dessine : tout (l'intro calculée), ou,
-/// sur l'intro vidéo, le rideau seul (le masque qui découpe la vidéo autour
-/// du faisceau) et la lumière avec le K par-dessus.
-enum StartupBeamLayer { all, curtain, light }
+/// sur l'intro vidéo, la lumière et le K seuls (la vidéo, découpée par
+/// [StartupIntroBeam.videoClip], tient lieu de rideau).
+enum StartupBeamLayer { all, light }
 
 class StartupIntroBeam extends CustomPainter {
   StartupIntroBeam(this.progress,
@@ -357,20 +357,71 @@ class StartupIntroBeam extends CustomPainter {
   static final mouthAngle =
       math.atan2(_source.dy - _mouthCorner.dy, _mouthCorner.dx - _source.dx);
 
+  double get _unit => markSize / _extent;
+
+  /// Du repère du signe à l'écran : le mot (ou le K seul) centré.
+  Offset _toScreen(Size size, Offset p) =>
+      size.center(Offset.zero) +
+      (p - const Offset(_extent / 2, _extent / 2)) * _unit -
+      Offset(word ? introWordShift * _unit : 0, 0);
+
+  double get _on => AppMotion.startupIntroBeamOn.transform(progress);
+
+  double get _half => ui.lerpDouble(mouthAngle, AppMotion.startupIntroBeamTo,
+      AppMotion.startupIntroBeamOpen.transform(progress))!;
+
+  double _length(Size size) =>
+      AppMotion.startupIntroBeamReach.transform(progress) *
+      size.longestSide *
+      1.5;
+
+  /// Un éventail depuis le creux du K, de la longueur de la lumière.
+  Path _fan(Size size, double halfAngle) {
+    final notch = _toScreen(size, _source);
+    final length = _length(size);
+    final path = Path()..moveTo(notch.dx, notch.dy);
+    const steps = 48;
+    for (var i = 0; i <= steps; i++) {
+      final angle = -halfAngle + 2 * halfAngle * i / steps;
+      path.lineTo(notch.dx + length * math.cos(angle),
+          notch.dy + length * math.sin(angle));
+    }
+    return path..close();
+  }
+
+  /// Sur l'intro vidéo, la part de l'écran où la vidéo reste : tout, sauf
+  /// le faisceau et (dès qu'il s'allume) le mot, que le K de Flutter
+  /// remplace à la même place. `null` : toute la vidéo.
+  Path? videoClip(Size size) {
+    if (size.isEmpty || _on <= 0 || _length(size) <= 0) return null;
+    final glyphs = Path();
+    final matrix = Matrix4.identity()
+      ..translateByDouble(
+          _toScreen(size, Offset.zero).dx, _toScreen(size, Offset.zero).dy,
+          0, 1)
+      ..scaleByDouble(_unit, _unit, 1, 1);
+    for (final part in [
+      ..._StartupMarkPainter._parts,
+      if (word) ...wordmarkLetters
+    ]) {
+      glyphs.addPath(part.transform(matrix.storage), Offset.zero);
+    }
+    return Path.combine(
+        PathOperation.difference,
+        Path()..addRect(Offset.zero & size),
+        Path.combine(PathOperation.union, _fan(size, _half), glyphs));
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     final centre = size.center(Offset.zero);
-    final unit = markSize / _extent;
-    Offset toScreen(Offset p) =>
-        centre +
-        (p - const Offset(_extent / 2, _extent / 2)) * unit -
-        Offset(word ? introWordShift * unit : 0, 0);
+    final unit = _unit;
+    Offset toScreen(Offset p) => _toScreen(size, p);
     final notch = toScreen(_source);
 
-    final on = AppMotion.startupIntroBeamOn.transform(progress);
-    final open = AppMotion.startupIntroBeamOpen.transform(progress);
-    final half = ui.lerpDouble(mouthAngle, AppMotion.startupIntroBeamTo, open)!;
+    final on = _on;
+    final half = _half;
 
     // Le rideau, percé par le faisceau : la lumière part du creux du K et
     // s'allonge vers l'extérieur derrière un front adouci, pendant que son
@@ -380,9 +431,7 @@ class StartupIntroBeam extends CustomPainter {
     // masque : recalculés à chaque image pendant que l'accueil décode ses
     // images, ils faisaient sauter des images. Les bords du faisceau sont
     // adoucis par un dégradé, comme ceux de l'iris.
-    final length = AppMotion.startupIntroBeamReach.transform(progress) *
-        size.longestSide *
-        1.5;
+    final length = _length(size);
     final background = Paint()..color = AppColors.background;
     // L'aurore née au clap, au même instant de son mouvement.
     // Sans dominante (pas encore calculée), l'aurore neutre en gris profonds.
@@ -415,13 +464,8 @@ class StartupIntroBeam extends CustomPainter {
       }
     }
 
-    final curtainOnly = layer == StartupBeamLayer.curtain;
     final lightOnly = layer == StartupBeamLayer.light;
     if (on <= 0 || length <= 0) {
-      if (curtainOnly) {
-        canvas.drawRect(Offset.zero & size, background);
-        return;
-      }
       // Sur l'intro vidéo, le mot de la vidéo reste seul tant que le
       // faisceau ne s'allume pas.
       if (lightOnly) return;
@@ -430,24 +474,12 @@ class StartupIntroBeam extends CustomPainter {
       return;
     }
 
-    // Un éventail depuis le creux, de la longueur de la lumière.
-    Path fan(double halfAngle) {
-      final path = Path()..moveTo(notch.dx, notch.dy);
-      const steps = 48;
-      for (var i = 0; i <= steps; i++) {
-        final angle = -halfAngle + 2 * halfAngle * i / steps;
-        path.lineTo(notch.dx + length * math.cos(angle),
-            notch.dy + length * math.sin(angle));
-      }
-      return path..close();
-    }
-
     // Bords adoucis comme ceux de l'iris : de chaque côté, une bande de
     // largeur constante où le rideau passe en dégradé de transparent à
     // opaque, perpendiculairement au bord. Les bandes restent hors du
     // faisceau (près de la source, quand il est très ouvert, elles y
     // débordaient en tache sombre).
-    final beam = fan(half);
+    final beam = _fan(size, half);
     const feather = AppBrand.startupApertureFeather;
     var lit = beam;
     final edges = <(Path, Paint)>[];
@@ -500,7 +532,7 @@ class StartupIntroBeam extends CustomPainter {
     // dans la fente du creux, entre la hampe et les volets.
     final mouth =
         ((_mouthCorner - _source).distance * unit / length).clamp(0.0, .5);
-    if (glow > 0 && !curtainOnly) {
+    if (glow > 0) {
       canvas.drawPath(
           lit,
           Paint()
@@ -520,9 +552,9 @@ class StartupIntroBeam extends CustomPainter {
             ));
     }
     if (lightOnly) {
-      // Le K de Flutter (les volets du projecteur) remplace en fondu le mot
-      // de la vidéo, à la même place, pendant que le faisceau s'allume.
-      _paintMark(canvas, toScreen, unit, half, progress, fade: on);
+      // Le K de Flutter (les volets du projecteur) remplace le mot de la
+      // vidéo, découpé à la même place (cf. [videoClip]).
+      _paintMark(canvas, toScreen, unit, half, progress);
       return;
     }
     // Le rideau (bords adoucis compris) est dessiné dans un calque, puis
@@ -557,27 +589,6 @@ class StartupIntroBeam extends CustomPainter {
             const [0, 1 - AppMotion.startupIntroBeamFront, 1],
           ));
 
-    if (curtainOnly) {
-      // Le mot de la vidéo s'efface du rideau au même rythme : il ne reste
-      // pas immobile derrière les volets qui pivotent.
-      canvas.save();
-      canvas.translate(toScreen(Offset.zero).dx, toScreen(Offset.zero).dy);
-      canvas.scale(unit);
-      final erase = Paint()
-        ..blendMode = BlendMode.dstOut
-        ..color = AppColors.background.withValues(alpha: on);
-      for (final part in _StartupMarkPainter._parts) {
-        canvas.drawPath(part, erase);
-      }
-      if (word) {
-        for (final letter in wordmarkLetters) {
-          canvas.drawPath(letter, erase);
-        }
-      }
-      canvas.restore();
-      canvas.restore();
-      return;
-    }
     backdrop(blendMode: BlendMode.srcATop);
     canvas.restore();
 
@@ -587,14 +598,13 @@ class StartupIntroBeam extends CustomPainter {
   /// Le K (la hampe reste, les branches pivotent avec les bords du
   /// faisceau, puis tout s'efface) et INOS, qui s'efface à l'allumage.
   void _paintMark(Canvas canvas, Offset Function(Offset) toScreen, double unit,
-      double half, double progress,
-      {double fade = 1}) {
+      double half, double progress) {
     // Le K : la hampe reste, les branches sont les volets du projecteur.
     // Elles tournent autour de la source du faisceau, si bien que leur coin
     // intérieur reste sur le bord de la lumière : le faisceau ne s'élargit
     // que parce qu'elles s'écartent. Tout s'efface à la fin.
     final mark =
-        (1 - AppMotion.startupIntroMarkOut.transform(progress)) * fade;
+        1 - AppMotion.startupIntroMarkOut.transform(progress);
     if (mark > 0) {
       final white = StartupAurora.letterPaint(mark);
       final turn = half - mouthAngle;
@@ -615,7 +625,7 @@ class StartupIntroBeam extends CustomPainter {
     }
 
     final letters = word
-        ? (1 - AppMotion.startupIntroWordOut.transform(progress)) * fade
+        ? 1 - AppMotion.startupIntroWordOut.transform(progress)
         : 0.0;
     if (letters > 0) {
       canvas.save();
