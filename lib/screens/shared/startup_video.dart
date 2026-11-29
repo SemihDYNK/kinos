@@ -20,8 +20,20 @@ import 'package:kinos/theme/app_theme.dart';
 /// ([AppBrand.startupVideoReferenceHue]) : une rotation de teinte l'amène
 /// sur la dominante, les écarts d'irisation suivent et les blancs restent
 /// blancs.
+/// Journal de l'intro vidéo à l'essai, dans le terminal (mise au point).
+void startupVideoLog(String message) {
+  // ignore: avoid_print
+  print('[intro vidéo] ${_clock.elapsedMilliseconds} ms : $message');
+}
+
+final _clock = Stopwatch()..start();
+
 class StartupVideo {
-  StartupVideo._(this.player, this.controller);
+  StartupVideo._(this.player, this.controller) {
+    player.stream.completed.listen((done) {
+      if (done) startupVideoLog('fin du fichier atteinte');
+    });
+  }
 
   final mpv.Player player;
   final VideoController controller;
@@ -70,8 +82,10 @@ class StartupVideo {
       await player.open(mpv.Media(_asset), play: false);
       await controller.waitUntilFirstFrameRendered
           .timeout(AppDurations.startupVideoPrepare);
+      startupVideoLog('première image prête');
       return StartupVideo._(player, controller);
-    } catch (_) {
+    } catch (error) {
+      startupVideoLog('indisponible ($error) : intro calculée');
       if (player != null) unawaited(disposeBackgroundPlayer(player));
       return null;
     }
@@ -90,34 +104,50 @@ class StartupVideo {
   void play() {
     if (!_open || _wantsPlay) return;
     _wantsPlay = true;
+    startupVideoLog(_intro
+        ? 'lecture demandée, couleur déjà là'
+        : 'lecture demandée, attente de la couleur sur la première image');
     if (_intro) {
-      _start();
+      unawaited(_start());
     } else {
-      _hold = Timer(AppDurations.startupVideoHold, _start);
+      _hold = Timer(AppDurations.startupVideoHold, () => unawaited(_start()));
     }
   }
 
-  void _start() {
+  Future<void> _start() async {
     _hold?.cancel();
     if (!_open || _playing) return;
     _playing = true;
-    if (_intro) player.seek(_loop);
-    player.play();
+    startupVideoLog(_intro ? 'lecture : intro directe' : 'lecture : boucle');
+    if (_intro) {
+      // La boucle levée d'abord : son point B est le début de l'intro, et
+      // y sauter sans la lever renvoyait la lecture au début, sans fin.
+      await _liftLoop();
+      if (!_open) return;
+      await player.seek(_loop);
+    }
+    if (_open) await player.play();
+  }
+
+  Future<void> _liftLoop() async {
+    final native = player.platform;
+    if (native is mpv.NativePlayer) {
+      await native.setProperty('ab-loop-a', 'no');
+      await native.setProperty('ab-loop-b', 'no');
+    }
   }
 
   /// Lève la boucle : l'intro part tout de suite si la lecture attend
   /// encore sur la première image, sinon à la fin du tour en cours.
-  void startIntro() {
+  void startIntro([String reason = '']) {
     if (_intro || !_open) return;
     _intro = true;
+    startupVideoLog('intro demandée ($reason), position '
+        '${player.state.position.inMilliseconds} ms');
     if (_wantsPlay && !_playing) {
-      _start();
-      return;
-    }
-    final native = player.platform;
-    if (native is mpv.NativePlayer) {
-      unawaited(native.setProperty('ab-loop-a', 'no'));
-      unawaited(native.setProperty('ab-loop-b', 'no'));
+      unawaited(_start());
+    } else {
+      unawaited(_liftLoop());
     }
   }
 
@@ -134,11 +164,21 @@ class StartupVideo {
   // Une image à 60 images/s, arrondie au-dessus.
   static const _frame = Duration(milliseconds: 17);
 
-  /// Passe à la dernière image (l'intro passée d'une touche).
-  void skipToEnd() {
+  /// Passe à la dernière image (l'intro passée d'une touche), même depuis
+  /// la première image ou la boucle : la boucle levée, puis un seul saut,
+  /// attendu, vers la fin (deux sauts lancés ensemble, vers l'intro puis
+  /// vers la fin, laissaient parfois la vidéo sur la boucle).
+  Future<void> skipToEnd() async {
     if (!_open) return;
-    startIntro();
-    player.seek(_loop + duration - _frame);
+    startupVideoLog('intro passée');
+    _hold?.cancel();
+    _intro = true;
+    _wantsPlay = true;
+    _playing = true;
+    await _liftLoop();
+    if (!_open) return;
+    await player.seek(_loop + duration - _frame);
+    if (_open) await player.play();
   }
 
   bool _released = false;

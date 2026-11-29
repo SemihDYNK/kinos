@@ -129,6 +129,11 @@ class _StartupCurtainState extends State<StartupCurtain>
       final next = video != null
           ? (stalled ? 1.0 : math.max(previous, video.progress))
           : previous + step.inMicroseconds / duration;
+      if (video != null && next >= 1) {
+        startupVideoLog('intro finie après ${elapsed.inMilliseconds} ms '
+            '(${stalled ? 'vidéo bloquée' : 'vidéo à sa fin'}, position '
+            '${video.player.state.position.inMilliseconds} ms)');
+      }
       _soundAt(previous, next, duration);
       _markPhase(next);
       if (next >= 1) {
@@ -262,6 +267,9 @@ class _StartupCurtainState extends State<StartupCurtain>
 
   Future<void> _begin() async {
     if (!mounted) return;
+    if (widget.video != null) {
+      startupVideoLog(_exiting ? 'ouverture du faisceau' : 'début de l\'intro');
+    }
     if (_exiting) {
       setState(() {});
       widget.onOpening?.call();
@@ -293,7 +301,8 @@ class _StartupCurtainState extends State<StartupCurtain>
   /// K assemblé, comme s'il venait de finir.
   bool _skip() {
     if (_exiting || _clock?.isActive != true) return false;
-    widget.video?.skipToEnd();
+    final video = widget.video;
+    if (video != null) unawaited(video.skipToEnd());
     // Termine l'animation sans l'annuler : la suite (onLogoReady) se joue.
     _finish(true);
     return true;
