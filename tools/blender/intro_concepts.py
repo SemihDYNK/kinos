@@ -1472,11 +1472,13 @@ def freeze_at(frame_number):
                         if isinstance(current, (bool, int)) else value)
 
 
-def make_loop(scene):
-    """La boucle d'attente : l'intro figée à sa première image, animée de
-    mouvements qui reviennent tous à leur point de départ au bout de
-    LOOP_SECONDS (des sinus d'un nombre entier de tours)."""
-    freeze_at(1)
+def make_loop(scene, at_frame=1):
+    """Une boucle d'attente : l'intro figée à l'image `at_frame` (la
+    première : la boucle du début ; la dernière : celle de la fin, sur le
+    mot posé), animée de mouvements qui reviennent tous à leur point de
+    départ au bout de LOOP_SECONDS (des sinus d'un nombre entier de
+    tours)."""
+    freeze_at(at_frame)
     frames = round(LOOP_SECONDS * S.FPS)
     rnd = random.Random(33)
     step = 4
@@ -1530,6 +1532,84 @@ def make_loop(scene):
     scene.frame_start, scene.frame_end = 1, frames
 
 
+# L'éblouissement qui ouvre sur l'accueil, à la suite de la dernière image.
+DAZZLE_SECONDS = 1.5
+
+
+def make_dazzle(scene):
+    """L'éblouissement : à partir de la dernière image de l'intro, la
+    caméra continue d'avancer, en accélérant, vers le mot ; la lumière
+    derrière lui, ses rayons dans la brume et le halo s'intensifient ; une
+    exposition qui monte achève de remplir l'image d'un blanc teinté, que
+    Kinos fond ensuite vers l'accueil."""
+    freeze_at(S.FRAMES)
+    frames = round(DAZZLE_SECONDS * S.FPS)
+    step = 3
+
+    def at(f):
+        return (f - 1) / frames
+
+    def ramp(f):
+        return at(f) ** 2
+
+    def animate_value(owner, path, values):
+        for f in range(1, frames + 2, step):
+            setattr(owner, path, values(f))
+            owner.keyframe_insert(path, frame=f)
+
+    # La caméra : même allure qu'à la fin de l'intro (0,23 m/s), puis
+    # elle accélère vers le mot.
+    cam = scene.camera
+    base = cam.location.copy()
+    for f in range(1, frames + 2, step):
+        t = at(f) * DAZZLE_SECONDS
+        cam.location = base + Vector((0, 0.23 * t + 0.35 * t * t, 0))
+        cam.keyframe_insert("location", frame=f)
+    # Les lumières du mot.
+    for light in [o for o in scene.objects if o.type == "LIGHT"
+                  and abs(o.location.y - S.K_DEPTH) < 1.5]:
+        energy = light.data.energy
+        animate_value(light.data, "energy",
+                      lambda f, e=energy: e * (1 + 7 * ramp(f)))
+    # Les lettres, plus lumineuses.
+    for material in bpy.data.materials:
+        if not material.node_tree:
+            continue
+        bsdf = material.node_tree.nodes.get("Principled BSDF")
+        if material.name.startswith(("K de verre", "lettre")) and bsdf:
+            socket = bsdf.inputs["Emission Strength"]
+            value = socket.default_value
+            for f in range(1, frames + 2, step):
+                socket.default_value = value + 6 * ramp(f)
+                socket.keyframe_insert("default_value", frame=f)
+    # La brume s'épaissit un peu : les rayons gagnent tout le cadre.
+    for material in bpy.data.materials:
+        if material.name == "brume" and material.node_tree:
+            for node in material.node_tree.nodes:
+                if node.type == "MAP_RANGE":
+                    socket = node.inputs["To Max"]
+                    value = socket.default_value
+                    for f in range(1, frames + 2, step):
+                        socket.default_value = value * (1 + 1.5 * at(f))
+                        socket.keyframe_insert("default_value", frame=f)
+    # Le halo et les rayons de l'objectif.
+    tree = scene.compositing_node_group
+    if tree:
+        for node in tree.nodes:
+            if node.type == "GLARE":
+                socket = node.inputs["Strength"]
+                value = socket.default_value
+                for f in range(1, frames + 2, step):
+                    socket.default_value = value + 0.8 * ramp(f)
+                    socket.keyframe_insert("default_value", frame=f)
+    # L'exposition achève de remplir l'image de lumière.
+    view = scene.view_settings
+    for f in range(1, frames + 2, step):
+        view.exposure = 4.5 * at(f) ** 3
+        view.keyframe_insert("exposure", frame=f)
+    scene.frame_start, scene.frame_end = 1, frames
+
+
 def main():
     out, frames, size = S.args()
     if "--fps" in sys.argv:
@@ -1557,6 +1637,10 @@ def main():
     S.render_settings(scene, size, out)
     if "--loop" in sys.argv:
         make_loop(scene)
+    elif "--tail" in sys.argv:
+        make_loop(scene, at_frame=S.FRAMES)
+    elif "--dazzle" in sys.argv:
+        make_dazzle(scene)
     S.render(scene, out, frames)
 
 
