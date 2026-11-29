@@ -36,6 +36,75 @@ class StartupVideo {
     player.stream.completed.listen((done) {
       if (done) startupVideoLog('fin du fichier atteinte');
     });
+    _toEnd = player.stream.position.listen(_holdAtEnd);
+  }
+
+  /// À la fin de l'intro, la vidéo s'arrête sur sa dernière image, et
+  /// Kinos la pousse d'un zoom lent ([zoom]) jusqu'à la lame, qui part de
+  /// cette même image : elle part dès que l'accueil est prêt, sans raccord
+  /// à attendre. La boucle de fin du fichier ne sert plus qu'en secours (une
+  /// position manquée).
+  StreamSubscription<Duration>? _toEnd;
+
+  /// Instants (horloge du journal) de l'arrêt sur la dernière image et du
+  /// départ de la lame.
+  Duration? _heldAt, _bladeAt;
+  bool get _held => _heldAt != null && _bladeAt == null;
+
+  void _holdAtEnd(Duration at) {
+    if (at < _introEnd - _frame || at >= bladeStart) return;
+    unawaited(_toEnd?.cancel());
+    _toEnd = null;
+    if (!_open) return;
+    _heldAt = _clock.elapsed;
+    if (_bladeAsked) {
+      unawaited(_jumpToBlade());
+      return;
+    }
+    startupVideoLog('dernière image tenue, zoom lent');
+    _zoomOn();
+    unawaited(() async {
+      await player.pause();
+      // Passée dans la boucle de fin (position manquée) : retour à l'image.
+      if (_open && at >= _introEnd + _frame) {
+        await player.seek(_introEnd - _frame);
+      }
+    }());
+  }
+
+  /// Agrandissement de la vue (1 au départ). Il croît à
+  /// [AppBrand.startupVideoZoomRate] par seconde tant que la vidéo est
+  /// arrêtée sur une image (la première, en attendant la dominante ; la
+  /// dernière, en attendant l'accueil), puis ralentit jusqu'à l'arrêt en
+  /// [AppDurations.startupVideoZoomSettle] quand elle repart : le mouvement
+  /// de la vidéo prend le relais, et l'agrandissement atteint reste.
+  double get zoom {
+    final now = _clock.elapsed;
+    double seconds(Duration d) => d.inMicroseconds / 1e6;
+    const rate = AppBrand.startupVideoZoomRate;
+    final from = _zoomFrom, stop = _zoomStop;
+    if (from != null) return _zoomBase + rate * seconds(now - from);
+    if (stop == null) return _zoomBase;
+    final settle = seconds(AppDurations.startupVideoZoomSettle);
+    final u = (seconds(now - stop) / settle).clamp(0.0, 1.0);
+    return _zoomBase + rate * settle * (u - u * u / 2);
+  }
+
+  double _zoomBase = 1;
+  Duration? _zoomFrom, _zoomStop;
+
+  void _zoomOn() {
+    if (_zoomFrom != null) return;
+    _zoomBase = zoom;
+    _zoomStop = null;
+    _zoomFrom = _clock.elapsed;
+  }
+
+  void _zoomOff() {
+    if (_zoomFrom == null) return;
+    _zoomBase = zoom;
+    _zoomFrom = null;
+    _zoomStop = _clock.elapsed;
   }
 
   final mpv.Player player;
@@ -52,9 +121,8 @@ class StartupVideo {
   ///
   /// La boucle de fin part de la dernière image de l'intro et y revient, à
   /// la fin de son tour comme en son milieu (des sinus d'un nombre entier
-  /// de tours) ; la lame part de cette même image. mpv rejoue la boucle de
-  /// fin tant que l'accueil n'est pas prêt, puis la lecture saute à la
-  /// lame à l'un de ces instants : rien ne se voit.
+  /// de tours) ; la lame part de cette même image. L'attente de l'accueil
+  /// ne la joue plus (cf. [zoom]) : elle reste en secours.
   static const _asset = 'asset:///assets/intro/intro.mp4';
 
   /// Les arêtes de la lame à l'écran, image par image (cf. `make_blade`
@@ -66,7 +134,6 @@ class StartupVideo {
   static final _loop = AppDurations.startupVideoLoop;
   static final _introEnd = _loop + duration;
   static final _tailEnd = _introEnd + AppDurations.startupVideoTail;
-  static final _tailMiddle = _introEnd + AppDurations.startupVideoTail ~/ 2;
 
   /// Début de la lame dans le fichier.
   static final bladeStart = _tailEnd;
@@ -136,6 +203,7 @@ class StartupVideo {
     if (_intro) {
       unawaited(_start());
     } else {
+      _zoomOn();
       _hold = Timer(AppDurations.startupVideoHold, () => unawaited(_start()));
     }
   }
@@ -144,6 +212,7 @@ class StartupVideo {
     _hold?.cancel();
     if (!_open || _playing) return;
     _playing = true;
+    _zoomOff();
     startupVideoLog(_intro ? 'lecture : intro directe' : 'lecture : boucle');
     if (_intro) {
       // La boucle du début levée d'abord (remplacée par celle de la fin) :
@@ -204,6 +273,7 @@ class StartupVideo {
     if (!_open) return;
     startupVideoLog('intro passée');
     _hold?.cancel();
+    _zoomOff();
     _intro = true;
     _wantsPlay = true;
     _playing = true;
@@ -214,46 +284,36 @@ class StartupVideo {
   }
 
   bool _bladeAsked = false;
-  StreamSubscription<Duration>? _toBlade;
 
-  /// Lance la lame : la boucle de fin levée, la lecture saute au début de
-  /// la lame au prochain instant où la boucle de fin repasse par la
-  /// dernière image de l'intro (fin de l'intro, milieu du tour) ; passé le
-  /// milieu, elle y arrive d'elle-même, à la fin du tour.
+  /// Lance la lame : tout de suite si la vidéo est arrêtée sur la dernière
+  /// image de l'intro, sinon dès qu'elle y arrive.
   void openBlade() {
     if (!_open || _bladeAsked) return;
     _bladeAsked = true;
     _hold?.cancel();
     _intro = _wantsPlay = _playing = true;
-    final position = player.state.position;
-    startupVideoLog('lame demandée, position ${position.inMilliseconds} ms');
-    unawaited(() async {
-      await _setLoop(null, null);
-      if (!_open) return;
-      if (player.state.position >= _tailMiddle) {
-        if (!player.state.playing) await player.play();
-        return;
-      }
-      final join =
-          player.state.position < _introEnd - _frame ? _introEnd : _tailMiddle;
-      Future<void> jump() async {
-        await _toBlade?.cancel();
-        _toBlade = null;
-        if (!_open) return;
-        startupVideoLog('saut vers la lame');
-        await player.seek(bladeStart);
-        if (_open) await player.play();
-      }
+    startupVideoLog('lame demandée, position '
+        '${player.state.position.inMilliseconds} ms');
+    if (_held) {
+      unawaited(_jumpToBlade());
+    } else if (_toEnd == null) {
+      // L'arrêt sur la dernière image n'est jamais venu : la lame part.
+      _heldAt ??= _clock.elapsed;
+      unawaited(_jumpToBlade());
+    } else if (!player.state.playing) {
+      unawaited(player.play());
+    }
+  }
 
-      if (player.state.position >= join - _frame) {
-        await jump();
-        return;
-      }
-      _toBlade = player.stream.position.listen((at) {
-        if (at >= join - _frame && _toBlade != null) unawaited(jump());
-      });
-      if (!player.state.playing) await player.play();
-    }());
+  Future<void> _jumpToBlade() async {
+    if (!_open || _bladeAt != null) return;
+    _bladeAt = _clock.elapsed;
+    _zoomOff();
+    startupVideoLog('saut vers la lame');
+    await _setLoop(null, null);
+    if (!_open) return;
+    await player.seek(bladeStart);
+    if (_open) await player.play();
   }
 
   /// Avancement de la lame, de 0 à 1 (0 avant elle).
@@ -290,7 +350,7 @@ class StartupVideo {
 
   Future<void> dispose() {
     _hold?.cancel();
-    unawaited(_toBlade?.cancel());
+    unawaited(_toEnd?.cancel());
     return disposeBackgroundPlayer(player);
   }
 
@@ -371,13 +431,53 @@ class StartupVideoView extends StatelessWidget {
               ColorFilter.matrix(StartupVideo.tintMatrix(tint, amount)),
           child: child,
         ),
-        child: Video(
-          controller: video.controller,
-          controls: NoVideoControls,
-          fit: BoxFit.cover,
-          fill: AppColors.background,
+        child: _VideoZoom(
+          video: video,
+          child: Video(
+            controller: video.controller,
+            controls: NoVideoControls,
+            fit: BoxFit.cover,
+            fill: AppColors.background,
+          ),
         ),
       );
+}
+
+/// La vue agrandie de [StartupVideo.zoom], autour de son centre, image par
+/// image.
+class _VideoZoom extends StatefulWidget {
+  const _VideoZoom({required this.video, required this.child});
+  final StartupVideo video;
+  final Widget child;
+
+  @override
+  State<_VideoZoom> createState() => _VideoZoomState();
+}
+
+class _VideoZoomState extends State<_VideoZoom>
+    with SingleTickerProviderStateMixin {
+  late final _ticker = createTicker((_) {
+    final zoom = widget.video.zoom;
+    if (zoom != _zoom) setState(() => _zoom = zoom);
+  });
+  double _zoom = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _zoom = widget.video.zoom;
+    _ticker.start();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Transform.scale(scale: _zoom, child: widget.child);
 }
 
 /// Une arête de la lame à l'écran : une droite, par deux points en

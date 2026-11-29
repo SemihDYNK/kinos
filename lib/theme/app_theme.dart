@@ -131,6 +131,9 @@ abstract final class AppBrand {
   // posé, centré, occupe cette fraction de la largeur de l'image (il
   // mesure 908,88 unités du signe, la caméra est à 4,9 m, objectif 32 mm).
   static const startupVideoAspect = 16 / 9;
+  // Zoom lent sur la dernière image de l'intro, en attendant l'accueil
+  // (agrandissement par seconde).
+  static const startupVideoZoomRate = .012;
   static const startupVideoReferenceHue = 198.0;
   static const startupVideoWordWidth = .4041;
   // Saturation appliquée à la vidéo d'après celle de la dominante (gain,
@@ -765,6 +768,8 @@ abstract final class AppDurations {
   // l'accueil n'est pas prêt) puis la lame qui ouvre sur l'accueil.
   static const startupVideoTail = Duration(seconds: 4);
   static const startupVideoBlade = Duration(milliseconds: 1800);
+  // Ralenti du zoom de l'attente une fois la lame partie.
+  static const startupVideoZoomSettle = Duration(milliseconds: 500);
   // Attente maximale des vignettes de l'accueil avant d'ouvrir le rideau.
   static const startupArtworkBudget = Duration(milliseconds: 600);
 }

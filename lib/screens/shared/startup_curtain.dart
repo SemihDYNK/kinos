@@ -559,8 +559,16 @@ class _BladeEdge {
         math.max(size.width, size.height * AppBrand.startupVideoAspect);
     final height = width / AppBrand.startupVideoAspect;
     final dx = (size.width - width) / 2, dy = (size.height - height) / 2;
+    // La vue agrandie autour de son centre (le zoom de l'attente).
+    final zoom = video.zoom;
+    final centre = size.center(Offset.zero);
     // Abscisse de l'arête aux bords haut et bas de la vue.
-    double xAt(double y) => dx + width * edges.back.xAt((y - dy) / height);
+    double xAt(double y) {
+      final unzoomed = centre.dy + (y - centre.dy) / zoom;
+      final x = dx + width * edges.back.xAt((unzoomed - dy) / height);
+      return centre.dx + (x - centre.dx) * zoom;
+    }
+
     return _BladeEdge(xAt(0), xAt(size.height));
   }
 
