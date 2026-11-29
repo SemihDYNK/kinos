@@ -61,6 +61,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   bool _videoReady = false;
   Timer? _tintWait;
 
+  /// Le calque de l'ouverture a pris la vidéo : cet écran ne l'affiche
+  /// plus. Une texture vidéo peinte deux fois dans la même image fait
+  /// tomber Kinos sous Linux (elle est libérée après chaque affichage).
+  bool _handedOff = false;
+
   @override
   void dispose() {
     _tintWait?.cancel();
@@ -200,6 +205,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 )),
       ),
     );
+    if (_video != null) setState(() => _handedOff = true);
     overlay.insert(curtain);
     if (widget.loggedIn == null) {
       if (loggedIn) {
@@ -273,7 +279,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Widget build(BuildContext context) {
     // L'intro vidéo se prépare (une seconde au plus, d'habitude bien
     // moins) : le noir, d'où elle part.
-    if (_wantsVideo && !_videoReady) {
+    if ((_wantsVideo && !_videoReady) || _handedOff) {
       return const ColoredBox(color: AppColors.background);
     }
     return RouteWrapper(
