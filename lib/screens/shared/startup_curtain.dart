@@ -120,7 +120,11 @@ class _StartupCurtainState extends State<StartupCurtain>
       // Une vidéo bloquée ne retient pas l'intro au-delà de sa durée.
       final stalled = video != null &&
           elapsed.inMicroseconds >
-              duration + AppDurations.startupVideoGrace.inMicroseconds;
+              duration +
+                  (AppDurations.startupVideoGrace +
+                          AppDurations.startupVideoTintWait +
+                          AppDurations.startupVideoLoop)
+                      .inMicroseconds;
       final next = video != null
           ? (stalled ? 1.0 : math.max(previous, video.progress))
           : previous + step.inMicroseconds / duration;

@@ -26,15 +26,28 @@ class StartupVideo {
   final mpv.Player player;
   final VideoController controller;
 
+  /// La boucle d'attente puis l'intro, dans un seul fichier : la boucle
+  /// ([AppDurations.startupVideoLoop]) revient exactement à son point de
+  /// départ, qui est aussi la première image de l'intro. mpv la rejoue
+  /// (boucle A-B) tant que la dominante du film n'est pas connue ; levée,
+  /// la lecture continue dans l'intro, sans coupure.
   static const _asset = 'asset:///assets/intro/intro.mp4';
 
-  /// Durée de la vidéo : celle de l'intro longue.
+  /// Durée de l'intro : celle de l'intro longue.
   static final duration = AppDurations.startupIntro;
+  static final _loop = AppDurations.startupVideoLoop;
+
+  /// Le lecteur de ce lancement : un seul, quel que soit le nombre
+  /// d'écrans de démarrage qui le demandent (la garde de navigation peut en
+  /// ouvrir deux).
+  static Future<StartupVideo?>? _shared;
 
   /// Prépare le lecteur et attend la première image ; `null` si la vidéo
   /// n'est pas prête à temps ([AppDurations.startupVideoPrepare]) :
   /// l'intro calculée en direct la remplace.
-  static Future<StartupVideo?> prepare() async {
+  static Future<StartupVideo?> prepare() => _shared ??= _prepare();
+
+  static Future<StartupVideo?> _prepare() async {
     if (kIsWeb) return null;
     mpv.Player? player;
     try {
@@ -50,6 +63,8 @@ class StartupVideo {
         // l'attente puis sous l'ouverture.
         await native.setProperty('keep-open', 'yes');
         await native.setProperty('loop-file', 'no');
+        await native.setProperty('ab-loop-a', '0');
+        await native.setProperty('ab-loop-b', '${_loop.inMicroseconds / 1e6}');
       }
       await player.setVolume(0);
       await player.open(mpv.Media(_asset), play: false);
@@ -62,16 +77,36 @@ class StartupVideo {
     }
   }
 
+  bool get _open => backgroundPlayerOpen(player);
+  bool _intro = false, _playing = false;
+
+  /// Lance la lecture : la boucle, ou directement l'intro si elle est déjà
+  /// demandée (la dominante était prête avant la première image).
   void play() {
-    if (backgroundPlayerOpen(player)) player.play();
+    if (!_open || _playing) return;
+    _playing = true;
+    if (_intro) player.seek(_loop);
+    player.play();
   }
 
-  /// Avancement de la vidéo, de 0 à 1. mpv s'arrête au début de la
-  /// dernière image (une image avant la durée) : elle compte comme la fin.
+  /// Lève la boucle : l'intro suit à la fin du tour en cours.
+  void startIntro() {
+    if (_intro || !_open) return;
+    _intro = true;
+    final native = player.platform;
+    if (native is mpv.NativePlayer) {
+      unawaited(native.setProperty('ab-loop-a', 'no'));
+      unawaited(native.setProperty('ab-loop-b', 'no'));
+    }
+  }
+
+  /// Avancement de l'intro, de 0 à 1 (0 pendant la boucle). mpv s'arrête
+  /// au début de la dernière image : elle compte comme la fin.
   double get progress {
     if (player.state.completed) return 1;
-    final last = duration - _frame;
-    return (player.state.position.inMicroseconds / last.inMicroseconds)
+    final into = player.state.position - _loop;
+    if (into.isNegative) return 0;
+    return (into.inMicroseconds / (duration - _frame).inMicroseconds)
         .clamp(0.0, 1.0);
   }
 
@@ -80,8 +115,25 @@ class StartupVideo {
 
   /// Passe à la dernière image (l'intro passée d'une touche).
   void skipToEnd() {
-    if (!backgroundPlayerOpen(player)) return;
-    player.seek(duration - const Duration(milliseconds: 20));
+    if (!_open) return;
+    startIntro();
+    player.seek(_loop + duration - _frame);
+  }
+
+  bool _released = false;
+
+  /// Libère le lecteur, une seule fois, quand plus rien ne l'affiche :
+  /// sous Linux, détruire la texture d'une vidéo encore à l'écran fait
+  /// tomber Kinos. On attend une image (le calque de l'ouverture retiré),
+  /// puis [AppDurations.startupVideoRelease].
+  void release() {
+    if (_released) return;
+    _released = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(Future<void>.delayed(
+          AppDurations.startupVideoRelease, () => dispose()));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   Future<void> dispose() => disposeBackgroundPlayer(player);

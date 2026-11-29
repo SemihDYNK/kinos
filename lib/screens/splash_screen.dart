@@ -59,6 +59,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   late final bool _wantsVideo = _choice == StartupIntro.video;
   StartupVideo? _video;
   bool _videoReady = false;
+  Timer? _tintWait;
+
+  @override
+  void dispose() {
+    _tintWait?.cancel();
+    super.dispose();
+  }
 
   /// Sons de l'intro, prêts (ou `null` : réglage coupé, animations
   /// réduites, lecture audio indisponible). Ils survivent à cet écran : le
@@ -86,15 +93,24 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     // Le fond liquide du clap : prêt bien avant lui (repli sur l'aurore).
     if (_intro) unawaited(StartupAurora.loadLiquid());
     if (_wantsVideo) {
+      // Le lecteur est partagé par les écrans de démarrage du lancement :
+      // celui-ci ne le libère pas en disparaissant (l'ouverture le libère
+      // quand plus rien ne l'affiche).
       unawaited(StartupVideo.prepare().then((video) {
-        if (!mounted) {
-          unawaited(video?.dispose());
-          return;
-        }
+        if (!mounted) return;
         setState(() {
           _video = video;
           _videoReady = true;
         });
+        if (video == null) return;
+        // La boucle tourne tant que la dominante du film manque : l'intro
+        // part aux couleurs du film, ou au plus tard après
+        // [AppDurations.startupVideoTintWait].
+        if (ref.read(startupTintProvider) != null) video.startIntro();
+        ref.listenManual(startupTintProvider, (_, tint) {
+          if (tint != null) video.startIntro();
+        });
+        _tintWait = Timer(AppDurations.startupVideoTintWait, video.startIntro);
       }));
     }
     // Relevé des images lentes, jusqu'à la fin de la révélation.
@@ -173,7 +189,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                     // Les derniers sons finissent leur fondu avant d'être
                     // libérés.
                     _sounds?.release();
-                    unawaited(_video?.dispose());
+                    _video?.release();
                     StartupFrameLog.stop();
                     overlayRef
                         .read(startupCurtainPhaseProvider.notifier)
