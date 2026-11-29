@@ -1610,6 +1610,100 @@ def make_dazzle(scene):
     scene.frame_start, scene.frame_end = 1, frames
 
 
+# La plongée dans le O, à la suite de la dernière image de l'intro.
+DIVE_SECONDS = 2.0
+# Le creux du O, dans le repère du signe (cf. INOS) : centre et bords.
+O_CENTRE = (641.19, 128.0)
+O_COUNTER = [(599.57, 128.0), (682.81, 128.0), (641.19, 72.0),
+             (641.19, 184.0)]
+
+
+def o_world(point):
+    """Un point du O dans la scène, mot posé (glissé de WORD_SHIFT)."""
+    x, z = S.to_scene(point)
+    return Vector((x - WORD_SHIFT, S.K_DEPTH, z))
+
+
+def make_dive(scene, out):
+    """La plongée : à partir de la dernière image de l'intro, la caméra
+    garde son allure (0,23 m/s), s'aligne en douceur sur l'axe du O, puis
+    accélère et passe à travers la lettre. Le creux du O s'allume dans la
+    teinte du film, une lumière dans la lettre fait briller son biseau.
+    Exporte aussi, image par image, la place du creux du O à l'écran
+    (o_track.json) : Kinos y montre l'accueil."""
+    import json
+    from bpy_extras.object_utils import world_to_camera_view
+
+    freeze_at(S.FRAMES)
+    frames = round(DIVE_SECONDS * S.FPS)
+    cam = scene.camera
+    start = cam.location.copy()
+    centre = o_world(O_CENTRE)
+    end_y = S.K_DEPTH + 0.6
+
+    def smooth(x):
+        x = max(0.0, min(1.0, x))
+        return x * x * (3 - 2 * x)
+
+    # Avance : l'allure de la fin de l'intro, puis une accélération (un
+    # cube : douce au départ, franche à l'arrivée).
+    speed = 0.23
+    span = end_y - start.y - speed * DIVE_SECONDS
+    for f in range(1, frames + 2):
+        t = (f - 1) / frames
+        y = start.y + speed * DIVE_SECONDS * t + span * t ** 3
+        align = smooth(t / 0.55)
+        x = start.x + (centre.x - start.x) * align
+        z = start.z + (centre.z - start.z) * align
+        # Le regard passe du centre du mot à l'axe du O.
+        look = Vector((x, max(y + 1.0, S.K_DEPTH), z)) if y > S.K_DEPTH - 0.4 \
+            else Vector((centre.x * align, S.K_DEPTH, 0.0))
+        aim_camera(cam, (x, y, z), look, 0.0, (f - 1) / S.FPS)
+
+    # Le creux du O s'allume : un disque lumineux juste derrière la lettre,
+    # et une lumière dans la lettre pour son biseau.
+    rx = abs(o_world(O_COUNTER[1]).x - o_world(O_COUNTER[0]).x) / 2
+    rz = abs(o_world(O_COUNTER[3]).z - o_world(O_COUNTER[2]).z) / 2
+    bpy.ops.mesh.primitive_circle_add(vertices=64, radius=1.0, fill_type="NGON",
+                                      location=(centre.x, S.K_DEPTH + 0.03, 0))
+    disk = bpy.context.object
+    disk.rotation_euler = (math.radians(90), 0, 0)
+    disk.scale = (rx * 1.02, rz * 1.02, 1)
+    mat, emit = S.emission_material("creux du O", 0.0)
+    emit.inputs["Color"].default_value = tint(saturation=0.5)
+    S.key(emit.inputs["Strength"], [(0, 0.0), (0.4, 0.0), (1.3, 2.2),
+                                    (DIVE_SECONDS, 3.0)])
+    disk.data.materials.append(mat)
+    bpy.ops.object.light_add(type="POINT", location=(centre.x, S.K_DEPTH, 0))
+    rim = bpy.context.object
+    rim.data.shadow_soft_size = 0.05
+    rim.data.color = tint(saturation=0.4)[:3]
+    for seconds, energy in [(0, 0), (0.5, 0), (1.4, 6), (DIVE_SECONDS, 10)]:
+        rim.data.energy = energy
+        rim.data.keyframe_insert("energy", frame=S.frame(seconds))
+
+    # La place du creux du O à l'écran, image par image (repère de l'image :
+    # 0 à 1, y vers le bas) ; `null` une fois la caméra passée.
+    track = []
+    for f in range(1, frames + 1):
+        scene.frame_set(f)
+        if cam.location.y > S.K_DEPTH - 0.02:
+            track.append(None)
+            continue
+        pts = [world_to_camera_view(scene, cam, o_world(p)) for p in O_COUNTER]
+        xs = [p.x for p in pts]
+        ys = [1 - p.y for p in pts]
+        track.append([round((min(xs) + max(xs)) / 2, 5),
+                      round((min(ys) + max(ys)) / 2, 5),
+                      round((max(xs) - min(xs)) / 2, 5),
+                      round((max(ys) - min(ys)) / 2, 5)])
+    import os
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "o_track.json"), "w") as file:
+        json.dump({"fps": S.FPS, "frames": track}, file)
+    scene.frame_start, scene.frame_end = 1, frames
+
+
 def main():
     out, frames, size = S.args()
     if "--fps" in sys.argv:
@@ -1641,6 +1735,8 @@ def main():
         make_loop(scene, at_frame=S.FRAMES)
     elif "--dazzle" in sys.argv:
         make_dazzle(scene)
+    elif "--dive" in sys.argv:
+        make_dive(scene, out)
     S.render(scene, out, frames)
 
 
