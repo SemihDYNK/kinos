@@ -95,6 +95,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   void initState() {
     super.initState();
+    // Le style aurore : les taches floues au lieu de la galerie de verre.
+    if (startupIntroStyle(ref.read(sharedPreferencesProvider)) ==
+        StartupIntroStyle.aurora) {
+      StartupAurora.backdrop = StartupBackdrop.aurora;
+    }
     // Le fond liquide du clap : prêt bien avant lui (repli sur l'aurore).
     if (_intro) unawaited(StartupAurora.loadLiquid());
     if (_wantsVideo) {

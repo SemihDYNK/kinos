@@ -90,4 +90,20 @@ void main() {
     expect(boot, isNotNull);
     expect(boot!.isBefore(DateTime.now()), isTrue);
   });
+
+  test('style galaxie : la vidéo remplace la version longue seulement',
+      () async {
+    final p = await prefs();
+    await p.setString(startupIntroStyleKey, StartupIntroStyle.galaxy.name);
+    expect(resolve(p), StartupIntro.video);
+    // Déjà lancé depuis le démarrage : la version courte reste calculée.
+    expect(resolve(p), StartupIntro.short);
+  });
+
+  test('style aurore ou galerie : la version longue calculée', () async {
+    final p = await prefs();
+    await p.setString(startupIntroStyleKey, StartupIntroStyle.aurora.name);
+    expect(resolve(p), StartupIntro.long);
+    expect(startupIntroStyle(p), StartupIntroStyle.aurora);
+  });
 }

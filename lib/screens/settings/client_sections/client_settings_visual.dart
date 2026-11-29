@@ -75,6 +75,19 @@ List<Widget> buildClientSettingsVisual(
             ),
         ],
       ),
+      SettingsListTileEnum(
+        label: Text(context.localized.settingsStartupStyleTitle),
+        subLabel: Text(context.localized.settingsStartupStyleDesc),
+        current: startupIntroStyleLabel(
+            context, ref.watch(startupIntroStyleProvider)),
+        itemBuilder: (context) => [
+          for (final style in StartupIntroStyle.values)
+            ItemActionButton(
+              label: Text(startupIntroStyleLabel(context, style)),
+              action: () => setStartupIntroStyle(ref, style),
+            ),
+        ],
+      ),
       SettingsListTileCheckbox(
         label: Text(context.localized.settingsStartupSoundTitle),
         subLabel: Text(context.localized.settingsStartupSoundDesc),
@@ -133,4 +146,11 @@ String startupIntroModeLabel(BuildContext context, StartupIntroMode mode) =>
       StartupIntroMode.full => context.localized.startupIntroFull,
       StartupIntroMode.quick => context.localized.startupIntroQuick,
       StartupIntroMode.legacy => context.localized.startupIntroLegacy,
+    };
+
+String startupIntroStyleLabel(BuildContext context, StartupIntroStyle style) =>
+    switch (style) {
+      StartupIntroStyle.aurora => context.localized.startupStyleAurora,
+      StartupIntroStyle.gallery => context.localized.startupStyleGallery,
+      StartupIntroStyle.galaxy => context.localized.startupStyleGalaxy,
     };

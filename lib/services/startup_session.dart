@@ -60,6 +60,37 @@ void setStartupIntroMode(WidgetRef ref, StartupIntroMode mode) {
   ref.read(sharedPreferencesProvider).setString(startupIntroModeKey, mode.name);
 }
 
+/// Réglage « Style de l'intro » : le décor de l'animation complète.
+enum StartupIntroStyle {
+  /// L'aurore : de grandes taches floues dans la teinte du film.
+  aurora,
+
+  /// La galerie de verre, calculée en direct (par défaut).
+  gallery,
+
+  /// La galaxie : l'intro précalculée dans Blender, jouée en vidéo (cf.
+  /// [StartupIntro.video]). Les lancements rapides gardent la galerie.
+  galaxy,
+}
+
+const startupIntroStyleKey = 'startupIntroStyle';
+
+StartupIntroStyle startupIntroStyle(SharedPreferences preferences) =>
+    StartupIntroStyle.values
+        .asNameMap()[preferences.getString(startupIntroStyleKey)] ??
+    StartupIntroStyle.gallery;
+
+/// Le réglage, pour l'écran des réglages.
+final startupIntroStyleProvider = StateProvider<StartupIntroStyle>(
+    (ref) => startupIntroStyle(ref.watch(sharedPreferencesProvider)));
+
+void setStartupIntroStyle(WidgetRef ref, StartupIntroStyle style) {
+  ref.read(startupIntroStyleProvider.notifier).state = style;
+  ref
+      .read(sharedPreferencesProvider)
+      .setString(startupIntroStyleKey, style.name);
+}
+
 /// Dernier lancement de Kinos, en millisecondes depuis l'époque Unix.
 const startupLastLaunchKey = 'startupLastLaunch';
 
@@ -72,8 +103,10 @@ const startupLastLaunchKey = 'startupLastLaunch';
 /// version courte : mieux vaut la rater que la rejouer à chaque fois.
 ///
 /// `KINOS_STARTUP_INTRO=long`, `short` ou `legacy` force l'une ou l'autre
-/// (mise au point), avant le réglage ; `video`, l'intro vidéo à l'essai. Le lancement est noté dans tous les
-/// cas : revenu en automatique, le choix repart d'une base juste.
+/// (mise au point), avant le réglage ; `video`, l'intro vidéo. Le style
+/// galaxie ([StartupIntroStyle]) remplace la version longue par la vidéo.
+/// Le lancement est noté dans tous les cas : revenu en automatique, le
+/// choix repart d'une base juste.
 StartupIntro resolveStartupIntro(
   SharedPreferences preferences, {
   DateTime? now,
@@ -89,16 +122,20 @@ StartupIntro resolveStartupIntro(
   if (forced == 'short') return StartupIntro.short;
   if (forced == 'legacy') return StartupIntro.legacy;
   if (forced == 'video') return StartupIntro.video;
-  switch (startupIntroMode(preferences)) {
-    case StartupIntroMode.full:
-      return StartupIntro.long;
-    case StartupIntroMode.quick:
-      return StartupIntro.short;
-    case StartupIntroMode.legacy:
-      return StartupIntro.legacy;
-    case StartupIntroMode.auto:
-      break;
-  }
+  final length = switch (startupIntroMode(preferences)) {
+    StartupIntroMode.full => StartupIntro.long,
+    StartupIntroMode.quick => StartupIntro.short,
+    StartupIntroMode.legacy => StartupIntro.legacy,
+    StartupIntroMode.auto => _automatic(last, bootTime),
+  };
+  // La galaxie n'existe qu'en version complète.
+  return length == StartupIntro.long &&
+          startupIntroStyle(preferences) == StartupIntroStyle.galaxy
+      ? StartupIntro.video
+      : length;
+}
+
+StartupIntro _automatic(int? last, DateTime? bootTime) {
   if (last == null) return StartupIntro.long;
   final boot = bootTime ?? systemBootTime();
   if (boot == null) return StartupIntro.short;
