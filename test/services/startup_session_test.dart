@@ -8,9 +8,11 @@ void main() {
   final now = DateTime(2026, 11, 17, 20);
 
   Future<SharedPreferences> prefs([DateTime? lastLaunch]) async {
+    // La longueur seule : le style galerie garde la version longue calculée.
     SharedPreferences.setMockInitialValues({
       if (lastLaunch != null)
         startupLastLaunchKey: lastLaunch.millisecondsSinceEpoch,
+      startupIntroStyleKey: StartupIntroStyle.gallery.name,
     });
     return SharedPreferences.getInstance();
   }
@@ -61,6 +63,7 @@ void main() {
         {DateTime? lastLaunch}) async {
       SharedPreferences.setMockInitialValues({
         startupIntroModeKey: mode.name,
+        startupIntroStyleKey: StartupIntroStyle.gallery.name,
         if (lastLaunch != null)
           startupLastLaunchKey: lastLaunch.millisecondsSinceEpoch,
       });
@@ -105,5 +108,12 @@ void main() {
     await p.setString(startupIntroStyleKey, StartupIntroStyle.aurora.name);
     expect(resolve(p), StartupIntro.long);
     expect(startupIntroStyle(p), StartupIntroStyle.aurora);
+  });
+
+  test('sans réglage, le style est la galaxie', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = await SharedPreferences.getInstance();
+    expect(startupIntroStyle(p), StartupIntroStyle.galaxy);
+    expect(resolve(p), StartupIntro.video);
   });
 }

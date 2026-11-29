@@ -62,14 +62,16 @@ void setStartupIntroMode(WidgetRef ref, StartupIntroMode mode) {
 
 /// Réglage « Style de l'intro » : le décor de l'animation complète.
 enum StartupIntroStyle {
-  /// L'aurore : de grandes taches floues dans la teinte du film.
+  /// L'aurore : l'intro de la v0.18.2, le K qui se construit dans la
+  /// lumière, de grandes taches floues dans la teinte du film au clap.
   aurora,
 
-  /// La galerie de verre, calculée en direct (par défaut).
+  /// La galerie de verre, calculée en direct.
   gallery,
 
-  /// La galaxie : l'intro précalculée dans Blender, jouée en vidéo (cf.
-  /// [StartupIntro.video]). Les lancements rapides gardent la galerie.
+  /// La galaxie (par défaut) : l'intro précalculée dans Blender, jouée en
+  /// vidéo (cf. [StartupIntro.video]). Les lancements rapides gardent la
+  /// galerie.
   galaxy,
 }
 
@@ -78,7 +80,7 @@ const startupIntroStyleKey = 'startupIntroStyle';
 StartupIntroStyle startupIntroStyle(SharedPreferences preferences) =>
     StartupIntroStyle.values
         .asNameMap()[preferences.getString(startupIntroStyleKey)] ??
-    StartupIntroStyle.gallery;
+    StartupIntroStyle.galaxy;
 
 /// Le réglage, pour l'écran des réglages.
 final startupIntroStyleProvider = StateProvider<StartupIntroStyle>(

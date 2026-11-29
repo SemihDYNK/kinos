@@ -14,6 +14,8 @@ import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/theme/palette_service_provider.dart';
 import 'package:kinos/providers/views_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
+import 'package:kinos/screens/shared/classic/startup_curtain.dart'
+    as classic;
 import 'package:kinos/screens/shared/startup_aurora.dart';
 import 'package:kinos/screens/shared/startup_curtain.dart';
 import 'package:kinos/screens/shared/startup_frame_log.dart';
@@ -57,6 +59,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   /// que [_videoReady] n'est pas vrai ; `null` une fois prête si elle ne
   /// peut pas jouer (l'intro calculée la remplace).
   late final bool _wantsVideo = _choice == StartupIntro.video;
+
+  /// Le style aurore : l'intro de la v0.18.2, le K qui se construit dans
+  /// la lumière (cf. `lib/screens/shared/classic/`).
+  late final bool _classic = _intro &&
+      !_wantsVideo &&
+      startupIntroStyle(ref.read(sharedPreferencesProvider)) ==
+          StartupIntroStyle.aurora;
   StartupVideo? _video;
   bool _videoReady = false;
   Timer? _tintWait;
@@ -95,13 +104,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    // Le style aurore : les taches floues au lieu de la galerie de verre.
-    if (startupIntroStyle(ref.read(sharedPreferencesProvider)) ==
-        StartupIntroStyle.aurora) {
-      StartupAurora.backdrop = StartupBackdrop.aurora;
-    }
     // Le fond liquide du clap : prêt bien avant lui (repli sur l'aurore).
-    if (_intro) unawaited(StartupAurora.loadLiquid());
+    if (_intro && !_classic) unawaited(StartupAurora.loadLiquid());
     if (_wantsVideo) {
       // Le lecteur est partagé par les écrans de démarrage du lancement :
       // celui-ci ne le libère pas en disparaissant (l'ouverture le libère
@@ -184,33 +188,43 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     late final OverlayEntry curtain;
     curtain = OverlayEntry(
       builder: (_) => Positioned.fill(
-        child: Consumer(
-            builder: (context, overlayRef, _) => StartupCurtain(
-                  intro: _intro,
-                  word: _word,
-                  tint: overlayRef.watch(startupTintProvider),
-                  ready:
-                      !loggedIn || overlayRef.watch(startupPageReadyProvider),
-                  onOpening: () {
-                    // L'ouverture est silencieuse.
-                    overlayRef
-                        .read(startupCurtainPhaseProvider.notifier)
-                        .state = StartupCurtainPhase.opening;
-                  },
-                  video: _video,
-                  onRevealed: () {
-                    // Les derniers sons finissent leur fondu avant d'être
-                    // libérés.
-                    _sounds?.release();
-                    _video?.release();
-                    StartupFrameLog.stop();
-                    overlayRef
-                        .read(startupCurtainPhaseProvider.notifier)
-                        .state = StartupCurtainPhase.none;
-                    curtain.remove();
-                    curtain.dispose();
-                  },
-                )),
+        child: Consumer(builder: (context, overlayRef, _) {
+          final tint = overlayRef.watch(startupTintProvider);
+          final ready =
+              !loggedIn || overlayRef.watch(startupPageReadyProvider);
+          // L'ouverture est silencieuse.
+          void opening() => overlayRef
+              .read(startupCurtainPhaseProvider.notifier)
+              .state = StartupCurtainPhase.opening;
+          void revealed() {
+            // Les derniers sons finissent leur fondu avant d'être libérés.
+            _sounds?.release();
+            _video?.release();
+            StartupFrameLog.stop();
+            overlayRef.read(startupCurtainPhaseProvider.notifier).state =
+                StartupCurtainPhase.none;
+            curtain.remove();
+            curtain.dispose();
+          }
+
+          if (_classic) {
+            return classic.StartupCurtain(
+                intro: _intro,
+                word: _word,
+                tint: tint,
+                ready: ready,
+                onOpening: opening,
+                onRevealed: revealed);
+          }
+          return StartupCurtain(
+              intro: _intro,
+              word: _word,
+              tint: tint,
+              ready: ready,
+              onOpening: opening,
+              video: _video,
+              onRevealed: revealed);
+        }),
       ),
     );
     if (_video != null) setState(() => _handedOff = true);
@@ -283,6 +297,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     await Future.wait<void>([heroArtwork(), posters()]);
   }
 
+  void _markLogoReady() {
+    if (!_logoReady.isCompleted) _logoReady.complete();
+  }
+
   @override
   Widget build(BuildContext context) {
     // L'intro vidéo se prépare (une seconde au plus, d'habitude bien
@@ -293,15 +311,20 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     return RouteWrapper(
       child: Scaffold(
         body: SizedBox.expand(
-            child: StartupCurtain(
-                intro: _intro,
-                word: _word,
-                video: _video,
-                tint: ref.watch(startupTintProvider),
-                onClap: () => _sounds?.clap(),
-                onLogoReady: () {
-                  if (!_logoReady.isCompleted) _logoReady.complete();
-                })),
+            child: _classic
+                ? classic.StartupCurtain(
+                    intro: _intro,
+                    word: _word,
+                    tint: ref.watch(startupTintProvider),
+                    onClap: () => _sounds?.clap(),
+                    onLogoReady: _markLogoReady)
+                : StartupCurtain(
+                    intro: _intro,
+                    word: _word,
+                    video: _video,
+                    tint: ref.watch(startupTintProvider),
+                    onClap: () => _sounds?.clap(),
+                    onLogoReady: _markLogoReady)),
       ),
     );
   }

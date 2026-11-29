@@ -1747,3 +1747,56 @@ class _FocusRingState extends State<FocusRing> {
     );
   }
 }
+
+/// L'intro « aurore » de la v0.18.2 (cf. `lib/screens/shared/classic/`) :
+/// ses temps d'origine, que l'intro actuelle a changés.
+abstract final class AppClassicIntro {
+  // Premier lancement de la session : allumage, assemblage en profondeur,
+  // clap, puis le mot.
+  static const startupIntro = Duration(milliseconds: 2850);
+
+  // Lancements suivants : la même intro sans « KINOS », arrêtée à la fin
+  // de l'assemblage (startupIntro × startupIntroAssemblyEnd).
+  static const startupIntroShort = Duration(milliseconds: 2150);
+
+  // Fin de l'assemblage et du clap, en fraction de l'intro ; ensuite le
+  // mot. Les intervalles d'assemblage sont en fraction de cette partie.
+  static const startupIntroAssemblyEnd = .754;
+  static const startupIntroWord = Interval(.754, .912);
+
+  // L'aurore naît au clap et s'étend avant de se poser.
+  static const startupIntroBloom =
+      Interval(.588, .72, curve: AppMotion.easeOut);
+
+  // La caméra part d'un gros plan incliné et recule ; le contour du K se
+  // dessine en fantôme, les pièces arrivent des bords et du fond.
+  static const startupIntroCamera =
+      Interval(.10, .68, curve: Cubic(.75, 0, .25, 1));
+  static const startupIntroCloseup = 6.0;
+  static const startupIntroTilt = .35;
+  static const startupIntroDepth = .6;
+  static const startupIntroSpread = 2.2;
+  static const startupIntroTrace =
+      Interval(0, .50, curve: Cubic(.45, 0, .25, 1));
+  static const startupIntroTraceFade =
+      Interval(0, .12, curve: AppMotion.easeOut);
+  static const startupIntroGhostOut =
+      Interval(.78, .88, curve: AppMotion.easeOut);
+  static const startupIntroArrivals = [
+    Interval(.14, .52, curve: AppMotion.easeOut),
+    Interval(.26, .64, curve: AppMotion.easeOut),
+    Interval(.20, .58, curve: AppMotion.easeOut),
+  ];
+
+  // La branche du haut prend son élan puis se referme comme un clap ; la
+  // marque encaisse le choc, sans rebond.
+  static const startupIntroClapWindup =
+      Interval(.62, .71, curve: AppMotion.easeOut);
+  static const startupIntroClapClose =
+      Interval(.71, .78, curve: Cubic(.6, 0, 1, .6));
+  static const startupIntroClap = .78;
+  static const startupIntroImpact = .02;
+  static const startupIntroImpactIn = Interval(.78, .80);
+  static const startupIntroImpactOut =
+      Interval(.80, .94, curve: AppMotion.easeOut);
+}
