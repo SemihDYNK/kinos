@@ -49,6 +49,9 @@ void main() {
         StartupIntro.long);
     expect(resolve(await prefs(), env: const {'KINOS_STARTUP_INTRO': 'short'}),
         StartupIntro.short);
+    expect(resolve(await prefs(), env: const {'KINOS_STARTUP_INTRO': 'video'}),
+        StartupIntro.video,
+        reason: 'l\'intro vidéo à l\'essai, absente des réglages');
     expect(p.getInt(startupLastLaunchKey), now.millisecondsSinceEpoch);
   });
 

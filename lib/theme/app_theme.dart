@@ -125,6 +125,14 @@ abstract final class AppBrand {
   static const startupWaitOpacity = .55;
   static const startupWaitTrackOpacity = .08;
   static const wordmarkAspectRatio = 949 / 256;
+  // Intro vidéo à l'essai (tools/blender/intro_concepts.py, concept v6) :
+  // rendue en 16:9, autour d'une teinte de référence (degrés) que Kinos
+  // fait tourner vers la dominante du film ; à la dernière image, le mot
+  // posé, centré, occupe cette fraction de la largeur de l'image (il
+  // mesure 908,88 unités du signe, la caméra est à 4,9 m, objectif 32 mm).
+  static const startupVideoAspect = 16 / 9;
+  static const startupVideoReferenceHue = 198.0;
+  static const startupVideoWordWidth = .4041;
 }
 
 abstract final class AppNavigation {
@@ -726,6 +734,12 @@ abstract final class AppDurations {
   // Le texte du bandeau d'accueil se pose pendant l'ouverture.
   static const startupContentDelay = Duration(milliseconds: 320);
   static const startupLoadTimeout = Duration(seconds: 30);
+  // Préparation de l'intro vidéo (lecteur, première image) : au-delà,
+  // l'intro calculée en direct la remplace.
+  static const startupVideoPrepare = Duration(seconds: 2);
+  // Marge accordée à l'intro vidéo au-delà de sa durée : bloquée, elle ne
+  // retient pas le démarrage.
+  static const startupVideoGrace = Duration(seconds: 2);
   // Attente maximale des vignettes de l'accueil avant d'ouvrir le rideau.
   static const startupArtworkBudget = Duration(milliseconds: 600);
 }

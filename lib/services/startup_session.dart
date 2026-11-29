@@ -21,6 +21,11 @@ enum StartupIntro {
   /// L'ancienne animation : l'assemblage court et l'ouverture en iris, sans
   /// projecteur ni sons.
   legacy,
+
+  /// À l'essai, caché (`KINOS_STARTUP_INTRO=video`) : la version longue
+  /// précalculée dans Blender (`tools/blender/intro_concepts.py`), jouée
+  /// en vidéo et teintée de la dominante du film.
+  video,
 }
 
 /// Réglage « Animation de démarrage ».
@@ -67,7 +72,7 @@ const startupLastLaunchKey = 'startupLastLaunch';
 /// version courte : mieux vaut la rater que la rejouer à chaque fois.
 ///
 /// `KINOS_STARTUP_INTRO=long`, `short` ou `legacy` force l'une ou l'autre
-/// (mise au point), avant le réglage. Le lancement est noté dans tous les
+/// (mise au point), avant le réglage ; `video`, l'intro vidéo à l'essai. Le lancement est noté dans tous les
 /// cas : revenu en automatique, le choix repart d'une base juste.
 StartupIntro resolveStartupIntro(
   SharedPreferences preferences, {
@@ -83,6 +88,7 @@ StartupIntro resolveStartupIntro(
   if (forced == 'long') return StartupIntro.long;
   if (forced == 'short') return StartupIntro.short;
   if (forced == 'legacy') return StartupIntro.legacy;
+  if (forced == 'video') return StartupIntro.video;
   switch (startupIntroMode(preferences)) {
     case StartupIntroMode.full:
       return StartupIntro.long;

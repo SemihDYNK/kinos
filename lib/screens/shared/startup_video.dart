@@ -1,0 +1,168 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:media_kit/media_kit.dart' as mpv;
+import 'package:media_kit_video/media_kit_video.dart';
+
+import 'package:kinos/screens/shared/startup_mark.dart';
+import 'package:kinos/services/background_players.dart';
+import 'package:kinos/theme/app_theme.dart';
+
+/// L'intro vidéo à l'essai (`KINOS_STARTUP_INTRO=video`) : la version
+/// longue précalculée dans Blender (`tools/blender/intro_concepts.py`,
+/// concept v6), jouée par mpv sans son (les sons restent ceux de
+/// [StartupSounds], au clap de la vidéo) et teintée à l'affichage de la
+/// dominante du film.
+///
+/// La vidéo est rendue autour d'une teinte de référence
+/// ([AppBrand.startupVideoReferenceHue]) : une rotation de teinte l'amène
+/// sur la dominante, les écarts d'irisation suivent et les blancs restent
+/// blancs.
+class StartupVideo {
+  StartupVideo._(this.player, this.controller);
+
+  final mpv.Player player;
+  final VideoController controller;
+
+  static const _asset = 'asset:///assets/intro/intro.mp4';
+
+  /// Durée de la vidéo : celle de l'intro longue.
+  static final duration = AppDurations.startupIntro;
+
+  /// Prépare le lecteur et attend la première image ; `null` si la vidéo
+  /// n'est pas prête à temps ([AppDurations.startupVideoPrepare]) :
+  /// l'intro calculée en direct la remplace.
+  static Future<StartupVideo?> prepare() async {
+    if (kIsWeb) return null;
+    mpv.Player? player;
+    try {
+      mpv.MediaKit.ensureInitialized();
+      player = openBackgroundPlayer(const mpv.PlayerConfiguration(
+          title: 'Kinos', logLevel: mpv.MPVLogLevel.error));
+      final controller = VideoController(player,
+          configuration: const VideoControllerConfiguration(
+              enableHardwareAcceleration: true));
+      final native = player.platform;
+      if (native is mpv.NativePlayer) {
+        // La dernière image reste à l'écran : le mot posé, pendant
+        // l'attente puis sous l'ouverture.
+        await native.setProperty('keep-open', 'yes');
+        await native.setProperty('loop-file', 'no');
+      }
+      await player.setVolume(0);
+      await player.open(mpv.Media(_asset), play: false);
+      await controller.waitUntilFirstFrameRendered
+          .timeout(AppDurations.startupVideoPrepare);
+      return StartupVideo._(player, controller);
+    } catch (_) {
+      if (player != null) unawaited(disposeBackgroundPlayer(player));
+      return null;
+    }
+  }
+
+  void play() {
+    if (backgroundPlayerOpen(player)) player.play();
+  }
+
+  /// Avancement de la vidéo, de 0 à 1. mpv s'arrête au début de la
+  /// dernière image (une image avant la durée) : elle compte comme la fin.
+  double get progress {
+    if (player.state.completed) return 1;
+    final last = duration - _frame;
+    return (player.state.position.inMicroseconds / last.inMicroseconds)
+        .clamp(0.0, 1.0);
+  }
+
+  // Une image à 60 images/s, arrondie au-dessus.
+  static const _frame = Duration(milliseconds: 17);
+
+  /// Passe à la dernière image (l'intro passée d'une touche).
+  void skipToEnd() {
+    if (!backgroundPlayerOpen(player)) return;
+    player.seek(duration - const Duration(milliseconds: 20));
+  }
+
+  Future<void> dispose() => disposeBackgroundPlayer(player);
+
+  /// Côté du signe (cf. [StartupMark]) qui recouvre exactement le mot de
+  /// la dernière image, la vidéo couvrant [screen] : la passation au mot
+  /// dessiné par Flutter (l'ouverture) ne bouge pas.
+  static double markSizeFor(Size screen) {
+    final width =
+        math.max(screen.width, screen.height * AppBrand.startupVideoAspect);
+    return width * AppBrand.startupVideoWordWidth * 256 / introWordWidth;
+  }
+
+  /// La rotation de teinte vers [tint] (désaturée en gris tant que
+  /// [amount] vaut 0 : la dominante n'est pas encore connue).
+  static List<double> tintMatrix(Color? tint, double amount) {
+    final hsl = tint == null ? null : HSLColor.fromColor(tint);
+    final angle = hsl == null
+        ? 0.0
+        : (hsl.hue - AppBrand.startupVideoReferenceHue) * math.pi / 180;
+    // Une dominante terne garde une vidéo plus douce, jamais tout à fait
+    // grise.
+    final saturation =
+        (hsl == null ? 0.0 : (hsl.saturation * 1.4).clamp(.35, 1.0)) * amount;
+    final c = math.cos(angle), s = math.sin(angle);
+    // Rotation de teinte à luminance constante (coefficients Rec. 709).
+    final hue = [
+      .213 + .787 * c - .213 * s, .715 - .715 * c - .715 * s,
+      .072 - .072 * c + .928 * s, //
+      .213 - .213 * c + .143 * s, .715 + .285 * c + .140 * s,
+      .072 - .072 * c - .283 * s, //
+      .213 - .213 * c - .787 * s, .715 - .715 * c + .715 * s,
+      .072 + .928 * c + .072 * s,
+    ];
+    final t = saturation;
+    final sat = [
+      .213 + .787 * t, .715 - .715 * t, .072 - .072 * t, //
+      .213 - .213 * t, .715 + .285 * t, .072 - .072 * t, //
+      .213 - .213 * t, .715 - .715 * t, .072 + .928 * t,
+    ];
+    double at(List<double> m, int r, int k) => m[r * 3 + k];
+    final rgb = [
+      for (var r = 0; r < 3; r++)
+        for (var k = 0; k < 3; k++)
+          at(sat, r, 0) * at(hue, 0, k) +
+              at(sat, r, 1) * at(hue, 1, k) +
+              at(sat, r, 2) * at(hue, 2, k),
+    ];
+    return [
+      rgb[0], rgb[1], rgb[2], 0, 0, //
+      rgb[3], rgb[4], rgb[5], 0, 0, //
+      rgb[6], rgb[7], rgb[8], 0, 0, //
+      0, 0, 0, 1, 0,
+    ];
+  }
+}
+
+/// La vidéo de l'intro, plein cadre, teintée de la dominante ; en gris
+/// neutre tant qu'elle n'est pas connue, puis la couleur en fondu (comme
+/// l'aurore de l'intro calculée).
+class StartupVideoView extends StatelessWidget {
+  const StartupVideoView({required this.video, this.tint, super.key});
+
+  final StartupVideo video;
+  final Color? tint;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(end: tint == null ? 0 : 1),
+        duration: AppMotion.startupTintFade,
+        curve: AppMotion.easeOut,
+        builder: (context, amount, child) => ColorFiltered(
+          colorFilter:
+              ColorFilter.matrix(StartupVideo.tintMatrix(tint, amount)),
+          child: child,
+        ),
+        child: Video(
+          controller: video.controller,
+          controls: NoVideoControls,
+          fit: BoxFit.cover,
+          fill: AppColors.background,
+        ),
+      );
+}

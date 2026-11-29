@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:kinos/screens/shared/startup_aurora.dart';
 import 'package:kinos/screens/shared/startup_frame_log.dart';
 import 'package:kinos/screens/shared/startup_mark.dart';
+import 'package:kinos/screens/shared/startup_video.dart';
 import 'package:kinos/theme/app_theme.dart';
 
 /// Début de l'attente de l'accueil, partagé par l'écran de démarrage et le
@@ -24,7 +26,14 @@ class StartupCurtain extends StatefulWidget {
       this.word = true,
       this.tint,
       this.onClap,
+      this.video,
       super.key});
+
+  /// L'intro vidéo à l'essai, prête (cf. [StartupVideo]) : elle remplace
+  /// l'intro calculée (galerie, K et mot), pilote son horloge (le clap
+  /// sonne à l'image), reste sur le mot posé pendant l'attente, puis passe
+  /// sous l'ouverture.
+  final StartupVideo? video;
 
   /// Le clap de l'intro (pour son son), au moment où l'animation le
   /// franchit.
@@ -97,6 +106,9 @@ class _StartupCurtainState extends State<StartupCurtain>
   Future<bool> _play() {
     final run = _run = Completer<bool>();
     final duration = _controller.duration!.inMicroseconds;
+    // La vidéo donne le temps : le clap sonne à son image.
+    final video = _exiting ? null : widget.video;
+    video?.play();
     Duration? last;
     _clock?.dispose();
     _clock = createTicker((elapsed) {
@@ -105,7 +117,13 @@ class _StartupCurtainState extends State<StartupCurtain>
       final cap = StartupCurtain.frameCap;
       if (cap != null && step > cap) step = cap;
       final previous = _controller.value;
-      final next = previous + step.inMicroseconds / duration;
+      // Une vidéo bloquée ne retient pas l'intro au-delà de sa durée.
+      final stalled = video != null &&
+          elapsed.inMicroseconds >
+              duration + AppDurations.startupVideoGrace.inMicroseconds;
+      final next = video != null
+          ? (stalled ? 1.0 : math.max(previous, video.progress))
+          : previous + step.inMicroseconds / duration;
       _soundAt(previous, next, duration);
       _markPhase(next);
       if (next >= 1) {
@@ -270,6 +288,7 @@ class _StartupCurtainState extends State<StartupCurtain>
   /// K assemblé, comme s'il venait de finir.
   bool _skip() {
     if (_exiting || _clock?.isActive != true) return false;
+    widget.video?.skipToEnd();
     // Termine l'animation sans l'annuler : la suite (onLogoReady) se joue.
     _finish(true);
     return true;
@@ -301,6 +320,21 @@ class _StartupCurtainState extends State<StartupCurtain>
   @override
   Widget build(BuildContext context) {
     final motion = _motionEnabled;
+    final video = widget.video;
+    if (video != null && widget.intro && motion) {
+      if (_exiting) {
+        return _StartupVideoBeam(
+            video: video,
+            progress: _controller,
+            tint: widget.tint,
+            word: widget.word,
+            waiting: !_started);
+      }
+      return _skippable(Stack(fit: StackFit.expand, children: [
+        StartupVideoView(video: video, tint: widget.tint),
+        _VideoWaitLine(active: _assembled),
+      ]));
+    }
     final mark =
         StartupMark(progress: 1, intro: widget.intro, word: widget.word);
     if (_exiting && motion && widget.intro) {
@@ -369,44 +403,160 @@ class _StartupCurtainState extends State<StartupCurtain>
         );
       });
     }
-    return Focus(
-      autofocus: !_exiting,
-      includeSemantics: false,
-      onKeyEvent: (_, event) => event is KeyDownEvent && _skip()
-          ? KeyEventResult.handled
-          : KeyEventResult.ignored,
-      // La touche et le clic pour passer restent hors de l'arbre
-      // d'accessibilité : leurs nœuds plein écran y absorberaient le
-      // libellé du K.
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onTap: _skip,
-        child: ColoredBox(
-          color: AppColors.background,
-          child: Stack(fit: StackFit.expand, children: [
-            if (widget.intro && motion && !_exiting)
-              _ClapBloom(
-                  progress: _controller, tint: widget.tint, word: widget.word),
-            Center(
-              child: _exiting || !motion
-                  ? _markWithWait(mark,
-                      waiting: _exiting ? !_started : _assembled)
-                  : AnimatedBuilder(
-                      animation: _controller,
-                      builder: (_, __) => _markWithWait(
-                          StartupMark(
-                              progress: _controller.value,
-                              intro: widget.intro,
-                              word: widget.word),
-                          waiting: _assembled),
-                    ),
-            ),
-          ]),
+    return _skippable(ColoredBox(
+      color: AppColors.background,
+      child: Stack(fit: StackFit.expand, children: [
+        if (widget.intro && motion && !_exiting)
+          _ClapBloom(
+              progress: _controller, tint: widget.tint, word: widget.word),
+        Center(
+          child: _exiting || !motion
+              ? _markWithWait(mark, waiting: _exiting ? !_started : _assembled)
+              : AnimatedBuilder(
+                  animation: _controller,
+                  builder: (_, __) => _markWithWait(
+                      StartupMark(
+                          progress: _controller.value,
+                          intro: widget.intro,
+                          word: widget.word),
+                      waiting: _assembled),
+                ),
         ),
-      ),
-    );
+      ]),
+    ));
   }
+
+  /// Une touche ou un clic passent l'assemblage.
+  Widget _skippable(Widget child) => Focus(
+        autofocus: !_exiting,
+        includeSemantics: false,
+        onKeyEvent: (_, event) => event is KeyDownEvent && _skip()
+            ? KeyEventResult.handled
+            : KeyEventResult.ignored,
+        // La touche et le clic pour passer restent hors de l'arbre
+        // d'accessibilité : leurs nœuds plein écran y absorberaient le
+        // libellé du K.
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: _skip,
+          child: child,
+        ),
+      );
+}
+
+/// Le trait d'attente sous le mot de la vidéo, à sa taille dans l'image.
+class _VideoWaitLine extends StatelessWidget {
+  const _VideoWaitLine({required this.active});
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) => Center(
+          child: Transform.translate(
+            offset: Offset(
+                0,
+                StartupVideo.markSizeFor(constraints.biggest) / 2 +
+                    AppBrand.startupWaitGap),
+            child: _StartupWaitLine(active: active),
+          ),
+        ),
+      );
+}
+
+/// L'ouverture sur l'intro vidéo : autour du faisceau, la vidéo (le mot
+/// posé) reste à l'écran, découpée par le rideau du faisceau ; par-dessus,
+/// sa lumière et le K dessinés par Flutter, à la taille exacte du mot de
+/// la vidéo.
+class _StartupVideoBeam extends StatefulWidget {
+  const _StartupVideoBeam(
+      {required this.video,
+      required this.progress,
+      required this.tint,
+      required this.word,
+      required this.waiting});
+  final StartupVideo video;
+  final Animation<double> progress;
+  final Color? tint;
+  final bool word;
+  final bool waiting;
+
+  @override
+  State<_StartupVideoBeam> createState() => _StartupVideoBeamState();
+}
+
+class _StartupVideoBeamState extends State<_StartupVideoBeam> {
+  // Le masque du rideau, refait à chaque image en demi-résolution (ses
+  // bords sont adoucis : la différence ne se voit pas). L'image d'avant
+  // est libérée une image plus tard, quand plus rien ne la dessine.
+  static const _maskScale = .5;
+  ui.Image? _mask, _previous;
+
+  @override
+  void dispose() {
+    _mask?.dispose();
+    _previous?.dispose();
+    super.dispose();
+  }
+
+  ui.Image _curtain(Size size, double markSize) {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..scale(_maskScale);
+    StartupIntroBeam(widget.progress.value,
+            markSize: markSize,
+            tint: widget.tint,
+            word: widget.word,
+            layer: StartupBeamLayer.curtain)
+        .paint(canvas, size);
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(
+        math.max(1, (size.width * _maskScale).ceil()),
+        math.max(1, (size.height * _maskScale).ceil()));
+    picture.dispose();
+    _previous?.dispose();
+    _previous = _mask;
+    _mask = image;
+    return image;
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final size = constraints.biggest;
+          final markSize = StartupVideo.markSizeFor(size);
+          return Stack(fit: StackFit.expand, children: [
+            const StartupAuroraTicker(),
+            AnimatedBuilder(
+              animation: widget.progress,
+              builder: (context, _) {
+                final mask = _curtain(size, markSize);
+                return ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (bounds) => ImageShader(
+                      mask,
+                      TileMode.clamp,
+                      TileMode.clamp,
+                      Matrix4.diagonal3Values(1 / _maskScale, 1 / _maskScale, 1)
+                          .storage),
+                  child:
+                      StartupVideoView(video: widget.video, tint: widget.tint),
+                );
+              },
+            ),
+            AnimatedBuilder(
+              animation: widget.progress,
+              builder: (context, _) => CustomPaint(
+                painter: StartupIntroBeam(widget.progress.value,
+                    markSize: markSize,
+                    tint: widget.tint,
+                    word: widget.word,
+                    layer: StartupBeamLayer.light),
+              ),
+            ),
+            _VideoWaitLine(active: widget.waiting),
+          ]);
+        },
+      );
 }
 
 /// Trait d'attente sous le signe : invisible pendant

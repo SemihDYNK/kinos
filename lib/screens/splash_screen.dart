@@ -18,6 +18,7 @@ import 'package:kinos/screens/shared/startup_aurora.dart';
 import 'package:kinos/screens/shared/startup_curtain.dart';
 import 'package:kinos/screens/shared/startup_frame_log.dart';
 import 'package:kinos/screens/shared/startup_home.dart';
+import 'package:kinos/screens/shared/startup_video.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/screens/shared/route_wrapper.dart';
 import 'package:kinos/services/local_network_permission.dart';
@@ -49,7 +50,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       _choice != StartupIntro.legacy;
 
   /// Le mot « KINOS » après le clap : la version complète.
-  late final bool _word = _intro && _choice == StartupIntro.long;
+  late final bool _word =
+      _intro && (_choice == StartupIntro.long || _choice == StartupIntro.video);
+
+  /// L'intro vidéo à l'essai (cf. [StartupVideo]) : en préparation tant
+  /// que [_videoReady] n'est pas vrai ; `null` une fois prête si elle ne
+  /// peut pas jouer (l'intro calculée la remplace).
+  late final bool _wantsVideo = _choice == StartupIntro.video;
+  StartupVideo? _video;
+  bool _videoReady = false;
 
   /// Sons de l'intro, prêts (ou `null` : réglage coupé, animations
   /// réduites, lecture audio indisponible). Ils survivent à cet écran : le
@@ -76,6 +85,18 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     super.initState();
     // Le fond liquide du clap : prêt bien avant lui (repli sur l'aurore).
     if (_intro) unawaited(StartupAurora.loadLiquid());
+    if (_wantsVideo) {
+      unawaited(StartupVideo.prepare().then((video) {
+        if (!mounted) {
+          unawaited(video?.dispose());
+          return;
+        }
+        setState(() {
+          _video = video;
+          _videoReady = true;
+        });
+      }));
+    }
     // Relevé des images lentes, jusqu'à la fin de la révélation.
     if (ref.read(argumentsStateProvider).newWindow != true) {
       StartupFrameLog.start();
@@ -147,10 +168,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                         .read(startupCurtainPhaseProvider.notifier)
                         .state = StartupCurtainPhase.opening;
                   },
+                  video: _video,
                   onRevealed: () {
                     // Les derniers sons finissent leur fondu avant d'être
                     // libérés.
                     _sounds?.release();
+                    unawaited(_video?.dispose());
                     StartupFrameLog.stop();
                     overlayRef
                         .read(startupCurtainPhaseProvider.notifier)
@@ -232,12 +255,18 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // L'intro vidéo se prépare (une seconde au plus, d'habitude bien
+    // moins) : le noir, d'où elle part.
+    if (_wantsVideo && !_videoReady) {
+      return const ColoredBox(color: AppColors.background);
+    }
     return RouteWrapper(
       child: Scaffold(
         body: SizedBox.expand(
             child: StartupCurtain(
                 intro: _intro,
                 word: _word,
+                video: _video,
                 tint: ref.watch(startupTintProvider),
                 onClap: () => _sounds?.clap(),
                 onLogoReady: () {
