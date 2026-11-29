@@ -1710,13 +1710,15 @@ BLADE_SECONDS = 1.8
 BLADE_DISTANCE = 2.0  # devant la caméra (m)
 BLADE_SHARE = 0.24  # largeur de la lame, part de la largeur du cadre
 BLADE_LEAN = math.radians(14)  # inclinaison dans le cadre
-BLADE_YAW = 0.35  # tournée sur son axe : elle accroche la lumière
-BLADE_THICKNESS = 0.04
+BLADE_YAW = 0.2  # tournée sur son axe : elle accroche la lumière
+# Bombée (section en ellipse) : une lentille cylindrique, qui serre le mot
+# vu à travers elle ; une plaque plate ne déformait presque rien.
+BLADE_THICKNESS = 0.07
 
 
 def make_blade(scene, out):
     """La lame : à partir de la dernière image de l'intro, la caméra garde
-    son allure (0,23 m/s) et une lame de verre épais, inclinée, entre par
+    son allure (0,23 m/s) et une lame de verre bombée, inclinée, entre par
     la gauche et traverse le cadre devant elle ; ses arêtes s'allument
     dans la teinte. Exporte aussi, image par image, ses deux arêtes à
     l'écran (blade_track.json) : Kinos montre l'accueil derrière l'arête
@@ -1753,8 +1755,11 @@ def make_blade(scene, out):
     width = 2 * half_w * BLADE_SHARE
     height = 3 * half_h
 
-    bpy.ops.mesh.primitive_cube_add(size=1)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=0.5, depth=1,
+                                        rotation=(math.radians(90), 0, 0))
     blade = bpy.context.object
+    bpy.ops.object.transform_apply(rotation=True)
+    bpy.ops.object.shade_smooth()
     blade.name = "lame"
     blade.parent = cam
     blade.scale = (width, height, BLADE_THICKNESS)
@@ -1763,7 +1768,7 @@ def make_blade(scene, out):
 
     # Ses arêtes : l'avant franche, l'arrière fine.
     strips = []
-    for side, strip, peak in [(1, 0.006, 3.0), (-1, 0.003, 1.6)]:
+    for side, strip, peak in [(1, 0.003, 1.4), (-1, 0.0015, 0.7)]:
         mat, emit = S.emission_material(f"arête lame {side}", 0.0)
         emit.inputs["Color"].default_value = tint(saturation=0.5)
         S.key(emit.inputs["Strength"], [(0, peak * 0.4), (0.3, peak),
@@ -1772,7 +1777,7 @@ def make_blade(scene, out):
         edge = bpy.context.object
         edge.parent = blade
         edge.location = (side * (0.5 + strip / width / 2), 0, 0)
-        edge.scale = (strip / width, 1.0, 1.05)
+        edge.scale = (strip / width, 1.0, 0.15)
         edge.data.materials.append(mat)
         strips.append(strip)
 
