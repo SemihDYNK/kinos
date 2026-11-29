@@ -138,6 +138,12 @@ abstract final class AppBrand {
   static const startupVideoSaturationGain = 3.0;
   static const startupVideoSaturationMin = 1.5;
   static const startupVideoSaturationMax = 2.0;
+  // L'éblouissement de son ouverture : intensité de la lueur, portée (en
+  // multiple du grand côté de l'écran) et part de la dominante dans sa
+  // couleur.
+  static const startupVideoDazzleGlow = .9;
+  static const startupVideoDazzleReach = 1.1;
+  static const startupVideoDazzleTint = .45;
 }
 
 abstract final class AppNavigation {
@@ -930,6 +936,13 @@ abstract final class AppMotion {
   // Lueur du cône de lumière (opacité maximale près du K), éteinte
   // pendant l'élargissement.
   static const startupIntroBeamGlow = .28;
+  // Ouverture de l'intro vidéo (sur AppDurations.startupIntroReveal) : la
+  // lumière du mot monte et s'étend, la vidéo s'efface sur l'accueil, puis
+  // la lumière retombe.
+  static const startupVideoDazzleIn = Interval(0, .4, curve: Curves.easeIn);
+  static const startupVideoDazzleFade =
+      Interval(.25, .8, curve: Curves.easeInOut);
+  static const startupVideoDazzleOut = Interval(.4, 1, curve: easeOut);
   static const startupIntroBeamGlowOut = Interval(.50, .85, curve: easeOut);
   // Le rayon traverse l'écran et tient un instant à l'angle de la bouche
   // du K avant de s'élargir : sinon on ne voit jamais le projecteur.

@@ -312,23 +312,11 @@ class _StartupIntroPainter extends CustomPainter {
 /// creux du K en s'écartant ; le faisceau, aux bords adoucis, s'élargit
 /// jusqu'à couvrir l'écran. On voit dans le faisceau le vrai accueil, à sa
 /// vraie place.
-/// Ce que [StartupIntroBeam] dessine : tout (l'intro calculée), ou,
-/// sur l'intro vidéo, le rideau seul (le masque qui découpe la vidéo,
-/// bords adoucis et fondu à l'allumage compris) et la lueur du faisceau
-/// par-dessus ; le K reste celui de la vidéo.
-enum StartupBeamLayer { all, curtain, light }
-
 class StartupIntroBeam extends CustomPainter {
   StartupIntroBeam(this.progress,
-      {required this.markSize,
-      this.tint,
-      this.word = true,
-      this.layer = StartupBeamLayer.all})
+      {required this.markSize, this.tint, this.word = true})
       : super(repaint: StartupAurora.time);
   final double progress;
-
-  /// La part du dessin (cf. [StartupBeamLayer]).
-  final StartupBeamLayer layer;
 
   /// Le rideau part du mot posé (K décalé, INOS qui s'efface) ; sinon du K
   /// seul, centré.
@@ -442,16 +430,7 @@ class StartupIntroBeam extends CustomPainter {
       }
     }
 
-    final lightOnly = layer == StartupBeamLayer.light;
-    final curtainOnly = layer == StartupBeamLayer.curtain;
     if (on <= 0 || length <= 0) {
-      if (curtainOnly) {
-        canvas.drawRect(Offset.zero & size, background);
-        return;
-      }
-      // Sur l'intro vidéo, le mot de la vidéo reste seul tant que le
-      // faisceau ne s'allume pas.
-      if (lightOnly) return;
       backdrop();
       _paintMark(canvas, toScreen, unit, half, progress);
       return;
@@ -515,7 +494,7 @@ class StartupIntroBeam extends CustomPainter {
     // dans la fente du creux, entre la hampe et les volets.
     final mouth =
         ((_mouthCorner - _source).distance * unit / length).clamp(0.0, .5);
-    if (glow > 0 && !curtainOnly) {
+    if (glow > 0) {
       canvas.drawPath(
           lit,
           Paint()
@@ -534,10 +513,6 @@ class StartupIntroBeam extends CustomPainter {
               [0, mouth, math.max(mouth, .55), 1],
             ));
     }
-    // Sur l'intro vidéo, la lueur seule : le K reste celui de la vidéo
-    // (un K plat dessiné par-dessus jurait avec son verre), et le faisceau
-    // parti de son creux l'engloutit en s'élargissant.
-    if (lightOnly) return;
     // Le rideau (bords adoucis compris) est dessiné dans un calque, puis
     // recoloré par l'aurore du clap là où il couvre : sa transparence
     // dans les bords est conservée.
@@ -570,10 +545,6 @@ class StartupIntroBeam extends CustomPainter {
             const [0, 1 - AppMotion.startupIntroBeamFront, 1],
           ));
 
-    if (curtainOnly) {
-      canvas.restore();
-      return;
-    }
     backdrop(blendMode: BlendMode.srcATop);
     canvas.restore();
 
@@ -629,6 +600,5 @@ class StartupIntroBeam extends CustomPainter {
       oldDelegate.progress != progress ||
       oldDelegate.markSize != markSize ||
       oldDelegate.tint != tint ||
-      oldDelegate.word != word ||
-      oldDelegate.layer != layer;
+      oldDelegate.word != word;
 }

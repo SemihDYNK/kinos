@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -484,11 +483,13 @@ class _VideoWaitLine extends StatelessWidget {
       );
 }
 
-/// L'ouverture sur l'intro vidéo : autour du faisceau, la vidéo (le mot
-/// posé) reste à l'écran, découpée par le rideau du faisceau (bords
-/// adoucis, fondu à l'allumage) ; par-dessus, sa lumière et le K dessinés
-/// par Flutter, à la taille exacte du mot de la vidéo.
-class _StartupVideoBeam extends StatefulWidget {
+/// L'ouverture sur l'intro vidéo : un éblouissement. La lumière du mot
+/// grandit, dans la teinte du film, jusqu'à remplir l'écran ; la vidéo
+/// s'efface pendant ce temps sur l'accueil, puis la lumière retombe. (Le
+/// faisceau de l'intro calculée part du creux du K et passe entre ses
+/// branches, qui pivotent ; sur la vidéo, sans ces volets, il tranchait le
+/// mot.)
+class _StartupVideoBeam extends StatelessWidget {
   const _StartupVideoBeam(
       {required this.video,
       required this.progress,
@@ -502,81 +503,75 @@ class _StartupVideoBeam extends StatefulWidget {
   final bool waiting;
 
   @override
-  State<_StartupVideoBeam> createState() => _StartupVideoBeamState();
-}
-
-class _StartupVideoBeamState extends State<_StartupVideoBeam> {
-  // Le rideau, refait à chaque image en demi-résolution (ses bords sont
-  // adoucis : la différence ne se voit pas). L'image d'avant est libérée
-  // une image plus tard, quand plus rien ne la dessine.
-  static const _maskScale = .5;
-  ui.Image? _mask, _previous;
-
-  @override
-  void dispose() {
-    _mask?.dispose();
-    _previous?.dispose();
-    super.dispose();
-  }
-
-  ui.Image _curtain(Size size, double markSize) {
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)..scale(_maskScale);
-    StartupIntroBeam(widget.progress.value,
-            markSize: markSize,
-            tint: widget.tint,
-            word: widget.word,
-            layer: StartupBeamLayer.curtain)
-        .paint(canvas, size);
-    final picture = recorder.endRecording();
-    final image = picture.toImageSync(
-        math.max(1, (size.width * _maskScale).ceil()),
-        math.max(1, (size.height * _maskScale).ceil()));
-    picture.dispose();
-    _previous?.dispose();
-    _previous = _mask;
-    _mask = image;
-    return image;
-  }
-
-  @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, constraints) {
-          final size = constraints.biggest;
-          final markSize = StartupVideo.markSizeFor(size);
+          final markSize = StartupVideo.markSizeFor(constraints.biggest);
           return Stack(fit: StackFit.expand, children: [
-            const StartupAuroraTicker(),
             AnimatedBuilder(
-              animation: widget.progress,
-              child: StartupVideoView(video: widget.video, tint: widget.tint),
-              builder: (context, child) {
-                final mask = _curtain(size, markSize);
-                return ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (bounds) => ImageShader(
-                      mask,
-                      TileMode.clamp,
-                      TileMode.clamp,
-                      Matrix4.diagonal3Values(1 / _maskScale, 1 / _maskScale, 1)
-                          .storage),
-                  child: child,
-                );
-              },
-            ),
-            AnimatedBuilder(
-              animation: widget.progress,
-              builder: (context, _) => CustomPaint(
-                painter: StartupIntroBeam(widget.progress.value,
-                    markSize: markSize,
-                    tint: widget.tint,
-                    word: widget.word,
-                    layer: StartupBeamLayer.light),
+              animation: progress,
+              child: StartupVideoView(video: video, tint: tint),
+              builder: (context, child) => Opacity(
+                opacity: 1 -
+                    AppMotion.startupVideoDazzleFade.transform(progress.value),
+                child: child,
               ),
             ),
-            _VideoWaitLine(active: widget.waiting),
+            AnimatedBuilder(
+              animation: progress,
+              builder: (context, _) => CustomPaint(
+                painter: _VideoDazzle(progress.value,
+                    tint: tint, markSize: markSize),
+              ),
+            ),
+            _VideoWaitLine(active: waiting),
           ]);
         },
       );
+}
+
+/// La lumière de l'éblouissement : une lueur additive, centrée sur le mot,
+/// qui s'étend jusqu'aux bords puis retombe.
+class _VideoDazzle extends CustomPainter {
+  const _VideoDazzle(this.progress,
+      {required this.tint, required this.markSize});
+  final double progress;
+  final Color? tint;
+  final double markSize;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rise = AppMotion.startupVideoDazzleIn.transform(progress);
+    final fall = AppMotion.startupVideoDazzleOut.transform(progress);
+    final level = AppBrand.startupVideoDazzleGlow * rise * (1 - fall);
+    if (level <= 0) return;
+    final centre = size.center(Offset.zero);
+    final radius = markSize +
+        (size.longestSide * AppBrand.startupVideoDazzleReach - markSize) * rise;
+    // Blanche au cœur, teintée de la dominante vers les bords.
+    final light = tint == null
+        ? AppColors.textPrimary
+        : Color.lerp(
+            AppColors.textPrimary, tint, AppBrand.startupVideoDazzleTint)!;
+    canvas.drawRect(
+        Offset.zero & size,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = RadialGradient(colors: [
+            AppColors.textPrimary.withValues(alpha: level),
+            light.withValues(alpha: level * .7),
+            light.withValues(alpha: 0),
+          ], stops: const [
+            0,
+            .45,
+            1
+          ]).createShader(Rect.fromCircle(center: centre, radius: radius)));
+  }
+
+  @override
+  bool shouldRepaint(_VideoDazzle oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.tint != tint ||
+      oldDelegate.markSize != markSize;
 }
 
 /// Trait d'attente sous le signe : invisible pendant
