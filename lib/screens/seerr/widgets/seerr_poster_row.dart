@@ -203,7 +203,7 @@ class _DiscoverPosterRailState extends State<_DiscoverPosterRail> {
                   if (widget.row.onLabelClick != null)
                     FocusRing(
                         onActivate: widget.row.onLabelClick,
-                        borderRadius: AppRadii.controlBorder,
+                        borderRadius: AppMaterial.pill,
                         child: ExcludeFocus(
                             child: TextButton(
                                 onPressed: widget.row.onLabelClick,

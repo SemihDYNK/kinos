@@ -188,7 +188,7 @@ class SeerrRequestBannerCard extends ConsumerWidget {
                           ],
                           FocusRing(
                               onActivate: menu,
-                              borderRadius: AppRadii.controlBorder,
+                              borderRadius: AppMaterial.pill,
                               child: ExcludeFocus(
                                   child: IconButton(
                                       tooltip:

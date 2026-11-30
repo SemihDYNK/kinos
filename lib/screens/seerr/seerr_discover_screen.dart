@@ -256,7 +256,7 @@ class _SeerrDiscoverScreenState extends ConsumerState<SeerrDiscoverScreen> {
                   return FocusRing(
                     focusNode: MediaNavigationScope.focusOf(context),
                     onActivate: open,
-                    borderRadius: AppRadii.controlBorder,
+                    borderRadius: AppMaterial.pill,
                     child: ExcludeFocus(
                         child: FilledButton.icon(
                       onPressed: open,

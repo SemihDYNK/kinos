@@ -136,7 +136,7 @@ class VideoFloatingPlayerBarContent extends ConsumerWidget {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             child: FocusRing(
-                              borderRadius: AppRadii.controlBorder,
+                              borderRadius: AppMaterial.pill,
                               onActivate: () =>
                                   ref.read(videoPlayerProvider).playOrPause(),
                               child: ExcludeFocus(

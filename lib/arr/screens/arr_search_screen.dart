@@ -301,7 +301,7 @@ class _ArrSearchScreenState extends ConsumerState<ArrSearchScreen> {
                 top: MediaQuery.paddingOf(context).top + AppSpacing.sm,
                 start: AppSpacing.sm,
                 child: FocusRing(
-                  borderRadius: AppRadii.controlBorder,
+                  borderRadius: AppMaterial.pill,
                   onActivate: () => context.router.popBack(),
                   child: ExcludeFocus(
                     child: IconButton.filledTonal(

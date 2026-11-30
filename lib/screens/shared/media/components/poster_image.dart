@@ -186,6 +186,7 @@ class PosterImage extends ConsumerWidget {
                       child: FrostedSurface(
                         borderRadius: AppMediaIcons.circle,
                         color: AppMediaIcons.surface,
+                        depth: false,
                         child: IconButton(
                           tooltip: context.localized.playLabel,
                           style: IconButton.styleFrom(

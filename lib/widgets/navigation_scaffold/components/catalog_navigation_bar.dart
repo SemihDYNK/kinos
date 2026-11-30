@@ -172,7 +172,9 @@ class _CatalogTabs extends StatefulWidget {
 class _CatalogTabsState extends State<_CatalogTabs> {
   final _rowKey = GlobalKey();
   final _tabKeys = <GlobalKey>[];
-  double? _indicatorX;
+
+  /// Bord gauche et largeur de l'onglet actif, dans la rangée.
+  ({double left, double width})? _indicator;
 
   void _measure() {
     if (!mounted) return;
@@ -182,11 +184,13 @@ class _CatalogTabsState extends State<_CatalogTabs> {
     final tab =
         _tabKeys[index].currentContext?.findRenderObject() as RenderBox?;
     if (row == null || tab == null || !row.hasSize || !tab.hasSize) return;
-    final x =
-        tab.localToGlobal(Offset(tab.size.width / 2, 0), ancestor: row).dx -
-            AppSpacing.lg / 2;
-    if (_indicatorX == null || (x - _indicatorX!).abs() > .01) {
-      setState(() => _indicatorX = x);
+    final left = tab.localToGlobal(Offset.zero, ancestor: row).dx;
+    final width = tab.size.width;
+    final current = _indicator;
+    if (current == null ||
+        (left - current.left).abs() > .01 ||
+        (width - current.width).abs() > .01) {
+      setState(() => _indicator = (left: left, width: width));
     }
   }
 
@@ -196,7 +200,32 @@ class _CatalogTabsState extends State<_CatalogTabs> {
       _tabKeys.add(GlobalKey());
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    final indicator = _indicator;
     return Stack(children: [
+      // L'onglet actif : une pastille éclairée par en dessous, qui glisse
+      // d'un onglet à l'autre.
+      if (indicator != null && widget.activeIndex != null)
+        Positioned.fill(
+          child: IgnorePointer(
+              child: TweenAnimationBuilder<Rect?>(
+            tween: RectTween(
+                end: Rect.fromLTWH(indicator.left, 0, indicator.width, 0)),
+            duration: AppMotion.enabled(context)
+                ? AppDurations.navigationSelection
+                : Duration.zero,
+            curve: AppMotion.navigationReveal,
+            builder: (_, rect, __) => Stack(children: [
+              Positioned(
+                left: rect!.left,
+                width: rect.width,
+                top: 0,
+                bottom: 0,
+                child: const ActiveMaterial(
+                    key: ValueKey('catalog-active-indicator')),
+              ),
+            ]),
+          )),
+        ),
       // Le survol ne repeint que cette couche, jamais le flou en dessous.
       RepaintBoundary(
         child: Row(key: _rowKey, mainAxisSize: MainAxisSize.min, children: [
@@ -204,26 +233,6 @@ class _CatalogTabsState extends State<_CatalogTabs> {
             KeyedSubtree(key: _tabKeys[i], child: widget.children[i]),
         ]),
       ),
-      if (_indicatorX != null && widget.activeIndex != null)
-        Positioned(
-          left: 0,
-          bottom: AppSpacing.xxs,
-          child: IgnorePointer(
-              child: TweenAnimationBuilder<double>(
-            tween: Tween(end: _indicatorX!),
-            duration: AppMotion.enabled(context)
-                ? AppDurations.navigationSelection
-                : Duration.zero,
-            curve: AppMotion.navigationReveal,
-            child: const SizedBox(
-                key: ValueKey('catalog-active-indicator'),
-                height: AppTopNavigation.indicatorHeight,
-                width: AppSpacing.lg,
-                child: ColoredBox(color: AppColors.textPrimary)),
-            builder: (_, x, child) =>
-                Transform.translate(offset: Offset(x, 0), child: child),
-          )),
-        ),
     ]);
   }
 }

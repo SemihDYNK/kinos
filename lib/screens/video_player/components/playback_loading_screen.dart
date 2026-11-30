@@ -213,7 +213,7 @@ class _PlaybackLoadingScreenState extends State<PlaybackLoadingScreen>
                 FadeTransition(
                   opacity: _step(.5, 1),
                   child: FocusRing(
-                    borderRadius: AppRadii.controlBorder,
+                    borderRadius: AppMaterial.pill,
                     onActivate: widget.onCancel,
                     child: ExcludeFocus(
                       child: TextButton(

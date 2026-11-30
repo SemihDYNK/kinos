@@ -327,9 +327,19 @@ class _ChapterProgressSliderState extends ConsumerState<VideoProgressBar> {
                         child: Container(
                           height: AppSpacing.sm,
                           width: AppSpacing.sm,
+                          // Un anneau léger et un halo blanc : le curseur
+                          // se détache de l'image sans couleur.
                           decoration: const BoxDecoration(
                             color: AppColors.textPrimary,
                             shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                  color: AppMaterial.thumbRing,
+                                  spreadRadius: AppMaterial.thumbRingWidth),
+                              BoxShadow(
+                                  color: AppMaterial.thumbGlow,
+                                  blurRadius: AppMaterial.thumbGlowBlur),
+                            ],
                           ),
                         ),
                       ),

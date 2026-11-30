@@ -362,12 +362,11 @@ class _TitleBlock extends StatelessWidget {
     final iconStyle = IconButton.styleFrom(
         foregroundColor: AppColors.textPrimary,
         backgroundColor: AppPlayerStyle.controlSurface,
-        side: const BorderSide(color: AppColors.borderStrong),
-        shape:
-            const RoundedRectangleBorder(borderRadius: AppRadii.controlBorder));
+        side: const BorderSide(color: AppMaterial.idleEdge),
+        shape: const CircleBorder());
     Widget action(Widget icon, String tooltip, VoidCallback callback) =>
         FocusRing(
-            borderRadius: AppRadii.controlBorder,
+            borderRadius: AppMaterial.pill,
             onActivate: callback,
             child: ExcludeFocus(
                 child: IconButton.outlined(
@@ -399,7 +398,7 @@ class _TitleBlock extends StatelessWidget {
             Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.xs),
                 child: FocusRing(
-                    borderRadius: AppRadii.controlBorder,
+                    borderRadius: AppMaterial.pill,
                     onActivate: parent.onTap,
                     child: ExcludeFocus(
                         child: TextButton.icon(
@@ -438,7 +437,7 @@ class _TitleBlock extends StatelessWidget {
               children: [
                 if (widget.onPlay != null)
                   FocusRing(
-                      borderRadius: AppRadii.controlBorder,
+                      borderRadius: AppMaterial.pill,
                       autofocus: AdaptiveLayout.inputDeviceOf(context) ==
                           InputDevice.dPad,
                       onActivate: widget.onPlay,

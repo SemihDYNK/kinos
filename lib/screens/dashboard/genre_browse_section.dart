@@ -94,7 +94,7 @@ class _GenreRowState extends State<_GenreRow> {
                         style: Theme.of(context).textTheme.headlineMedium)),
                 for (final direction in [-1, 1])
                   FocusRing(
-                    borderRadius: AppRadii.controlBorder,
+                    borderRadius: AppMaterial.pill,
                     onActivate: () => _page(constraints.maxWidth, direction),
                     child: ExcludeFocus(
                       child: IconButton(

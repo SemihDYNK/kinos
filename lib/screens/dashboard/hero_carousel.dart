@@ -359,7 +359,7 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
                                         WrapCrossAlignment.center,
                                     children: [
                                       FocusRing(
-                                          borderRadius: AppRadii.controlBorder,
+                                          borderRadius: AppMaterial.pill,
                                           onActivate: () =>
                                               item.play(context, ref),
                                           child: ExcludeFocus(
@@ -387,7 +387,7 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
                                                   label: Text(context.localized
                                                       .showDetails)))),
                                       FocusRing(
-                                          borderRadius: AppRadii.controlBorder,
+                                          borderRadius: AppMaterial.pill,
                                           onActivate: () =>
                                               _toggleFavourite(item),
                                           child: ExcludeFocus(
@@ -437,7 +437,7 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
 
   Widget _arrow(BuildContext context, IconData icon, int delta, String label) =>
       FocusRing(
-          borderRadius: AppRadii.controlBorder,
+          borderRadius: AppMaterial.pill,
           onActivate: () => _go(delta),
           child: ExcludeFocus(
               child: IconButton(

@@ -208,10 +208,62 @@ abstract final class AppGenrePage {
 }
 
 abstract final class AppGlass {
-  static const blur = 18.0;
-  static const surface = Color(0x99141414);
+  static const blur = 20.0;
+
+  /// Panneaux (menus, fenêtres, feuilles) : plus translucides qu'avant,
+  /// le liseré et l'ombre de [AppMaterial] les détachent de l'image.
+  static const surface = Color(0x73141414);
   static const border = Color(0x33FFFFFF);
   static const episodeTargetWidth = 260.0;
+}
+
+/// La matière des éléments flottants (capsule, menus, fenêtres, boutons
+/// secondaires, puces) : graphite translucide et flou, un voile plus clair
+/// en haut, un liseré lumineux sur le bord haut, une lueur qui monte du bas
+/// et une ombre portée qui donne la profondeur. Toujours neutre : la
+/// lumière est blanche, jamais teintée.
+abstract final class AppMaterial {
+  /// Voile vertical posé sur la couleur de fond du panneau.
+  static const sheenTop = Color(0x12FFFFFF);
+  static const sheenBottom = Color(0x04FFFFFF);
+
+  /// Contour discret, et liseré du bord haut qui s'éteint en descendant.
+  static const edge = Color(0x14FFFFFF);
+  static const highlight = Color(0x38FFFFFF);
+  static const highlightDepth = 16.0;
+
+  /// Lueur qui monte du bas : part de la hauteur, bornée.
+  static const glow = Color(0x17FFFFFF);
+  static const glowFraction = .4;
+  static const glowMaxHeight = 28.0;
+
+  /// Ombre portée, peinte hors du panneau seulement (sous un verre
+  /// translucide, elle assombrirait ce qu'on voit à travers).
+  static const shadow = Color(0x6B000000);
+  static const shadowBlur = 40.0;
+  static const shadowOffset = Offset(0, 14);
+
+  /// État actif (onglet, puce, segment) et survol.
+  static const activeFill = Color(0x1FFFFFFF);
+  static const activeHighlight = Color(0x47FFFFFF);
+  static const activeGlow = Color(0x38FFFFFF);
+  static const activeEdge = Color(0x59FFFFFF);
+  static const hoverFill = Color(0x0FFFFFFF);
+  static const idleFill = Color(0x08FFFFFF);
+  static const idleEdge = Color(0x1FFFFFFF);
+
+  /// Halo des barres de progression et du curseur du lecteur : blanc,
+  /// comme la partie vue.
+  static const progressGlow = Color(0x4DFAFAFA);
+  static const progressGlowBlur = 10.0;
+  static const thumbRing = Color(0x14FAFAFA);
+  static const thumbRingWidth = 5.0;
+  static const thumbGlow = Color(0x73FAFAFA);
+  static const thumbGlowBlur = 16.0;
+
+  /// Formes rondes : boutons, puces, onglets, segments.
+  static const pill = BorderRadius.all(Radius.circular(999));
+  static const pillShape = StadiumBorder();
 }
 
 abstract final class AppPlayerStyle {
@@ -680,9 +732,11 @@ abstract final class AppLoginLayout {
   static const errorSurfaceOpacity = .12;
 }
 
+/// Rayons : arrondis francs (la matière de Kinos, cf. [AppMaterial]). Les
+/// boutons, puces et segments sont des pastilles ([AppMaterial.pill]).
 abstract final class AppRadii {
-  static const card = 8.0;
-  static const control = 10.0;
+  static const card = 12.0;
+  static const control = 14.0;
   static const sheet = 20.0;
 
   static const cardBorder = BorderRadius.all(Radius.circular(card));
@@ -1360,9 +1414,7 @@ ThemeData buildAppTheme({
         padding: const WidgetStatePropertyAll(
           EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         ),
-        shape: const WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: AppRadii.controlBorder),
-        ),
+        shape: const WidgetStatePropertyAll(AppMaterial.pillShape),
         elevation: const WidgetStatePropertyAll(0),
       ),
     ),
@@ -1372,13 +1424,19 @@ ThemeData buildAppTheme({
         foregroundColor: const WidgetStatePropertyAll(AppColors.textPrimary),
         textStyle: const WidgetStatePropertyAll(AppTypography.button),
         minimumSize: WidgetStatePropertyAll(Size(0, density.minTarget)),
+        // Bouton secondaire : une pastille de verre, plus claire au survol.
+        backgroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.hovered) ||
+                    states.contains(WidgetState.focused) ||
+                    states.contains(WidgetState.pressed)
+                ? AppMaterial.activeFill
+                : AppMaterial.idleFill),
         side: const WidgetStatePropertyAll(
-          BorderSide(color: AppColors.borderStrong, width: 0.5),
+          BorderSide(color: AppMaterial.idleEdge),
         ),
-        shape: const WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: AppRadii.controlBorder),
-        ),
-        overlayColor: const WidgetStatePropertyAll(AppColors.surfaceHover),
+        shape: const WidgetStatePropertyAll(AppMaterial.pillShape),
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        animationDuration: AppDurations.hover,
       ),
     ),
 
@@ -1388,7 +1446,8 @@ ThemeData buildAppTheme({
         minimumSize: WidgetStatePropertyAll(
           Size.square(density.minTarget),
         ),
-        overlayColor: const WidgetStatePropertyAll(AppColors.surfaceHover),
+        shape: const WidgetStatePropertyAll(CircleBorder()),
+        overlayColor: const WidgetStatePropertyAll(AppMaterial.activeFill),
       ),
     ),
 
@@ -1409,24 +1468,44 @@ ThemeData buildAppTheme({
           borderSide: BorderSide(color: AppColors.focus)),
     ),
     // Interrupteurs et cases monochromes : l'état se lit au contraste, jamais
-    // à une couleur d'accent.
+    // à une couleur d'accent. Piste de verre ; activé, le pouce s'allume.
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
               ? AppColors.textDisabled
               : states.contains(WidgetState.selected)
-                  ? AppColors.background
+                  ? AppColors.textPrimary
                   : AppColors.textSecondary),
       trackColor: WidgetStateProperty.resolveWith((states) =>
           states.contains(WidgetState.selected) &&
                   !states.contains(WidgetState.disabled)
-              ? AppColors.textPrimary
-              : AppColors.surfaceHigh),
+              ? AppMaterial.activeEdge
+              : AppMaterial.idleFill),
       trackOutlineColor: WidgetStateProperty.resolveWith((states) =>
           states.contains(WidgetState.selected)
-              ? AppColors.textPrimary
-              : AppColors.borderStrong),
+              ? AppMaterial.activeEdge
+              : AppMaterial.idleEdge),
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+    ),
+    // Segments : une pastille de verre, le segment choisi éclairé.
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.selected)
+                ? AppMaterial.activeFill
+                : states.contains(WidgetState.hovered)
+                    ? AppMaterial.hoverFill
+                    : AppMaterial.idleFill),
+        foregroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.selected)
+                ? AppColors.textPrimary
+                : AppColors.textPrimary.withValues(alpha: .75)),
+        side: const WidgetStatePropertyAll(
+            BorderSide(color: AppMaterial.idleEdge)),
+        shape: const WidgetStatePropertyAll(AppMaterial.pillShape),
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        textStyle: const WidgetStatePropertyAll(AppTypography.button),
+      ),
     ),
     checkboxTheme: CheckboxThemeData(
       fillColor: WidgetStateProperty.resolveWith((states) =>
@@ -1445,7 +1524,7 @@ ThemeData buildAppTheme({
       elevation: 0,
       shape: RoundedRectangleBorder(
           borderRadius: AppRadii.sheetBorder,
-          side: BorderSide(color: AppColors.borderStrong)),
+          side: BorderSide(color: AppMaterial.edge)),
     ),
     dialogTheme: const DialogThemeData(
       titleTextStyle: AppTypography.sectionTitle,
@@ -1466,10 +1545,21 @@ ThemeData buildAppTheme({
       shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(borderRadius: AppRadii.sheetBorder)),
     )),
+    // Notifications : flottantes, arrondies, avec le contour de la matière.
+    snackBarTheme: const SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: AppColors.surfaceHigh,
+      contentTextStyle: AppTypography.body,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+          borderRadius: AppRadii.sheetBorder,
+          side: BorderSide(color: AppMaterial.idleEdge)),
+    ),
     tooltipTheme: const TooltipThemeData(
       decoration: BoxDecoration(
         color: AppColors.surfaceHigh,
-        borderRadius: AppRadii.controlBorder,
+        borderRadius: AppMaterial.pill,
+        border: Border.fromBorderSide(BorderSide(color: AppMaterial.edge)),
       ),
       textStyle: AppTypography.meta,
       waitDuration: Duration(milliseconds: 500),

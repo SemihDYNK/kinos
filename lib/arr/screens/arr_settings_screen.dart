@@ -191,7 +191,7 @@ class _ArrServiceSettingsCardState
           Row(
             children: [
               FocusRing(
-                borderRadius: AppRadii.controlBorder,
+                borderRadius: AppMaterial.pill,
                 onActivate: _testing ? null : _testConnection,
                 child: ExcludeFocus(
                   child: OutlinedButton(
@@ -208,7 +208,7 @@ class _ArrServiceSettingsCardState
               ),
               const SizedBox(width: AppSpacing.sm),
               FocusRing(
-                borderRadius: AppRadii.controlBorder,
+                borderRadius: AppMaterial.pill,
                 onActivate: _saving ? null : _save,
                 child: ExcludeFocus(
                   child: FilledButton(
@@ -338,7 +338,7 @@ class _QBittorrentSettingsCardState
           Row(
             children: [
               FocusRing(
-                borderRadius: AppRadii.controlBorder,
+                borderRadius: AppMaterial.pill,
                 onActivate: _testing ? null : _testConnection,
                 child: ExcludeFocus(
                   child: OutlinedButton(
@@ -355,7 +355,7 @@ class _QBittorrentSettingsCardState
               ),
               const SizedBox(width: AppSpacing.sm),
               FocusRing(
-                borderRadius: AppRadii.controlBorder,
+                borderRadius: AppMaterial.pill,
                 onActivate: _saving ? null : _save,
                 child: ExcludeFocus(
                   child: FilledButton(

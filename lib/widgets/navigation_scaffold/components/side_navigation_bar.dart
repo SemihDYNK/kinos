@@ -25,6 +25,7 @@ import 'package:kinos/routes/auto_router.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/shared/user_icon.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/widgets/navigation_scaffold/components/navigation_body.dart';
@@ -104,10 +105,7 @@ class SideNavigationRail extends ConsumerWidget {
     // Le bouton Arr n'apparaît que si Radarr ou Sonarr est configuré
     // (comme « Demandes » pour Seerr) ; on les configure dans les réglages.
     final arrAvailable = ArrService.values.any((service) =>
-        ref
-            .watch(arrCredentialsProvider(service))
-            .valueOrNull
-            ?.isConfigured ??
+        ref.watch(arrCredentialsProvider(service)).valueOrNull?.isConfigured ??
         false);
     final user = ref.watch(userProvider);
 
@@ -173,182 +171,221 @@ class SideNavigationRail extends ConsumerWidget {
                             bottom:
                                 directionalPadding.bottom + AppNavigation.inset,
                           ),
-                          child: ClipRRect(
-                            borderRadius: AppNavigation.border,
-                            child: BackdropFilter(
-                              enabled: !MediaQuery.highContrastOf(context),
-                              filter: ui.ImageFilter.blur(
-                                  sigmaX: AppNavigation.blurSigma,
-                                  sigmaY: AppNavigation.blurSigma),
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: MediaQuery.highContrastOf(context)
-                                      ? AppColors.surface
-                                      : AppNavigation.surface,
-                                  borderRadius: AppNavigation.border,
-                                  border: Border.all(
-                                      color: AppNavigation.glassBorder,
-                                      width: AppNavigation.borderWidth),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      vertical: AppSpacing.xs),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: AppSpacing.xs,
-                                            vertical: AppSpacing.xs),
-                                        child: FocusRing(
-                                          borderRadius: AppNavigation.selection,
-                                          onActivate: () {
-                                            ref
-                                                .read(catalogScopeProvider
-                                                    .notifier)
-                                                .state = allCatalog;
-                                            context.router.navigate(
-                                                const DashboardRoute());
-                                          },
-                                          child: SizedBox(
-                                            height: AppNavigation.rowHeight,
-                                            child: Center(
-                                                child: _BrandSwap(progress: progress)),
-                                          ),
-                                        ),
-                                      ),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: AppSpacing.xs,
-                                            vertical: AppSpacing.xxs),
-                                        child: _RailHint(
-                                          message: expanded
-                                              ? 'Réduire la barre'
-                                              : 'Déployer la barre',
-                                          child: FocusRing(
-                                            borderRadius:
-                                                AppNavigation.selection,
-                                            onActivate: () => ref
-                                                .read(clientSettingsProvider
-                                                    .notifier)
-                                                .toggleSideBar(),
-                                            child: _RailRow(
-                                              icon: expanded
-                                                  ? Icons.chevron_left
-                                                  : Icons.chevron_right,
-                                              label: expanded
-                                                  ? 'Réduire'
-                                                  : 'Déployer',
-                                              selected: false,
-                                              expansion: progress,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      const _RailDivider(),
-                                      Flexible(
-                                          child: SingleChildScrollView(
-                                              child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          for (var i = 0;
-                                              i < destinations.length;
-                                              i++)
-                                            Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      horizontal: AppSpacing.xs,
-                                                      vertical: 2),
-                                              child: _RailHint(
-                                                message: destinations[i].label,
-                                                child: Semantics(
-                                                  label: destinations[i].label,
-                                                  selected:
-                                                      destinations[i].selected,
-                                                  button: true,
+                          child: CustomPaint(
+                              painter: MediaQuery.highContrastOf(context)
+                                  ? null
+                                  : const MaterialShadow(AppNavigation.border),
+                              child: ClipRRect(
+                                borderRadius: AppNavigation.border,
+                                child: BackdropFilter(
+                                  enabled: !MediaQuery.highContrastOf(context),
+                                  filter: ui.ImageFilter.blur(
+                                      sigmaX: AppNavigation.blurSigma,
+                                      sigmaY: AppNavigation.blurSigma),
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: MediaQuery.highContrastOf(context)
+                                          ? AppColors.surface
+                                          : AppNavigation.surface,
+                                      borderRadius: AppNavigation.border,
+                                      border: Border.all(
+                                          color: AppMaterial.edge,
+                                          width: AppNavigation.borderWidth),
+                                    ),
+                                    child: CustomPaint(
+                                        painter: const MaterialLight(
+                                            AppNavigation.border),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              vertical: AppSpacing.xs),
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal:
+                                                            AppSpacing.xs,
+                                                        vertical:
+                                                            AppSpacing.xs),
+                                                child: FocusRing(
+                                                  borderRadius:
+                                                      AppNavigation.selection,
+                                                  onActivate: () {
+                                                    ref
+                                                        .read(
+                                                            catalogScopeProvider
+                                                                .notifier)
+                                                        .state = allCatalog;
+                                                    context.router.navigate(
+                                                        const DashboardRoute());
+                                                  },
+                                                  child: SizedBox(
+                                                    height:
+                                                        AppNavigation.rowHeight,
+                                                    child: Center(
+                                                        child: _BrandSwap(
+                                                            progress:
+                                                                progress)),
+                                                  ),
+                                                ),
+                                              ),
+                                              Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal:
+                                                            AppSpacing.xs,
+                                                        vertical:
+                                                            AppSpacing.xxs),
+                                                child: _RailHint(
+                                                  message: expanded
+                                                      ? 'Réduire la barre'
+                                                      : 'Déployer la barre',
                                                   child: FocusRing(
                                                     borderRadius:
                                                         AppNavigation.selection,
-                                                    focusNode:
-                                                        i == navBarNodeIndex
-                                                            ? navBarNode
-                                                            : null,
-                                                    onActivate:
-                                                        destinations[i].onTap,
+                                                    onActivate: () => ref
+                                                        .read(
+                                                            clientSettingsProvider
+                                                                .notifier)
+                                                        .toggleSideBar(),
                                                     child: _RailRow(
-                                                      icon: destinations[i]
-                                                              .selected
-                                                          ? destinations[i]
-                                                              .selectedIcon
-                                                          : destinations[i]
-                                                              .icon,
-                                                      label:
-                                                          destinations[i].label,
-                                                      selected: destinations[i]
-                                                          .selected,
+                                                      icon: expanded
+                                                          ? Icons.chevron_left
+                                                          : Icons.chevron_right,
+                                                      label: expanded
+                                                          ? 'Réduire'
+                                                          : 'Déployer',
+                                                      selected: false,
                                                       expansion: progress,
                                                     ),
                                                   ),
                                                 ),
                                               ),
-                                            ),
-                                        ],
-                                      ))),
-                                      const _RailDivider(),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: AppSpacing.xs,
-                                            vertical: 2),
-                                        child: _RailHint(
-                                          message: context.localized.settings,
-                                          child: FocusRing(
-                                            borderRadius:
-                                                AppNavigation.selection,
-                                            onActivate: () =>
-                                                _openSettings(context),
-                                            child: _RailRow(
-                                              icon: AppIcons.settings,
-                                              label: context.localized.settings,
-                                              selected: context
-                                                  .router.current.name
-                                                  .contains('Settings'),
-                                              expansion: progress,
-                                            ),
+                                              const _RailDivider(),
+                                              Flexible(
+                                                  child: SingleChildScrollView(
+                                                      child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: [
+                                                  for (var i = 0;
+                                                      i < destinations.length;
+                                                      i++)
+                                                    Padding(
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                          horizontal:
+                                                              AppSpacing.xs,
+                                                          vertical: 2),
+                                                      child: _RailHint(
+                                                        message: destinations[i]
+                                                            .label,
+                                                        child: Semantics(
+                                                          label: destinations[i]
+                                                              .label,
+                                                          selected:
+                                                              destinations[i]
+                                                                  .selected,
+                                                          button: true,
+                                                          child: FocusRing(
+                                                            borderRadius:
+                                                                AppNavigation
+                                                                    .selection,
+                                                            focusNode: i ==
+                                                                    navBarNodeIndex
+                                                                ? navBarNode
+                                                                : null,
+                                                            onActivate:
+                                                                destinations[i]
+                                                                    .onTap,
+                                                            child: _RailRow(
+                                                              icon: destinations[
+                                                                          i]
+                                                                      .selected
+                                                                  ? destinations[
+                                                                          i]
+                                                                      .selectedIcon
+                                                                  : destinations[
+                                                                          i]
+                                                                      .icon,
+                                                              label:
+                                                                  destinations[
+                                                                          i]
+                                                                      .label,
+                                                              selected:
+                                                                  destinations[
+                                                                          i]
+                                                                      .selected,
+                                                              expansion:
+                                                                  progress,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                ],
+                                              ))),
+                                              const _RailDivider(),
+                                              Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal:
+                                                            AppSpacing.xs,
+                                                        vertical: 2),
+                                                child: _RailHint(
+                                                  message: context
+                                                      .localized.settings,
+                                                  child: FocusRing(
+                                                    borderRadius:
+                                                        AppNavigation.selection,
+                                                    onActivate: () =>
+                                                        _openSettings(context),
+                                                    child: _RailRow(
+                                                      icon: AppIcons.settings,
+                                                      label: context
+                                                          .localized.settings,
+                                                      selected: context
+                                                          .router.current.name
+                                                          .contains('Settings'),
+                                                      expansion: progress,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                              Padding(
+                                                padding:
+                                                    const EdgeInsets.fromLTRB(
+                                                        AppSpacing.xs,
+                                                        AppSpacing.sm,
+                                                        AppSpacing.xs,
+                                                        AppSpacing.sm),
+                                                // Votre photo ouvre vos
+                                                // statistiques ; changer de profil
+                                                // se fait dans les paramètres.
+                                                child: _RailHint(
+                                                  message: 'Vos statistiques',
+                                                  child: FocusRing(
+                                                    borderRadius:
+                                                        AppNavigation.selection,
+                                                    onActivate: () =>
+                                                        context.router.navigate(
+                                                            const StatsRoute()),
+                                                    child: _ProfileRow(
+                                                        user: user,
+                                                        expansion: progress),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                        ),
-                                      ),
-                                      Padding(
-                                        padding: const EdgeInsets.fromLTRB(
-                                            AppSpacing.xs,
-                                            AppSpacing.sm,
-                                            AppSpacing.xs,
-                                            AppSpacing.sm),
-                                        // Votre photo ouvre vos
-                                        // statistiques ; changer de profil
-                                        // se fait dans les paramètres.
-                                        child: _RailHint(
-                                          message: 'Vos statistiques',
-                                          child: FocusRing(
-                                            borderRadius:
-                                                AppNavigation.selection,
-                                            onActivate: () => context.router
-                                                .navigate(const StatsRoute()),
-                                            child: _ProfileRow(
-                                                user: user,
-                                                expansion: progress),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                                        )),
                                   ),
                                 ),
-                              ),
-                            ),
-                          ),
+                              )),
                         ),
                       ),
                     ),
@@ -421,7 +458,6 @@ class SideNavigationRail extends ConsumerWidget {
         ),
     ];
   }
-
 }
 
 class _RailDivider extends StatelessWidget {
@@ -504,7 +540,7 @@ class _RailRow extends StatelessWidget {
             : Duration.zero,
         curve: AppMotion.navigationReveal,
         decoration: BoxDecoration(
-          color: selected ? AppColors.surfaceHover : Colors.transparent,
+          color: selected ? AppMaterial.activeFill : Colors.transparent,
           borderRadius: AppNavigation.selection,
         ),
         padding: const EdgeInsets.all(AppSpacing.xs),

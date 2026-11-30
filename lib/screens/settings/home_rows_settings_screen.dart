@@ -143,7 +143,7 @@ class _HomeRowTile extends ConsumerWidget {
             ),
             if (row.type == HomeRowType.seerrDiscovery)
               FocusRing(
-                borderRadius: AppRadii.controlBorder,
+                borderRadius: AppMaterial.pill,
                 onActivate: () => _cycleCacheDays(ref),
                 child: ExcludeFocus(
                     child: TextButton(
@@ -153,7 +153,7 @@ class _HomeRowTile extends ConsumerWidget {
                 )),
               ),
             FocusRing(
-              borderRadius: AppRadii.controlBorder,
+              borderRadius: AppMaterial.pill,
               onActivate: index == 0 ? null : () => notifier.moveUp(row.id),
               child: ExcludeFocus(
                 child: IconButton(
@@ -164,7 +164,7 @@ class _HomeRowTile extends ConsumerWidget {
               ),
             ),
             FocusRing(
-              borderRadius: AppRadii.controlBorder,
+              borderRadius: AppMaterial.pill,
               onActivate:
                   index == lastIndex ? null : () => notifier.moveDown(row.id),
               child: ExcludeFocus(
@@ -188,7 +188,7 @@ class _HomeRowTile extends ConsumerWidget {
               ),
             ),
             FocusRing(
-              borderRadius: AppRadii.controlBorder,
+              borderRadius: AppMaterial.pill,
               onActivate: () => notifier.remove(row.id),
               child: ExcludeFocus(
                 child: IconButton(
@@ -371,7 +371,7 @@ class _ParamPickerState extends ConsumerState<_ParamPicker> {
         Row(
           children: [
             FocusRing(
-              borderRadius: AppRadii.controlBorder,
+              borderRadius: AppMaterial.pill,
               onActivate: widget.onBack,
               child: ExcludeFocus(
                 child: IconButton(

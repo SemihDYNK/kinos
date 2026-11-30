@@ -57,7 +57,7 @@ class _ScrollPinnedBackButtonState extends State<ScrollPinnedBackButton> {
     final button = Tooltip(
       message: 'Retour · Échap',
       child: FocusRing(
-        borderRadius: AppRadii.controlBorder,
+        borderRadius: AppMaterial.pill,
         onActivate: widget.onBack ?? () => context.router.maybePop(),
         child: const Padding(
           padding: EdgeInsets.all(AppSpacing.xs),
@@ -86,7 +86,7 @@ class _ScrollPinnedBackButtonState extends State<ScrollPinnedBackButton> {
         child: _scrolled || widget.frostedAtRest
             ? FrostedSurface(
                 color: AppNavigation.surface,
-                borderRadius: AppRadii.controlBorder,
+                borderRadius: AppMaterial.pill,
                 child: button)
             : button,
       ),

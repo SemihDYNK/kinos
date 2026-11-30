@@ -689,7 +689,7 @@ class _TitleBlock extends StatelessWidget {
                       if (jellyfinMatch != null) ...[
                         const SizedBox(width: AppSpacing.sm),
                         FocusRing(
-                          borderRadius: AppRadii.controlBorder,
+                          borderRadius: AppMaterial.pill,
                           onActivate: () => context.router
                               .push(DetailsRoute(id: jellyfinMatch!.id)),
                           child: ExcludeFocus(

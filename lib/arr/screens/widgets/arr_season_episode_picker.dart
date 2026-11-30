@@ -66,7 +66,7 @@ class _ArrSeasonEpisodePickerState extends State<ArrSeasonEpisodePicker> {
           ),
         const SizedBox(height: AppSpacing.sm),
         FocusRing(
-          borderRadius: AppRadii.controlBorder,
+          borderRadius: AppMaterial.pill,
           onActivate: () => widget.onSearchSeason(selectedSeason),
           child: ExcludeFocus(
             child: OutlinedButton.icon(

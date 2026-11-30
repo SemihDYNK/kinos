@@ -47,30 +47,48 @@ class SegmentedTrack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: AppRadii.controlBorder,
-      child: Stack(
-        fit: StackFit.expand,
+    // Le halo de la partie lue, hors de la découpe de la piste.
+    return Stack(fit: StackFit.expand, children: [
+      FractionallySizedBox(
         alignment: Alignment.centerLeft,
-        children: [
-          const ColoredBox(
-              key: backgroundKey, color: AppColors.progressTrack),
-          if (secondaryFraction != null)
+        widthFactor: primaryFraction.clamp(0.0, 1.0),
+        child: const DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: AppMaterial.pill,
+            boxShadow: [
+              BoxShadow(
+                  color: AppMaterial.progressGlow,
+                  blurRadius: AppMaterial.progressGlowBlur),
+            ],
+          ),
+        ),
+      ),
+      ClipRRect(
+        borderRadius: AppMaterial.pill,
+        child: Stack(
+          fit: StackFit.expand,
+          alignment: Alignment.centerLeft,
+          children: [
+            const ColoredBox(
+                key: backgroundKey, color: AppColors.progressTrack),
+            if (secondaryFraction != null)
+              FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: secondaryFraction!.clamp(0.0, 1.0),
+                child: ColoredBox(
+                  key: secondaryKey,
+                  color: AppColors.textPrimary.withValues(alpha: 0.3),
+                ),
+              ),
             FractionallySizedBox(
               alignment: Alignment.centerLeft,
-              widthFactor: secondaryFraction!.clamp(0.0, 1.0),
-              child: ColoredBox(
-                key: secondaryKey,
-                color: AppColors.textPrimary.withValues(alpha: 0.3),
-              ),
+              widthFactor: primaryFraction.clamp(0.0, 1.0),
+              child: const ColoredBox(
+                  key: primaryKey, color: AppColors.textPrimary),
             ),
-          FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: primaryFraction.clamp(0.0, 1.0),
-            child: const ColoredBox(key: primaryKey, color: AppColors.textPrimary),
-          ),
-        ],
+          ],
+        ),
       ),
-    );
+    ]);
   }
 }

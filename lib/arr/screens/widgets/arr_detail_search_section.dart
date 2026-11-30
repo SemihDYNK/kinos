@@ -244,7 +244,7 @@ class _ArrDetailSearchSectionState
       // bloc titre ou la liste des saisons (cf. commentaire de classe).
       if (!widget.entry.isMovie) return const SizedBox.shrink();
       return FocusRing(
-        borderRadius: AppRadii.controlBorder,
+        borderRadius: AppMaterial.pill,
         onActivate: _expandMovie,
         child: ExcludeFocus(
           child: OutlinedButton.icon(

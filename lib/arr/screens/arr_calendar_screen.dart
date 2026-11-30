@@ -243,7 +243,7 @@ class _Header extends StatelessWidget {
     return Row(
       children: [
         FocusRing(
-          borderRadius: AppRadii.controlBorder,
+          borderRadius: AppMaterial.pill,
           onActivate: onPrevious,
           child: ExcludeFocus(
             child: IconButton(
@@ -254,7 +254,7 @@ class _Header extends StatelessWidget {
           ),
         ),
         FocusRing(
-          borderRadius: AppRadii.controlBorder,
+          borderRadius: AppMaterial.pill,
           onActivate: onNext,
           child: ExcludeFocus(
             child: IconButton(
@@ -266,7 +266,7 @@ class _Header extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.xs),
         FocusRing(
-          borderRadius: AppRadii.controlBorder,
+          borderRadius: AppMaterial.pill,
           onActivate: onToday,
           child: ExcludeFocus(
             child: OutlinedButton(

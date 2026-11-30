@@ -298,7 +298,7 @@ class _ArrInvite extends StatelessWidget {
           const _ArrServiceStatusRow(service: ArrService.sonarr),
           const SizedBox(height: AppSpacing.lg),
           FocusRing(
-            borderRadius: AppRadii.controlBorder,
+            borderRadius: AppMaterial.pill,
             onActivate: () => context.router.push(const ArrSettingsRoute()),
             child: ExcludeFocus(
               child: FilledButton(
