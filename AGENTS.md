@@ -28,7 +28,8 @@ chaque divergence coûte à chaque merge.
   — même Hyprland, qui gère `wp-color-management-v1` dans ses versions
   récentes, n'y change rien : la limite est en aval, pas côté protocole
   Wayland. Le tonemapping libplacebo vers SDR est définitif. Ne pas
-  proposer de chemin passthrough.
+  proposer de chemin passthrough. Vaut pour le desktop ; seule exception
+  envisagée : la future version TV (cf. Feuille de route).
 - **Moteur mpv obligatoire** sur Linux (`lib/wrappers/players/lib_mpv.dart`),
   jamais MDK. Vérifier que `gpu-next` reste actif. mpv est aussi le moteur
   par défaut sous Windows et macOS (MDK y reste sélectionnable, hérité
@@ -176,6 +177,15 @@ Feuille de route, priorité validée le 29 octobre 2026 :
       dépendent, dont Prochainement et sa région), Letterboxd, AniList et
       Sonarr/Radarr. Chaque étape, et le tutoriel entier, peut être passée ;
       tout reste réglable ensuite dans les paramètres
+- [ ] Version TV (après stabilisation et mode salon) : Android TV,
+      Google TV et Fire TV en priorité ; Tizen possible mais projet à
+      part (lecteur AVPlay, profil de codecs, dépendances à porter) ;
+      webOS et tvOS écartés. Le HDR y est jugé indispensable (TV HDR,
+      box trop faibles pour un tone mapping 4K, Dolby Vision profil 5) :
+      le lecteur TV affiche la vidéo dans une surface native (ExoPlayer /
+      Media3 sur Android, AVPlay sur Tizen) avec l'UI Flutter par-dessus
+      — exception assumée à « pas de passthrough », limitée à la TV.
+      Valider tôt la lecture et le HDR sur une vraie box
 - [ ] Version distribuable propre, en toute fin : validation globale,
       rangement des modifications, traductions, sécurité et licences
 
