@@ -5,6 +5,8 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'package:kinos/util/request_trace.dart';
+
 /// Cache des jaquettes et bandeaux.
 ///
 /// Par défaut, flutter_cache_manager range ses fichiers dans le dossier
@@ -24,14 +26,19 @@ class CustomCacheManager {
       ? Config(key,
           stalePeriod: _stalePeriod,
           maxNrOfCacheObjects: _maxObjects,
-          fileService: HttpFileService())
+          fileService: _fileService())
       : Config(key,
           stalePeriod: _stalePeriod,
           maxNrOfCacheObjects: _maxObjects,
           fileSystem: _PersistentFileSystem(key),
-          fileService: HttpFileService()));
+          fileService: _fileService()));
 
   static const _stalePeriod = Duration(days: 30);
+
+  /// Les téléchargements, relevés si KINOS_TRACE_REQUESTS=1.
+  static FileService _fileService() => RequestTrace.enabled
+      ? TracedFileService(HttpFileService())
+      : HttpFileService();
 
   // Un accueil complet (bandeau, reprises, genres, rangées) dépasse déjà
   // les 256 images de l'ancienne limite.

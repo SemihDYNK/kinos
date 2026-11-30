@@ -14,6 +14,7 @@ import 'package:kinos/providers/auth_provider.dart';
 import 'package:kinos/providers/connectivity_provider.dart';
 import 'package:kinos/providers/service_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/util/request_trace.dart';
 part 'api_provider.g.dart';
 
 final serverUrlProvider = StateProvider<String?>((ref) {
@@ -43,6 +44,8 @@ class JellyApi extends _$JellyApi {
         JellyfinOpenApi.create(
           interceptors: [
             JellyRequest(ref),
+            // Relevé des requêtes (KINOS_TRACE_REQUESTS=1), cf. RequestTrace.
+            if (RequestTrace.enabled) const RequestTraceInterceptor(),
             JellyResponse(ref),
             HttpLoggingInterceptor(level: Level.basic),
           ],
