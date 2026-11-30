@@ -94,10 +94,11 @@ class CatalogNavigationBar extends ConsumerWidget {
             child: FrostedSurface(
                 key: _capsuleKey,
                 color: AppNavigation.surface,
-                borderRadius: AppNavigation.border,
+                borderRadius: AppTopNavigation.capsuleBorder,
+                // Même retrait partout : la pastille de l'onglet actif suit
+                // la courbe de la capsule.
                 child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
+                    padding: const EdgeInsets.all(AppSpacing.xxs),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Flexible(
                           child: SingleChildScrollView(
@@ -492,7 +493,7 @@ class _CatalogSearchButtonState extends State<_CatalogSearchButton> {
                 child: FocusRing(
                     focusNode: _buttonFocus,
                     onActivate: _activate,
-                    borderRadius: AppNavigation.border,
+                    borderRadius: AppTopNavigation.capsuleBorder,
                     child: const Padding(
                         padding: EdgeInsets.all(AppSpacing.sm),
                         child: Icon(Icons.search,

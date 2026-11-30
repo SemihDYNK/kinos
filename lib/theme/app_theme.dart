@@ -182,9 +182,10 @@ abstract final class AppTopNavigation {
   /// elle (bouton retour épinglé).
   static const capsuleHeight = 63.0;
 
-  /// Rayon concentrique à la capsule : le sien moins l'espace qui les sépare.
-  static const tabBorder =
-      BorderRadius.all(Radius.circular(AppNavigation.radius - AppSpacing.xxs));
+  /// La capsule du haut et ses onglets sont des pastilles : même courbe
+  /// pour le contour, l'onglet actif et l'anneau de focus.
+  static const capsuleBorder = AppMaterial.pill;
+  static const tabBorder = AppMaterial.pill;
   static const searchFieldWidth = 280.0;
 
   /// Hauteur commune du bouton loupe et du champ ouvert : celle des onglets.
@@ -224,29 +225,29 @@ abstract final class AppGlass {
 /// lumière est blanche, jamais teintée.
 abstract final class AppMaterial {
   /// Voile vertical posé sur la couleur de fond du panneau.
-  static const sheenTop = Color(0x12FFFFFF);
-  static const sheenBottom = Color(0x04FFFFFF);
+  static const sheenTop = Color(0x0AFFFFFF);
+  static const sheenBottom = Color(0x02FFFFFF);
 
   /// Contour discret, et liseré du bord haut qui s'éteint en descendant.
   static const edge = Color(0x14FFFFFF);
-  static const highlight = Color(0x38FFFFFF);
-  static const highlightDepth = 16.0;
+  static const highlight = Color(0x24FFFFFF);
+  static const highlightDepth = 12.0;
 
   /// Lueur qui monte du bas : part de la hauteur, bornée.
-  static const glow = Color(0x17FFFFFF);
-  static const glowFraction = .4;
-  static const glowMaxHeight = 28.0;
+  static const glow = Color(0x0DFFFFFF);
+  static const glowFraction = .3;
+  static const glowMaxHeight = 20.0;
 
   /// Ombre portée, peinte hors du panneau seulement (sous un verre
   /// translucide, elle assombrirait ce qu'on voit à travers).
-  static const shadow = Color(0x6B000000);
-  static const shadowBlur = 40.0;
-  static const shadowOffset = Offset(0, 14);
+  static const shadow = Color(0x40000000);
+  static const shadowBlur = 28.0;
+  static const shadowOffset = Offset(0, 8);
 
   /// État actif (onglet, puce, segment) et survol.
   static const activeFill = Color(0x1FFFFFFF);
-  static const activeHighlight = Color(0x47FFFFFF);
-  static const activeGlow = Color(0x38FFFFFF);
+  static const activeHighlight = Color(0x2EFFFFFF);
+  static const activeGlow = Color(0x1AFFFFFF);
   static const activeEdge = Color(0x59FFFFFF);
   static const hoverFill = Color(0x0FFFFFFF);
   static const idleFill = Color(0x08FFFFFF);
@@ -254,12 +255,12 @@ abstract final class AppMaterial {
 
   /// Halo des barres de progression et du curseur du lecteur : blanc,
   /// comme la partie vue.
-  static const progressGlow = Color(0x4DFAFAFA);
-  static const progressGlowBlur = 10.0;
+  static const progressGlow = Color(0x33FAFAFA);
+  static const progressGlowBlur = 8.0;
   static const thumbRing = Color(0x14FAFAFA);
   static const thumbRingWidth = 5.0;
-  static const thumbGlow = Color(0x73FAFAFA);
-  static const thumbGlowBlur = 16.0;
+  static const thumbGlow = Color(0x4DFAFAFA);
+  static const thumbGlowBlur = 12.0;
 
   /// Formes rondes : boutons, puces, onglets, segments.
   static const pill = BorderRadius.all(Radius.circular(999));
