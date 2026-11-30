@@ -98,7 +98,8 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
 
 ## v0.19.0 (29 novembre)
 
-- **Intro Galaxie** (style par défaut) : version longue précalculée sous
+- **Intro Galaxie** (style par défaut sous Linux ; ailleurs la galerie, la
+  vidéo faisant tomber Kinos au lancement sur le Mac de la CI) : version longue précalculée sous
   Blender (`tools/blender/intro_concepts.py`, concept v6, Cycles HIP),
   jouée par mpv et teintée à l'affichage d'une rotation de teinte vers la
   dominante (`startup_video.dart`). Un seul fichier

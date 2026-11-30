@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -110,10 +111,19 @@ void main() {
     expect(startupIntroStyle(p), StartupIntroStyle.aurora);
   });
 
-  test('sans réglage, le style est la galaxie', () async {
+  test('sans réglage : la galaxie sous Linux, la galerie ailleurs', () async {
     SharedPreferences.setMockInitialValues({});
     final p = await SharedPreferences.getInstance();
-    expect(startupIntroStyle(p), StartupIntroStyle.galaxy);
-    expect(resolve(p), StartupIntro.video);
+    try {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      expect(startupIntroStyle(p), StartupIntroStyle.galaxy);
+      expect(resolve(p), StartupIntro.video);
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      expect(startupIntroStyle(p), StartupIntroStyle.gallery);
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      expect(startupIntroStyle(p), StartupIntroStyle.gallery);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 }
