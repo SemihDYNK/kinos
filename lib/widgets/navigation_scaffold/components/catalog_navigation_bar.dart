@@ -230,10 +230,16 @@ class _CatalogTabsState extends State<_CatalogTabs> {
         ),
       // Le survol ne repeint que cette couche, jamais le flou en dessous.
       RepaintBoundary(
-        child: Row(key: _rowKey, mainAxisSize: MainAxisSize.min, children: [
-          for (var i = 0; i < widget.children.length; i++)
-            KeyedSubtree(key: _tabKeys[i], child: widget.children[i]),
-        ]),
+        child: Row(
+            key: _rowKey,
+            mainAxisSize: MainAxisSize.min,
+            // Un écart entre onglets : le survol ne touche jamais la pastille
+            // de l'onglet actif.
+            spacing: AppSpacing.xxs,
+            children: [
+              for (var i = 0; i < widget.children.length; i++)
+                KeyedSubtree(key: _tabKeys[i], child: widget.children[i]),
+            ]),
       ),
     ]);
   }
