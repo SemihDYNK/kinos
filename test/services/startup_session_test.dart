@@ -111,7 +111,8 @@ void main() {
     expect(startupIntroStyle(p), StartupIntroStyle.aurora);
   });
 
-  test('sans réglage : la galaxie sous Linux, la galerie ailleurs', () async {
+  test('sans réglage : la galaxie sous Linux et macOS, la galerie ailleurs',
+      () async {
     SharedPreferences.setMockInitialValues({});
     final p = await SharedPreferences.getInstance();
     try {
@@ -119,7 +120,7 @@ void main() {
       expect(startupIntroStyle(p), StartupIntroStyle.galaxy);
       expect(resolve(p), StartupIntro.video);
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-      expect(startupIntroStyle(p), StartupIntroStyle.gallery);
+      expect(startupIntroStyle(p), StartupIntroStyle.galaxy);
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       expect(startupIntroStyle(p), StartupIntroStyle.gallery);
     } finally {

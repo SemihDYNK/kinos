@@ -69,7 +69,8 @@ enum StartupIntroStyle {
   /// La galerie de verre, calculée en direct.
   gallery,
 
-  /// La galaxie (par défaut sous Linux, cf. [defaultStartupIntroStyle]) :
+  /// La galaxie (par défaut sous Linux et macOS, cf.
+  /// [defaultStartupIntroStyle]) :
   /// l'intro précalculée dans Blender, jouée en vidéo (cf. [StartupIntro.video]). Les lancements rapides gardent la
   /// galerie.
   galaxy,
@@ -82,13 +83,15 @@ StartupIntroStyle startupIntroStyle(SharedPreferences preferences) =>
         .asNameMap()[preferences.getString(startupIntroStyleKey)] ??
     defaultStartupIntroStyle();
 
-/// Le style par défaut : la galaxie sous Linux, où l'intro vidéo est
-/// éprouvée ; ailleurs la galerie (sur le Mac de la CI, la vidéo faisait
-/// tomber Kinos au lancement). La galaxie reste au choix partout.
-StartupIntroStyle defaultStartupIntroStyle() =>
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.linux
-        ? StartupIntroStyle.galaxy
-        : StartupIntroStyle.gallery;
+/// Le style par défaut : la galaxie sous Linux et macOS, où l'intro vidéo
+/// est éprouvée ; ailleurs la galerie (Windows n'est pas encore testé). La
+/// machine virtuelle macOS de la CI, sans lecture vidéo accélérée, se lance
+/// avec `KINOS_STARTUP_INTRO=long`. La galaxie reste au choix partout.
+StartupIntroStyle defaultStartupIntroStyle() => !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.linux ||
+            defaultTargetPlatform == TargetPlatform.macOS)
+    ? StartupIntroStyle.galaxy
+    : StartupIntroStyle.gallery;
 
 /// Le réglage, pour l'écran des réglages.
 final startupIntroStyleProvider = StateProvider<StartupIntroStyle>(

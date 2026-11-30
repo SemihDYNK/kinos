@@ -103,7 +103,7 @@ jobs:
           APP='dist/extracted/Kinos/Kinos.app'
           codesign --verify --deep --strict "$APP"
           python3 - "$APP" <<'PY'
-          import pathlib, plistlib, subprocess, sys, tempfile
+          import os, pathlib, plistlib, subprocess, sys, tempfile
 
           app = pathlib.Path(sys.argv[1]).resolve()
           entitlements = plistlib.loads(subprocess.check_output(
@@ -118,7 +118,10 @@ jobs:
           info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
           executable = app / 'Contents/MacOS' / info['CFBundleExecutable']
           with tempfile.TemporaryFile(mode='w+t') as log:
-              process = subprocess.Popen([str(executable)], stdout=log, stderr=subprocess.STDOUT)
+              # La VM n'a pas de lecture vidéo accélérée : l'intro galaxie
+              # (par défaut sur Mac) y fait tomber Kinos, pas sur un vrai Mac.
+              env = dict(os.environ, KINOS_STARTUP_INTRO='long')
+              process = subprocess.Popen([str(executable)], stdout=log, stderr=subprocess.STDOUT, env=env)
               try:
                   status = process.wait(timeout=15)
               except subprocess.TimeoutExpired:
