@@ -222,7 +222,8 @@ class _CatalogTabsState extends State<_CatalogTabs> {
                 top: 0,
                 bottom: 0,
                 child: const ActiveMaterial(
-                    key: ValueKey('catalog-active-indicator')),
+                    key: ValueKey('catalog-active-indicator'),
+                    borderRadius: AppTopNavigation.tabBorder),
               ),
             ]),
           )),

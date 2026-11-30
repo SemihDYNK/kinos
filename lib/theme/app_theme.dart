@@ -182,10 +182,12 @@ abstract final class AppTopNavigation {
   /// elle (bouton retour épinglé).
   static const capsuleHeight = 63.0;
 
-  /// La capsule du haut et ses onglets sont des pastilles : même courbe
-  /// pour le contour, l'onglet actif et l'anneau de focus.
-  static const capsuleBorder = AppMaterial.pill;
-  static const tabBorder = AppMaterial.pill;
+  /// La capsule du haut garde ses coins de la barre latérale ; l'onglet
+  /// actif et l'anneau de focus suivent sa courbe, en retrait d'un même
+  /// écart partout (concentriques).
+  static const capsuleBorder = AppNavigation.border;
+  static const tabBorder =
+      BorderRadius.all(Radius.circular(AppNavigation.radius - AppSpacing.xxs));
   static const searchFieldWidth = 280.0;
 
   /// Hauteur commune du bouton loupe et du champ ouvert : celle des onglets.
@@ -240,9 +242,9 @@ abstract final class AppMaterial {
 
   /// Ombre portée, peinte hors du panneau seulement (sous un verre
   /// translucide, elle assombrirait ce qu'on voit à travers).
-  static const shadow = Color(0x40000000);
-  static const shadowBlur = 28.0;
-  static const shadowOffset = Offset(0, 8);
+  static const shadow = Color(0x26000000);
+  static const shadowBlur = 20.0;
+  static const shadowOffset = Offset(0, 4);
 
   /// État actif (onglet, puce, segment) et survol.
   static const activeFill = Color(0x1FFFFFFF);
