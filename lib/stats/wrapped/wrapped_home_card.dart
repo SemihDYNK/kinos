@@ -14,7 +14,7 @@ import 'package:kinos/util/kinos_image.dart';
 
 import '../stats_screen.dart' show formatHours, viewingEventsProvider;
 import '../viewing_stats.dart';
-import 'wrapped_screen.dart' show wrappedAvailable;
+import 'wrapped_screen.dart' show wrappedAvailable, wrappedSeason;
 import 'wrapped_slides.dart' show storyColor, storyInk;
 
 /// La carte masquée pour [year] (par sa croix).
@@ -46,10 +46,11 @@ final _wrappedCardArtProvider = FutureProvider.autoDispose
   return (backdrop: backdrop, tint: palette.isFallback ? null : palette.tint);
 });
 
-/// L'annonce du Wrapped sur l'accueil, en décembre : une carte large entre
+/// L'annonce du Wrapped sur l'accueil, à partir du 24 décembre : une carte
+/// large entre
 /// « Continuer à regarder » et les rangées suivantes, sur l'image de fond
 /// du film de l'année fondue dans sa couleur, « 2026 » en filigrane. Elle
-/// ouvre le Wrapped, et reste là tout décembre sauf si on la masque.
+/// ouvre le Wrapped, et reste là jusqu'au 31 sauf si on la masque.
 class WrappedHomeCard extends ConsumerWidget {
   const WrappedHomeCard({required this.contentPadding, this.today, super.key});
   final EdgeInsets contentPadding;
@@ -61,12 +62,12 @@ class WrappedHomeCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final now = today ?? DateTime.now();
     final year = now.year;
-    // En décembre seulement (ou à tout moment avec KINOS_WRAPPED_ANYTIME).
+    // Du 24 au 31 décembre (ou à tout moment avec KINOS_WRAPPED_ANYTIME).
     // Hors saison, le mode de test (KINOS_WRAPPED_ANYTIME) l'affiche
     // toujours, même masquée.
     final testing = wrappedAvailable(year, now: DateTime(year, 1, 1));
     final visible = testing ||
-        (now.month == 12 && !ref.watch(_wrappedCardHiddenProvider(year)));
+        (wrappedSeason(now) && !ref.watch(_wrappedCardHiddenProvider(year)));
     final events =
         visible ? ref.watch(viewingEventsProvider).valueOrNull : null;
     if (events == null) return const SliverToBoxAdapter();

@@ -91,9 +91,10 @@ WrappedData data() => computeWrapped(events, ratings, year, facts: {
 void main() {
   setUpAll(() => initializeDateFormatting('fr'));
 
-  test('the Wrapped of the current year opens on 1 December', () {
+  test('the Wrapped of the current year opens on 24 December', () {
     expect(wrappedAvailable(2026, now: DateTime(2026, 11, 22)), isFalse);
-    expect(wrappedAvailable(2026, now: DateTime(2026, 12, 1)), isTrue);
+    expect(wrappedAvailable(2026, now: DateTime(2026, 12, 23)), isFalse);
+    expect(wrappedAvailable(2026, now: DateTime(2026, 12, 24)), isTrue);
     expect(wrappedAvailable(2025, now: DateTime(2026, 3, 1)), isTrue);
   });
 

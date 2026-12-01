@@ -189,8 +189,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               resumeItems: continueWatching,
               contentPadding: padding,
             ),
-            // En décembre, l'annonce du Wrapped de l'année, sous « Continuer
-            // à regarder ».
+            // Du 24 au 31 décembre, l'annonce du Wrapped de l'année, sous
+            // « Continuer à regarder ».
             WrappedHomeCard(contentPadding: padding),
             // Les genres, tout de suite sous « Continuer à regarder » : un accès
             // direct qui évite de défiler. Une rangée de tuiles remplace

@@ -458,7 +458,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         ),
         section('Votre Wrapped $wrappedYear',
             detail:
-                wrappedAvailable(wrappedYear) ? null : 'disponible en décembre',
+                wrappedAvailable(wrappedYear)
+                    ? null
+                    : 'disponible le 24 décembre',
             child: wrappedAvailable(wrappedYear)
                 ? Align(
                     alignment: Alignment.centerLeft,
