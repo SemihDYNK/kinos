@@ -13,6 +13,7 @@ import 'package:kinos/widgets/shared/frosted_surface.dart';
 
 import 'wrapped_audio.dart';
 import 'wrapped_export.dart';
+import 'wrapped_galaxy.dart';
 import 'wrapped_media.dart';
 import 'wrapped_motion.dart';
 import 'wrapped_providers.dart';
@@ -111,6 +112,9 @@ class _YearWrappedScreenState extends ConsumerState<YearWrappedScreen> {
     });
   }
 
+  /// Le sens de la dernière navigation : la lame repart en arrière.
+  bool _forward = true;
+
   void _go(List<WrappedSlide> slides, int delta) {
     final index = slides.indexWhere((s) => s.id == _current);
     final next = (index < 0 ? 0 : index) + delta;
@@ -122,6 +126,7 @@ class _YearWrappedScreenState extends ConsumerState<YearWrappedScreen> {
     final leaving = slides[index < 0 ? 0 : index].id;
     final progress = _progress.value;
     setState(() {
+      _forward = delta > 0;
       _from = delta > 0 ? leaving : null;
       _fromProgress = progress;
       _current = slides[next.clamp(0, slides.length - 1)].id;
@@ -272,8 +277,11 @@ class _YearWrappedScreenState extends ConsumerState<YearWrappedScreen> {
                           duration: motion &&
                                   !(current.id == 'recap' &&
                                       _from == 'film-of-year')
-                              ? AppWrapped.fade
+                              ? AppWrapped.blade
                               : Duration.zero,
+                          transitionBuilder: (child, animation) =>
+                              bladeTransition(child, animation,
+                                  forward: _forward),
                           child: _SlideHost(
                             key: ValueKey(current.id),
                             slide: current,

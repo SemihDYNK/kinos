@@ -436,9 +436,6 @@ abstract final class AppDetailLayout {
 /// Page Statistiques.
 /// Le Wrapped : un générique lent, calé sur la durée de chaque diapo.
 abstract final class AppWrapped {
-  /// Fondu entre deux diapos.
-  static const fade = Duration(milliseconds: 1400);
-
   /// Entrée d'un texte (secondes), et le resserrement de ses lettres
   /// (fraction de la taille de police au départ).
   static const reveal = 1.8;
@@ -490,11 +487,27 @@ abstract final class AppWrapped {
   static const friseSettleOffset = .34;
   static const friseSettleOpacity = .55;
 
+  /// La galerie de verre, décor des cartons (comme l'intro Galaxie) : le
+  /// fond, la saturation maximale de la teinte, le nombre de lames, la
+  /// vitesse du travelling (profondeur par seconde) et la force du voile
+  /// sous le texte.
+  static const galaxyGround = Color(0xFF030506);
+  static const galaxyMaxSaturation = .45;
+  static const galaxyBlades = 20;
+  static const galaxySpeed = .05;
+  static const galaxyVeil = .6;
+
+  /// La lame de verre qui passe d'une diapo à l'autre : durée, largeur et
+  /// inclinaison (fractions de la largeur), traînée de lumière derrière.
+  static const blade = Duration(milliseconds: 1150);
+  static const bladeWidth = .08;
+  static const bladeLean = .1;
+  static const bladeTrail = .24;
+
   /// Le mur d'affiches de l'ouverture : colonnes, inclinaison, dérive.
   static const wallColumns = 14;
   static const wallTilt = -.14;
   static const wallDrift = .08;
-  static const wallVeil = .62;
 
   /// Le voyage : durée de chaque époque (secondes, bridée pour que toutes
   /// tiennent dans [epochSpan]), son fondu d'entrée, le temps posé sur la

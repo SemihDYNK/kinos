@@ -24,6 +24,7 @@ import '../viewing_log.dart';
 import '../viewing_stats.dart' show Ranked;
 import 'wrapped_data.dart';
 import 'wrapped_export.dart' show WrappedPage, WrappedStoryLayout;
+import 'wrapped_galaxy.dart';
 import 'wrapped_habits.dart';
 import 'wrapped_media.dart';
 import 'wrapped_more.dart';
@@ -560,10 +561,14 @@ class _Opening extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Frame(
       builder: (context, size, type) => [
-            _PosterWall(inputs: inputs, films: films),
-            ColoredBox(
-                color: AppColors.scrim.withValues(alpha: AppWrapped.wallVeil)),
-            const WrappedScrim(veil: .3),
+            // La galerie de l'intro : ses arêtes s'allument une à une,
+            // dans la teinte du film de l'année.
+            GalaxyBackdrop(
+              tints: [inputs.tint(films.firstOrNull)],
+              lit: true,
+              corridor: .34,
+              veil: (center: const Offset(.3, .5), radius: .4),
+            ),
             WrappedTextBlock(children: [
               WrappedText('Kinos présente',
                   style: type.cap, at: .4, caps: true),
@@ -583,12 +588,10 @@ class _Opening extends StatelessWidget {
           ]);
 }
 
-/// Le carton d'un acte : son numéro et son titre, sur un dégradé léger de
-/// la couleur de ce qui suit, qui recule doucement.
-/// Le carton d'un acte, en 60-30-10 sur les couleurs de trois de ses
-/// films : la teinte du premier en fond (60), celle du deuxième en grande
-/// nappe qui dérive (30), celle du troisième pour le numéro de l'acte et
-/// un halo discret derrière le titre (10). Le tout recule doucement.
+/// Le carton d'un acte, dans la galerie de verre, en 60-30-10 sur les
+/// couleurs de trois de ses films : la plupart des arêtes dans la teinte du
+/// premier, quelques-unes dans celle du deuxième, de rares éclats dans
+/// celle du troisième, qui donne aussi sa couleur au numéro de l'acte.
 class _ActCard extends StatelessWidget {
   const _ActCard(
       {required this.number,
@@ -605,66 +608,33 @@ class _ActCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final settle = WrappedClock.at(context, 0, length: 6);
-    final drift = WrappedClock.at(context, 0,
-        length: AppWrapped.act, curve: Curves.easeInOutSine);
     Color pick(int i) => i < colors.length
         ? colors[i]
         : colors.isEmpty
             ? AppColors.heroFallback
             : colors.first;
-    final base = pick(0);
-    final second = statsDataColor(pick(1));
     final accent = statsDataColor(pick(2));
-    return _Frame(builder: (context, size, type) {
-      final secondCenter =
-          Alignment.lerp(focus, Alignment(focus.x * .6, focus.y * .6), drift)!;
-      return [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [base, Color.lerp(base, AppColors.scrim, .55)!],
-            ),
-          ),
-        ),
-        Transform.scale(
-          scale: 1.15 - .15 * settle,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: secondCenter,
-                radius: .95,
-                colors: [
-                  second.withValues(alpha: AppWrapped.actSecondAlpha),
-                  second.withValues(alpha: 0),
-                ],
+    return _Frame(
+        builder: (context, size, type) => [
+              GalaxyBackdrop(
+                tints: [pick(0), pick(1), pick(2)],
+                focus: Offset((focus.x + 1) / 2, (focus.y + 1) / 2),
+                veil: (center: const Offset(.5, .5), radius: .34),
+                corridor: .22,
+                blades: AppWrapped.galaxyBlades + 6,
+                seed: title.hashCode,
               ),
-            ),
-          ),
-        ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              radius: .32,
-              colors: [
-                accent.withValues(alpha: AppWrapped.actAccentAlpha * settle),
-                accent.withValues(alpha: 0),
-              ],
-            ),
-          ),
-        ),
-        Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            WrappedText(number,
-                style: type.cap.copyWith(color: accent), at: .6, caps: true),
-            SizedBox(height: size.height * .025),
-            WrappedText(title, style: type.mid, at: 1.6),
-          ]),
-        ),
-      ];
-    });
+              Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  WrappedText(number,
+                      style: type.cap.copyWith(color: accent),
+                      at: .6,
+                      caps: true),
+                  SizedBox(height: size.height * .025),
+                  WrappedText(title, style: type.mid, at: 1.6),
+                ]),
+              ),
+            ]);
   }
 }
 
