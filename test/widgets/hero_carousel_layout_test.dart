@@ -54,12 +54,17 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    // La diapo sort d'abord, puis change.
+    await tester.pump();
+    await tester.pump(AppDurations.exit + const Duration(milliseconds: 20));
     await tester.pump();
     expect(current, 'b',
         reason: 'Previous slide remains reachable from the action row');
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.pump(AppDurations.exit + const Duration(milliseconds: 20));
     await tester.pump();
     expect(current, 'a', reason: 'Next slide remains reachable');
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/items/movie_model.dart';
 import 'package:kinos/models/items/series_model.dart';
@@ -117,6 +118,10 @@ void main() {
     container.read(heroPaletteProvider.notifier).state = previousPalette;
     final next = find.byIcon(Icons.chevron_right_rounded);
     await tester.tap(next);
+    // La diapo sort d'abord (titre et texte), puis change.
+    await tester.pump();
+    await tester.pump(AppDurations.exit + const Duration(milliseconds: 20));
+    await tester.pump();
     await tester.pump();
     expect(container.read(heroPaletteProvider), previousPalette,
         reason:
@@ -129,6 +134,10 @@ void main() {
     await tester.pump();
     expect(container.read(heroPaletteProvider).tint, palette.tint);
     await tester.tap(next);
+    // La diapo sort d'abord (titre et texte), puis change.
+    await tester.pump();
+    await tester.pump(AppDurations.exit + const Duration(milliseconds: 20));
+    await tester.pump();
     await tester.pump();
     expect(container.read(heroPaletteProvider).isFallback, isTrue);
     expect(tester.takeException(), isNull);

@@ -47,6 +47,10 @@ void main() {
     await mount(tester);
     expect(opacity(tester, 'hero-title-reveal'), 1);
     await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+    // La diapo sort d'abord (titre et texte), puis change.
+    await tester.pump();
+    await tester.pump(AppDurations.exit + const Duration(milliseconds: 20));
+    await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 40));
     expect(find.text('2 / 3'), findsOneWidget);
@@ -57,8 +61,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(opacity(tester, 'hero-synopsis-reveal'), inExclusiveRange(0, 1));
     await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+    // La diapo sort d'abord (titre et texte), puis change.
+    await tester.pump();
+    await tester.pump(AppDurations.exit + const Duration(milliseconds: 20));
+    await tester.pump();
     await tester.pump();
     await tester.tap(find.byIcon(Icons.chevron_left_rounded));
+    // La diapo sort d'abord (titre et texte), puis change.
+    await tester.pump();
+    await tester.pump(AppDurations.exit + const Duration(milliseconds: 20));
+    await tester.pump();
     await tester.pump();
     await tester.pumpAndSettle();
     expect(find.text('2 / 3'), findsOneWidget);
@@ -77,6 +89,10 @@ void main() {
     addTearDown(reduced.dispose);
     await mount(tester, preference: reduced);
     await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+    // La diapo sort d'abord (titre et texte), puis change.
+    await tester.pump();
+    await tester.pump(AppDurations.exit + const Duration(milliseconds: 20));
+    await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 40));
     reduced.value = true;
@@ -142,6 +158,10 @@ void main() {
             .onPressed!();
       } else {
         await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+        // La diapo sort d'abord (titre et texte), puis change.
+        await tester.pump();
+        await tester.pump(AppDurations.exit + const Duration(milliseconds: 20));
+        await tester.pump();
       }
       await tester.pump();
       await tester.pump();

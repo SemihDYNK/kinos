@@ -28,6 +28,7 @@ import 'package:kinos/widgets/shared/scroll_pinned_back_button.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
 import 'package:kinos/widgets/shared/appear_in.dart';
 import 'package:kinos/widgets/shared/glass_button.dart';
+import 'package:kinos/widgets/shared/page_motion.dart';
 
 /// Écran de détail film/série (et fiche Seerr, cf. `SeerrDetailsScreen`) —
 /// même langage visuel que le tableau de bord : bandeau plein cadre teinté
@@ -476,63 +477,71 @@ class _TitleBlock extends StatelessWidget {
                                 .bodySmall
                                 ?.copyWith(color: secondary)))),
               if (widget.metaLine.isNotEmpty)
-                AppearIn(
-                    child: Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.md),
-                        child: Text(widget.metaLine,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(color: secondary)))),
+                RouteEntrance(
+                    step: 0,
+                    child: AppearIn(
+                        child: Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.md),
+                            child: Text(widget.metaLine,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(color: secondary))))),
               const SizedBox(height: AppSpacing.lg),
-              Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (widget.onPlay != null)
-                      FocusRing(
-                          borderRadius: AppMaterial.pill,
-                          autofocus: AdaptiveLayout.inputDeviceOf(context) ==
-                              InputDevice.dPad,
-                          onActivate: widget.onPlay,
-                          child: ExcludeFocus(
-                              child: FilledButton.icon(
-                                  onPressed: widget.onPlay,
-                                  icon: Icon(widget.playIcon),
-                                  label: Text(widget.playLabel ??
-                                      context.localized.playLabel)))),
-                    if (widget.onToggleFavourite != null)
-                      action(
-                          AnimatedFavouriteIcon(selected: widget.isFavourite),
-                          context.localized.favorite,
-                          widget.onToggleFavourite!),
-                    if (widget.watchedMenu case final menu?)
-                      _PopoverAction(
-                          popoverBuilder: menu,
-                          builder: (toggle) => action(
+              RouteEntrance(
+                  step: 1,
+                  child: Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (widget.onPlay != null)
+                          FocusRing(
+                              borderRadius: AppMaterial.pill,
+                              autofocus:
+                                  AdaptiveLayout.inputDeviceOf(context) ==
+                                      InputDevice.dPad,
+                              onActivate: widget.onPlay,
+                              child: ExcludeFocus(
+                                  child: FilledButton.icon(
+                                      onPressed: widget.onPlay,
+                                      icon: Icon(widget.playIcon),
+                                      label: Text(widget.playLabel ??
+                                          context.localized.playLabel)))),
+                        if (widget.onToggleFavourite != null)
+                          action(
+                              AnimatedFavouriteIcon(
+                                  selected: widget.isFavourite),
+                              context.localized.favorite,
+                              widget.onToggleFavourite!),
+                        if (widget.watchedMenu case final menu?)
+                          _PopoverAction(
+                              popoverBuilder: menu,
+                              builder: (toggle) => action(
+                                  AnimatedWatchedIcon(
+                                      selected: widget.isPlayed),
+                                  widget.isPlayed
+                                      ? 'Vu · modifier la date'
+                                      : context.localized.markAsWatched,
+                                  toggle))
+                        else if (widget.onTogglePlayed != null)
+                          action(
                               AnimatedWatchedIcon(selected: widget.isPlayed),
                               widget.isPlayed
-                                  ? 'Vu · modifier la date'
+                                  ? context.localized.markAsUnwatched
                                   : context.localized.markAsWatched,
-                              toggle))
-                    else if (widget.onTogglePlayed != null)
-                      action(
-                          AnimatedWatchedIcon(selected: widget.isPlayed),
-                          widget.isPlayed
-                              ? context.localized.markAsUnwatched
-                              : context.localized.markAsWatched,
-                          widget.onTogglePlayed!),
-                    if (widget.rating != null) widget.rating!,
-                    if (onMore != null)
-                      action(const Icon(AppIcons.more),
-                          context.localized.moreOptions, onMore!),
-                  ]),
+                              widget.onTogglePlayed!),
+                        if (widget.rating != null) widget.rating!,
+                        if (onMore != null)
+                          action(const Icon(AppIcons.more),
+                              context.localized.moreOptions, onMore!),
+                      ])),
               if (widget.heroContent != null) ...[
                 const SizedBox(height: AppSpacing.md),
-                AppearIn(child: widget.heroContent!),
+                RouteEntrance(
+                    step: 2, child: AppearIn(child: widget.heroContent!)),
               ],
             ]));
   }

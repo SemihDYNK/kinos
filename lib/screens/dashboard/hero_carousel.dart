@@ -57,7 +57,7 @@ class HeroCarousel extends ConsumerStatefulWidget {
 }
 
 class _HeroCarouselState extends ConsumerState<HeroCarousel>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   int _index = 0;
   // Sens de la dernière navigation (-1 précédent, 1 suivant, 0 sans
   // navigation) : le texte de la nouvelle diapo arrive de ce côté.
@@ -65,6 +65,12 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
   ItemBaseModel? _paletteItem;
   late final _revealController = AnimationController(
       vsync: this, value: 1, duration: AppDurations.heroSlide);
+
+  /// La sortie du titre et du texte avant un changement de diapo (0 :
+  /// en place, 1 : sortis). À part de l'entrée, que d'autres réglages
+  /// pilotent.
+  late final _exitController =
+      AnimationController(vsync: this, duration: AppDurations.exit);
   final Set<String> _favouriteOverrides = {};
   late final StateController<HeroPalette> _palette;
 
@@ -132,6 +138,7 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
   @override
   void dispose() {
     _revealController.dispose();
+    _exitController.dispose();
     final previous = _palette.state;
     scheduleMicrotask(() {
       if (_palette.mounted && identical(_palette.state, previous)) {
@@ -174,11 +181,39 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
     _palette.state = palette;
   }
 
-  void _go(int delta) {
+  /// Un changement de diapo en cours de sortie : les clics suivants s'y
+  /// ajoutent au lieu de couper la sortie.
+  int _pendingDelta = 0;
+  bool _exiting = false;
+
+  /// Le côté vers lequel sortent le titre et le texte.
+  int _exitDirection = 0;
+
+  /// Le titre et le texte de la diapo sortent d'abord (vite, vers le côté
+  /// opposé), puis l'image change et les nouveaux entrent : jamais deux
+  /// titres en même temps.
+  Future<void> _go(int delta) async {
     if (widget.items.length < 2) return;
+    _pendingDelta += delta;
+    if (_exiting) return;
+    if (AppMotion.enabled(context)) {
+      _exiting = true;
+      _exitDirection = -delta.sign;
+      // Une sortie interrompue n'empêche pas la diapo de changer.
+      try {
+        await _exitController.forward(from: 0).orCancel;
+      } on TickerCanceled {
+        // On change quand même.
+      }
+      _exiting = false;
+      if (!mounted) return;
+    }
+    final step = _pendingDelta;
+    _pendingDelta = 0;
+    _exitController.value = 0;
     setState(() {
-      _index = (_index + delta) % widget.items.length;
-      _direction = delta.sign;
+      _index = (_index + step) % widget.items.length;
+      _direction = step.sign;
     });
     _restartReveal();
     _updatePalette();
@@ -213,10 +248,12 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
 
   Widget _reveal(Widget child, Interval interval, String role) =>
       AnimatedBuilder(
-          animation: _revealController,
+          animation: Listenable.merge([_revealController, _exitController]),
           child: child,
           builder: (_, child) {
-            final progress = interval.transform(_revealController.value);
+            final out = AppMotion.exitCurve.transform(_exitController.value);
+            final progress =
+                interval.transform(_revealController.value) * (1 - out);
             final remaining = 1 - progress;
             // Navigation : le texte glisse depuis le côté d'où vient la
             // diapo. Sinon (premier affichage, liste renouvelée), il monte.
@@ -229,13 +266,19 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
                 // invisible mais prêt.
                 opacity: math.max(progress, AppMotion.hiddenButPainted),
                 child: Transform.translate(
-                    offset: _direction == 0
-                        ? Offset(0, AppMotion.heroTextTravel * remaining)
-                        : Offset(
-                            _direction *
+                    offset: out > 0
+                        ? Offset(
+                            _exitDirection *
                                 AppMotion.heroTextSlideTravel *
-                                remaining,
-                            0),
+                                out,
+                            0)
+                        : _direction == 0
+                            ? Offset(0, AppMotion.heroTextTravel * remaining)
+                            : Offset(
+                                _direction *
+                                    AppMotion.heroTextSlideTravel *
+                                    remaining,
+                                0),
                     child: child));
           });
 
@@ -299,140 +342,153 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
                               child:
                                   HomeHeroBackdrop(image: _imageFor(item))))),
                   HeroScrollDepth(
-                    layer: HeroDepthLayer.text,
-                    child: Padding(
-                    padding: EdgeInsetsDirectional.fromSTEB(
-                        widget.contentStart + AppSpacing.screenPadding,
-                        AppSpacing.xxl,
-                        AppSpacing.screenPadding,
-                        AppHeroLayout.titleBottomSpace),
-                    child: SizedBox(
-                        width: textWidth,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _reveal(
-                                MediaArtwork(
-                                    title: true,
-                                    child: MediaHeroTitle(
-                                        title: item.title,
-                                        logo: item.tvPosterLogo,
-                                        availableWidth: contentWidth,
-                                        textScale: widget.titleScale)),
-                                AppMotion.heroTitleReveal,
-                                'hero-title-reveal'),
-                            const SizedBox(height: AppSpacing.md),
-                            _reveal(
-                                Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(_metaLine(item),
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodySmall
-                                              ?.copyWith(color: secondary)),
-                                      if (item.overview.summary.isNotEmpty) ...[
-                                        const SizedBox(height: AppSpacing.sm),
-                                        ConstrainedBox(
-                                            constraints: const BoxConstraints(
-                                                maxWidth: AppHeroLayout
-                                                    .synopsisWidth),
-                                            child: Text(item.overview.summary,
-                                                maxLines: 3,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .bodyMedium
-                                                    ?.copyWith(
-                                                        color: AppColors
-                                                            .textPrimary))),
-                                      ],
-                                    ]),
-                                AppMotion.heroSynopsisReveal,
-                                'hero-synopsis-reveal'),
-                            const SizedBox(height: AppSpacing.lg),
-                            widget.actionsBuilder?.call(context, item) ??
-                                Wrap(
-                                    spacing: AppSpacing.sm,
-                                    runSpacing: AppSpacing.xs,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    children: [
-                                      FocusRing(
-                                          borderRadius: AppMaterial.pill,
-                                          onActivate: () =>
-                                              item.play(context, ref),
-                                          child: ExcludeFocus(
-                                              child: FilledButton.icon(
-                                                  onPressed: () =>
-                                                      item.play(context, ref),
-                                                  icon:
-                                                      const Icon(AppIcons.play),
-                                                  label: Text(context
-                                                      .localized.playLabel)))),
-                                      FocusRing(
-                                          focusNode:
-                                              MediaNavigationScope.focusOf(
-                                                  context),
-                                          borderRadius: AppRadii.controlBorder,
-                                          onActivate: () =>
-                                              openMediaDetails(context, item),
-                                          child: ExcludeFocus(
-                                              child: OutlinedButton.icon(
-                                                  onPressed: () =>
-                                                      openMediaDetails(
-                                                          context, item),
-                                                  icon: const Icon(
-                                                      Icons.info_outline),
-                                                  label: Text(context.localized
-                                                      .showDetails)))),
-                                      FocusRing(
-                                          borderRadius: AppMaterial.pill,
-                                          onActivate: () =>
-                                              _toggleFavourite(item),
-                                          child: ExcludeFocus(
-                                              child: IconButton.outlined(
-                                                  tooltip: context
-                                                      .localized.favorite,
-                                                  onPressed: () =>
-                                                      _toggleFavourite(item),
-                                                  icon: AnimatedFavouriteIcon(
-                                                      selected: _isFavourite(
-                                                          item))))),
-                                    ]),
-                          ],
-                        )),
-                  )),
+                      layer: HeroDepthLayer.text,
+                      child: Padding(
+                        padding: EdgeInsetsDirectional.fromSTEB(
+                            widget.contentStart + AppSpacing.screenPadding,
+                            AppSpacing.xxl,
+                            AppSpacing.screenPadding,
+                            AppHeroLayout.titleBottomSpace),
+                        child: SizedBox(
+                            width: textWidth,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _reveal(
+                                    MediaArtwork(
+                                        title: true,
+                                        child: MediaHeroTitle(
+                                            title: item.title,
+                                            logo: item.tvPosterLogo,
+                                            availableWidth: contentWidth,
+                                            textScale: widget.titleScale)),
+                                    AppMotion.heroTitleReveal,
+                                    'hero-title-reveal'),
+                                const SizedBox(height: AppSpacing.md),
+                                _reveal(
+                                    Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(_metaLine(item),
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodySmall
+                                                  ?.copyWith(color: secondary)),
+                                          if (item
+                                              .overview.summary.isNotEmpty) ...[
+                                            const SizedBox(
+                                                height: AppSpacing.sm),
+                                            ConstrainedBox(
+                                                constraints:
+                                                    const BoxConstraints(
+                                                        maxWidth: AppHeroLayout
+                                                            .synopsisWidth),
+                                                child: Text(
+                                                    item.overview.summary,
+                                                    maxLines: 3,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: Theme.of(context)
+                                                        .textTheme
+                                                        .bodyMedium
+                                                        ?.copyWith(
+                                                            color: AppColors
+                                                                .textPrimary))),
+                                          ],
+                                        ]),
+                                    AppMotion.heroSynopsisReveal,
+                                    'hero-synopsis-reveal'),
+                                const SizedBox(height: AppSpacing.lg),
+                                widget.actionsBuilder?.call(context, item) ??
+                                    Wrap(
+                                        spacing: AppSpacing.sm,
+                                        runSpacing: AppSpacing.xs,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
+                                          FocusRing(
+                                              borderRadius: AppMaterial.pill,
+                                              onActivate: () =>
+                                                  item.play(context, ref),
+                                              child: ExcludeFocus(
+                                                  child: FilledButton.icon(
+                                                      onPressed: () => item
+                                                          .play(context, ref),
+                                                      icon: const Icon(
+                                                          AppIcons.play),
+                                                      label: Text(context
+                                                          .localized
+                                                          .playLabel)))),
+                                          FocusRing(
+                                              focusNode:
+                                                  MediaNavigationScope.focusOf(
+                                                      context),
+                                              borderRadius:
+                                                  AppRadii.controlBorder,
+                                              onActivate: () =>
+                                                  openMediaDetails(
+                                                      context, item),
+                                              child: ExcludeFocus(
+                                                  child: OutlinedButton.icon(
+                                                      onPressed: () =>
+                                                          openMediaDetails(
+                                                              context, item),
+                                                      icon: const Icon(
+                                                          Icons.info_outline),
+                                                      label: Text(context
+                                                          .localized
+                                                          .showDetails)))),
+                                          FocusRing(
+                                              borderRadius: AppMaterial.pill,
+                                              onActivate: () =>
+                                                  _toggleFavourite(item),
+                                              child: ExcludeFocus(
+                                                  child: IconButton.outlined(
+                                                      tooltip: context
+                                                          .localized.favorite,
+                                                      onPressed: () =>
+                                                          _toggleFavourite(
+                                                              item),
+                                                      icon:
+                                                          AnimatedFavouriteIcon(
+                                                              selected:
+                                                                  _isFavourite(
+                                                                      item))))),
+                                        ]),
+                              ],
+                            )),
+                      )),
                   if (widget.items.length > 1)
                     PositionedDirectional(
                         end: AppSpacing.screenPadding,
                         bottom: AppSpacing.md,
                         child: HeroScrollDepth(
                             layer: HeroDepthLayer.text,
-                            child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          _arrow(
-                              context,
-                              Icons.chevron_left_rounded,
-                              -1,
-                              MaterialLocalizations.of(context)
-                                  .previousPageTooltip),
-                          Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.sm),
-                              child: Text(
-                                  '${_index + 1} / ${widget.items.length}',
-                                  style: AppTypography.meta
-                                      .copyWith(color: AppColors.textPrimary))),
-                          _arrow(
-                              context,
-                              Icons.chevron_right_rounded,
-                              1,
-                              MaterialLocalizations.of(context)
-                                  .nextPageTooltip),
-                        ]))),
+                            child:
+                                Row(mainAxisSize: MainAxisSize.min, children: [
+                              _arrow(
+                                  context,
+                                  Icons.chevron_left_rounded,
+                                  -1,
+                                  MaterialLocalizations.of(context)
+                                      .previousPageTooltip),
+                              Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.sm),
+                                  child: Text(
+                                      '${_index + 1} / ${widget.items.length}',
+                                      style: AppTypography.meta.copyWith(
+                                          color: AppColors.textPrimary))),
+                              _arrow(
+                                  context,
+                                  Icons.chevron_right_rounded,
+                                  1,
+                                  MaterialLocalizations.of(context)
+                                      .nextPageTooltip),
+                            ]))),
                 ]),
               );
             }));

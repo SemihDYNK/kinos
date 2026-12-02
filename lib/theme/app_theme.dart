@@ -1,5 +1,6 @@
 import 'package:kinos/util/motion_input.dart';
 import 'package:kinos/widgets/shared/glass_button.dart';
+import 'package:kinos/widgets/shared/page_motion.dart';
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
@@ -853,6 +854,15 @@ abstract final class AppDurations {
   static const heroTint = Duration(milliseconds: 300);
   static const heroSlide = Duration(milliseconds: 420);
   static const pageTransition = Duration(milliseconds: 220);
+
+  /// Le langage de mouvement : une sortie part vite (elle accélère), une
+  /// entrée prend son temps (elle décélère), et jamais les deux à la fois.
+  static const exit = Duration(milliseconds: 140);
+  static const enter = Duration(milliseconds: 240);
+
+  /// Un changement de page : la sortie de l'ancienne, puis l'entrée de la
+  /// nouvelle.
+  static const pageSwap = Duration(milliseconds: 380);
   static const startupLogo = Duration(milliseconds: 1300);
   // Avance maximale des animations de démarrage par image affichée : une
   // image bloquée (l'accueil qui se construit) les ralentit au lieu de les
@@ -1116,6 +1126,19 @@ abstract final class AppMotion {
   static const heroTitleReveal = Interval(0, .75, curve: easeOut);
   static const heroSynopsisReveal = Interval(.16, 1, curve: easeOut);
   static const pageTravelFraction = .015;
+
+  /// Glissement d'un changement de page, en pixels (latéral pour les
+  /// bibliothèques et les pages, vertical pour une fiche).
+  static const pageSlide = 24.0;
+
+  /// Courbes d'entrée (décélère) et de sortie (accélère).
+  static const enterCurve = Curves.easeOutCubic;
+
+  /// Cascade d'entrée : l'écart entre deux blocs (part de la transition) et
+  /// leur montée, en pixels.
+  static const cascadeStep = .08;
+  static const cascadeRise = 14.0;
+  static const exitCurve = Curves.easeInCubic;
   static const playerSeekTravel = .12;
   static const playerVolumePulse = 1.12;
   static const heroTextTravel = AppSpacing.sm;
@@ -1490,6 +1513,17 @@ ThemeData buildAppTheme({
       labelMedium: AppTypography.overline,
       labelSmall: AppTypography.overline,
     ),
+
+    // Les pages sans transition propre changent comme les autres : la
+    // page d'avant sort, puis la nouvelle entre (cf. `page_motion.dart`).
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.linux: KinosPageTransitionsBuilder(),
+      TargetPlatform.windows: KinosPageTransitionsBuilder(),
+      TargetPlatform.macOS: KinosPageTransitionsBuilder(),
+      TargetPlatform.android: KinosPageTransitionsBuilder(),
+      TargetPlatform.iOS: KinosPageTransitionsBuilder(),
+      TargetPlatform.fuchsia: KinosPageTransitionsBuilder(),
+    }),
 
     // Élévation par la valeur, jamais par l'ombre.
     cardTheme: const CardThemeData(

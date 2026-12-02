@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/models/items/movie_model.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart' show BaseItemDto;
@@ -64,6 +65,10 @@ void main() {
     // couleur sous le bandeau.
     expect(backdrops.map((provider) => provider.loads).toList(), [2, 1, 0, 1]);
     await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+    // La diapo sort d'abord (titre et texte), puis change.
+    await tester.pump();
+    await tester.pump(AppDurations.exit + const Duration(milliseconds: 20));
+    await tester.pump();
     await tester.pump();
     await tester.pump();
     expect(find.text('2 / 4'), findsOneWidget);
