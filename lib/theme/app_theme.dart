@@ -516,6 +516,19 @@ abstract final class AppDetailLayout {
       : AppHeroLayout.minHeight;
 }
 
+/// Les affiches des profils du Wrapped (en haut de leur ticket) : la lune
+/// du noctambule, le bleu de nuit, le globe du voyageur, le sépia et le
+/// cadre crème du nostalgique.
+abstract final class AppWrappedTicket {
+  static const night = Color(0xFF1A2A55);
+  static const moon = Color(0xF2FFFFF0);
+  static const moonGlow = Color(0x40FFFFF0);
+  static const world = Color(0xFF1B4A5A);
+  static const stamp = Color(0xCCFFDCA0);
+  static const sepia = Color(0xFF8A6A3A);
+  static const classicFrame = Color(0xFFD8C9A8);
+}
+
 /// Page Statistiques.
 /// Le Wrapped : un générique lent, calé sur la durée de chaque diapo.
 /// Le Wrapped graphique : chaque diapo se compose sur une toile fixe

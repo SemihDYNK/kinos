@@ -4,29 +4,20 @@ part of 'wrapped_slides.dart';
 // Acte IV : vous. Puis depuis toujours, et le récap.
 // ---------------------------------------------------------------------------
 
-/// Votre profil de spectateur, en carte à collectionner : son emblème,
-/// son titre, sa phrase et ses faits, sur le verre des cartes des fidèles ;
-/// vos genres en nuage à côté.
+/// Votre profil de spectateur, en ticket : son affiche, faite de vos
+/// films, en haut ; le talon dessous. Vos genres en nuage à côté.
 class _ProfileScene extends StatelessWidget {
   const _ProfileScene(
-      {required this.profile, required this.genres, required this.year});
+      {required this.inputs,
+      required this.profile,
+      required this.genres,
+      required this.year});
+  final WrappedInputs inputs;
   final WrappedProfile profile;
   final int year;
 
-  /// Les genres de l'année, en nuage autour de la carte.
+  /// Les genres de l'année, en nuage autour du ticket.
   final List<Ranked> genres;
-
-  static IconData emblem(String id) => switch (id) {
-        'night' => Icons.nightlight_round,
-        'weekend' => Icons.weekend_rounded,
-        'binge' => Icons.bolt_rounded,
-        'series' => Icons.live_tv_rounded,
-        'explorer' => Icons.explore_rounded,
-        'world' => Icons.public_rounded,
-        'classic' => Icons.history_rounded,
-        'faithful' => Icons.repeat_rounded,
-        _ => Icons.local_movies_rounded,
-      };
 
   @override
   Widget build(BuildContext context) {
@@ -39,62 +30,13 @@ class _ProfileScene extends StatelessWidget {
         child: _Eyebrow('Votre profil de spectateur'),
       ),
       Positioned(
-        left: AppWrappedCanvas.inset + 20,
-        top: 150,
+        left: AppWrappedCanvas.inset + 40,
+        top: 118,
         child: _Dealt(
           at: .2,
-          angle: -3,
+          angle: -2,
           lifted: false,
-          child: _CardFrame(
-            width: 420,
-            height: 620,
-            rank: 'PROFIL',
-            year: year,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AspectRatio(
-                  aspectRatio: 1.3,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
-                      gradient: RadialGradient(
-                        center: const Alignment(-.3, -.4),
-                        radius: 1.1,
-                        colors: [_inkAt(.16), _inkAt(.03)],
-                      ),
-                    ),
-                    child: Center(
-                      child: WrappedRise(
-                        at: .7,
-                        child: Icon(emblem(profile.id),
-                            size: 140, color: _inkAt(.9)),
-                      ),
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                _Fit(profile.title, width: 330, style: _display(68)),
-                const SizedBox(height: 10),
-                Text(profile.line,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: _text(AppWrappedCanvas.body, alpha: 1)),
-                Container(
-                    height: 1,
-                    margin: const EdgeInsets.symmetric(vertical: 14),
-                    color: _inkAt(.16)),
-                for (final fact in profile.facts.take(2))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(fact,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: _text(AppWrappedCanvas.caption)),
-                  ),
-              ],
-            ),
-          ),
+          child: _ProfileTicket(inputs: inputs, profile: profile, width: 340),
         ),
       ),
       if (shown.isNotEmpty)
@@ -123,78 +65,6 @@ class _ProfileScene extends StatelessWidget {
           ),
         ),
     ]);
-  }
-}
-
-/// Le cadre d'une carte à collectionner : verre graphite, liseré clair,
-/// lueur de la teinte en bas, et sa tranche verticale.
-class _CardFrame extends StatelessWidget {
-  const _CardFrame(
-      {required this.width,
-      required this.height,
-      required this.rank,
-      required this.year,
-      required this.child});
-  final double width;
-  final double height;
-  final String rank;
-  final int year;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    const radius = BorderRadius.vertical(
-        top: Radius.circular(26), bottom: Radius.circular(22));
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            _inkAt(.09),
-            _inkAt(.03),
-            (GlassTint.lightOf(context) ?? _ink).withValues(alpha: .08),
-          ],
-          stops: const [0, .45, 1],
-        ),
-        boxShadow: [
-          BoxShadow(
-              color: AppColors.scrim.withValues(alpha: .55),
-              blurRadius: 60,
-              offset: const Offset(0, 30)),
-        ],
-      ),
-      child: CustomPaint(
-        painter: const MaterialLight(radius),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 22, 14, 20),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(child: child),
-            Container(
-              width: 26,
-              margin: const EdgeInsets.only(left: 10),
-              decoration: BoxDecoration(
-                  border: Border(left: BorderSide(color: _inkAt(.12)))),
-              child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    RotatedBox(
-                        quarterTurns: 1,
-                        child: Text(rank, style: _display(22))),
-                    RotatedBox(
-                        quarterTurns: 1,
-                        child: Text('KINOS · WRAPPED $year',
-                            style: _eyebrowStyle.copyWith(
-                                fontSize: 11, letterSpacing: 11 * .25))),
-                  ]),
-            ),
-          ]),
-        ),
-      ),
-    );
   }
 }
 

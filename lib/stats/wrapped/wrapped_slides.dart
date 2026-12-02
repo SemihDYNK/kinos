@@ -12,7 +12,6 @@ import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/upcoming/upcoming_models.dart' show tmdbImage;
 import 'package:kinos/util/kinos_image.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart' show MaterialLight;
 import 'package:kinos/widgets/shared/glass_button.dart' show GlassTint;
 
 import '../stats_screen.dart' show formatHours, statsPortraitProvider;
@@ -32,6 +31,7 @@ part 'wrapped_scenes_taste.dart';
 part 'wrapped_scenes_series.dart';
 part 'wrapped_scenes_you.dart';
 part 'wrapped_stories.dart';
+part 'wrapped_tickets.dart';
 
 /// Une diapo : son identifiant (stable d'un calcul à l'autre), sa durée en
 /// secondes, son contenu (posé sur la toile 16:9, dans une
@@ -374,7 +374,10 @@ List<WrappedSlide> buildWrappedSlides(WrappedInputs w) {
         seconds: AppWrapped.profile,
         tint: youTint,
         builder: (_) => _ProfileScene(
-            profile: data.profile, genres: stats.genres, year: data.year)),
+            inputs: w,
+            profile: data.profile,
+            genres: stats.genres,
+            year: data.year)),
     if (data.soulmate case final soulmate?)
       WrappedSlide(
           id: 'soulmate',

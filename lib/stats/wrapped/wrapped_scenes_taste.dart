@@ -51,11 +51,11 @@ class _GenreScene extends StatelessWidget {
   }
 }
 
-/// Vos fidèles en cartes de collection : le top 5 des réalisateurs (ou
-/// des acteurs), avec des chiffres vrais — la part de la filmographie vue
-/// (TMDB, par Seerr), les films de l'année, l'année d'entrée dans le
-/// journal. Les cartes sont distribuées une à une ; celle qu'on survole se
-/// redresse et passe devant.
+/// Vos fidèles en tickets : le top 5 des réalisateurs (ou des acteurs),
+/// avec des chiffres vrais — la part de la filmographie vue (TMDB, par
+/// Seerr), les films de l'année, l'année d'entrée dans le journal. Les
+/// tickets sont distribués un à un ; celui qu'on survole se redresse et
+/// passe devant.
 class _CardsScene extends StatefulWidget {
   const _CardsScene({required this.inputs, required this.directing});
   final WrappedInputs inputs;
@@ -68,13 +68,14 @@ class _CardsScene extends StatefulWidget {
 class _CardsSceneState extends State<_CardsScene> {
   int? _hovered;
 
-  /// Place, rotation et taille de chaque carte, la première en grand.
+  /// Place, rotation et largeur de chaque ticket : une rangée, le n° 1
+  /// un cran plus grand, tous posés sur la même ligne.
   static const _slots = [
-    (Offset(130, 250), -3.0, 360.0),
-    (Offset(570, 420), 2.0, 222.0),
-    (Offset(806, 436), -2.0, 222.0),
-    (Offset(1042, 420), 3.0, 222.0),
-    (Offset(1278, 436), -2.0, 222.0),
+    (Offset(140, 256), -2.0, 280.0),
+    (Offset(450, 357), 2.0, 230.0),
+    (Offset(710, 357), -1.5, 230.0),
+    (Offset(970, 357), 1.5, 230.0),
+    (Offset(1230, 357), -2.0, 230.0),
   ];
 
   @override
@@ -134,7 +135,7 @@ class _CardsSceneState extends State<_CardsScene> {
               at: .25 + i * .18,
               angle: _slots[i].$2,
               lifted: _hovered == i,
-              child: _PersonCard(
+              child: _PersonTicket(
                   inputs: widget.inputs,
                   person: people[i],
                   rank: i + 1,
@@ -182,183 +183,6 @@ class _Dealt extends StatelessWidget {
             child: child,
           ),
           child: child,
-        ),
-      ),
-    );
-  }
-}
-
-/// La carte d'une personne : sa couleur propre (une teinte par rang),
-/// le portrait rond, le nom, la part de filmographie vue et deux faits,
-/// sur le matériau de verre de Kinos. Tout tient dans la carte : à défaut,
-/// son contenu rétrécit.
-class _PersonCard extends ConsumerWidget {
-  const _PersonCard(
-      {required this.inputs,
-      required this.person,
-      required this.rank,
-      required this.directing,
-      required this.width});
-  final WrappedInputs inputs;
-  final Ranked person;
-  final int rank;
-  final bool directing;
-  final double width;
-
-  /// Le rapport hauteur sur largeur d'une carte.
-  static const ratio = 1.5;
-
-  /// La couleur d'une carte : la teinte de l'acte décalée selon le rang,
-  /// pour que les cinq cartes se distinguent.
-  static Color hue(BuildContext context, int rank, {bool deep = false}) {
-    final base = HSLColor.fromColor(
-        GlassTint.lightOf(context) ?? AppColors.heroFallback);
-    final h = (base.hue + (rank - 1) * 62) % 360;
-    return HSLColor.fromAHSL(1, h, deep ? .38 : .46, deep ? .12 : .34)
-        .toColor();
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Le contenu est composé pour une carte de 300 de large, puis mis à
-    // l'échelle : grande ou petite, la carte garde ses proportions.
-    const design = 300.0;
-    final photo = ref.watch(statsPortraitProvider(person.name)).valueOrNull;
-    final films = ref
-        .watch(wrappedFilmographyProvider(
-            (name: person.name, directing: directing)))
-        .valueOrNull;
-    final fidelity = inputs.data.fidelity[person.name];
-    final seen = films?.where(inputs.data.seenTmdb.contains).length;
-    final share = films == null || films.isEmpty
-        ? null
-        : (seen! / films.length).clamp(0.0, 1.0);
-    final meter = WrappedClock.at(context, 1.2,
-        length: 1.1, curve: AppWrappedCanvas.riseCurve);
-    final initials = person.name
-        .split(' ')
-        .where((w) => w.isNotEmpty)
-        .take(2)
-        .map((w) => w[0])
-        .join();
-    const radius = BorderRadius.vertical(
-        top: Radius.circular(24), bottom: Radius.circular(20));
-    final small = _text(13, alpha: .7);
-    return SizedBox(
-      width: width,
-      height: width * ratio,
-      child: FittedBox(
-        child: Container(
-          width: design,
-          height: design * ratio,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [hue(context, rank), hue(context, rank, deep: true)],
-            ),
-            boxShadow: [
-              BoxShadow(
-                  color: AppColors.scrim.withValues(alpha: .55),
-                  blurRadius: 50,
-                  offset: const Offset(0, 24)),
-            ],
-          ),
-          child: CustomPaint(
-            painter: const MaterialLight(radius),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(children: [
-                    Text('N°$rank', style: _display(26)),
-                    const Spacer(),
-                    Text('WRAPPED ${inputs.data.year}',
-                        style: _eyebrowStyle.copyWith(
-                            fontSize: 10,
-                            letterSpacing: 10 * .3,
-                            color: _inkAt(.7))),
-                  ]),
-                  const SizedBox(height: 10),
-                  Center(
-                    child: Container(
-                      width: 190,
-                      height: 190,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: _inkAt(.25), width: 3),
-                        boxShadow: [
-                          BoxShadow(
-                              color: AppColors.scrim.withValues(alpha: .45),
-                              blurRadius: 24,
-                              offset: const Offset(0, 12)),
-                        ],
-                      ),
-                      child: ClipOval(
-                        child: photo == null
-                            ? ColoredBox(
-                                color: hue(context, rank, deep: true),
-                                child: Center(
-                                    child: Text(initials,
-                                        style: _display(70))))
-                            : KinosImage(
-                                image: ImageData(
-                                    path: tmdbImage(photo, size: 'w342'),
-                                    key: 'wrapped:person:$photo'),
-                                alignment: AppStatsLayout.portraitAlignment,
-                                disableBlur: true),
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  _Fit(person.name.split(' ').last,
-                      width: design - 40, style: _display(54)),
-                  Text(directing ? 'Réalisation' : 'Interprétation',
-                      style: small),
-                  const SizedBox(height: 12),
-                  if (share != null) ...[
-                    Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text('${(share * 100).round()} %',
-                              style: _display(34)),
-                          const SizedBox(width: 8),
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
-                            child: Text('de sa filmographie · $seen/${films!.length}',
-                                style: small),
-                          ),
-                        ]),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(2),
-                      child: SizedBox(
-                        height: 4,
-                        child: Stack(fit: StackFit.expand, children: [
-                          ColoredBox(color: _inkAt(.2)),
-                          FractionallySizedBox(
-                              alignment: Alignment.centerLeft,
-                              widthFactor: share * meter,
-                              child: const ColoredBox(color: _ink)),
-                        ]),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  Text(
-                      [
-                        '${_films(person.count)} cette année',
-                        if (fidelity != null) 'depuis ${fidelity.since}',
-                      ].join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _text(15, alpha: .85, weight: FontWeight.w500)),
-                ],
-              ),
-            ),
-          ),
         ),
       ),
     );

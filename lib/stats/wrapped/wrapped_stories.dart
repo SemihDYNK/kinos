@@ -320,8 +320,8 @@ class _FilmStory extends StatelessWidget {
   }
 }
 
-/// Mon top 5 en cartes : les deux premières en grand, les trois suivantes
-/// dessous, puis le classement en texte.
+/// Mon top 5 en tickets : les deux premiers en grand, les trois suivants
+/// dessous.
 class _CardsStory extends StatelessWidget {
   const _CardsStory(
       {required this.inputs, required this.directing, required this.tint});
@@ -330,11 +330,11 @@ class _CardsStory extends StatelessWidget {
   final Color tint;
 
   static const _slots = [
-    (Offset(10, 40), -3.0, 430.0),
-    (Offset(470, 80), 3.0, 430.0),
-    (Offset(0, 760), -3.0, 286.0),
-    (Offset(307, 780), 2.0, 286.0),
-    (Offset(614, 760), -2.0, 286.0),
+    (Offset(20, 0), -2.0, 420.0),
+    (Offset(490, 81), 2.0, 380.0),
+    (Offset(0, 895), -2.0, 276.0),
+    (Offset(312, 895), 1.5, 276.0),
+    (Offset(624, 895), -1.5, 276.0),
   ];
 
   @override
@@ -351,6 +351,7 @@ class _CardsStory extends StatelessWidget {
         const SizedBox(height: 14),
         Text(directing ? 'Mes réalisateurs' : 'Mes acteurs',
             style: _display(120)),
+        const SizedBox(height: 40),
         Expanded(
           child: Stack(clipBehavior: Clip.none, children: [
             for (final (i, p) in people.indexed)
@@ -359,7 +360,7 @@ class _CardsStory extends StatelessWidget {
                 top: _slots[i].$1.dy,
                 child: Transform.rotate(
                   angle: _slots[i].$2 * math.pi / 180,
-                  child: _PersonCard(
+                  child: _PersonTicket(
                       inputs: inputs,
                       person: p,
                       rank: i + 1,
@@ -367,23 +368,6 @@ class _CardsStory extends StatelessWidget {
                       width: _slots[i].$3),
                 ),
               ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 10,
-              child: Column(children: [
-                for (final (i, p) in people.indexed)
-                  Text.rich(
-                      TextSpan(children: [
-                        TextSpan(text: '${i + 1}   '),
-                        TextSpan(
-                            text: p.name,
-                            style:
-                                _text(34, alpha: 1, weight: FontWeight.w600)),
-                      ]),
-                      style: _text(34)),
-              ]),
-            ),
           ]),
         ),
         const SizedBox(height: 30),
