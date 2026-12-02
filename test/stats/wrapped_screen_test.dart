@@ -15,7 +15,6 @@ import 'package:kinos/stats/viewing_log.dart';
 import 'package:kinos/stats/wrapped/film_facts.dart';
 import 'package:kinos/stats/wrapped/wrapped_data.dart';
 import 'package:kinos/stats/wrapped/wrapped_media.dart';
-import 'package:kinos/stats/wrapped/wrapped_motion.dart';
 import 'package:kinos/stats/wrapped/wikiquote.dart';
 import 'package:kinos/stats/wrapped/wrapped_audio.dart';
 import 'package:kinos/stats/wrapped/wrapped_canvas.dart';
@@ -94,8 +93,8 @@ void main() {
 
   test('the Wrapped of the current year opens on 24 December', () {
     expect(wrappedAvailable(2026, now: DateTime(2026, 11, 22)), isFalse);
-    expect(wrappedAvailable(2026, now: DateTime(2026, 12, 23)), isFalse);
-    expect(wrappedAvailable(2026, now: DateTime(2026, 12, 24)), isTrue);
+    expect(wrappedAvailable(2026, now: DateTime(2026, 12, 2)), isFalse);
+    expect(wrappedAvailable(2026, now: DateTime(2026, 12, 3)), isTrue);
     expect(wrappedAvailable(2025, now: DateTime(2026, 3, 1)), isTrue);
   });
 

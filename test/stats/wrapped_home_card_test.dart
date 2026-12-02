@@ -52,7 +52,7 @@ void main() {
 
   testWidgets('the Wrapped card shows from 24 December and hides for good',
       (tester) async {
-    final preferences = await pump(tester, DateTime(2026, 12, 24));
+    final preferences = await pump(tester, DateTime(2026, 12, 3));
     expect(find.text('VOTRE ANNÉE 2026'), findsOneWidget);
     expect(find.text('Voir mon année'), findsOneWidget);
     await tester.tap(find.byTooltip('Masquer'));
@@ -68,7 +68,7 @@ void main() {
   });
 
   testWidgets('no Wrapped card before 24 December', (tester) async {
-    await pump(tester, DateTime(2026, 12, 23));
+    await pump(tester, DateTime(2026, 12, 2));
     expect(find.text('VOTRE ANNÉE 2026'), findsNothing);
   });
 }

@@ -18,14 +18,14 @@ import 'wrapped_providers.dart';
 import 'wrapped_slides.dart';
 
 /// Le jour de décembre où s'ouvre le Wrapped de l'année en cours.
-const wrappedOpeningDay = 24;
+const wrappedOpeningDay = 3;
 
-/// La saison du Wrapped de l'année : du 24 au 31 décembre.
+/// La saison du Wrapped de l'année : du 3 au 31 décembre.
 bool wrappedSeason(DateTime day) =>
     day.month == 12 && day.day >= wrappedOpeningDay;
 
 /// Le Wrapped de [year] s'ouvre à tout moment pour une année passée, et à
-/// partir du 24 décembre pour l'année en cours. `KINOS_WRAPPED_ANYTIME=1`
+/// partir du 3 décembre pour l'année en cours. `KINOS_WRAPPED_ANYTIME=1`
 /// l'ouvre quand même (mise au point).
 bool wrappedAvailable(int year, {DateTime? now}) {
   final today = now ?? DateTime.now();

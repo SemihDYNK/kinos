@@ -190,6 +190,10 @@ Blender, ouverture par une lame de verre), le choix du style de l'intro
 (Galaxie, Galerie de verre, Aurore), les sons de l'intro (cloches,
 célesta), la deuxième vague du Wrapped, la nouvelle fenêtre de demande
 Seerr et l'aperçu au survol du lecteur — détail dans `PROJET.md`.
+v0.20.0 (3 décembre) ajoute les fiches teintées, le matériau de verre
+unifié, le choix de la date de visionnage et le Wrapped redessiné (tickets
+des fidèles et du profil, huit stories, fenêtre d'export), ouvert dès le
+3 décembre.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 

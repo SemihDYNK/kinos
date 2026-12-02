@@ -344,46 +344,54 @@ class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel>
                                     onPressed: () => _page(false)),
                                 const SizedBox(width: AppSpacing.xs),
                                 Expanded(
-                                  child: Scrollbar(
-                                    controller: _scroll,
-                                    thumbVisibility: true,
-                                    child: _storyFormat
-                                        ? ListView.separated(
-                                            controller: _storyScroll,
-                                            scrollDirection: Axis.horizontal,
-                                            padding: const EdgeInsets.fromLTRB(
-                                                AppSpacing.xs,
-                                                AppSpacing.xs,
-                                                AppSpacing.xs,
-                                                AppSpacing.md),
-                                            itemCount: pages.length,
-                                            separatorBuilder: (_, __) =>
-                                                const SizedBox(
-                                                    width: AppSpacing.md),
-                                            itemBuilder: (context, i) =>
-                                                _cascade(i,
-                                                    _thumb(pages[i], i == 0)),
-                                          )
-                                        : GridView.builder(
-                                            controller: _screenScroll,
-                                            padding: const EdgeInsets.fromLTRB(
-                                                AppSpacing.xs,
-                                                AppSpacing.xs,
-                                                AppSpacing.md,
-                                                AppSpacing.xs),
-                                            gridDelegate:
-                                                const SliverGridDelegateWithFixedCrossAxisCount(
-                                                    crossAxisCount: 5,
-                                                    mainAxisSpacing:
-                                                        AppSpacing.md,
-                                                    crossAxisSpacing:
-                                                        AppSpacing.md,
-                                                    childAspectRatio: 16 / 11),
-                                            itemCount: pages.length,
-                                            itemBuilder: (context, i) =>
-                                                _cascade(i,
-                                                    _thumb(pages[i], i == 0)),
-                                          ),
+                                  // Les stories se parcourent aux boutons ;
+                                  // seule la grille des diapos garde sa
+                                  // barre.
+                                  child: ScrollConfiguration(
+                                    behavior: ScrollConfiguration.of(context)
+                                        .copyWith(scrollbars: false),
+                                    child: Scrollbar(
+                                      controller: _scroll,
+                                      thumbVisibility: !_storyFormat,
+                                      notificationPredicate: (n) =>
+                                          !_storyFormat && n.depth == 0,
+                                      child: _storyFormat
+                                          ? ListView.separated(
+                                              controller: _storyScroll,
+                                              scrollDirection: Axis.horizontal,
+                                              padding: const EdgeInsets.all(
+                                                  AppSpacing.xs),
+                                              itemCount: pages.length,
+                                              separatorBuilder: (_, __) =>
+                                                  const SizedBox(
+                                                      width: AppSpacing.md),
+                                              itemBuilder: (context, i) =>
+                                                  _cascade(i,
+                                                      _thumb(pages[i], i == 0)),
+                                            )
+                                          : GridView.builder(
+                                              controller: _screenScroll,
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                      AppSpacing.xs,
+                                                      AppSpacing.xs,
+                                                      AppSpacing.md,
+                                                      AppSpacing.xs),
+                                              gridDelegate:
+                                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                                      crossAxisCount: 5,
+                                                      mainAxisSpacing:
+                                                          AppSpacing.md,
+                                                      crossAxisSpacing:
+                                                          AppSpacing.md,
+                                                      childAspectRatio:
+                                                          16 / 11),
+                                              itemCount: pages.length,
+                                              itemBuilder: (context, i) =>
+                                                  _cascade(i,
+                                                      _thumb(pages[i], i == 0)),
+                                            ),
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: AppSpacing.xs),

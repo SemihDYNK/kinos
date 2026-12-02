@@ -29,7 +29,7 @@ import 'viewing_log.dart';
 import 'viewing_recorder.dart';
 import 'viewing_stats.dart';
 import 'wrapped/wrapped_media.dart' show wrappedTintsProvider;
-import 'wrapped/wrapped_screen.dart' show wrappedAvailable;
+import 'wrapped/wrapped_screen.dart' show wrappedAvailable, wrappedOpeningDay;
 
 /// Toutes les séances du journal du profil actif.
 final viewingEventsProvider =
@@ -460,7 +460,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             detail:
                 wrappedAvailable(wrappedYear)
                     ? null
-                    : 'disponible le 24 décembre',
+                    : 'disponible le $wrappedOpeningDay décembre',
             child: wrappedAvailable(wrappedYear)
                 ? Align(
                     alignment: Alignment.centerLeft,

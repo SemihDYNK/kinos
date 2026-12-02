@@ -46,7 +46,7 @@ final _wrappedCardArtProvider = FutureProvider.autoDispose
   return (backdrop: backdrop, tint: palette.isFallback ? null : palette.tint);
 });
 
-/// L'annonce du Wrapped sur l'accueil, à partir du 24 décembre : une carte
+/// L'annonce du Wrapped sur l'accueil, à partir du 3 décembre : une carte
 /// large entre
 /// « Continuer à regarder » et les rangées suivantes, sur l'image de fond
 /// du film de l'année fondue dans sa couleur, « 2026 » en filigrane. Elle
@@ -62,7 +62,7 @@ class WrappedHomeCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final now = today ?? DateTime.now();
     final year = now.year;
-    // Du 24 au 31 décembre (ou à tout moment avec KINOS_WRAPPED_ANYTIME).
+    // Du 3 au 31 décembre (ou à tout moment avec KINOS_WRAPPED_ANYTIME).
     // Hors saison, le mode de test (KINOS_WRAPPED_ANYTIME) l'affiche
     // toujours, même masquée.
     final testing = wrappedAvailable(year, now: DateTime(year, 1, 1));
