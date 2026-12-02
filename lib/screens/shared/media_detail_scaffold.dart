@@ -25,6 +25,7 @@ import 'package:kinos/widgets/shared/item_actions.dart';
 import 'package:kinos/widgets/shared/modal_bottom_sheet.dart';
 import 'package:kinos/widgets/shared/pull_to_refresh.dart';
 import 'package:kinos/widgets/shared/scroll_pinned_back_button.dart';
+import 'package:kinos/widgets/shared/anchored_popover.dart';
 import 'package:kinos/widgets/shared/appear_in.dart';
 
 /// Écran de détail film/série (et fiche Seerr, cf. `SeerrDetailsScreen`) —
@@ -83,6 +84,10 @@ class MediaDetailScaffold extends ConsumerStatefulWidget {
   final bool isPlayed;
   final VoidCallback? onTogglePlayed;
 
+  /// Le menu de « Vu » (quand l'a-t-on vu, modifier la date, non vu) ; à la
+  /// place de [onTogglePlayed] quand il est donné.
+  final Widget Function(BuildContext context, VoidCallback close)? watchedMenu;
+
   /// La note Kinos, après « Vu » dans la rangée des actions.
   final Widget? rating;
 
@@ -116,6 +121,7 @@ class MediaDetailScaffold extends ConsumerStatefulWidget {
     this.onToggleFavourite,
     this.isPlayed = false,
     this.onTogglePlayed,
+    this.watchedMenu,
     this.rating,
     this.actions,
     required this.content,
@@ -450,7 +456,16 @@ class _TitleBlock extends StatelessWidget {
                 if (widget.onToggleFavourite != null)
                   action(AnimatedFavouriteIcon(selected: widget.isFavourite),
                       context.localized.favorite, widget.onToggleFavourite!),
-                if (widget.onTogglePlayed != null)
+                if (widget.watchedMenu case final menu?)
+                  _PopoverAction(
+                      popoverBuilder: menu,
+                      builder: (toggle) => action(
+                          AnimatedWatchedIcon(selected: widget.isPlayed),
+                          widget.isPlayed
+                              ? 'Vu · modifier la date'
+                              : context.localized.markAsWatched,
+                          toggle))
+                else if (widget.onTogglePlayed != null)
                   action(
                       AnimatedWatchedIcon(selected: widget.isPlayed),
                       widget.isPlayed
@@ -468,4 +483,27 @@ class _TitleBlock extends StatelessWidget {
           ],
         ]));
   }
+}
+
+/// Un bouton de la rangée des actions qui ouvre un menu ancré sous lui.
+class _PopoverAction extends StatefulWidget {
+  const _PopoverAction({required this.builder, required this.popoverBuilder});
+  final Widget Function(VoidCallback toggle) builder;
+  final Widget Function(BuildContext context, VoidCallback close)
+      popoverBuilder;
+
+  @override
+  State<_PopoverAction> createState() => _PopoverActionState();
+}
+
+class _PopoverActionState extends State<_PopoverAction> {
+  final _popover = AnchoredPopoverController();
+
+  @override
+  Widget build(BuildContext context) => AnchoredPopover(
+        controller: _popover,
+        preferredDirection: AxisDirection.down,
+        popoverBuilder: widget.popoverBuilder,
+        child: widget.builder(_popover.toggle),
+      );
 }

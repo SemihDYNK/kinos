@@ -16,6 +16,7 @@ import 'package:kinos/ratings/kinos_ratings.dart';
 
 import 'viewing_log.dart';
 import 'viewing_recorder.dart';
+import 'watch_date/watch_date.dart';
 
 final _log = Logger('Viewing');
 
@@ -83,13 +84,35 @@ List<ViewingEvent> letterboxdViewings(LetterboxdSnapshot snapshot,
 }
 
 /// Les séances déduites de Jellyfin : sa dernière date de lecture, pour ce
-/// qui est vu (un film, un épisode).
-List<ViewingEvent> jellyfinViewings(Iterable<ItemBaseModel> items) => [
+/// qui est vu (un film, un épisode). Un titre marqué à la main prend la
+/// date choisie et sa précision ; marqué sans date, il n'a pas de séance.
+List<ViewingEvent> jellyfinViewings(Iterable<ItemBaseModel> items,
+        {Map<String, WatchMark> marks = const {}}) =>
+    [
       for (final item in items)
         if (item.userData.played && item.userData.lastPlayed != null)
           if (item is MovieModel || item is EpisodeModel)
-            _jellyfinEvent(item, item.userData.lastPlayed!.toLocal()),
+            if (withMark(
+                    _jellyfinEvent(item, item.userData.lastPlayed!.toLocal()),
+                    item.userData.lastPlayed!,
+                    marks[item.id])
+                case final event?)
+              event,
     ];
+
+/// La date Letterboxd prime sur tout : un film du journal Letterboxd ne
+/// garde aucune séance venue seulement de Jellyfin.
+List<ViewingEvent> withoutLetterboxdFilms(
+    List<ViewingEvent> jellyfin, List<ViewingEvent> letterboxd) {
+  final films = {
+    for (final e in letterboxd)
+      if (e.isMovie) e.identity
+  };
+  return [
+    for (final e in jellyfin)
+      if (!(e.isMovie && films.contains(e.identity))) e
+  ];
+}
 
 ViewingEvent _jellyfinEvent(ItemBaseModel item, DateTime at) {
   final meta = viewingMetadata(item);
@@ -211,12 +234,15 @@ class ViewingBackfill {
             kinds: const [BaseItemKind.episode], played: true, details: false),
       ];
       final letterboxd = letterboxdViewings(snapshot, library: library);
+      final marks = await ref.read(watchMarkStoreProvider)?.all() ?? const {};
       await store.removeSource(ViewingSource.letterboxd);
       await store.removeSource(ViewingSource.jellyfin);
       await store.addAll([
         ...letterboxd,
         ...withoutNearDuplicates(
-            jellyfinViewings(played), [...letterboxd, ...await store.all()]),
+            withoutLetterboxdFilms(
+                jellyfinViewings(played, marks: marks), letterboxd),
+            [...letterboxd, ...await store.all()]),
       ]);
     } catch (error) {
       _log.warning('Journal de visionnage non rempli : $error');

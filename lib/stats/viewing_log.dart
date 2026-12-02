@@ -15,6 +15,12 @@ enum ViewingSource {
   jellyfin,
 }
 
+/// Ce qu'on sait de la date d'une séance : le jour (lue dans Kinos,
+/// Letterboxd, une date précise), seulement le mois, ou seulement l'année
+/// (« vu en décembre », « vu en 2019 »). Une date inconnue n'entre pas dans
+/// le journal.
+enum DatePrecision { day, month, year }
+
 /// Une séance : un film ou un épisode vu un jour donné.
 class ViewingEvent {
   const ViewingEvent({
@@ -37,6 +43,7 @@ class ViewingEvent {
     this.cast = const [],
     this.studios = const [],
     this.rewatch = false,
+    this.precision = DatePrecision.day,
   });
 
   /// `tmdb:movie:<id>` quand on le connaît, sinon `jellyfin:<id>` ou
@@ -70,7 +77,17 @@ class ViewingEvent {
   final List<String> studios;
   final bool rewatch;
 
+  /// Pour un mois ou une année seulement, [at] est le premier jour.
+  final DatePrecision precision;
+
   bool get isMovie => kind == 'movie';
+
+  /// Le jour est connu : la séance compte dans les jours, les séries de
+  /// jours, les soirées et les binges.
+  bool get knowsDay => precision == DatePrecision.day;
+
+  /// Le mois est connu : la séance compte dans les mois de l'année.
+  bool get knowsMonth => precision != DatePrecision.year;
 
   /// Durée retenue pour les statistiques : le temps regardé, sinon la durée
   /// du titre s'il a été vu en entier.
@@ -90,6 +107,9 @@ class ViewingEvent {
     List<String> pick(List<String> a, List<String> b) => a.isNotEmpty ? a : b;
     final kinos = sources.contains(ViewingSource.kinos) &&
         other.sources.contains(ViewingSource.kinos);
+    // La date la plus précise l'emporte.
+    final finer =
+        precision.index <= other.precision.index ? precision : other.precision;
     return ViewingEvent(
       identity: identity,
       kind: kind,
@@ -97,7 +117,9 @@ class ViewingEvent {
       seriesTitle: seriesTitle ?? other.seriesTitle,
       season: season ?? other.season,
       episode: episode ?? other.episode,
-      at: _earliestTimed(at, other.at),
+      at: precision == other.precision
+          ? _earliestTimed(at, other.at)
+          : (finer == precision ? at : other.at),
       watchedSeconds: kinos
           ? watchedSeconds + other.watchedSeconds
           : (watchedSeconds > other.watchedSeconds
@@ -114,6 +136,7 @@ class ViewingEvent {
       cast: pick(cast, other.cast),
       studios: pick(studios, other.studios),
       rewatch: rewatch || other.rewatch,
+      precision: finer,
     );
   }
 
@@ -145,6 +168,7 @@ class ViewingEvent {
         if (cast.isNotEmpty) 'a': cast,
         if (studios.isNotEmpty) 'st': studios,
         if (rewatch) 'rw': true,
+        if (precision != DatePrecision.day) 'p': precision.name,
       };
 
   static List<String> _strings(Object? value) => [
@@ -187,6 +211,8 @@ class ViewingEvent {
       cast: _strings(json['a']),
       studios: _strings(json['st']),
       rewatch: json['rw'] == true,
+      precision:
+          DatePrecision.values.asNameMap()[json['p']] ?? DatePrecision.day,
     );
   }
 }

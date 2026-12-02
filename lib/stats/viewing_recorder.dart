@@ -11,6 +11,7 @@ import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
 
 import 'viewing_log.dart';
+import 'watch_date/watch_date.dart';
 
 final _log = Logger('Viewing');
 
@@ -20,6 +21,15 @@ final viewingLogStoreProvider = Provider.autoDispose<ViewingLogStore?>((ref) {
   return scope == null
       ? null
       : ViewingLogStore(ref.watch(appDatabaseProvider),
+          scope.replaceFirst('letterboxd:', 'kinos:'));
+});
+
+/// Les dates choisies en marquant un titre comme vu, du profil actif.
+final watchMarkStoreProvider = Provider.autoDispose<WatchMarkStore?>((ref) {
+  final scope = ref.watch(letterboxdScopeProvider);
+  return scope == null
+      ? null
+      : WatchMarkStore(ref.watch(appDatabaseProvider),
           scope.replaceFirst('letterboxd:', 'kinos:'));
 });
 

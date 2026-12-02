@@ -37,6 +37,8 @@ import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/screens/syncing/sync_button.dart';
 import 'package:kinos/screens/syncing/sync_item_details.dart';
 import 'package:kinos/seerr/seerr_models.dart';
+import 'package:kinos/stats/watch_date/watch_date_menu.dart';
+import 'package:kinos/models/items/season_model.dart';
 import 'package:kinos/src/wallpaper_api.g.dart';
 import 'package:kinos/util/clipboard_helper.dart';
 import 'package:kinos/util/custom_cache_manager.dart';
@@ -119,6 +121,10 @@ enum ItemActions {
 }
 
 extension ItemBaseModelExtensions on ItemBaseModel {
+  /// Films, épisodes, saisons et séries : « Vu » demande quand.
+  bool get _datedWatch =>
+      this is MovieModel || this is EpisodeModel || this is SeriesModel || this is SeasonModel;
+
   Future<void> showDetailsMenu(BuildContext context, WidgetRef ref, Offset globalPos) async {
     final position = RelativeRect.fromLTRB(globalPos.dx, globalPos.dy, globalPos.dx, globalPos.dy);
     await showGlassMenu(
@@ -301,6 +307,14 @@ extension ItemBaseModelExtensions on ItemBaseModel {
           ItemActionButton(
             icon: const Icon(AppIcons.watchedSelected),
             action: () async {
+              // Films et séries : on choisit quand on l'a vu.
+              if (_datedWatch) {
+                await showWatchDateDialog(context, this, onChanged: (data) {
+                  onUserDataChanged?.call(data);
+                  if (context.mounted) context.refreshData();
+                });
+                return;
+              }
               try {
                 final userData = await ref.read(userProvider.notifier).markAsPlayed(true, id);
                 onUserDataChanged?.call(userData?.bodyOrThrow);
@@ -309,6 +323,15 @@ extension ItemBaseModelExtensions on ItemBaseModel {
               }
             },
             label: Text(context.localized.markAsWatched),
+          ),
+        if (!exclude.contains(ItemActions.markPlayed) && userData.played && _datedWatch)
+          ItemActionButton(
+            icon: const Icon(Icons.event_rounded),
+            action: () => showWatchDateDialog(context, this, onChanged: (data) {
+              onUserDataChanged?.call(data);
+              if (context.mounted) context.refreshData();
+            }),
+            label: const Text('Modifier la date de visionnage'),
           ),
         if (!exclude.contains(ItemActions.markUnplayed) &&
             (userData.played || userData.progress > 0))

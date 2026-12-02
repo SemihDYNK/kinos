@@ -3,6 +3,7 @@ import 'package:kinos/ratings/kinos_rating_button.dart';
 import 'package:kinos/ratings/kinos_ratings.dart' show ratingIdentity;
 import 'package:kinos/upcoming/upcoming_follow_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:kinos/stats/watch_date/watch_date_menu.dart';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:collection/collection.dart';
@@ -208,14 +209,15 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
               tmdbId: details?.overview.tmdbId,
               jellyfinId: item.id),
           title: item.name),
-      onTogglePlayed: () async {
-        final response = await ref.read(userProvider.notifier).markAsPlayed(
-              !item.userData.played,
-              item.id,
-            );
-        if (!mounted || response == null) return;
-        ref.read(providerId.notifier).updateUserData(item, response.bodyOrThrow);
-      },
+      watchedMenu: (_, close) => WatchDateMenu(
+          item: item,
+          played: item.userData.played,
+          host: context,
+          close: close,
+          onChanged: (data) {
+            if (!mounted || data == null) return;
+            ref.read(providerId.notifier).updateUserData(item, data);
+          }),
       actions: details == null
           ? null
           : (context) => [

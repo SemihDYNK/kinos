@@ -1,0 +1,192 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logging/logging.dart';
+
+import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
+import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/models/items/episode_model.dart';
+import 'package:kinos/models/items/item_shared_models.dart';
+import 'package:kinos/models/items/movie_model.dart';
+import 'package:kinos/models/items/season_model.dart';
+import 'package:kinos/models/items/series_model.dart';
+import 'package:kinos/providers/api_provider.dart';
+import 'package:kinos/providers/user_provider.dart';
+
+import '../stats_screen.dart' show viewingEventsProvider;
+import '../viewing_backfill.dart';
+import '../viewing_log.dart' show DatePrecision;
+import '../viewing_recorder.dart';
+import 'watch_date.dart';
+
+final _log = Logger('WatchDate');
+
+/// Le dernier choix de date de la session : « Comme le précédent ».
+final lastWatchDateProvider = StateProvider<WatchDate?>((ref) => null);
+
+final watchDateServiceProvider =
+    Provider<WatchDateService>((ref) => WatchDateService(ref));
+
+/// La date du jour où l'épisode précédent a été vu, s'il l'a été.
+final previousEpisodeDayProvider =
+    FutureProvider.autoDispose.family<DateTime?, String>((ref, id) async {
+  final api = ref.read(jellyApiProvider);
+  final item = (await api.usersUserIdItemsItemIdGet(itemId: id)).body;
+  if (item is! EpisodeModel) return null;
+  final response = await api.showsSeriesIdEpisodesGet(
+      seriesId: item.parentId, adjacentTo: id, enableUserData: true);
+  final items = response.body?.items ?? const <BaseItemDto>[];
+  final index = items.indexWhere((e) => e.id == id);
+  if (index <= 0) return null;
+  final previous = items[index - 1].userData;
+  if (previous?.played != true) return null;
+  return previous?.lastPlayedDate?.toLocal();
+});
+
+/// Marque un titre comme vu à la date choisie, et le retient pour le
+/// journal : Jellyfin garde la date, Kinos ce qu'on en sait vraiment.
+class WatchDateService {
+  WatchDateService(this.ref);
+  final Ref ref;
+
+  /// Renvoie les données utilisateur du titre une fois marqué.
+  Future<UserData?> mark(ItemBaseModel item, WatchDate date) async {
+    // Maintenant : le marquage d'avant, rien à retenir.
+    if (date is WatchNow) {
+      final response =
+          await ref.read(userProvider.notifier).markAsPlayed(true, item.id);
+      unawaited(_refreshJournal());
+      return response?.body;
+    }
+    final api = ref.read(jellyApiProvider);
+    if (date is! WatchNow) {
+      ref.read(lastWatchDateProvider.notifier).state = date;
+    }
+    final precision = precisionOf(date);
+    final marks = <String, WatchMark>{};
+
+    Future<UserData?> post(String id, DateTime? at) async {
+      final response = await api.usersUserIdPlayedItemsItemIdPost(
+          itemId: id, datePlayed: at);
+      return response.isSuccessful ? UserData.fromDto(response.body) : null;
+    }
+
+    UserData? result;
+    final container = item is SeriesModel || item is SeasonModel;
+    final perEpisode =
+        container && (date is WatchAtRelease || date is WatchDuring);
+    if (!perEpisode) {
+      final at = switch (date) {
+        WatchNow() => DateTime.now(),
+        WatchAtRelease() => _release(item),
+        _ => uniformDate(date, release: _release(item)),
+      };
+      // Une date de sortie inconnue : l'année de sortie, sinon inconnue.
+      final known = date is WatchAtRelease && at == null
+          ? (item.overview.yearAired == null
+              ? const WatchUnknown()
+              : WatchInYear(item.overview.yearAired!))
+          : null;
+      final sent =
+          known == null ? at! : uniformDate(known, release: _release(item))!;
+      result = await post(item.id, sent);
+      if (date is! WatchNow) {
+        final mark = WatchMark(
+            sent: sent,
+            precision: known == null ? precision : precisionOf(known));
+        marks[item.id] = mark;
+        if (container) {
+          for (final episode in await _episodes(item)) {
+            marks[episode.id] = mark;
+          }
+        }
+      }
+    } else {
+      final episodes = await _episodes(item);
+      final days = date is WatchDuring
+          ? spreadDays(date.start, date.end, episodes.length)
+          : _airDays(episodes, fallback: _release(item));
+      for (var i = 0; i < episodes.length; i += 6) {
+        await Future.wait([
+          for (var k = i; k < (i + 6).clamp(0, episodes.length); k++)
+            post(episodes[k].id, days[k]),
+        ]);
+      }
+      for (var k = 0; k < episodes.length; k++) {
+        marks[episodes[k].id] =
+            WatchMark(sent: days[k], precision: DatePrecision.day);
+      }
+      result =
+          (await api.usersUserIdItemsItemIdGet(itemId: item.id)).body?.userData;
+    }
+    if (marks.isNotEmpty) {
+      await ref.read(watchMarkStoreProvider)?.putAll(marks);
+    }
+    unawaited(_refreshJournal());
+    return result;
+  }
+
+  /// Marque comme non vu (la progression repart de zéro), et relit le
+  /// journal.
+  Future<UserData?> unmark(ItemBaseModel item) async {
+    final response =
+        await ref.read(userProvider.notifier).markAsPlayed(false, item.id);
+    unawaited(_refreshJournal());
+    return response?.body;
+  }
+
+  /// La date de sortie d'un film ou d'un épisode ; null si Jellyfin ne la
+  /// connaît pas (un film sans date y reçoit « maintenant »).
+  DateTime? _release(ItemBaseModel item) {
+    final date = switch (item) {
+      MovieModel(:final premiereDate) => premiereDate,
+      EpisodeModel(:final dateAired) => dateAired,
+      _ => null,
+    };
+    if (date == null ||
+        date.isAfter(DateTime.now().subtract(const Duration(days: 1)))) {
+      return null;
+    }
+    return noon(date.toLocal());
+  }
+
+  /// Les épisodes vus d'une série ou d'une saison, dans l'ordre ; les
+  /// épisodes spéciaux à la fin.
+  Future<List<EpisodeModel>> _episodes(ItemBaseModel item) async {
+    final api = ref.read(jellyApiProvider);
+    final response = await api.showsSeriesIdEpisodesGet(
+      seriesId: item is SeasonModel ? item.seriesId : item.id,
+      seasonId: item is SeasonModel ? item.id : null,
+      isMissing: false,
+    );
+    final episodes = [
+      for (final dto in response.body?.items ?? const <BaseItemDto>[])
+        if (ItemBaseModel.fromBaseDto(dto, ref) case final EpisodeModel e)
+          if (e.dateAired == null || e.dateAired!.isBefore(DateTime.now())) e
+    ];
+    int order(EpisodeModel e) => e.season == 0 ? 1 << 20 : e.season;
+    episodes.sort((a, b) => order(a) != order(b)
+        ? order(a).compareTo(order(b))
+        : a.episode.compareTo(b.episode));
+    return episodes;
+  }
+
+  /// Chaque épisode à sa date de diffusion ; sans date, celle de l'épisode
+  /// d'avant (ou la sortie de la série).
+  List<DateTime> _airDays(List<EpisodeModel> episodes, {DateTime? fallback}) {
+    var last = fallback ?? noon(DateTime(2000));
+    return [
+      for (final e in episodes)
+        last = e.dateAired == null ? last : noon(e.dateAired!.toLocal()),
+    ];
+  }
+
+  Future<void> _refreshJournal() async {
+    try {
+      await ref.read(viewingBackfillProvider).rebuild();
+      ref.invalidate(viewingEventsProvider);
+    } catch (error) {
+      _log.warning('Journal non relu après un marquage : $error');
+    }
+  }
+}

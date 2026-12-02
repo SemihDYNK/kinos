@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinos/stats/watch_date/watch_date_menu.dart';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -180,14 +181,15 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
         ref.read(providerId.notifier).updateUserData(item, response.bodyOrThrow);
       },
       isPlayed: item.userData.played,
-      onTogglePlayed: () async {
-        final response = await ref.read(userProvider.notifier).markAsPlayed(
-              !item.userData.played,
-              item.id,
-            );
-        if (!mounted || response == null) return;
-        ref.read(providerId.notifier).updateUserData(item, response.bodyOrThrow);
-      },
+      watchedMenu: (_, close) => WatchDateMenu(
+          item: item,
+          played: item.userData.played,
+          host: context,
+          close: close,
+          onChanged: (data) {
+            if (!mounted || data == null) return;
+            ref.read(providerId.notifier).updateUserData(item, data);
+          }),
       actions: details == null
           ? null
           : (context) => [

@@ -125,7 +125,8 @@ ViewingStats computeStats(List<ViewingEvent> all,
     Map<String, KinosRating> ratings, StatsPeriod period) {
   final events = [
     for (final e in all)
-      if (period.contains(e.at)) e
+      // Une séance datée d'une année seulement n'entre dans aucun mois.
+      if (period.contains(e.at) && (period.month == null || e.knowsMonth)) e
   ]..sort((a, b) => a.at.compareTo(b.at));
   final years = ({for (final e in all) e.at.year}.toList()
     ..sort((a, b) => b.compareTo(a)));
@@ -154,9 +155,17 @@ ViewingStats computeStats(List<ViewingEvent> all,
           : at.day - 1;
   final buckets = List.filled(size, 0);
   final days = <DateTime, int>{};
+  // Une tranche demande la précision qui la décrit (le mois pour les mois
+  // d'une année, le jour pour les jours d'un mois) ; les jours, un jour.
+  final bucketed = period.year == null
+      ? (ViewingEvent e) => true
+      : period.month == null
+          ? (ViewingEvent e) => e.knowsMonth
+          : (ViewingEvent e) => e.knowsDay;
   for (final e in events) {
     final b = bucketOf(e.at);
-    if (b >= 0 && b < size) buckets[b] += e.seconds;
+    if (bucketed(e) && b >= 0 && b < size) buckets[b] += e.seconds;
+    if (!e.knowsDay) continue;
     final day = DateTime(e.at.year, e.at.month, e.at.day);
     days[day] = (days[day] ?? 0) + e.seconds;
   }
@@ -237,6 +246,7 @@ ViewingStats computeStats(List<ViewingEvent> all,
   // Les records.
   final perNight = <DateTime, List<ViewingEvent>>{};
   for (final e in episodes) {
+    if (!e.knowsDay) continue;
     (perNight[DateTime(e.at.year, e.at.month, e.at.day)] ??= []).add(e);
   }
   final night = perNight.entries.isEmpty
@@ -261,6 +271,7 @@ ViewingStats computeStats(List<ViewingEvent> all,
   // Le jour le plus chargé, la plus longue suite de jours.
   final titlesPerDay = <DateTime, int>{};
   for (final e in events) {
+    if (!e.knowsDay) continue;
     final day = DateTime(e.at.year, e.at.month, e.at.day);
     titlesPerDay[day] = (titlesPerDay[day] ?? 0) + 1;
   }

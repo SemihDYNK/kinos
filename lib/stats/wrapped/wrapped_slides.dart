@@ -182,9 +182,11 @@ List<WrappedSlide> buildWrappedSlides(WrappedInputs w) {
       ? null
       : DateTime(streak.start.year, streak.start.month,
           streak.start.day + streak.days);
-  final rhythmImages = fresh(data.timeline.where((e) => streak == null
-      ? busy != null && DateUtils.isSameDay(e.at, busy.day)
-      : !e.at.isBefore(streak.start) && e.at.isBefore(streakEnd!)));
+  final rhythmImages = fresh(data.timeline.where((e) =>
+      e.knowsDay &&
+      (streak == null
+          ? busy != null && DateUtils.isSameDay(e.at, busy.day)
+          : !e.at.isBefore(streak.start) && e.at.isBefore(streakEnd!))));
   final genreImages = fresh(genreTop);
   final directorImages = fresh(data.directorFilms);
   final actorImages = fresh(data.actorFilms);
@@ -240,7 +242,8 @@ List<WrappedSlide> buildWrappedSlides(WrappedInputs w) {
             colors: [
               for (final e in [
                 ...data.timeline
-                    .where((e) => e.at.month - 1 == stats.busiestBucket),
+                    .where((e) =>
+                        e.knowsMonth && e.at.month - 1 == stats.busiestBucket),
                 ...films,
               ].take(3))
                 w.tint(e)
@@ -1726,7 +1729,7 @@ List<ViewingEvent> _peakFilms(WrappedInputs w) {
   final peak = w.data.stats.busiestBucket;
   return [
     for (final e in w.data.timeline)
-      if (peak != null && e.at.month - 1 == peak) e
+      if (peak != null && e.knowsMonth && e.at.month - 1 == peak) e
   ]..sort((a, b) => (w.rating(b) ?? 0).compareTo(w.rating(a) ?? 0));
 }
 
@@ -2382,7 +2385,8 @@ class _StoryPage extends ConsumerWidget {
     final peakPosters = [
       ..._postersOf(inputs, _peakFilms(inputs)),
       for (final show in data.series)
-        if (peak != null && show.episodes.any((e) => e.at.month - 1 == peak))
+        if (peak != null &&
+            show.episodes.any((e) => e.knowsMonth && e.at.month - 1 == peak))
           if (inputs.art['series:${show.name}']?.poster case final image?)
             image,
     ].take(4).toList();

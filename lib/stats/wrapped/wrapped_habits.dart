@@ -80,6 +80,7 @@ WrappedPace? fastestSeason(
   for (final s in series) {
     final bySeason = <int, List<ViewingEvent>>{};
     for (final e in s.episodes) {
+      if (!e.knowsDay) continue;
       if (e.season case final season? when season > 0) {
         (bySeason[season] ??= []).add(e);
       }
@@ -114,6 +115,7 @@ double? bingeShare(List<({String name, List<ViewingEvent> episodes})> series) {
   for (final s in series) {
     final perDay = <DateTime, int>{};
     for (final e in s.episodes) {
+      if (!e.knowsDay) continue;
       final day = _day(e.at);
       perDay[day] = (perDay[day] ?? 0) + 1;
     }

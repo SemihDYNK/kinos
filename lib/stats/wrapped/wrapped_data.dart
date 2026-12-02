@@ -95,7 +95,11 @@ WrappedMarathon? wrappedMarathon(
     List<({String name, List<ViewingEvent> episodes})> series) {
   WrappedMarathon? best;
   for (final s in series) {
-    final episodes = [...s.episodes]..sort((a, b) => a.at.compareTo(b.at));
+    // Un enchaînement se lit au jour près : sans le jour, pas de marathon.
+    final episodes = [
+      for (final e in s.episodes)
+        if (e.knowsDay) e
+    ]..sort((a, b) => a.at.compareTo(b.at));
     var start = 0;
     for (var i = 1; i <= episodes.length; i++) {
       if (i < episodes.length &&

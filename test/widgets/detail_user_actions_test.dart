@@ -126,10 +126,25 @@ void main() {
             value);
       }
       expect(user.favourites, [true, false]);
+      // « Vu » ouvre le menu de la date : « Aujourd'hui », puis, déjà vu,
+      // « Marquer comme non vu ».
       for (final value in [true, false]) {
         await tester.tap(find.ancestor(
             of: find.byType(AnimatedWatchedIcon).first,
             matching: find.byType(IconButton)));
+        await tester.pumpAndSettle();
+        expect(
+            find.text(value ? 'Vu quand ?' : 'Modifier la date de visionnage'),
+            findsOneWidget);
+        if (value) {
+          await tester.tap(find.text("Aujourd'hui"));
+        } else {
+          // Au clavier : « Non vu » ferme la liste, tout en bas.
+          for (var i = 0; i < 15; i++) {
+            await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+          }
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        }
         await tester.pumpAndSettle();
         expect(
             tester
