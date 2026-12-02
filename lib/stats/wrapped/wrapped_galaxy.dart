@@ -72,6 +72,7 @@ class GalaxyPainter extends CustomPainter {
       this.corridor = .3,
       this.blades = AppWrapped.galaxyBlades,
       this.dim = 1,
+      this.slabs,
       this.seed = 5});
 
   final List<Color> tints;
@@ -80,6 +81,11 @@ class GalaxyPainter extends CustomPainter {
   /// La force des arêtes : moins de lumière quand beaucoup de texte se
   /// pose dessus (stories).
   final double dim;
+
+  /// Pour une image figée chargée de contenu (stories) : quelques grandes
+  /// lames bien espacées, à plat, au lieu du couloir de fines arêtes, qui
+  /// rayaient les affiches.
+  final int? slabs;
   final bool motion;
   final Offset focus;
   final ({Offset center, double radius})? veil;
@@ -137,10 +143,14 @@ class GalaxyPainter extends CustomPainter {
                 c, w * .5, [_hsla(h2, s2, .3, .28), _hsla(h2, s2, .1, 0)]));
     }
 
-    // Les lames, du fond vers la caméra.
     final scale = w / 1600;
+    if (slabs case final n?) {
+      _paintSlabs(canvas, size, n, colors, scale);
+    }
+    // Les lames, du fond vers la caméra.
+    final count = slabs == null ? blades : 0;
     final list = [
-      for (var i = 0; i < blades; i++) _blade(i, t, colors.length),
+      for (var i = 0; i < count; i++) _blade(i, t, colors.length),
     ]..sort((a, b) => b.z.compareTo(a.z));
     for (final b in list) {
       final fog = ((_far - b.z) / 1.15).clamp(0.0, 1.0);
@@ -245,6 +255,73 @@ class GalaxyPainter extends CustomPainter {
           ]));
   }
 
+  /// Les grandes lames des stories : réparties sur la largeur avec un
+  /// écart régulier, chacune une vitre large, son arête avant franche et
+  /// l'arrière fine, plus ou moins proche (lumière et largeur).
+  void _paintSlabs(
+      Canvas canvas, Size size, int n, List<Color> colors, double scale) {
+    final w = size.width, h = size.height;
+    final r = math.Random(seed);
+    for (var i = 0; i < n; i++) {
+      final near = .55 + r.nextDouble() * .45;
+      final width = w * (.18 + .1 * near);
+      final center = w * ((i + .5) / n + (r.nextDouble() - .5) * .35 / n);
+      final lean = (r.nextDouble() - .5) * .05 * h;
+      final x1 = center - width / 2, x2 = center + width / 2;
+      final tint = colors.length < 2 ? 0 : i % colors.length;
+      final (bh, bs) = _hs(colors[tint]);
+      final hue = bh + (r.nextDouble() - .5) * 30;
+      // Les arêtes regardent le centre : la franche du côté intérieur.
+      final front = center < w / 2 ? x2 : x1, back = center < w / 2 ? x1 : x2;
+      final pane = Path()
+        ..moveTo(x1 + lean, 0)
+        ..lineTo(x2 + lean, 0)
+        ..lineTo(x2 - lean, h)
+        ..lineTo(x1 - lean, h)
+        ..close();
+      canvas.drawPath(
+          pane,
+          Paint()
+            ..shader = ui.Gradient.linear(Offset(back, 0), Offset(front, 0), [
+              _hsla(hue, bs, .7, .03 * near * dim),
+              _hsla(hue, bs, .72, .13 * near * dim),
+            ]));
+      for (final (x, width, alpha) in [
+        (front, 3.0 * near, .75),
+        (back, 1.2 * near, .3),
+      ]) {
+        final a = alpha * near * dim;
+        final shader = ui.Gradient.linear(Offset.zero, Offset(0, h), [
+          _hsla(hue, math.min(.6, bs + .15), .84, 0),
+          _hsla(hue, math.min(.6, bs + .15), .84, a),
+          _hsla(hue, math.min(.6, bs + .15), .84, a),
+          _hsla(hue, math.min(.6, bs + .15), .84, 0),
+        ], const [
+          0,
+          .15,
+          .85,
+          1
+        ]);
+        final from = Offset(x + lean, 0), to = Offset(x - lean, h);
+        canvas.drawLine(
+            from,
+            to,
+            Paint()
+              ..shader = shader
+              ..blendMode = BlendMode.plus
+              ..strokeWidth = width * scale * 9
+              ..color = AppColors.textPrimary.withValues(alpha: .18));
+        canvas.drawLine(
+            from,
+            to,
+            Paint()
+              ..shader = shader
+              ..blendMode = BlendMode.plus
+              ..strokeWidth = math.max(1.2, width * scale * 1.6));
+      }
+    }
+  }
+
   /// La lame [i] à l'instant [t] : sa profondeur avance avec le travelling ;
   /// à chaque passage, elle renaît au fond à une autre place.
   _Blade _blade(int i, double t, int tintCount) {
@@ -282,6 +359,7 @@ class GalaxyPainter extends CustomPainter {
       old.focus != focus ||
       old.lit != lit ||
       old.dim != dim ||
+      old.slabs != slabs ||
       old.seed != seed ||
       !_sameColors(old.tints, tints);
 

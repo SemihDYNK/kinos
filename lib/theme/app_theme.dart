@@ -488,7 +488,10 @@ abstract final class AppWrapped {
   static const galaxyVeil = .6;
 
   /// La lumière des arêtes derrière une story, chargée de texte.
-  static const storyGalaxyLight = .4;
+  static const storyGalaxyLight = .7;
+
+  /// Le nombre de grandes lames derrière une story.
+  static const storySlabs = 3;
 
   /// La lame de verre qui passe d'une diapo à l'autre : durée, largeur et
   /// inclinaison (fractions de la largeur), traînée de lumière derrière.

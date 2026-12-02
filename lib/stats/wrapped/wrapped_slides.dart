@@ -2189,8 +2189,8 @@ class _StoryPage extends ConsumerWidget {
                           ? const Offset(.3, .42)
                           : const Offset(.5, .34),
                       corridor: .35,
-                      blades: AppWrapped.galaxyBlades - 8,
                       dim: AppWrapped.storyGalaxyLight,
+                      slabs: AppWrapped.storySlabs,
                       seed: (lead?.identity ?? '').hashCode ^ kind.index))
             else
               CustomPaint(
