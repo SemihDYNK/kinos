@@ -217,6 +217,34 @@ void main() {
       final size = (pill.renderObject! as RenderBox).size;
       expect(size.width, greaterThanOrEqualTo(size.height));
     }
+    // Et chaque icône est au centre de sa pastille.
+    for (final pill in find.byType(ActiveMaterial).evaluate()) {
+      final box = pill.renderObject! as RenderBox;
+      final center = box.localToGlobal(box.size.center(Offset.zero));
+      Element? stack;
+      pill.visitAncestorElements((e) {
+        if (e.widget is Stack) {
+          stack = e;
+          return false;
+        }
+        return true;
+      });
+      RenderBox? iconBox;
+      void visit(Element e) {
+        if (iconBox != null) return;
+        if (e.widget is Icon) {
+          iconBox = e.renderObject as RenderBox?;
+          return;
+        }
+        e.visitChildren(visit);
+      }
+
+      stack!.visitChildren(visit);
+      final iconCenter =
+          iconBox!.localToGlobal(iconBox!.size.center(Offset.zero));
+      expect((iconCenter.dy - center.dy).abs(), lessThan(1));
+      expect((iconCenter.dx - center.dx).abs(), lessThan(1.5));
+    }
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
@@ -264,8 +292,7 @@ void main() {
         overrides: [
           userProvider.overrideWith(TestUser.new),
           sideBarForceCollapsedProvider.overrideWith((ref) => false),
-          arrCredentialsStoreProvider
-              .overrideWithValue(const FakeArrStore()),
+          arrCredentialsStoreProvider.overrideWithValue(const FakeArrStore()),
         ],
         child: StackRouterScope(
             controller: router,
@@ -366,8 +393,7 @@ void main() {
         overrides: [
           userProvider.overrideWith(TestUser.new),
           sideBarForceCollapsedProvider.overrideWith((ref) => false),
-          arrCredentialsStoreProvider
-              .overrideWithValue(const FakeArrStore()),
+          arrCredentialsStoreProvider.overrideWithValue(const FakeArrStore()),
         ],
         child: StackRouterScope(
             controller: router,

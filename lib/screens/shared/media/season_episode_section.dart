@@ -21,6 +21,11 @@ import 'package:kinos/widgets/shared/media_progress_bar.dart';
 import 'package:kinos/widgets/shared/media_thumbnail.dart';
 import 'package:kinos/widgets/shared/glass_tabs.dart';
 import 'package:kinos/screens/shared/media/episode_row.dart';
+import 'package:kinos/screens/shared/media/item_context_menu.dart'
+    show lastItemMenuAt;
+import 'package:kinos/stats/watch_date/watch_date_menu.dart'
+    show showWatchDateDialog;
+import 'package:kinos/util/refresh_state.dart';
 
 /// Sélecteur de saison ([LabeledSelector], même composant que les
 /// sélecteurs de piste juste au-dessus) puis grille des épisodes de la
@@ -61,6 +66,30 @@ class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
     _selectedSeasonId = widget.initialSeasonId;
   }
 
+  /// Toute la saison au journal, d'un coup : aujourd'hui, à la sortie ou
+  /// une autre date, comme pour un film. Le menu s'ouvre sous le bouton.
+  Future<void> _markSeason(BuildContext button, SeasonModel season) async {
+    final box = button.findRenderObject() as RenderBox?;
+    if (box != null && box.hasSize) {
+      lastItemMenuAt = box.localToGlobal(box.size.bottomLeft(Offset.zero));
+    }
+    await showWatchDateDialog(context, ref, season, onChanged: (_) {
+      if (mounted) context.refreshData();
+    });
+  }
+
+  Widget _seasonButton(SeasonModel season) {
+    final seen = season.episodes.isNotEmpty &&
+        season.episodes.every((e) => e.userData.played);
+    return Builder(
+      builder: (button) => OutlinedButton.icon(
+        onPressed: () => _markSeason(button, season),
+        icon: Icon(seen ? AppIcons.watchedSelected : AppIcons.watched),
+        label: Text(seen ? 'Saison vue' : 'Marquer la saison vue'),
+      ),
+    );
+  }
+
   String _seasonLabel(BuildContext context, SeasonModel season) =>
       season.seasonName.trim().isNotEmpty &&
               season.seasonName != context.localized.season(1)
@@ -87,34 +116,40 @@ class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (withEpisodes.length > 1)
-                FrostedSurface(
-                  color: AppNavigation.surface,
-                  borderRadius: AppTopNavigation.capsuleBorder,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xxs),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: GlassTabs(activeIndex: index, children: [
-                        for (final season in withEpisodes)
-                          GlassTab(
-                            compact: true,
-                            label: _seasonLabel(context, season),
-                            active: season.id == selected.id,
-                            onTap: () => setState(() {
-                              _direction = withEpisodes.indexOf(season) >= index
-                                  ? 1
-                                  : -1;
-                              _selectedSeasonId = season.id;
-                            }),
-                          ),
-                      ]),
+              Row(children: [
+                if (withEpisodes.length > 1)
+                  Flexible(
+                      child: FrostedSurface(
+                    color: AppNavigation.surface,
+                    borderRadius: AppTopNavigation.capsuleBorder,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.xxs),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: GlassTabs(activeIndex: index, children: [
+                          for (final season in withEpisodes)
+                            GlassTab(
+                              compact: true,
+                              label: _seasonLabel(context, season),
+                              active: season.id == selected.id,
+                              onTap: () => setState(() {
+                                _direction =
+                                    withEpisodes.indexOf(season) >= index
+                                        ? 1
+                                        : -1;
+                                _selectedSeasonId = season.id;
+                              }),
+                            ),
+                        ]),
+                      ),
                     ),
-                  ),
-                )
-              else
-                Text(_seasonLabel(context, selected),
-                    style: AppTypography.sectionTitleSmall),
+                  ))
+                else
+                  Text(_seasonLabel(context, selected),
+                      style: AppTypography.sectionTitleSmall),
+                const SizedBox(width: AppSpacing.md),
+                _seasonButton(selected),
+              ]),
               const SizedBox(height: AppSpacing.md),
               AnimatedSwitcher(
                 duration: AppMotion.enabled(context)

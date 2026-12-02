@@ -695,6 +695,11 @@ abstract final class AppWrapped {
   static const exportThumbsHeight = 340.0;
   static const exportTitle = 44.0;
 
+  /// L'entrée de la fenêtre d'export (la fenêtre, puis ses vignettes en
+  /// cascade), et le vol d'une vignette vers son aperçu en grand.
+  static const exportEnter = Duration(milliseconds: 700);
+  static const exportPreview = Duration(milliseconds: 380);
+
   /// La carte du Wrapped sur l'accueil (décembre) : hauteur, taille du
   /// titre, et le nombre de films en dessous duquel elle ne s'affiche pas.
   static const homeCardHeight = 180.0;

@@ -154,7 +154,7 @@ void main() {
         'VOS SÉRIES',
         'VOTRE PROFIL DE SPECTATEUR',
         'VOTRE FILM DE L\'ANNÉE',
-        'VOTRE TOP',
+        'SÉRIE DE L\'ANNÉE',
       ]) {
         if (find.text(label).evaluate().isNotEmpty) seen.add(label);
       }

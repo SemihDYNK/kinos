@@ -92,8 +92,10 @@ typedef WrappedMarathon = ({
 /// (un film compte une fois par année), le total de films distincts, le
 /// temps passé devant l'écran et le premier film noté au journal.
 typedef WrappedEver = ({
-  List<({int year, int films})> years,
+  List<({int year, int films, int episodes})> years,
   int films,
+  int episodes,
+  int series,
   int seconds,
   ViewingEvent? first,
 });
@@ -129,13 +131,21 @@ const _minEverYears = 2;
 
 WrappedEver? wrappedEver(Iterable<ViewingEvent> all, int year) {
   final byYear = <int, Set<String>>{};
+  final episodesByYear = <int, int>{};
+  final shows = <String>{};
+  var episodes = 0;
   final films = <String>{};
   var seconds = 0;
   ViewingEvent? first;
   for (final e in all) {
     if (e.at.year > year) continue;
     seconds += e.seconds;
-    if (!e.isMovie) continue;
+    if (!e.isMovie) {
+      episodesByYear[e.at.year] = (episodesByYear[e.at.year] ?? 0) + 1;
+      episodes++;
+      shows.add(e.seriesTitle ?? e.title);
+      continue;
+    }
     (byYear[e.at.year] ??= {}).add(e.identity);
     films.add(e.identity);
     if (first == null || e.at.isBefore(first.at)) first = e;
@@ -145,9 +155,15 @@ WrappedEver? wrappedEver(Iterable<ViewingEvent> all, int year) {
   return (
     years: [
       for (var y = years.first; y <= year; y++)
-        (year: y, films: byYear[y]?.length ?? 0)
+        (
+          year: y,
+          films: byYear[y]?.length ?? 0,
+          episodes: episodesByYear[y] ?? 0
+        )
     ],
     films: films.length,
+    episodes: episodes,
+    series: shows.length,
     seconds: seconds,
     first: first,
   );
@@ -405,7 +421,12 @@ WrappedData computeWrapped(
       : takes.fold(0.0, (a, t) => a + gap(t).abs()) / takes.length / 2;
 
   double friendGap(FriendTake t) => t.mine - t.friends;
-  final disagree = friendTakes
+  // Un désaccord se lit face à plusieurs amis : deux au moins, et un
+  // seul ami seulement faute de mieux.
+  final several = friendTakes.where((t) => t.ratings.length >= 2).toList();
+  final disagree = (several.any((t) => friendGap(t).abs() >= friendsGap)
+          ? several
+          : friendTakes)
       .where((t) => friendGap(t).abs() >= friendsGap)
       .fold<FriendTake?>(
           null,

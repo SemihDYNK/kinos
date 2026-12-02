@@ -375,7 +375,8 @@ class _RhythmScene extends StatelessWidget {
                           : day.format(busy!.day),
                       style: _display(AppWrappedCanvas.large)),
                 ),
-                const SizedBox(height: AppWrappedCanvas.gutter),
+                // Le jambage du « j » de « jours » descend sous la ligne.
+                const SizedBox(height: AppWrappedCanvas.gutter * 2.4),
                 WrappedRise(
                   at: .4,
                   child: Text(

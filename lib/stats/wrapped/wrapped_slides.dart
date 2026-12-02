@@ -373,8 +373,8 @@ List<WrappedSlide> buildWrappedSlides(WrappedInputs w) {
         id: 'profile',
         seconds: AppWrapped.profile,
         tint: youTint,
-        builder: (_) =>
-            _ProfileScene(profile: data.profile, genres: stats.genres)),
+        builder: (_) => _ProfileScene(
+            profile: data.profile, genres: stats.genres, year: data.year)),
     if (data.soulmate case final soulmate?)
       WrappedSlide(
           id: 'soulmate',

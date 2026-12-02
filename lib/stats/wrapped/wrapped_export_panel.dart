@@ -43,7 +43,13 @@ class WrappedExportPanel extends ConsumerStatefulWidget {
   ConsumerState<WrappedExportPanel> createState() => _WrappedExportPanelState();
 }
 
-class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel> {
+class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel>
+    with SingleTickerProviderStateMixin {
+  /// L'entrée de la fenêtre : elle se pose (léger agrandissement, fondu),
+  /// puis ses vignettes arrivent en cascade.
+  late final _enter =
+      AnimationController(vsync: this, duration: AppWrapped.exportEnter);
+
   late final List<WrappedPage> _stories = wrappedStoryPages(widget.inputs);
   late final List<WrappedPage> _screens = wrappedExportPages(
       widget.inputs, widget.slides,
@@ -65,6 +71,20 @@ class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel> {
   void initState() {
     super.initState();
     _apply(_Preset.stories);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (AppMotion.enabled(context)) {
+        _enter.forward();
+      } else {
+        _enter.value = 1;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _enter.dispose();
+    super.dispose();
   }
 
   String _slideId(WrappedPage page) => widget.slides[_screens.indexOf(page)].id;
@@ -143,11 +163,17 @@ class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel> {
   }
 
   Future<void> _preview(WrappedPage page) async {
-    final toggle = await showDialog<bool>(
-      context: context,
+    // L'aperçu s'agrandit depuis sa vignette (même image en vol).
+    final motion = AppMotion.enabled(context);
+    final toggle = await Navigator.of(context).push<bool>(PageRouteBuilder(
+      opaque: false,
+      barrierDismissible: true,
       barrierColor: AppColors.scrim.withValues(alpha: .8),
-      builder: (context) => _Preview(page: page),
-    );
+      transitionDuration: motion ? AppWrapped.exportPreview : Duration.zero,
+      reverseTransitionDuration:
+          motion ? AppWrapped.exportPreview : Duration.zero,
+      pageBuilder: (context, _, __) => _Preview(page: page),
+    ));
     if (toggle == true) _toggle(page);
   }
 
@@ -181,138 +207,154 @@ class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel> {
                 const BoxConstraints(maxWidth: AppWrapped.exportPanelWidth),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: FrostedSurface(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.xl),
-                  child: FocusTraversalGroup(
-                    child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(children: [
-                            Expanded(
-                              child: Text('Exporter votre Wrapped',
-                                  style: AppTypography.heroEditorial.copyWith(
-                                      fontSize: AppWrapped.exportTitle)),
-                            ),
-                            TextButton(
-                                onPressed: widget.onClose,
-                                child: const Text('Revenir au récap (Échap)')),
-                          ]),
-                          const SizedBox(height: AppSpacing.md),
-                          GlassTabs(
-                            activeIndex: _storyFormat ? 0 : 1,
-                            children: [
-                              GlassTab(
-                                  label:
-                                      'Stories 9:16 · $storyCount/${_stories.length}',
-                                  active: _storyFormat,
-                                  onTap: () =>
-                                      setState(() => _storyFormat = true)),
-                              GlassTab(
-                                  label:
-                                      'Diapos 16:9 · $screenCount/${_screens.length}',
-                                  active: !_storyFormat,
-                                  onTap: () =>
-                                      setState(() => _storyFormat = false)),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          Wrap(runSpacing: AppSpacing.xs, children: [
-                            preset('Le récap seul', _Preset.recap),
-                            preset('Les ${_stories.length} stories',
-                                _Preset.stories),
-                            preset('Acte I', _Preset.act1),
-                            preset('Acte II', _Preset.act2),
-                            preset('Acte III', _Preset.act3),
-                            preset('Acte IV', _Preset.act4),
-                            preset('Tout', _Preset.all),
-                            if (_preset == _Preset.custom)
-                              const Chip(label: Text('Personnalisé')),
-                          ]),
-                          const SizedBox(height: AppSpacing.md),
-                          SizedBox(
-                            height: AppWrapped.exportThumbsHeight,
-                            child: _storyFormat
-                                ? ListView.separated(
-                                    scrollDirection: Axis.horizontal,
-                                    padding:
-                                        const EdgeInsets.all(AppSpacing.xs),
-                                    itemCount: pages.length,
-                                    separatorBuilder: (_, __) =>
-                                        const SizedBox(width: AppSpacing.md),
-                                    itemBuilder: (context, i) =>
-                                        _thumb(pages[i], i == 0),
-                                  )
-                                : GridView.builder(
-                                    padding:
-                                        const EdgeInsets.all(AppSpacing.xs),
-                                    gridDelegate:
-                                        const SliverGridDelegateWithFixedCrossAxisCount(
-                                            crossAxisCount: 5,
-                                            mainAxisSpacing: AppSpacing.md,
-                                            crossAxisSpacing: AppSpacing.md,
-                                            childAspectRatio: 16 / 11),
-                                    itemCount: pages.length,
-                                    itemBuilder: (context, i) =>
-                                        _thumb(pages[i], i == 0),
-                                  ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                              'Entrée ou clic : cocher · A : agrandir · ← → : parcourir',
-                              style: AppTypography.meta
-                                  .copyWith(color: AppColors.textSecondary)),
-                          const Divider(height: AppSpacing.xl),
-                          Row(children: [
-                            Switch(
-                                value: _name,
-                                onChanged: busy
-                                    ? null
-                                    : (v) => setState(() => _name = v)),
-                            const SizedBox(width: AppSpacing.xs),
-                            Text('Afficher mon nom', style: text.bodyMedium),
-                            const Spacer(),
-                            if (_progress case (final done, final total))
-                              Text(
-                                  'Image ${done + 1 > total ? total : done + 1} sur $total…',
-                                  style: text.bodyMedium)
-                            else if (_done case final dir?)
-                              Flexible(
-                                child: Text('Enregistré dans ${dir.path}',
-                                    overflow: TextOverflow.ellipsis,
-                                    style: text.bodyMedium?.copyWith(
-                                        color: AppColors.textSecondary)),
-                              )
-                            else if (_error case final error?)
-                              Flexible(
-                                child: Text('L\'export a échoué : $error',
-                                    overflow: TextOverflow.ellipsis,
-                                    style: text.bodyMedium),
+              child: AnimatedBuilder(
+                animation: _enter,
+                child: FrostedSurface(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    child: FocusTraversalGroup(
+                      child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              Expanded(
+                                child: Text('Exporter votre Wrapped',
+                                    style: AppTypography.heroEditorial.copyWith(
+                                        fontSize: AppWrapped.exportTitle)),
                               ),
-                            const SizedBox(width: AppSpacing.md),
-                            if (_done case final dir?) ...[
-                              OutlinedButton(
-                                  onPressed: () => openWrappedDirectory(dir),
-                                  child: const Text('Ouvrir le dossier')),
-                              const SizedBox(width: AppSpacing.xs),
-                            ],
-                            FilledButton(
-                                onPressed: busy || count == 0 ? null : _export,
-                                child: Text(count == 0
-                                    ? 'Rien à exporter'
-                                    : 'Exporter ($count ${count > 1 ? 'images' : 'image'})')),
-                          ]),
-                          if (_progress case (final done, final total))
-                            Padding(
-                              padding:
-                                  const EdgeInsets.only(top: AppSpacing.xs),
-                              child: LinearProgressIndicator(
-                                  value: total == 0 ? null : done / total),
+                              TextButton(
+                                  onPressed: widget.onClose,
+                                  child:
+                                      const Text('Revenir au récap (Échap)')),
+                            ]),
+                            const SizedBox(height: AppSpacing.md),
+                            GlassTabs(
+                              activeIndex: _storyFormat ? 0 : 1,
+                              children: [
+                                GlassTab(
+                                    label:
+                                        'Stories 9:16 · $storyCount/${_stories.length}',
+                                    active: _storyFormat,
+                                    onTap: () =>
+                                        setState(() => _storyFormat = true)),
+                                GlassTab(
+                                    label:
+                                        'Diapos 16:9 · $screenCount/${_screens.length}',
+                                    active: !_storyFormat,
+                                    onTap: () =>
+                                        setState(() => _storyFormat = false)),
+                              ],
                             ),
-                        ]),
+                            const SizedBox(height: AppSpacing.md),
+                            Wrap(runSpacing: AppSpacing.xs, children: [
+                              preset('Le récap seul', _Preset.recap),
+                              preset('Les ${_stories.length} stories',
+                                  _Preset.stories),
+                              preset('Acte I', _Preset.act1),
+                              preset('Acte II', _Preset.act2),
+                              preset('Acte III', _Preset.act3),
+                              preset('Acte IV', _Preset.act4),
+                              preset('Tout', _Preset.all),
+                              if (_preset == _Preset.custom)
+                                const Chip(label: Text('Personnalisé')),
+                            ]),
+                            const SizedBox(height: AppSpacing.md),
+                            SizedBox(
+                              height: AppWrapped.exportThumbsHeight,
+                              child: _storyFormat
+                                  ? ListView.separated(
+                                      scrollDirection: Axis.horizontal,
+                                      padding:
+                                          const EdgeInsets.all(AppSpacing.xs),
+                                      itemCount: pages.length,
+                                      separatorBuilder: (_, __) =>
+                                          const SizedBox(width: AppSpacing.md),
+                                      itemBuilder: (context, i) =>
+                                          _cascade(i, _thumb(pages[i], i == 0)),
+                                    )
+                                  : GridView.builder(
+                                      padding:
+                                          const EdgeInsets.all(AppSpacing.xs),
+                                      gridDelegate:
+                                          const SliverGridDelegateWithFixedCrossAxisCount(
+                                              crossAxisCount: 5,
+                                              mainAxisSpacing: AppSpacing.md,
+                                              crossAxisSpacing: AppSpacing.md,
+                                              childAspectRatio: 16 / 11),
+                                      itemCount: pages.length,
+                                      itemBuilder: (context, i) =>
+                                          _cascade(i, _thumb(pages[i], i == 0)),
+                                    ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                                'Entrée ou clic : cocher · A : agrandir · ← → : parcourir',
+                                style: AppTypography.meta
+                                    .copyWith(color: AppColors.textSecondary)),
+                            const Divider(height: AppSpacing.xl),
+                            Row(children: [
+                              Switch(
+                                  value: _name,
+                                  onChanged: busy
+                                      ? null
+                                      : (v) => setState(() => _name = v)),
+                              const SizedBox(width: AppSpacing.xs),
+                              Text('Afficher mon nom', style: text.bodyMedium),
+                              const Spacer(),
+                              if (_progress case (final done, final total))
+                                Text(
+                                    'Image ${done + 1 > total ? total : done + 1} sur $total…',
+                                    style: text.bodyMedium)
+                              else if (_done case final dir?)
+                                Flexible(
+                                  child: Text('Enregistré dans ${dir.path}',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: text.bodyMedium?.copyWith(
+                                          color: AppColors.textSecondary)),
+                                )
+                              else if (_error case final error?)
+                                Flexible(
+                                  child: Text('L\'export a échoué : $error',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: text.bodyMedium),
+                                ),
+                              const SizedBox(width: AppSpacing.md),
+                              if (_done case final dir?) ...[
+                                OutlinedButton(
+                                    onPressed: () => openWrappedDirectory(dir),
+                                    child: const Text('Ouvrir le dossier')),
+                                const SizedBox(width: AppSpacing.xs),
+                              ],
+                              FilledButton(
+                                  onPressed:
+                                      busy || count == 0 ? null : _export,
+                                  child: Text(count == 0
+                                      ? 'Rien à exporter'
+                                      : 'Exporter ($count ${count > 1 ? 'images' : 'image'})')),
+                            ]),
+                            if (_progress case (final done, final total))
+                              Padding(
+                                padding:
+                                    const EdgeInsets.only(top: AppSpacing.xs),
+                                child: LinearProgressIndicator(
+                                    value: total == 0 ? null : done / total),
+                              ),
+                          ]),
+                    ),
                   ),
                 ),
+                builder: (context, child) {
+                  final t = AppMotion.enterCurve
+                      .transform((_enter.value / .5).clamp(0.0, 1.0));
+                  return Opacity(
+                    opacity: t,
+                    child: Transform.scale(
+                        scale: AppMotion.menuInScale +
+                            (1 - AppMotion.menuInScale) * t,
+                        child: child),
+                  );
+                },
               ),
             ),
           ),
@@ -320,6 +362,24 @@ class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel> {
       ),
     );
   }
+
+  /// Une vignette qui entre après la fenêtre, un peu après la
+  /// précédente.
+  Widget _cascade(int index, Widget child) => AnimatedBuilder(
+        animation: _enter,
+        child: child,
+        builder: (context, child) {
+          final start = (.35 + index * .05).clamp(0.0, .8);
+          final t = AppWrappedCanvas.riseCurve.transform(
+              ((_enter.value - start) / (1 - start)).clamp(0.0, 1.0));
+          return Opacity(
+            opacity: t,
+            child: Transform.translate(
+                offset: Offset(0, AppWrappedCanvas.riseDistance * (1 - t)),
+                child: child),
+          );
+        },
+      );
 
   Widget _thumb(WrappedPage page, bool first) {
     final on = _chosen.contains(page.file);
@@ -337,6 +397,9 @@ class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel> {
         label: label,
         child: FocusRing(
           autofocus: first,
+          // Au survol ou au focus, la vignette se soulève comme une
+          // affiche.
+          posterMotion: true,
           borderRadius: AppRadii.controlBorder,
           onActivate: () => _toggle(page),
           child: Column(
@@ -351,12 +414,16 @@ class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel> {
                         ? AppDurations.hover
                         : Duration.zero,
                     child: Stack(fit: StackFit.expand, children: [
-                      ClipRRect(
-                        borderRadius: AppRadii.controlBorder,
-                        child: FittedBox(
-                          child: SizedBox.fromSize(
-                              size: size,
-                              child: IgnorePointer(child: wrappedStill(page))),
+                      Hero(
+                        tag: 'wrapped-export:${page.file}',
+                        child: ClipRRect(
+                          borderRadius: AppRadii.controlBorder,
+                          child: FittedBox(
+                            child: SizedBox.fromSize(
+                                size: size,
+                                child:
+                                    IgnorePointer(child: wrappedStill(page))),
+                          ),
                         ),
                       ),
                       Positioned(
@@ -495,11 +562,14 @@ class _Preview extends StatelessWidget {
             child: Center(
               child: AspectRatio(
                 aspectRatio: size.aspectRatio,
-                child: ClipRRect(
-                  borderRadius: AppRadii.controlBorder,
-                  child: FittedBox(
-                    child: SizedBox.fromSize(
-                        size: size, child: wrappedStill(page)),
+                child: Hero(
+                  tag: 'wrapped-export:${page.file}',
+                  child: ClipRRect(
+                    borderRadius: AppRadii.controlBorder,
+                    child: FittedBox(
+                      child: SizedBox.fromSize(
+                          size: size, child: wrappedStill(page)),
+                    ),
                   ),
                 ),
               ),

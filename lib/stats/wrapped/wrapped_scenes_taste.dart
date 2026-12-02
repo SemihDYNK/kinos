@@ -125,6 +125,9 @@ class _CardsSceneState extends State<_CardsScene> {
           left: _slots[i].$1.dx,
           top: _slots[i].$1.dy,
           child: MouseRegion(
+            // La place de la carte au repos : soulevée, elle ne quitte pas
+            // le survol (pas de va-et-vient).
+            hitTestBehavior: HitTestBehavior.opaque,
             onEnter: (_) => setState(() => _hovered = i),
             onExit: (_) => setState(() => _hovered = null),
             child: _Dealt(
@@ -533,9 +536,21 @@ class _VoyageScene extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const _Eyebrow('Votre voyage dans le temps'),
           const SizedBox(height: AppWrappedCanvas.gutter / 2),
-          Text('${arrived ? median ?? oldestYear : year}',
-              style: _display(AppWrappedCanvas.large).copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()])),
+          AnimatedSwitcher(
+            duration: motion
+                ? AppWrappedCanvas.exit + const Duration(milliseconds: 240)
+                : Duration.zero,
+            switchInCurve: AppMotion.swapIn,
+            switchOutCurve: AppMotion.swapOut,
+            layoutBuilder: (current, previous) => Stack(
+                alignment: Alignment.centerLeft,
+                children: [...previous, if (current != null) current]),
+            child: Text(
+                key: ValueKey(arrived),
+                '${arrived ? median ?? oldestYear : year}',
+                style: _display(AppWrappedCanvas.large).copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()])),
+          ),
           const SizedBox(height: AppWrappedCanvas.gutter / 2),
           AnimatedSwitcher(
             duration: motion
@@ -631,7 +646,8 @@ List<double> _desaturate(double amount) {
   ];
 }
 
-/// Le tour du monde : le nombre de pays, puis les cinq premiers en barres.
+/// Le tour du monde : le nombre de pays, et les cinq premiers en barres,
+/// d'un seul bloc centré.
 class _WorldScene extends StatelessWidget {
   const _WorldScene({required this.world});
   final WrappedWorld world;
@@ -642,84 +658,106 @@ class _WorldScene extends StatelessWidget {
     final shown = countries.take(AppWrapped.worldCountries).toList();
     final top = shown.first.films;
     return _Scene(children: [
-      Positioned(
-        left: AppWrappedCanvas.inset,
-        top: 0,
-        bottom: 0,
-        width: 560,
-        child: _Block(
-            width: 560,
-            alignment: Alignment.centerLeft,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+      Positioned.fill(
+        child: Center(
+          child: _Block(
+            width: _canvas.width - 2 * AppWrappedCanvas.inset,
+            alignment: Alignment.center,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const _Eyebrow('Votre tour du monde'),
-                WrappedRise(
-                  at: .15,
-                  child: WrappedCount(
-                      value: countries.length,
-                      at: .3,
-                      style: _display(AppWrappedCanvas.huge)),
+                SizedBox(
+                  width: 460,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _Eyebrow('Votre tour du monde'),
+                      const SizedBox(height: 10),
+                      WrappedRise(
+                        at: .15,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                WrappedCount(
+                                    value: countries.length,
+                                    at: .3,
+                                    style: _display(AppWrappedCanvas.huge)),
+                                const SizedBox(width: 16),
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 26),
+                                  child: Text('pays',
+                                      style: _display(AppWrappedCanvas.mid)),
+                                ),
+                              ]),
+                        ),
+                      ),
+                      const SizedBox(height: AppWrappedCanvas.gutter),
+                      WrappedRise(
+                        at: .5,
+                        child: Text(
+                            'Du plus vu, ${countryName(countries.first.code)}, '
+                            'jusqu\'au plus rare, '
+                            '${countryName(countries.last.code)}.',
+                            style: _text(AppWrappedCanvas.lead)),
+                      ),
+                    ],
+                  ),
                 ),
-                WrappedRise(
-                  at: .4,
-                  child: Text(countries.length > 1 ? 'pays' : 'pays',
-                      style: _text(AppWrappedCanvas.mid * .4, alpha: 1)),
-                ),
-                const SizedBox(height: AppWrappedCanvas.gutter),
-                WrappedRise(
-                  at: .6,
-                  child: Text('jusqu\'à ${countryName(countries.last.code)}',
-                      style: _text(AppWrappedCanvas.lead)),
+                const SizedBox(width: 90),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final (i, c) in shown.indexed)
+                        Padding(
+                          padding: EdgeInsets.only(
+                              top: i == 0 ? 0 : AppWrappedCanvas.gutter * 1.1),
+                          child: Builder(builder: (context) {
+                            final grow = WrappedClock.at(context, .6 + i * .12,
+                                length: 1, curve: AppWrappedCanvas.riseCurve);
+                            return Opacity(
+                              opacity: math.min(1, grow * 2),
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(children: [
+                                      Expanded(
+                                          child: Text(countryName(c.code),
+                                              style: _text(
+                                                  AppWrappedCanvas.lead,
+                                                  alpha: 1,
+                                                  weight: FontWeight.w600))),
+                                      Text(_films(c.films),
+                                          style: _text(AppWrappedCanvas.body)),
+                                    ]),
+                                    const SizedBox(height: 10),
+                                    FractionallySizedBox(
+                                      alignment: Alignment.centerLeft,
+                                      widthFactor: c.films / top * grow,
+                                      child: Container(
+                                        height: 14,
+                                        decoration: BoxDecoration(
+                                            color: _inkAt(i == 0 ? .95 : .3),
+                                            borderRadius:
+                                                BorderRadius.circular(7)),
+                                      ),
+                                    ),
+                                  ]),
+                            );
+                          }),
+                        ),
+                    ],
+                  ),
                 ),
               ],
-            )),
-      ),
-      Positioned(
-        right: AppWrappedCanvas.inset,
-        top: 0,
-        bottom: 0,
-        width: 720,
-        child: _Block(
-            width: 720,
-            alignment: Alignment.centerRight,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final (i, c) in shown.indexed) ...[
-                  Builder(builder: (context) {
-                    final grow = WrappedClock.at(context, .6 + i * .12,
-                        length: 1, curve: AppWrappedCanvas.riseCurve);
-                    return Opacity(
-                      opacity: math.min(1, grow * 2),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(children: [
-                              Expanded(
-                                  child: Text(countryName(c.code),
-                                      style: _text(AppWrappedCanvas.lead,
-                                          alpha: 1, weight: FontWeight.w600))),
-                              Text(_films(c.films),
-                                  style: _text(AppWrappedCanvas.body)),
-                            ]),
-                            const SizedBox(height: 10),
-                            Container(
-                              width: 720 * c.films / top * grow,
-                              height: 14,
-                              decoration: BoxDecoration(
-                                  color: _inkAt(i == 0 ? .95 : .3),
-                                  borderRadius: BorderRadius.circular(7)),
-                            ),
-                          ]),
-                    );
-                  }),
-                  const SizedBox(height: AppWrappedCanvas.gutter * 1.3),
-                ],
-              ],
-            )),
+            ),
+          ),
+        ),
       ),
     ]);
   }

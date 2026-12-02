@@ -561,8 +561,9 @@ class _RailRowState extends State<_RailRow> {
               minHeight:
                   AppNavigation.railRowHeight * context.tokens.density.scale),
           // L'élément actif : la même pastille de verre éclairée que l'onglet
-          // actif de la barre du haut, qui apparaît en fondu.
-          child: Stack(children: [
+          // actif de la barre du haut, qui apparaît en fondu. L'icône se
+          // centre dans la pastille, en hauteur comme en largeur.
+          child: Stack(alignment: AlignmentDirectional.centerStart, children: [
             // Survol : un voile léger de la forme de la pastille active, qui
             // s'allume ensuite en pastille quand l'élément est choisi.
             Positioned.fill(

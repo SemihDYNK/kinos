@@ -4,26 +4,105 @@ part of 'wrapped_slides.dart';
 // Acte IV : vous. Puis depuis toujours, et le récap.
 // ---------------------------------------------------------------------------
 
-/// Votre profil de spectateur : son titre en très grand, sa phrase, ses
-/// faits.
+/// Votre profil de spectateur, en carte à collectionner : son emblème,
+/// son titre, sa phrase et ses faits, sur le verre des cartes des fidèles ;
+/// vos genres en nuage à côté.
 class _ProfileScene extends StatelessWidget {
-  const _ProfileScene({required this.profile, required this.genres});
+  const _ProfileScene(
+      {required this.profile, required this.genres, required this.year});
   final WrappedProfile profile;
+  final int year;
 
-  /// Les genres de l'année, en nuage autour du titre.
+  /// Les genres de l'année, en nuage autour de la carte.
   final List<Ranked> genres;
+
+  static IconData emblem(String id) => switch (id) {
+        'night' => Icons.nightlight_round,
+        'weekend' => Icons.weekend_rounded,
+        'binge' => Icons.bolt_rounded,
+        'series' => Icons.live_tv_rounded,
+        'explorer' => Icons.explore_rounded,
+        'world' => Icons.public_rounded,
+        'classic' => Icons.history_rounded,
+        'faithful' => Icons.repeat_rounded,
+        _ => Icons.local_movies_rounded,
+      };
 
   @override
   Widget build(BuildContext context) {
     final shown = genres.take(19).toList();
     final top = shown.isEmpty ? 1 : shown.first.count;
     return _Scene(children: [
+      Positioned(
+        left: AppWrappedCanvas.inset,
+        top: 92,
+        child: const _Eyebrow('Votre profil de spectateur'),
+      ),
+      Positioned(
+        left: AppWrappedCanvas.inset + 20,
+        top: 150,
+        child: _Dealt(
+          at: .2,
+          angle: -3,
+          lifted: false,
+          child: _CardFrame(
+            width: 420,
+            height: 620,
+            rank: 'PROFIL',
+            year: year,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AspectRatio(
+                  aspectRatio: 1.3,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      gradient: RadialGradient(
+                        center: const Alignment(-.3, -.4),
+                        radius: 1.1,
+                        colors: [_inkAt(.16), _inkAt(.03)],
+                      ),
+                    ),
+                    child: Center(
+                      child: WrappedRise(
+                        at: .7,
+                        child: Icon(emblem(profile.id),
+                            size: 140, color: _inkAt(.9)),
+                      ),
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                _Fit(profile.title, width: 330, style: _display(68)),
+                const SizedBox(height: 10),
+                Text(profile.line,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: _text(AppWrappedCanvas.body, alpha: 1)),
+                Container(
+                    height: 1,
+                    margin: const EdgeInsets.symmetric(vertical: 14),
+                    color: _inkAt(.16)),
+                for (final fact in profile.facts.take(2))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(fact,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _text(AppWrappedCanvas.caption)),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
       if (shown.isNotEmpty)
         Positioned(
           right: AppWrappedCanvas.inset,
-          top: 110,
+          top: 150,
           bottom: 110,
-          width: 600,
+          width: 760,
           child: Center(
             child: Wrap(
               alignment: WrapAlignment.end,
@@ -33,9 +112,9 @@ class _ProfileScene extends StatelessWidget {
               children: [
                 for (final (i, g) in shown.indexed)
                   WrappedRise(
-                    at: .6 + i * .05,
+                    at: .9 + i * .05,
                     child: Text(g.name.toUpperCase(),
-                        style: _display(28 + 52 * g.count / top,
+                        style: _display(30 + 62 * g.count / top,
                             color: _inkAt(
                                 i == 0 ? .9 : .18 + .4 * g.count / top))),
                   ),
@@ -43,43 +122,79 @@ class _ProfileScene extends StatelessWidget {
             ),
           ),
         ),
-      Positioned(
-        left: AppWrappedCanvas.inset,
-        width: 760,
-        top: 0,
-        bottom: 0,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const _Eyebrow('Votre profil de spectateur'),
-            const SizedBox(height: AppWrappedCanvas.gutter / 2),
-            WrappedRise(
-              at: .15,
-              child: _Fit(profile.title,
-                  width: 760, style: _display(AppWrappedCanvas.title)),
-            ),
-            const SizedBox(height: AppWrappedCanvas.gutter),
-            WrappedRise(
-              at: .4,
-              child: SizedBox(
-                width: 720,
-                child: Text(profile.line,
-                    style: _text(AppWrappedCanvas.lead + 4, alpha: 1)),
-              ),
-            ),
-            const SizedBox(height: AppWrappedCanvas.gutter * 1.5),
-            for (final (i, fact) in profile.facts.indexed)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: WrappedRise(
-                    at: .8 + i * .2,
-                    child: Text(fact, style: _text(AppWrappedCanvas.body))),
-              ),
+    ]);
+  }
+}
+
+/// Le cadre d'une carte à collectionner : verre graphite, liseré clair,
+/// lueur de la teinte en bas, et sa tranche verticale.
+class _CardFrame extends StatelessWidget {
+  const _CardFrame(
+      {required this.width,
+      required this.height,
+      required this.rank,
+      required this.year,
+      required this.child});
+  final double width;
+  final double height;
+  final String rank;
+  final int year;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    const radius = BorderRadius.vertical(
+        top: Radius.circular(26), bottom: Radius.circular(22));
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            _inkAt(.09),
+            _inkAt(.03),
+            (GlassTint.lightOf(context) ?? _ink).withValues(alpha: .08),
           ],
+          stops: const [0, .45, 1],
+        ),
+        boxShadow: [
+          BoxShadow(
+              color: AppColors.scrim.withValues(alpha: .55),
+              blurRadius: 60,
+              offset: const Offset(0, 30)),
+        ],
+      ),
+      child: CustomPaint(
+        painter: MaterialLight(radius),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 22, 14, 20),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: child),
+            Container(
+              width: 26,
+              margin: const EdgeInsets.only(left: 10),
+              decoration: BoxDecoration(
+                  border: Border(left: BorderSide(color: _inkAt(.12)))),
+              child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    RotatedBox(
+                        quarterTurns: 1,
+                        child: Text(rank, style: _display(22))),
+                    RotatedBox(
+                        quarterTurns: 1,
+                        child: Text('KINOS · WRAPPED $year',
+                            style: _eyebrowStyle.copyWith(
+                                fontSize: 11, letterSpacing: 11 * .25))),
+                  ]),
+            ),
+          ]),
         ),
       ),
-    ]);
+    );
   }
 }
 
@@ -133,16 +248,18 @@ class _SoulmateScene extends ConsumerWidget {
         ? AppWrappedCanvas.exit + const Duration(milliseconds: 240)
         : Duration.zero;
     Widget slide(Widget child) => AnimatedSwitcher(
-          duration: swapDuration,
-          switchInCurve: AppMotion.swapIn,
-          switchOutCurve: AppMotion.swapOut,
+          duration: motion ? const Duration(milliseconds: 520) : Duration.zero,
+          // Deux affiches peuvent se fondre l'une dans l'autre : la
+          // suivante arrive de la droite pendant que l'autre s'efface.
+          switchInCurve: AppWrappedCanvas.riseCurve,
+          switchOutCurve: Curves.easeIn,
           transitionBuilder: (child, animation) {
             final incoming = child.key == ValueKey(index);
             return FadeTransition(
               opacity: animation,
               child: SlideTransition(
                   position: animation.drive(Tween(
-                      begin: Offset(incoming ? .35 : -.35, 0),
+                      begin: Offset(incoming ? .12 : -.12, 0),
                       end: Offset.zero)),
                   child: child),
             );
@@ -514,6 +631,16 @@ class _EverScene extends StatelessWidget {
               Text('films', style: _display(AppWrappedCanvas.mid * 1.15)),
             ]),
           ),
+          if (ever.episodes > 0) ...[
+            const SizedBox(height: 14),
+            WrappedRise(
+              at: .3,
+              child: Text(
+                  'et ${_plural(ever.episodes, 'épisode', 'épisodes')} de '
+                  '${_plural(ever.series, 'série', 'séries')}',
+                  style: _text(AppWrappedCanvas.lead)),
+            ),
+          ],
         ]),
       ),
       Positioned(
@@ -591,6 +718,9 @@ class _EverScene extends StatelessWidget {
                               : .28),
                   const SizedBox(height: 14),
                   Text('${y.films}', style: _text(18)),
+                  if (y.episodes > 0)
+                    Text('+ ${y.episodes} ép.',
+                        style: _text(14, alpha: AppWrappedCanvas.faint)),
                   Text('${y.year}',
                       style: _display(30,
                           color: _inkAt(
@@ -605,7 +735,9 @@ class _EverScene extends StatelessWidget {
   }
 }
 
-/// Le récap : les heures, le top 5 en affiches, et quatre chiffres.
+/// Le récap, page finale : le film et la série de l'année en vedette,
+/// en grandes affiches ; à côté, les heures, quatre chiffres et la suite
+/// du top.
 class _RecapScene extends StatelessWidget {
   const _RecapScene({required this.inputs});
   final WrappedInputs inputs;
@@ -614,101 +746,131 @@ class _RecapScene extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = inputs.data;
     final stats = data.stats;
-    final top = [
-      if (data.filmOfYear case final best?) best,
-      ...data.runnersUp,
-    ].take(5).toList();
+    final best = data.filmOfYear;
+    final show = data.series.firstOrNull;
     final cells = _recapCells(inputs);
+    Widget feature(String label, ImageData? image, String title, String detail,
+            double width, double at) =>
+        WrappedRise(
+          at: at,
+          child: SizedBox(
+            width: width,
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _Poster(image: image, width: width, title: title),
+                  const SizedBox(height: 18),
+                  Text(label.toUpperCase(),
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.fade,
+                      style: _eyebrowStyle.copyWith(
+                          fontSize: 14, letterSpacing: 14 * .28)),
+                  const SizedBox(height: 6),
+                  _Fit(title, width: width, style: _display(44)),
+                  Text(detail, style: _text(AppWrappedCanvas.body)),
+                ]),
+          ),
+        );
     return _Scene(children: [
       Positioned(
         left: AppWrappedCanvas.inset,
-        top: 92,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _Eyebrow('Votre année ${data.year}'),
-          const SizedBox(height: 12),
-          WrappedRise(
-            at: .1,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(_number(_hours(stats.seconds)),
-                  style: _display(AppWrappedCanvas.large * 1.2)),
-              Text('h', style: _display(AppWrappedCanvas.mid)),
-            ]),
-          ),
-          const SizedBox(height: 10),
-          WrappedRise(
-            at: .2,
-            child: Text(
-                [
-                  'devant l\'écran',
-                  _films(stats.films),
-                  if (stats.series > 0)
-                    _plural(stats.series, 'série', 'séries'),
-                ].join(' · '),
-                style: _text(AppWrappedCanvas.lead)),
-          ),
-          const SizedBox(height: 70),
-          Row(children: [
-            for (final (i, c) in cells.indexed) ...[
-              if (i > 0) const SizedBox(width: 56),
-              WrappedRise(
-                at: .8 + i * .1,
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(c.label.toUpperCase(), style: _eyebrowStyle),
-                      const SizedBox(height: 8),
-                      _Fit(c.value,
-                          width: 220, style: _display(AppWrappedCanvas.stat)),
-                      Text(c.detail, style: _text(AppWrappedCanvas.caption)),
-                    ]),
-              ),
-            ],
+        top: 0,
+        bottom: 0,
+        child: Center(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            if (best != null)
+              feature('Film de l\'année', inputs.poster(best.event),
+                  best.event.title, _starGlyphs(best.rating), 280, .1),
+            if (best != null && show != null) const SizedBox(width: 34),
+            if (show != null)
+              feature(
+                  'Série de l\'année',
+                  inputs.seriesPoster(show.name),
+                  show.name,
+                  _plural(show.episodes.length, 'épisode', 'épisodes'),
+                  best == null ? 280 : 200,
+                  .25),
           ]),
-        ]),
+        ),
       ),
-      if (top.isNotEmpty)
-        Positioned(
-          right: AppWrappedCanvas.inset,
-          top: 110,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            const _Eyebrow('Votre top', at: .3),
-            const SizedBox(height: 16),
-            for (final (i, r) in top.indexed)
+      Positioned(
+        right: AppWrappedCanvas.inset,
+        top: 0,
+        bottom: 0,
+        width: 640,
+        child: _Block(
+          width: 640,
+          alignment: Alignment.centerRight,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Eyebrow('Votre année ${data.year}', at: .3),
+              const SizedBox(height: 10),
               WrappedRise(
-                at: .4 + i * .1,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    SizedBox(
-                      width: 300,
+                at: .4,
+                child:
+                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text(_number(_hours(stats.seconds)),
+                      style: _display(AppWrappedCanvas.large)),
+                  Text('h', style: _display(AppWrappedCanvas.mid)),
+                ]),
+              ),
+              const SizedBox(height: 8),
+              WrappedRise(
+                at: .5,
+                child: Text(
+                    [
+                      'devant l\'écran',
+                      _films(stats.films),
+                      if (stats.series > 0)
+                        _plural(stats.series, 'série', 'séries'),
+                    ].join(' · '),
+                    style: _text(AppWrappedCanvas.lead)),
+              ),
+              const SizedBox(height: 44),
+              Wrap(spacing: 40, runSpacing: 26, children: [
+                for (final (i, c) in cells.indexed)
+                  WrappedRise(
+                    at: .8 + i * .1,
+                    child: SizedBox(
+                      width: 280,
                       child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _Fit(r.event.title,
-                                width: 300,
-                                align: Alignment.centerRight,
-                                style: _text(AppWrappedCanvas.body,
-                                    alpha: 1, weight: FontWeight.w600)),
-                            Text(_starGlyphs(r.rating),
+                            Text(c.label.toUpperCase(), style: _eyebrowStyle),
+                            const SizedBox(height: 6),
+                            _Fit(c.value,
+                                width: 280,
+                                style: _display(AppWrappedCanvas.stat)),
+                            Text(c.detail,
                                 style: _text(AppWrappedCanvas.caption)),
                           ]),
                     ),
-                    const SizedBox(width: 16),
-                    _Poster(
-                        image: inputs.poster(r.event),
-                        width: 76,
-                        title: r.event.title),
-                    const SizedBox(width: 16),
-                    SizedBox(
-                      width: 30,
-                      child: Text('${i + 1}',
-                          style: _display(AppWrappedCanvas.stat * .7)),
-                    ),
-                  ]),
+                  ),
+              ]),
+              if (data.runnersUp.isNotEmpty) ...[
+                const SizedBox(height: 40),
+                WrappedRise(
+                  at: 1.3,
+                  child: Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: 'ET AUSSI  ', style: _eyebrowStyle),
+                        for (final (i, r) in data.runnersUp.take(4).indexed)
+                          TextSpan(
+                              text: '${i > 0 ? ' · ' : ''}${r.event.title}'),
+                      ]),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _text(AppWrappedCanvas.body, alpha: 1)),
                 ),
-              ),
-          ]),
+              ],
+            ],
+          ),
         ),
+      ),
     ]);
   }
 }

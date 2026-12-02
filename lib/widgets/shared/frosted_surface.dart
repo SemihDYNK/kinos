@@ -394,9 +394,14 @@ class _GlassMenuEntryState<T> extends m.State<_GlassMenuEntry<T>>
                                     (i * AppMotion.menuLineStep).clamp(0.0, .6),
                                     1,
                                     curve: AppMotion.enterCurve)),
+                            // Chaque ligne a sa surface : le reflet du
+                            // survol s'y peint, arrondi avec elle, et non
+                            // sur le menu en rectangle.
                             child: m.ClipRRect(
                                 borderRadius: AppRadii.controlBorder,
-                                child: item)),
+                                child: m.Material(
+                                    type: m.MaterialType.transparency,
+                                    child: item))),
                     ]))),
       );
 }

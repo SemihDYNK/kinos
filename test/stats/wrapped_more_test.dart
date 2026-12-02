@@ -301,7 +301,9 @@ void main() {
               body: WrappedExportPanel(
                   inputs: w, slides: slides, onClose: () {}))),
     ));
+    // La fenêtre entre, puis ses vignettes.
     await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('Exporter ($stories images)'), findsOneWidget);
     await tester.tap(find.text('Le récap seul'));
     await tester.pump();
@@ -312,7 +314,10 @@ void main() {
         findsOneWidget);
     // Décocher une vignette passe en « Personnalisé ».
     await tester.tap(find.text('Récap').first);
-    await tester.pump();
+    // La vignette rebondit, puis se décoche.
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(find.text('Personnalisé'), findsOneWidget);
     expect(find.text('Exporter (${stories + slides.length - 1} images)'),
         findsOneWidget);

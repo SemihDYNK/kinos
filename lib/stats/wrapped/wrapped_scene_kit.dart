@@ -288,15 +288,21 @@ class _FaceSide extends StatelessWidget {
                   ? AppWrappedCanvas.markMorph
                   : Duration.zero,
               curve: Curves.easeOutCubic,
-              builder: (context, v, _) => Text(_stars(v.round()),
-                  style: _display(AppWrappedCanvas.huge * .85).copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()])),
+              builder: (context, v, _) => Column(children: [
+                Text(_stars(v.round()),
+                    style: _display(AppWrappedCanvas.huge * .85).copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()])),
+                const SizedBox(height: AppWrappedCanvas.gutter),
+                Text(_starGlyphs(v.round()),
+                    style: _text(AppWrappedCanvas.lead,
+                        alpha: AppWrappedCanvas.dim)),
+              ]),
             )
           else
             Text(value,
                 style: _display(AppWrappedCanvas.huge * .85).copyWith(
                     fontFeatures: const [FontFeature.tabularFigures()])),
-          if (glyphs != null) ...[
+          if (glyphs != null && rolling == null) ...[
             const SizedBox(height: AppWrappedCanvas.gutter),
             Text(glyphs!,
                 style:
