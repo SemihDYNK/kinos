@@ -102,8 +102,9 @@ class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
                             label: _seasonLabel(context, season),
                             active: season.id == selected.id,
                             onTap: () => setState(() {
-                              _direction =
-                                  withEpisodes.indexOf(season) >= index ? 1 : -1;
+                              _direction = withEpisodes.indexOf(season) >= index
+                                  ? 1
+                                  : -1;
                               _selectedSeasonId = season.id;
                             }),
                           ),
@@ -119,8 +120,14 @@ class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
                 duration: AppMotion.enabled(context)
                     ? AppDurations.pillSlide
                     : Duration.zero,
-                switchInCurve: AppMotion.easeOut,
-                switchOutCurve: AppMotion.easeOut,
+                // L'ancienne rangée sort d'abord (le premier tiers), la
+                // nouvelle n'entre qu'ensuite : jamais deux rangées, ni
+                // leurs titres, superposées.
+                switchInCurve: const Interval(AppDetailLayout.seasonSwapGap, 1,
+                    curve: Curves.easeOutCubic),
+                switchOutCurve: const Interval(
+                    1 - AppDetailLayout.seasonSwapGap, 1,
+                    curve: Curves.easeInCubic),
                 layoutBuilder: (current, previous) => Stack(
                     alignment: Alignment.topLeft,
                     children: [...previous, if (current != null) current]),

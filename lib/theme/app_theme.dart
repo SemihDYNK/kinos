@@ -453,6 +453,10 @@ abstract final class AppDetailLayout {
   /// grossissement d'une vignette survolée.
   static const episodeRowSlide = .04;
 
+  /// Au changement de saison, la part du fondu où l'ancienne rangée sort
+  /// seule avant que la nouvelle n'entre.
+  static const seasonSwapGap = .35;
+
   /// Hauteur d'un onglet de la capsule des saisons, plus fine que la barre
   /// du haut.
   static const seasonTabHeight = 36.0;
