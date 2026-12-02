@@ -98,6 +98,7 @@ class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
                       child: GlassTabs(activeIndex: index, children: [
                         for (final season in withEpisodes)
                           GlassTab(
+                            compact: true,
                             label: _seasonLabel(context, season),
                             active: season.id == selected.id,
                             onTap: () => setState(() {

@@ -225,7 +225,10 @@ final _cachedRecommendationTilesProvider = FutureProvider.autoDispose
       if (itemId == null) continue;
       tiles.add(RecommendationTile.cachedJellyfin(
         itemId: itemId,
-        isMovie: row.jellyfinItemType != 'series',
+        // Sans type (anciennes entrées du cache) : relu au clic.
+        isMovie: row.jellyfinItemType == null
+            ? null
+            : row.jellyfinItemType != 'series',
         year: row.year,
         title: row.title,
         image: ImageData(

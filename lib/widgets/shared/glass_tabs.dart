@@ -104,29 +104,40 @@ class GlassTab extends StatelessWidget {
       required this.active,
       required this.onTap,
       this.borderRadius = AppTopNavigation.tabBorder,
+      this.compact = false,
       super.key});
   final String label;
   final bool active;
   final VoidCallback onTap;
   final BorderRadius borderRadius;
 
+  /// Plus fin (les saisons d'une série) que la barre du haut.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) => FocusRing(
         onActivate: onTap,
         borderRadius: borderRadius,
         child: SizedBox(
-          height: AppNavigation.rowHeight,
+          height: compact
+              ? AppDetailLayout.seasonTabHeight
+              : AppNavigation.rowHeight,
           child: Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              padding: EdgeInsets.symmetric(
+                  horizontal:
+                      compact ? AppSpacing.md + AppSpacing.xxs : AppSpacing.md),
               child: AnimatedDefaultTextStyle(
                 duration: AppMotion.enabled(context)
                     ? AppDurations.hover
                     : Duration.zero,
-                style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                    color: active
-                        ? AppColors.textPrimary
-                        : AppColors.textPrimary.withValues(alpha: .75)),
+                style: (compact
+                        ? Theme.of(context).textTheme.bodyMedium!
+                        : Theme.of(context).textTheme.titleSmall!)
+                    .copyWith(
+                        color: active
+                            ? AppColors.textPrimary
+                            : AppColors.textPrimary.withValues(alpha: .75)),
                 child: Text(label),
               ),
             ),

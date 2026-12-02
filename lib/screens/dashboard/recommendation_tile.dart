@@ -3,6 +3,7 @@ import 'package:kinos/screens/shared/media/item_context_menu.dart';
 import 'package:kinos/widgets/shared/cross_axis_sliver_builder.dart';
 import 'package:kinos/arr/providers/arr_jellyfin_link_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart' show BaseItemDto;
 import 'package:kinos/models/items/movie_model.dart';
@@ -153,20 +154,46 @@ class RecommendationTile {
   }
 
   /// Le cache fournit aussi le type : la fiche peut exister dès la première frame du Hero.
+  ///
+  /// [isMovie] null : le cache ne connaît pas le type (entrées anciennes,
+  /// qui prenaient une série pour un film et n'ouvraient rien). Le titre
+  /// est alors relu sur le serveur au clic, puis ouvert avec son vrai type.
   factory RecommendationTile.cachedJellyfin({
     required String itemId,
     required String title,
     required ImageData image,
-    required bool isMovie,
+    required bool? isMovie,
     int? year,
   }) {
-    return RecommendationTile.jellyfin(
+    final tile = RecommendationTile.jellyfin(
         item: _libraryItem(
             itemId: itemId,
             title: title,
             image: image,
-            isMovie: isMovie,
+            isMovie: isMovie ?? true,
             year: year));
+    if (isMovie != null) return tile;
+    return RecommendationTile(
+      identity: tile.identity,
+      previewImage: tile.previewImage,
+      title: tile.title,
+      subtitle: tile.subtitle,
+      buildPoster: tile.buildPoster,
+      navigate: (context) async {
+        final container = ProviderScope.containerOf(context, listen: false);
+        ItemBaseModel? real;
+        try {
+          real = (await container
+                  .read(jellyApiProvider)
+                  .usersUserIdItemsItemIdGet(itemId: itemId))
+              .body;
+        } catch (_) {}
+        if (!context.mounted) return;
+        await openMediaDetails(context, real ?? tile.item!);
+      },
+      shortcuts: tile.shortcuts,
+      item: tile.item,
+    );
   }
 
   /// Depuis le cache — jaquette reconstruite depuis l'id Arr et les

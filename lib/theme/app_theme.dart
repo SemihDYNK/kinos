@@ -388,6 +388,7 @@ abstract final class AppHeroLayout {
   /// teinte ; voilé comme le bas de l'image.
   static const bleedDecodeWidth = 24;
   static const bleedFadeEnd = .7;
+  static const bleedOutBy = .94;
   static const bleedScrim = .55;
 
   /// La part de la teinte dans le bas du voile de lecture de l'image.
@@ -451,6 +452,10 @@ abstract final class AppDetailLayout {
   /// (part de la largeur), flou d'un épisode masqué (anti-spoil), et
   /// grossissement d'une vignette survolée.
   static const episodeRowSlide = .04;
+
+  /// Hauteur d'un onglet de la capsule des saisons, plus fine que la barre
+  /// du haut.
+  static const seasonTabHeight = 36.0;
   static const spoilerBlur = 14.0;
   static const spoilerVeil = .35;
   static const episodeHoverScale = 1.03;

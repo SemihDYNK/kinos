@@ -78,16 +78,27 @@ class _HomeHeroBackdropState extends State<HomeHeroBackdrop> {
       child: Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
         // Le flou de couleur : sous l'image, ses couleurs étirées qui
         // continuent quand elle s'efface, puis se fondent dans la teinte.
+        // Comme l'image : le calque dépasse de [guard] sous la zone affichée,
+        // pour que le bord fractionnaire du masque tombe hors du clip (sans
+        // quoi sa dernière rangée, assombrie, faisait une ligne).
         if (bleed != null)
-          Positioned.fill(
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: -guard,
             child: ShaderMask(
               blendMode: BlendMode.dstIn,
               shaderCallback: (rect) {
+                final visible = (rect.height - guard) / rect.height;
                 final from = (cinematic
                         ? AppDetailLayout.movieImageFadeStart
                         : AppHeroLayout.imageFadeStart) *
-                    AppHeroLayout.bleedFadeEnd;
-                final fade = easedFade(from, 1);
+                    AppHeroLayout.bleedFadeEnd *
+                    visible;
+                // Éteint un peu avant le bas : rien de sombre au raccord.
+                final fade =
+                    easedFade(from, visible * AppHeroLayout.bleedOutBy);
                 return LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
