@@ -112,17 +112,84 @@ class WrappedText extends StatelessWidget {
         ? size * AppWrapped.capTracking
         : (style.letterSpacing ?? 0) +
             size * AppWrapped.trackingFrom * (1 - tracking);
+    final shown = caps ? text.toUpperCase() : text;
+    final moving = style.copyWith(letterSpacing: spacing);
+    Widget plain() => Text(shown,
+        textAlign: textAlign,
+        maxLines: maxLines,
+        overflow: maxLines == null ? null : TextOverflow.ellipsis,
+        style: moving);
     return Opacity(
       opacity: p,
       child: Transform.translate(
         offset: Offset(0, (1 - p) * size * .2),
-        child: Text(caps ? text.toUpperCase() : text,
-            textAlign: textAlign,
-            maxLines: maxLines,
-            overflow: maxLines == null ? null : TextOverflow.ellipsis,
-            style: style.copyWith(letterSpacing: spacing)),
+        // Les capitales gardent leur espacement : rien ne bouge. Le reste
+        // est coupé en lignes une fois, à l'espacement final ; les lettres
+        // se resserrent ensuite dans chaque ligne sans la faire changer.
+        child: caps || tracking >= 1
+            ? plain()
+            : LayoutBuilder(builder: (context, box) {
+                if (!box.hasBoundedWidth) return plain();
+                final lines = _lines(context, shown, box.maxWidth);
+                final align = switch (textAlign) {
+                  TextAlign.center => CrossAxisAlignment.center,
+                  TextAlign.right || TextAlign.end => CrossAxisAlignment.end,
+                  _ => CrossAxisAlignment.start,
+                };
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: align,
+                  children: [
+                    for (final (i, line) in lines.indexed)
+                      Text(line.text,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: line.cut && i == lines.length - 1
+                              ? TextOverflow.ellipsis
+                              : TextOverflow.visible,
+                          textAlign: textAlign,
+                          style: moving),
+                  ],
+                );
+              }),
       ),
     );
+  }
+
+  /// Les lignes du texte posé à son espacement final, dans [width] ; la
+  /// dernière garde la suite du texte quand [maxLines] le coupe.
+  List<({String text, bool cut})> _lines(
+      BuildContext context, String shown, double width) {
+    final painter = TextPainter(
+      text: TextSpan(
+          text: shown, style: DefaultTextStyle.of(context).style.merge(style)),
+      textAlign: textAlign ?? TextAlign.start,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: maxLines,
+    )..layout(maxWidth: width);
+    final cut = painter.didExceedMaxLines;
+    final lines = <({String text, bool cut})>[];
+    var offset = 0;
+    while (offset < shown.length) {
+      final range = painter.getLineBoundary(TextPosition(offset: offset));
+      if (range.end <= offset) break;
+      final last = maxLines != null && lines.length == maxLines! - 1;
+      lines.add((
+        text: (last
+                ? shown.substring(range.start)
+                : shown.substring(range.start, range.end))
+            .trimRight(),
+        cut: cut && last,
+      ));
+      if (last) break;
+      offset = range.end;
+      while (offset < shown.length && shown[offset] == ' ') {
+        offset++;
+      }
+    }
+    painter.dispose();
+    return lines.isEmpty ? [(text: shown, cut: false)] : lines;
   }
 }
 
