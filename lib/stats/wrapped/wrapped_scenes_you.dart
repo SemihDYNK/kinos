@@ -7,48 +7,80 @@ part of 'wrapped_slides.dart';
 /// Votre profil de spectateur : son titre en très grand, sa phrase, ses
 /// faits.
 class _ProfileScene extends StatelessWidget {
-  const _ProfileScene({required this.profile});
+  const _ProfileScene({required this.profile, required this.genres});
   final WrappedProfile profile;
 
+  /// Les genres de l'année, en nuage autour du titre.
+  final List<Ranked> genres;
+
   @override
-  Widget build(BuildContext context) => _Scene(children: [
+  Widget build(BuildContext context) {
+    final shown = genres.take(19).toList();
+    final top = shown.isEmpty ? 1 : shown.first.count;
+    return _Scene(children: [
+      if (shown.isNotEmpty)
         Positioned(
-          left: AppWrappedCanvas.inset,
           right: AppWrappedCanvas.inset,
-          top: 0,
-          bottom: 0,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const _Eyebrow('Votre profil de spectateur'),
-              const SizedBox(height: AppWrappedCanvas.gutter / 2),
-              WrappedRise(
-                at: .15,
-                child: _Fit(profile.title,
-                    width: 1360, style: _display(AppWrappedCanvas.title)),
-              ),
-              const SizedBox(height: AppWrappedCanvas.gutter),
-              WrappedRise(
-                at: .4,
-                child: SizedBox(
-                  width: 1000,
-                  child: Text(profile.line,
-                      style: _text(AppWrappedCanvas.lead + 4, alpha: 1)),
-                ),
-              ),
-              const SizedBox(height: AppWrappedCanvas.gutter * 1.5),
-              for (final (i, fact) in profile.facts.indexed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: WrappedRise(
-                      at: .8 + i * .2,
-                      child: Text(fact, style: _text(AppWrappedCanvas.body))),
-                ),
-            ],
+          top: 110,
+          bottom: 110,
+          width: 600,
+          child: Center(
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 22,
+              runSpacing: 6,
+              children: [
+                for (final (i, g) in shown.indexed)
+                  WrappedRise(
+                    at: .6 + i * .05,
+                    child: Text(g.name.toUpperCase(),
+                        style: _display(28 + 52 * g.count / top,
+                            color: _inkAt(
+                                i == 0 ? .9 : .18 + .4 * g.count / top))),
+                  ),
+              ],
+            ),
           ),
         ),
-      ]);
+      Positioned(
+        left: AppWrappedCanvas.inset,
+        width: 760,
+        top: 0,
+        bottom: 0,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _Eyebrow('Votre profil de spectateur'),
+            const SizedBox(height: AppWrappedCanvas.gutter / 2),
+            WrappedRise(
+              at: .15,
+              child: _Fit(profile.title,
+                  width: 760, style: _display(AppWrappedCanvas.title)),
+            ),
+            const SizedBox(height: AppWrappedCanvas.gutter),
+            WrappedRise(
+              at: .4,
+              child: SizedBox(
+                width: 720,
+                child: Text(profile.line,
+                    style: _text(AppWrappedCanvas.lead + 4, alpha: 1)),
+              ),
+            ),
+            const SizedBox(height: AppWrappedCanvas.gutter * 1.5),
+            for (final (i, fact) in profile.facts.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: WrappedRise(
+                    at: .8 + i * .2,
+                    child: Text(fact, style: _text(AppWrappedCanvas.body))),
+              ),
+          ],
+        ),
+      ),
+    ]);
+  }
 }
 
 /// L'âme sœur : un film commun à la fois, vos deux notes en très grand de

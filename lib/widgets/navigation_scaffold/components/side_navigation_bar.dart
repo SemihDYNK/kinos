@@ -212,7 +212,7 @@ class SideNavigationRail extends ConsumerWidget {
                                                             AppSpacing.xs),
                                                 child: FocusRing(
                                                   borderRadius:
-                                                      AppNavigation.selection,
+                                                      AppNavigation.railPill,
                                                   hoverOutline: false,
                                                   onActivate: () {
                                                     ref
@@ -225,8 +225,8 @@ class SideNavigationRail extends ConsumerWidget {
                                                   },
                                                   child: _HoverVeil(
                                                       child: SizedBox(
-                                                    height:
-                                                        AppNavigation.rowHeight,
+                                                    height: AppNavigation
+                                                        .railRowHeight,
                                                     child: Center(
                                                         child: _BrandSwap(
                                                             progress:
@@ -247,7 +247,7 @@ class SideNavigationRail extends ConsumerWidget {
                                                       : 'Déployer la barre',
                                                   child: FocusRing(
                                                     borderRadius:
-                                                        AppNavigation.selection,
+                                                        AppNavigation.railPill,
                                                     hoverOutline: false,
                                                     onActivate: () => ref
                                                         .read(
@@ -345,7 +345,7 @@ class SideNavigationRail extends ConsumerWidget {
                                                       .localized.settings,
                                                   child: FocusRing(
                                                     borderRadius:
-                                                        AppNavigation.selection,
+                                                        AppNavigation.railPill,
                                                     hoverOutline: false,
                                                     onActivate: () =>
                                                         _openSettings(context),
@@ -375,7 +375,7 @@ class SideNavigationRail extends ConsumerWidget {
                                                   message: 'Vos statistiques',
                                                   child: FocusRing(
                                                     borderRadius:
-                                                        AppNavigation.selection,
+                                                        AppNavigation.railPill,
                                                     hoverOutline: false,
                                                     onActivate: () =>
                                                         context.router.navigate(
@@ -559,7 +559,7 @@ class _RailRowState extends State<_RailRow> {
         child: ConstrainedBox(
           constraints: BoxConstraints(
               minHeight:
-                  AppNavigation.rowHeight * context.tokens.density.scale),
+                  AppNavigation.railRowHeight * context.tokens.density.scale),
           // L'élément actif : la même pastille de verre éclairée que l'onglet
           // actif de la barre du haut, qui apparaît en fondu.
           child: Stack(children: [
@@ -573,7 +573,7 @@ class _RailRowState extends State<_RailRow> {
                 child: const DecoratedBox(
                     decoration: BoxDecoration(
                         color: AppMaterial.hoverFill,
-                        borderRadius: AppNavigation.selection)),
+                        borderRadius: AppNavigation.railPill)),
               ),
             ),
             Positioned.fill(
@@ -582,7 +582,7 @@ class _RailRowState extends State<_RailRow> {
                 duration: duration,
                 curve: AppMotion.navigationReveal,
                 child:
-                    const ActiveMaterial(borderRadius: AppNavigation.selection),
+                    const ActiveMaterial(borderRadius: AppNavigation.railPill),
               ),
             ),
             Padding(
@@ -687,7 +687,7 @@ class _HoverVeilState extends State<_HoverVeil> {
               child: const DecoratedBox(
                   decoration: BoxDecoration(
                       color: AppMaterial.hoverFill,
-                      borderRadius: AppNavigation.selection)),
+                      borderRadius: AppNavigation.railPill)),
             ),
           ),
           widget.child,

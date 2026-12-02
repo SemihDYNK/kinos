@@ -26,7 +26,7 @@ List<_SeriesRow> _seriesRows(
   final shown = series.take(5).toList();
   if (shown.isEmpty) return const [];
   final most = shown.map((s) => s.episodes.length).fold(1, math.max);
-  final step = math.min(24.0, _rowWidth / most);
+  final step = math.min(40.0, _rowWidth / most);
   return [
     for (final (r, s) in shown.indexed)
       (
@@ -45,7 +45,7 @@ List<WrappedMark> _seriesMarks(List<_SeriesRow> rows) => [
           WrappedMark(
               base: Offset(_rowLeft + k * row.step, row.y + _tickLength / 2),
               length: _tickLength,
-              width: math.max(2, row.step / 2),
+              width: (row.step / 2).clamp(2.0, 16.0),
               opacity: r == 0 ? 1 : .55),
     ];
 
@@ -150,7 +150,18 @@ class _SeriesScene extends StatelessWidget {
       ),
       for (final (r, row) in rows.indexed) ...[
         Positioned(
-          left: _rowLeft - 340,
+          left: _rowLeft - 64,
+          top: row.y - 33,
+          child: WrappedRise(
+            at: .2 + r * .08,
+            child: _Poster(
+                image: inputs.seriesPoster(row.name),
+                width: 44,
+                title: row.name),
+          ),
+        ),
+        Positioned(
+          left: _rowLeft - 400,
           width: 310,
           top: row.y - 26,
           child: WrappedRise(
@@ -324,14 +335,26 @@ class _PaceScene extends StatelessWidget {
     final start = episodes.isEmpty
         ? DateTime.now()
         : DateUtils.dateOnly(episodes.first.at);
-    final days = p.days.clamp(1, 14);
-    final counts = [
-      for (var d = 0; d < days; d++)
-        perDay[DateTime(start.year, start.month, start.day + d)] ?? 0
-    ];
-    final most = counts.fold(1, math.max);
-    final dot = math.min(36.0, 300 / most - 10);
-    final weekday = DateFormat('E', _locale);
+    // Une saison courte : chaque jour du calendrier. Une saison étalée :
+    // seulement les jours où l'on a regardé, et l'écart entre eux.
+    final watched = perDay.keys.toList()..sort();
+    final entries = <({int count, String label, int gap})>[];
+    if (p.days <= 14) {
+      final weekday = DateFormat('E', _locale);
+      for (var d = 0; d < p.days; d++) {
+        final day = DateTime(start.year, start.month, start.day + d);
+        entries
+            .add((count: perDay[day] ?? 0, label: weekday.format(day), gap: 0));
+      }
+    } else {
+      final date = DateFormat('d MMM', _locale);
+      for (final (i, day) in watched.indexed) {
+        final gap = i == 0 ? 0 : day.difference(watched[i - 1]).inDays - 1;
+        entries.add((count: perDay[day]!, label: date.format(day), gap: gap));
+      }
+    }
+    final most = entries.fold(1, (m, e) => math.max(m, e.count));
+    final dot = math.min(44.0, 320 / most - 10);
     return _Scene(children: [
       Positioned(
         left: AppWrappedCanvas.inset,
@@ -344,7 +367,7 @@ class _PaceScene extends StatelessWidget {
             child: Text(p.days == 1 ? '1 journée' : '${p.days} jours',
                 style: _display(AppWrappedCanvas.large * 1.1)),
           ),
-          const SizedBox(height: 40),
+          const SizedBox(height: 56),
           WrappedRise(
             at: .3,
             child: Text.rich(
@@ -368,10 +391,20 @@ class _PaceScene extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            for (final (d, n) in counts.indexed)
+            for (final (d, e) in entries.indexed) ...[
+              if (e.gap > 0)
+                SizedBox(
+                  width: 64,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 44),
+                    child: Text('+${e.gap} j',
+                        textAlign: TextAlign.center,
+                        style: _text(16, alpha: AppWrappedCanvas.faint)),
+                  ),
+                ),
               Expanded(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  for (var i = n - 1; i >= 0; i--)
+                  for (var i = e.count - 1; i >= 0; i--)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
                       child: Opacity(
@@ -385,14 +418,12 @@ class _PaceScene extends StatelessWidget {
                       ),
                     ),
                   const SizedBox(height: 16),
-                  Text(n == 0 ? '·' : '$n', style: _display(30)),
+                  Text(e.count == 0 ? '·' : '${e.count}', style: _display(30)),
                   const SizedBox(height: 6),
-                  Text(
-                      weekday.format(
-                          DateTime(start.year, start.month, start.day + d)),
-                      style: _text(18)),
+                  Text(e.label, maxLines: 1, style: _text(18)),
                 ]),
               ),
+            ],
           ],
         ),
       ),
@@ -416,14 +447,20 @@ class _ThreadsScene extends StatelessWidget {
     Widget line(String name, Widget track, String value) {
       final at = .4 + row++ * .14;
       return SizedBox(
-        height: 46,
+        height: 76,
         child: Row(children: [
+          WrappedRise(
+            at: at,
+            child: _Poster(
+                image: inputs.seriesPoster(name), width: 44, title: name),
+          ),
+          const SizedBox(width: AppWrappedCanvas.gutter),
           SizedBox(
-            width: 260,
+            width: 240,
             child: WrappedRise(
               at: at,
               child: _Fit(name,
-                  width: 260,
+                  width: 240,
                   align: Alignment.centerRight,
                   style: _text(AppWrappedCanvas.body,
                       alpha: 1, weight: FontWeight.w600)),
@@ -519,42 +556,48 @@ class _ThreadsScene extends StatelessWidget {
       Positioned(
         left: AppWrappedCanvas.inset,
         right: AppWrappedCanvas.inset,
-        top: 300,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (finished.isNotEmpty)
-            group('Finies · ${inputs.finished.length}', [
-              for (final f in finished)
-                line(f.name, track([(0, 1, 1, false)], .4 + row * .14),
-                    'terminée · ${f.episodes} épisodes'),
-            ]),
-          if (abandoned.isNotEmpty)
-            group('Lâchées · ${inputs.abandoned.length}', [
-              for (final a in abandoned)
-                Builder(builder: (context) {
-                  final share =
-                      a.total == 0 ? 0.0 : (a.played / a.total).clamp(0.0, 1.0);
-                  return line(
-                      a.name,
-                      track([
-                        (0, share, 1, false),
-                        (share, 1, .3, true),
-                      ], .4 + row * .14, stop: share),
-                      'arrêtée à ${a.played} sur ${a.total}');
-                }),
-            ]),
-          if (returning.isNotEmpty)
-            group('À suivre · ${inputs.returning.length}', [
-              for (final r in returning)
-                line(
-                    r.title,
-                    track([
-                      (0, .7, 1, false),
-                      (.7, 1, .4, true),
-                    ], .4 + row * .14, stop: 1),
-                    '${r.season == null ? 'de retour' : 'saison ${r.season}'} · '
-                    '${day.format(r.date)}'),
-            ]),
-        ]),
+        top: 280,
+        bottom: 90,
+        child: _Block(
+            width: _canvas.width - 2 * AppWrappedCanvas.inset,
+            alignment: Alignment.topLeft,
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (finished.isNotEmpty)
+                group('Finies · ${inputs.finished.length}', [
+                  for (final f in finished)
+                    line(f.name, track([(0, 1, 1, false)], .4 + row * .14),
+                        'terminée · ${f.episodes} épisodes'),
+                ]),
+              if (abandoned.isNotEmpty)
+                group('Lâchées · ${inputs.abandoned.length}', [
+                  for (final a in abandoned)
+                    Builder(builder: (context) {
+                      final share = a.total == 0
+                          ? 0.0
+                          : (a.played / a.total).clamp(0.0, 1.0);
+                      return line(
+                          a.name,
+                          track([
+                            (0, share, 1, false),
+                            (share, 1, .3, true),
+                          ], .4 + row * .14, stop: share),
+                          'arrêtée à ${a.played} sur ${a.total}');
+                    }),
+                ]),
+              if (returning.isNotEmpty)
+                group('À suivre · ${inputs.returning.length}', [
+                  for (final r in returning)
+                    line(
+                        r.title,
+                        track([
+                          (0, .7, 1, false),
+                          (.7, 1, .4, true),
+                        ], .4 + row * .14, stop: 1),
+                        '${r.season == null ? 'de retour' : 'saison ${r.season}'} · '
+                        '${day.format(r.date)}'),
+                ]),
+            ])),
       ),
     ]);
   }
@@ -584,7 +627,13 @@ class _Dashes extends CustomPainter {
 /// La part des anime : cent carrés, autant d'allumés que de pour cent.
 class _AnimeScene extends StatelessWidget {
   const _AnimeScene(
-      {required this.share, required this.top, required this.episodes});
+      {required this.inputs,
+      required this.names,
+      required this.share,
+      required this.top,
+      required this.episodes});
+  final WrappedInputs inputs;
+  final List<String> names;
   final double share;
   final String top;
   final int episodes;
@@ -637,6 +686,20 @@ class _AnimeScene extends StatelessWidget {
                       ]),
                       style: _text(AppWrappedCanvas.lead)),
                 ),
+                const SizedBox(height: 40),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  for (final (i, name) in names.take(4).indexed) ...[
+                    if (i > 0)
+                      const SizedBox(width: AppWrappedCanvas.gutter * .75),
+                    WrappedRise(
+                      at: .8 + i * .08,
+                      child: _Poster(
+                          image: inputs.seriesPoster(name),
+                          width: 104,
+                          title: name),
+                    ),
+                  ],
+                ]),
               ],
             )),
       ),

@@ -340,6 +340,15 @@ class _RhythmScene extends StatelessWidget {
         from != null &&
         !d.isBefore(DateUtils.dateOnly(from)) &&
         !d.isAfter(to!);
+    // Les films de la série de jours (ou de la journée record).
+    final films = {
+      for (final e in inputs.data.timeline)
+        if (e.knowsDay &&
+            (from != null
+                ? inStreak(DateUtils.dateOnly(e.at))
+                : DateUtils.isSameDay(e.at, busy!.day)))
+          e.identity: e
+    }.values.take(5).toList();
     const cell = 58.0, gap = 10.0;
     return _Scene(children: [
       Positioned(
@@ -380,6 +389,10 @@ class _RhythmScene extends StatelessWidget {
                       ].join('\n'),
                       style: _text(AppWrappedCanvas.lead)),
                 ),
+                if (films.isNotEmpty) ...[
+                  const SizedBox(height: 44),
+                  _PosterStrip(films: films, inputs: inputs, at: .9, width: 96),
+                ],
               ],
             )),
       ),

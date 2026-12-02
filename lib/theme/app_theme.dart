@@ -173,6 +173,14 @@ abstract final class AppNavigation {
   static const borderWidth = 1.0;
   static const border = BorderRadius.all(Radius.circular(radius));
   static const selection = BorderRadius.all(Radius.circular(selectionRadius));
+
+  /// Les rangées de la barre latérale : un peu moins hautes que larges une
+  /// fois repliée, pour que la pastille active, le voile de survol et
+  /// l'anneau de focus restent des gélules couchées, jamais un ovale
+  /// debout. Leurs bouts sont entièrement arrondis, quelle que soit la
+  /// largeur (repliée ou dépliée).
+  static const railRowHeight = 42.0;
+  static const railPill = BorderRadius.all(Radius.circular(railRowHeight));
 }
 
 abstract final class AppLibraryLayout {
@@ -681,8 +689,11 @@ abstract final class AppWrapped {
   static const recapShift = 1.6;
   static const recapJoin = 1.8;
 
-  /// Largeur du panneau d'export.
-  static const exportWidth = 440.0;
+  /// La fenêtre d'export : sa largeur, la hauteur de la rangée de
+  /// vignettes, et la taille de son titre.
+  static const exportPanelWidth = 1240.0;
+  static const exportThumbsHeight = 340.0;
+  static const exportTitle = 44.0;
 
   /// La carte du Wrapped sur l'accueil (décembre) : hauteur, taille du
   /// titre, et le nombre de films en dessous duquel elle ne s'affiche pas.

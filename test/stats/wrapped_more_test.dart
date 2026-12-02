@@ -14,6 +14,7 @@ import 'package:kinos/stats/wrapped/film_facts.dart';
 import 'package:kinos/stats/wrapped/wrapped_audio.dart';
 import 'package:kinos/stats/wrapped/wrapped_data.dart';
 import 'package:kinos/stats/wrapped/wrapped_export.dart';
+import 'package:kinos/stats/wrapped/wrapped_export_panel.dart';
 import 'package:kinos/stats/wrapped/wrapped_more.dart';
 import 'package:kinos/stats/wrapped/wrapped_motion.dart';
 import 'package:kinos/stats/wrapped/wrapped_quotes.dart';
@@ -277,5 +278,46 @@ void main() {
     }
     expect(pages.length, added.length);
     expect([for (final p in stories) p.file], contains('story-5-ame-soeur'));
+  });
+
+  testWidgets('the export window picks stories, acts or everything',
+      (tester) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final w = inputs();
+    final slides = buildWrappedSlides(w);
+    final stories = wrappedStoryPages(w).length;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        letterboxdScopeProvider.overrideWith((ref) => null),
+        kinosRatingStoreProvider.overrideWith((ref) => null),
+        statsPortraitProvider.overrideWith((ref, name) async => null),
+        statsPersonProvider.overrideWith((ref, name) async => null),
+      ],
+      child: MaterialApp(
+          theme: buildAppTheme(),
+          home: Scaffold(
+              body: WrappedExportPanel(
+                  inputs: w, slides: slides, onClose: () {}))),
+    ));
+    await tester.pump();
+    expect(find.text('Exporter ($stories images)'), findsOneWidget);
+    await tester.tap(find.text('Le récap seul'));
+    await tester.pump();
+    expect(find.text('Exporter (1 image)'), findsOneWidget);
+    await tester.tap(find.text('Tout'));
+    await tester.pump();
+    expect(find.text('Exporter (${stories + slides.length} images)'),
+        findsOneWidget);
+    // Décocher une vignette passe en « Personnalisé ».
+    await tester.tap(find.text('Récap').first);
+    await tester.pump();
+    expect(find.text('Personnalisé'), findsOneWidget);
+    expect(find.text('Exporter (${stories + slides.length - 1} images)'),
+        findsOneWidget);
+    await tester.tap(find.textContaining('Diapos 16:9'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
   });
 }

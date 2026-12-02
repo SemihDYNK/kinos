@@ -13,6 +13,7 @@ import 'package:kinos/widgets/shared/frosted_surface.dart';
 
 import 'wrapped_audio.dart';
 import 'wrapped_export.dart';
+import 'wrapped_export_panel.dart';
 import 'wrapped_canvas.dart';
 import 'wrapped_media.dart';
 import 'wrapped_motion.dart';
@@ -120,8 +121,12 @@ class _YearWrappedScreenState extends ConsumerState<YearWrappedScreen> {
     final index = slides.indexWhere((s) => s.id == _current);
     final next = (index < 0 ? 0 : index) + delta;
     if (next >= slides.length) {
-      // Le récap reste à l'écran : on ne boucle pas.
-      setState(() => _auto = false);
+      // Le dernier clic sur le récap ouvre l'export : on ne boucle pas.
+      if (delta > 0) {
+        _openExport();
+      } else {
+        setState(() => _auto = false);
+      }
       return;
     }
     final leaving = slides[index < 0 ? 0 : index].id;
@@ -328,7 +333,7 @@ class _YearWrappedScreenState extends ConsumerState<YearWrappedScreen> {
                         onClose: () => context.router.maybePop(),
                       ),
                       if (_exporting && inputs != null)
-                        _ExportPanel(
+                        WrappedExportPanel(
                             inputs: inputs,
                             slides: slides,
                             onClose: _closeExport),
@@ -582,141 +587,6 @@ class _Controls extends StatelessWidget {
           ),
         ),
       ]),
-    );
-  }
-}
-
-/// Le panneau d'export, en verre dépoli au-dessus du Wrapped : quelles
-/// pages (le récap de l'année, ceux des actes, toutes les diapos), quels
-/// formats (story, écran), le nom ou non, puis les PNG dans le dossier
-/// d'images. Tout se règle au clavier ; Échap le referme.
-class _ExportPanel extends ConsumerStatefulWidget {
-  const _ExportPanel(
-      {required this.inputs, required this.slides, required this.onClose});
-  final WrappedInputs inputs;
-  final List<WrappedSlide> slides;
-  final VoidCallback onClose;
-
-  @override
-  ConsumerState<_ExportPanel> createState() => _ExportPanelState();
-}
-
-class _ExportPanelState extends ConsumerState<_ExportPanel> {
-  bool _stories = true;
-  bool _screens = false;
-  bool _name = false;
-  (int, int)? _progress;
-  Directory? _done;
-  String? _error;
-
-  List<WrappedPage> _pages() => wrappedExportPages(
-      widget.inputs.withName(_name ? ref.read(userProvider)?.name : null),
-      widget.slides,
-      stories: _stories,
-      screens: _screens);
-
-  Future<void> _export() async {
-    final pages = _pages();
-    if (pages.isEmpty) return;
-    setState(() {
-      _progress = (0, pages.length);
-      _done = null;
-      _error = null;
-    });
-    try {
-      final dir = await wrappedExportDirectory(widget.inputs.data.year);
-      if (!mounted) return;
-      await exportWrapped(context, dir: dir, pages: pages, warm: [
-        for (final a in widget.inputs.art.values)
-          if (a.poster case final poster?) poster.imageProvider,
-      ], onProgress: (done, total) {
-        if (mounted) setState(() => _progress = (done, total));
-      });
-      if (mounted) setState(() => _done = dir);
-    } catch (error) {
-      if (mounted) setState(() => _error = '$error');
-    } finally {
-      if (mounted) setState(() => _progress = null);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final busy = _progress != null;
-    final count = _pages().length;
-    Widget check(String label, bool value, ValueChanged<bool> onChanged,
-            {bool autofocus = false}) =>
-        CheckboxListTile(
-          autofocus: autofocus,
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          title: Text(label),
-          value: value,
-          onChanged: busy ? null : (v) => setState(() => onChanged(v ?? false)),
-        );
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppWrapped.exportWidth),
-        child: FrostedSurface(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: FocusTraversalGroup(
-              child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Exporter votre Wrapped', style: text.titleLarge),
-                    const SizedBox(height: AppSpacing.md),
-                    Text('Pages',
-                        style: text.labelMedium
-                            ?.copyWith(color: AppColors.textSecondary)),
-                    check(
-                        'Les stories (9:16) : le récap, le temps, le film '
-                        'de l\'année, vos fidèles, l\'âme sœur, les séries',
-                        _stories,
-                        (v) => _stories = v,
-                        autofocus: true),
-                    check('Toutes les diapos (16:9)', _screens,
-                        (v) => _screens = v),
-                    const SizedBox(height: AppSpacing.sm),
-                    check('Afficher mon nom', _name, (v) => _name = v),
-                    const SizedBox(height: AppSpacing.md),
-                    if (_progress case (final done, final total))
-                      Text(
-                          'Image ${done + 1 > total ? total : done + 1} sur $total…',
-                          style: text.bodyMedium)
-                    else if (_done case final dir?)
-                      Text('Enregistré dans ${dir.path}',
-                          style: text.bodyMedium
-                              ?.copyWith(color: AppColors.textSecondary))
-                    else if (_error case final error?)
-                      Text('L\'export a échoué : $error',
-                          style: text.bodyMedium),
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                        spacing: AppSpacing.xs,
-                        runSpacing: AppSpacing.xs,
-                        children: [
-                          FilledButton(
-                              onPressed: busy || count == 0 ? null : _export,
-                              child: Text(count == 0
-                                  ? 'Rien à exporter'
-                                  : 'Exporter ($count ${count > 1 ? 'images' : 'image'})')),
-                          if (_done case final dir?)
-                            OutlinedButton(
-                                onPressed: () => openWrappedDirectory(dir),
-                                child: const Text('Ouvrir le dossier')),
-                          TextButton(
-                              onPressed: busy ? null : widget.onClose,
-                              child: const Text('Fermer (Échap)')),
-                        ]),
-                  ]),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

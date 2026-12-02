@@ -12,7 +12,7 @@ import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/kinos_image.dart';
 
-import '../stats_screen.dart' show formatHours;
+import '../stats_screen.dart' show formatHours, statsPortraitProvider;
 import '../viewing_log.dart';
 import 'wrapped_canvas.dart';
 import 'wrapped_data.dart';
@@ -271,7 +271,7 @@ List<WrappedSlide> buildWrappedSlides(WrappedInputs w) {
           id: 'agreement',
           seconds: AppWrapped.hotTake,
           tint: tasteTint,
-          builder: (_) => _AgreementScene(gap: gap)),
+          builder: (_) => _AgreementScene(inputs: w, gap: gap)),
     if (data.voyage.length >= 2)
       WrappedSlide(
           id: 'voyage',
@@ -289,7 +289,7 @@ List<WrappedSlide> buildWrappedSlides(WrappedInputs w) {
           id: 'elsewhere',
           seconds: AppWrapped.elsewhere,
           tint: tasteTint,
-          builder: (_) => _ElsewhereScene(count: stats.elsewhere)),
+          builder: (_) => _ElsewhereScene(inputs: w, count: stats.elsewhere)),
     if (data.records case final records?)
       WrappedSlide(
           id: 'records',
@@ -336,6 +336,8 @@ List<WrappedSlide> buildWrappedSlides(WrappedInputs w) {
             seconds: AppWrapped.anime,
             tint: seriesTint,
             builder: (_) => _AnimeScene(
+                inputs: w,
+                names: [for (final s in animeSeries) s.name],
                 share: animeEpisodes / allEpisodes,
                 top: animeSeries.first.name,
                 episodes: animeSeries.first.episodes.length)),
@@ -362,7 +364,8 @@ List<WrappedSlide> buildWrappedSlides(WrappedInputs w) {
         id: 'profile',
         seconds: AppWrapped.profile,
         tint: youTint,
-        builder: (_) => _ProfileScene(profile: data.profile)),
+        builder: (_) =>
+            _ProfileScene(profile: data.profile, genres: stats.genres)),
     if (data.soulmate case final soulmate?)
       WrappedSlide(
           id: 'soulmate',

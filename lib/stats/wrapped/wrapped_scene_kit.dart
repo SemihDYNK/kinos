@@ -276,10 +276,12 @@ class _FaceSide extends StatelessWidget {
           Text(value,
               style: _display(AppWrappedCanvas.huge * .85).copyWith(
                   fontFeatures: const [FontFeature.tabularFigures()])),
-          if (glyphs != null)
+          if (glyphs != null) ...[
+            const SizedBox(height: AppWrappedCanvas.gutter),
             Text(glyphs!,
                 style:
                     _text(AppWrappedCanvas.lead, alpha: AppWrappedCanvas.dim)),
+          ],
         ]),
       );
 }
@@ -464,6 +466,9 @@ class _Marquee extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unit = '$text  ·  ';
+    // Une ligne assez haute pour les accents des capitales (É, À) : le
+    // bandeau est rogné à sa hauteur.
+    final style = this.style.copyWith(height: 1.12);
     final painter = TextPainter(
         text: TextSpan(text: unit, style: style),
         textDirection: ui.TextDirection.ltr,
@@ -492,4 +497,73 @@ class _Marquee extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Des affiches en rangée, qui entrent l'une après l'autre : la matière
+/// d'une diapo, à côté du chiffre.
+class _PosterStrip extends StatelessWidget {
+  const _PosterStrip(
+      {required this.films,
+      required this.inputs,
+      required this.at,
+      this.width = 110,
+      this.tilt = false});
+  final List<ViewingEvent> films;
+  final WrappedInputs inputs;
+  final double at;
+  final double width;
+
+  /// Les affiches se chevauchent un peu, en éventail.
+  final bool tilt;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (i, e) in films.indexed)
+            Padding(
+              padding: EdgeInsets.only(
+                  left: i == 0 ? 0 : AppWrappedCanvas.gutter * .75),
+              child: WrappedRise(
+                at: at + i * .08,
+                child: Transform.rotate(
+                  angle: tilt
+                      ? (i - (films.length - 1) / 2) * 4 * math.pi / 180
+                      : 0,
+                  child: _Poster(
+                      image: inputs.poster(e), width: width, title: e.title),
+                ),
+              ),
+            ),
+        ],
+      );
+}
+
+/// Une colonne d'affiches inclinées en alternance, le long d'un bord de
+/// la toile.
+class _PosterColumn extends StatelessWidget {
+  const _PosterColumn(
+      {required this.films, required this.inputs, required this.at});
+  final List<ViewingEvent> films;
+  final WrappedInputs inputs;
+  final double at;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (i, e) in films.indexed)
+            Transform.translate(
+              offset: Offset(i.isOdd ? 50 : 0, -i * 60.0),
+              child: WrappedRise(
+                at: at + i * .1,
+                child: Transform.rotate(
+                  angle: (i.isOdd ? 5 : -4) * math.pi / 180,
+                  child: _Poster(
+                      image: inputs.poster(e), width: 150, title: e.title),
+                ),
+              ),
+            ),
+        ],
+      );
 }

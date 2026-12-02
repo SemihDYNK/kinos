@@ -25,6 +25,7 @@ import 'package:kinos/providers/views_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'catalog_navigation_test.dart' show Views, CatalogRouter;
 import 'package:kinos/screens/shared/user_icon.dart';
+import 'package:kinos/widgets/shared/frosted_surface.dart' show ActiveMaterial;
 import 'package:kinos/widgets/navigation_scaffold/components/side_navigation_bar.dart';
 import 'seerr_discovery_section_test.dart'
     show shell, TestUser, PendingDetailsRouter;
@@ -211,6 +212,11 @@ void main() {
     expect(router.current.name, LibrarySearchRoute.name);
     expect((router.current.args as LibrarySearchRouteArgs).parentId,
         ['animation']);
+    // La pastille active est une gélule couchée, jamais un ovale debout.
+    for (final pill in find.byType(ActiveMaterial).evaluate()) {
+      final size = (pill.renderObject! as RenderBox).size;
+      expect(size.width, greaterThanOrEqualTo(size.height));
+    }
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
