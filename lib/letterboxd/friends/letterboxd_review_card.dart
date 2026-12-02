@@ -32,14 +32,16 @@ Future<void> showLetterboxdReview(BuildContext context,
     required Rect origin,
     Rect? Function(String username)? originOf}) {
   final motion = AppMotion.enabled(context);
-  return Navigator.of(context).push(PageRouteBuilder<void>(
-    opaque: false,
+  // Une fenêtre flottante, pas une page : la fiche reste affichée
+  // derrière (une page déclencherait sa sortie, et le fond deviendrait
+  // noir).
+  return Navigator.of(context).push(RawDialogRoute<void>(
     barrierDismissible: true,
     barrierLabel: 'Fermer la critique',
     barrierColor: AppColors.scrim.withValues(alpha: .25),
     transitionDuration: motion ? AppDurations.heroSlide : Duration.zero,
-    reverseTransitionDuration:
-        motion ? AppDurations.heroSlide * .7 : Duration.zero,
+    // La tuile s'anime elle-même depuis son origine.
+    transitionBuilder: (context, animation, secondary, child) => child,
     pageBuilder: (context, animation, _) => _ReviewOverlay(
         animation: animation,
         origin: origin,

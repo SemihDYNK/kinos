@@ -162,19 +162,27 @@ class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel>
     }
   }
 
+  /// Les vignettes, pour agrandir l'aperçu depuis la sienne.
+  final _thumbKeys = <String, GlobalKey>{};
+
   Future<void> _preview(WrappedPage page) async {
-    // L'aperçu s'agrandit depuis sa vignette (même image en vol).
     final motion = AppMotion.enabled(context);
-    final toggle = await Navigator.of(context).push<bool>(PageRouteBuilder(
-      opaque: false,
+    final box =
+        _thumbKeys[page.file]?.currentContext?.findRenderObject() as RenderBox?;
+    final origin = box != null && box.hasSize
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
+    // Une fenêtre flottante, pas une page : le Wrapped reste affiché
+    // derrière, juste assombri.
+    final toggle = await Navigator.of(context).push<bool>(RawDialogRoute(
       barrierDismissible: true,
-      // L'appli reste visible derrière, juste assombrie.
+      barrierLabel: 'Fermer l\'aperçu',
       barrierColor:
           AppColors.scrim.withValues(alpha: AppWrapped.exportPreviewVeil),
       transitionDuration: motion ? AppWrapped.exportPreview : Duration.zero,
-      reverseTransitionDuration:
-          motion ? AppWrapped.exportPreview : Duration.zero,
-      pageBuilder: (context, _, __) => _Preview(page: page),
+      transitionBuilder: (context, animation, secondary, child) => child,
+      pageBuilder: (context, animation, _) =>
+          _Preview(page: page, animation: animation, origin: origin),
     ));
     if (toggle == true) _toggle(page);
   }
@@ -416,8 +424,8 @@ class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel>
                         ? AppDurations.hover
                         : Duration.zero,
                     child: Stack(fit: StackFit.expand, children: [
-                      Hero(
-                        tag: 'wrapped-export:${page.file}',
+                      KeyedSubtree(
+                        key: _thumbKeys.putIfAbsent(page.file, GlobalKey.new),
                         child: ClipRRect(
                           borderRadius: AppRadii.controlBorder,
                           child: FittedBox(
@@ -542,8 +550,12 @@ class _Tick extends StatelessWidget {
 /// Une page en grand : Entrée la coche ou la décoche, Échap, A ou un clic
 /// referme.
 class _Preview extends StatelessWidget {
-  const _Preview({required this.page});
+  const _Preview({required this.page, required this.animation, this.origin});
   final WrappedPage page;
+  final Animation<double> animation;
+
+  /// La vignette d'où l'aperçu s'agrandit.
+  final Rect? origin;
 
   @override
   Widget build(BuildContext context) {
@@ -558,31 +570,46 @@ class _Preview extends StatelessWidget {
       child: Focus(
         autofocus: true,
         child: GestureDetector(
-          onTap: () => Navigator.of(context).pop(false),
           behavior: HitTestBehavior.opaque,
-          child: Center(
-            // L'aperçu s'agrandit par-dessus la fenêtre, sans prendre tout
-            // l'écran.
-            child: FractionallySizedBox(
-              heightFactor: AppWrapped.exportPreviewHeight,
-              widthFactor: AppWrapped.exportPreviewHeight,
-              child: Center(
-                child: AspectRatio(
-                  aspectRatio: size.aspectRatio,
-                  child: Hero(
-                    tag: 'wrapped-export:${page.file}',
-                    child: ClipRRect(
-                      borderRadius: AppRadii.controlBorder,
-                      child: FittedBox(
-                        child: SizedBox.fromSize(
-                            size: size, child: wrappedStill(page)),
-                      ),
-                    ),
+          onTap: () => Navigator.of(context).pop(false),
+          child: LayoutBuilder(builder: (context, box) {
+            // L'aperçu tient dans une part de l'écran, sans le remplir.
+            final room = Size(box.maxWidth * AppWrapped.exportPreviewHeight,
+                box.maxHeight * AppWrapped.exportPreviewHeight);
+            final scale =
+                (room.width / size.width) < (room.height / size.height)
+                    ? room.width / size.width
+                    : room.height / size.height;
+            final target = Rect.fromCenter(
+                center: box.biggest.center(Offset.zero),
+                width: size.width * scale,
+                height: size.height * scale);
+            final start = origin ??
+                Rect.fromCenter(
+                    center: target.center,
+                    width: target.width * .9,
+                    height: target.height * .9);
+            return AnimatedBuilder(
+              animation: animation,
+              builder: (context, child) {
+                final t = AppWrappedCanvas.riseCurve.transform(animation.value);
+                return Stack(children: [
+                  Positioned.fromRect(
+                    rect: Rect.lerp(start, target, t)!,
+                    child:
+                        Opacity(opacity: origin == null ? t : 1, child: child),
                   ),
+                ]);
+              },
+              child: ClipRRect(
+                borderRadius: AppRadii.controlBorder,
+                child: FittedBox(
+                  child:
+                      SizedBox.fromSize(size: size, child: wrappedStill(page)),
                 ),
               ),
-            ),
-          ),
+            );
+          }),
         ),
       ),
     );
