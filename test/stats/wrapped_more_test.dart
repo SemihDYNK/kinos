@@ -278,6 +278,7 @@ void main() {
     }
     expect(pages.length, added.length);
     expect([for (final p in stories) p.file], contains('story-6-ame-soeur'));
+    expect([for (final p in stories) p.file], contains('story-8-mon-profil'));
   });
 
   testWidgets('the export window picks stories, acts or everything',

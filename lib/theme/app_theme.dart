@@ -543,6 +543,9 @@ abstract final class AppWrappedCanvas {
   static const inset = 120.0;
   static const storyInset = 90.0;
   static const storyTop = 110.0;
+
+  /// La marge sous le pied d'une story (le logo et la signature).
+  static const storyBottom = 60.0;
   static const gutter = 24.0;
 
   /// L'échelle typographique : le chiffre-image, les grands titres, le

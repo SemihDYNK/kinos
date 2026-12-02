@@ -9,6 +9,7 @@ import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
     show letterboxdFriendsAccountProvider;
 import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/ratings/kinos_ratings.dart';
+import 'package:kinos/screens/shared/kinos_icon.dart' show KinosIcon;
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/upcoming/upcoming_models.dart' show tmdbImage;
 import 'package:kinos/util/kinos_image.dart';

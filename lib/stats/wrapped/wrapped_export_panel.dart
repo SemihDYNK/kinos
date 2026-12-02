@@ -21,6 +21,7 @@ const _storyActs = {
   'story-7-mes-series': 2,
   'story-3-film-de-l-annee': 3,
   'story-6-ame-soeur': 3,
+  'story-8-mon-profil': 3,
 };
 
 enum _Preset { recap, stories, act1, act2, act3, act4, all, custom }
@@ -84,6 +85,11 @@ class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel>
   @override
   void dispose() {
     _enter.dispose();
+    _storyScroll.dispose();
+    _screenScroll.dispose();
+    for (final node in _thumbNodes.values) {
+      node.dispose();
+    }
     super.dispose();
   }
 
@@ -165,6 +171,57 @@ class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel>
   /// Les vignettes, pour agrandir l'aperçu depuis la sienne.
   final _thumbKeys = <String, GlobalKey>{};
 
+  /// Le focus de chaque vignette, et le défilement des deux formats : les
+  /// flèches et les boutons parcourent les vignettes.
+  final _thumbNodes = <String, FocusNode>{};
+  final _storyScroll = ScrollController();
+  final _screenScroll = ScrollController();
+
+  ScrollController get _scroll => _storyFormat ? _storyScroll : _screenScroll;
+
+  /// Fait défiler d'une page vers l'avant ([forward]) ou l'arrière.
+  void _page(bool forward) {
+    if (!_scroll.hasClients) return;
+    final position = _scroll.position;
+    final target =
+        (position.pixels + (forward ? 1 : -1) * position.viewportDimension * .8)
+            .clamp(position.minScrollExtent, position.maxScrollExtent);
+    if (AppMotion.enabled(context)) {
+      _scroll.animateTo(target,
+          duration: AppDurations.hover * 2, curve: Curves.easeOutCubic);
+    } else {
+      _scroll.jumpTo(target);
+    }
+  }
+
+  /// Passe le focus à la vignette [step] places plus loin, en la faisant
+  /// défiler à l'écran si besoin.
+  void _step(int step) {
+    final pages = _storyFormat ? _stories : _screens;
+    if (pages.isEmpty) return;
+    final at = _focused == null ? -1 : pages.indexOf(_focused!);
+    final next = (at + step).clamp(0, pages.length - 1);
+    void reveal([bool retry = true]) {
+      final node = _thumbNodes[pages[next].file];
+      final context = node?.context;
+      if (node == null || context == null) {
+        // Pas encore construite : on fait défiler, puis on réessaie.
+        if (!retry) return;
+        _page(step > 0);
+        WidgetsBinding.instance.addPostFrameCallback((_) => reveal(false));
+        return;
+      }
+      node.requestFocus();
+      Scrollable.ensureVisible(context,
+          alignment: .5,
+          duration: AppMotion.enabled(this.context)
+              ? AppDurations.hover * 2
+              : Duration.zero);
+    }
+
+    reveal();
+  }
+
   Future<void> _preview(WrappedPage page) async {
     final motion = AppMotion.enabled(context);
     final box =
@@ -208,6 +265,12 @@ class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel>
         const SingleActivator(LogicalKeyboardKey.keyA): () {
           if (_focused case final page?) _preview(page);
         },
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _step(1),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _step(-1),
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+            _step(_storyFormat ? 1 : 5),
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+            _step(_storyFormat ? -1 : -5),
       },
       child: ColoredBox(
         color: AppColors.scrim.withValues(alpha: .6),
@@ -272,34 +335,71 @@ class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel>
                             const SizedBox(height: AppSpacing.md),
                             SizedBox(
                               height: AppWrapped.exportThumbsHeight,
-                              child: _storyFormat
-                                  ? ListView.separated(
-                                      scrollDirection: Axis.horizontal,
-                                      padding:
-                                          const EdgeInsets.all(AppSpacing.xs),
-                                      itemCount: pages.length,
-                                      separatorBuilder: (_, __) =>
-                                          const SizedBox(width: AppSpacing.md),
-                                      itemBuilder: (context, i) =>
-                                          _cascade(i, _thumb(pages[i], i == 0)),
-                                    )
-                                  : GridView.builder(
-                                      padding:
-                                          const EdgeInsets.all(AppSpacing.xs),
-                                      gridDelegate:
-                                          const SliverGridDelegateWithFixedCrossAxisCount(
-                                              crossAxisCount: 5,
-                                              mainAxisSpacing: AppSpacing.md,
-                                              crossAxisSpacing: AppSpacing.md,
-                                              childAspectRatio: 16 / 11),
-                                      itemCount: pages.length,
-                                      itemBuilder: (context, i) =>
-                                          _cascade(i, _thumb(pages[i], i == 0)),
-                                    ),
+                              child: Row(children: [
+                                _ScrollButton(
+                                    icon: _storyFormat
+                                        ? Icons.chevron_left_rounded
+                                        : Icons.keyboard_arrow_up_rounded,
+                                    tooltip: 'Précédentes',
+                                    onPressed: () => _page(false)),
+                                const SizedBox(width: AppSpacing.xs),
+                                Expanded(
+                                  child: Scrollbar(
+                                    controller: _scroll,
+                                    thumbVisibility: true,
+                                    child: _storyFormat
+                                        ? ListView.separated(
+                                            controller: _storyScroll,
+                                            scrollDirection: Axis.horizontal,
+                                            padding: const EdgeInsets.fromLTRB(
+                                                AppSpacing.xs,
+                                                AppSpacing.xs,
+                                                AppSpacing.xs,
+                                                AppSpacing.md),
+                                            itemCount: pages.length,
+                                            separatorBuilder: (_, __) =>
+                                                const SizedBox(
+                                                    width: AppSpacing.md),
+                                            itemBuilder: (context, i) =>
+                                                _cascade(i,
+                                                    _thumb(pages[i], i == 0)),
+                                          )
+                                        : GridView.builder(
+                                            controller: _screenScroll,
+                                            padding: const EdgeInsets.fromLTRB(
+                                                AppSpacing.xs,
+                                                AppSpacing.xs,
+                                                AppSpacing.md,
+                                                AppSpacing.xs),
+                                            gridDelegate:
+                                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                                    crossAxisCount: 5,
+                                                    mainAxisSpacing:
+                                                        AppSpacing.md,
+                                                    crossAxisSpacing:
+                                                        AppSpacing.md,
+                                                    childAspectRatio: 16 / 11),
+                                            itemCount: pages.length,
+                                            itemBuilder: (context, i) =>
+                                                _cascade(i,
+                                                    _thumb(pages[i], i == 0)),
+                                          ),
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.xs),
+                                _ScrollButton(
+                                    icon: _storyFormat
+                                        ? Icons.chevron_right_rounded
+                                        : Icons.keyboard_arrow_down_rounded,
+                                    tooltip: 'Suivantes',
+                                    onPressed: () => _page(true)),
+                              ]),
                             ),
                             const SizedBox(height: AppSpacing.xs),
                             Text(
-                                'Entrée ou clic : cocher · A : agrandir · ← → : parcourir',
+                                _storyFormat
+                                    ? 'Entrée ou clic : cocher · A : agrandir · ← → : parcourir'
+                                    : 'Entrée ou clic : cocher · A : agrandir · ← → ↑ ↓ : parcourir',
                                 style: AppTypography.meta
                                     .copyWith(color: AppColors.textSecondary)),
                             const Divider(height: AppSpacing.xl),
@@ -407,6 +507,7 @@ class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel>
         label: label,
         child: FocusRing(
           autofocus: first,
+          focusNode: _thumbNodes.putIfAbsent(page.file, FocusNode.new),
           // Au survol ou au focus, la vignette se soulève comme une
           // affiche.
           posterMotion: true,
@@ -479,6 +580,7 @@ String _storyLabel(String file) => switch (file) {
       'story-5-mes-acteurs' => 'Mes acteurs',
       'story-6-ame-soeur' => 'Âme sœur',
       'story-7-mes-series' => 'Mes séries',
+      'story-8-mon-profil' => 'Mon profil',
       _ => file,
     };
 
@@ -614,4 +716,17 @@ class _Preview extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Un bouton rond pour faire défiler les vignettes.
+class _ScrollButton extends StatelessWidget {
+  const _ScrollButton(
+      {required this.icon, required this.tooltip, required this.onPressed});
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton.filledTonal(
+      tooltip: tooltip, onPressed: onPressed, icon: Icon(icon));
 }

@@ -34,26 +34,23 @@ class _StoryFrame extends StatelessWidget {
                 AppWrappedCanvas.storyInset,
                 AppWrappedCanvas.storyTop,
                 AppWrappedCanvas.storyInset,
-                AppWrappedCanvas.storyTop - 10),
+                AppWrappedCanvas.storyBottom),
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(eyebrow.toUpperCase(),
                   style: _eyebrowStyle.copyWith(
                       fontSize: 30, letterSpacing: 30 * .3)),
               ...children,
-              Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text('K', style: _display(52)),
-                    const Spacer(),
-                    Text(
-                        [
-                          if (name != null && name!.isNotEmpty) name!,
-                          'Kinos · Wrapped $year',
-                        ].join(' · '),
-                        style: _text(26)),
-                  ]),
+              Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                const KinosIcon(size: 64),
+                const Spacer(),
+                Text(
+                    [
+                      if (name != null && name!.isNotEmpty) name!,
+                      'Kinos · Wrapped $year',
+                    ].join(' · '),
+                    style: _text(26)),
+              ]),
             ]),
           ),
         ),
@@ -486,94 +483,195 @@ class _SoulmateStory extends ConsumerWidget {
   }
 }
 
-/// Mes séries : le total d'épisodes, le top 5 en traits, la série de
-/// l'année et le marathon.
+/// Mes séries : la série de l'année en grande affiche, auréolée de sa
+/// teinte ; mes épisodes et mes séries en deux chiffres ; puis les
+/// suivantes, chacune avec son affiche et ses épisodes en pastilles de sa
+/// couleur.
 class _SeriesStory extends StatelessWidget {
   const _SeriesStory({required this.inputs, required this.tint});
   final WrappedInputs inputs;
   final Color tint;
 
+  /// La teinte d'une série, éclaircie pour ses pastilles.
+  Color _pill(String name) {
+    final hsl = HSLColor.fromColor(inputs.seriesTint(name));
+    return hsl
+        .withSaturation(math.min(.7, hsl.saturation + .2))
+        .withLightness(.66)
+        .toColor();
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = inputs.data;
     final stats = data.stats;
-    final top = data.series.take(5).toList();
-    final most = top.map((s) => s.episodes.length).fold(1, math.max);
-    // Peu d'épisodes : des traits larges qui remplissent la story.
-    final step = math.min(60.0, _storyWidth / most);
     final show = data.series.first;
+    final rest = data.series.skip(1).take(4).toList();
+    final most = rest.map((s) => s.episodes.length).fold(1, math.max);
     final marathon = data.marathon;
+    final glow = _pill(show.name);
     return _StoryFrame(
       tint: tint,
       year: data.year,
       name: inputs.userName,
       eyebrow: 'Mes séries ${data.year}',
       children: [
-        const SizedBox(height: 40),
-        Text(_number(stats.episodes), style: _display(300)),
-        const SizedBox(height: 14),
-        Text(
-            '${stats.episodes > 1 ? 'épisodes' : 'épisode'} · '
-            '${_plural(stats.series, 'série', 'séries')}',
-            style: _text(36)),
-        const _Gap(),
-        for (final (r, s) in top.indexed) ...[
-          if (r > 0) const SizedBox(height: 34),
-          Row(children: [
+        const _Gap(1),
+        Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius:
+                  BorderRadius.circular(AppWrappedCanvas.posterRadius),
+              boxShadow: [
+                BoxShadow(
+                    color: glow.withValues(alpha: .45),
+                    blurRadius: 120,
+                    spreadRadius: 10),
+              ],
+            ),
+            child: _Poster(
+                image: inputs.seriesPoster(show.name),
+                width: rest.isEmpty ? 460 : 360,
+                title: show.name),
+          ),
+        ),
+        const SizedBox(height: 36),
+        Center(child: Text('SÉRIE DE L\'ANNÉE', style: _storyLabel())),
+        const SizedBox(height: 8),
+        Center(
+          child: _Fit(show.name,
+              width: _storyWidth,
+              align: Alignment.center,
+              style: _display(104)),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: Text(
+              [
+                _plural(show.episodes.length, 'épisode', 'épisodes'),
+                if (marathon != null && marathon.series == show.name)
+                  '${marathon.episodes} d\'affilée',
+              ].join(' · '),
+              style: _text(32, alpha: 1)),
+        ),
+        const _Gap(1),
+        Row(children: [
+          for (final (value, label) in [
+            (stats.episodes, stats.episodes > 1 ? 'épisodes' : 'épisode'),
+            (stats.series, stats.series > 1 ? 'séries' : 'série'),
+          ])
             Expanded(
-                child: Text(s.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _text(30, alpha: 1, weight: FontWeight.w600))),
-            Text('${s.episodes.length}',
-                style: _display(40,
-                    color: _inkAt(r == 0 ? 1 : AppWrappedCanvas.dim))),
-          ]),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 44,
-            child: CustomPaint(
-              size: const Size(_storyWidth, 44),
-              painter: WrappedMarksPainter([
-                for (var k = 0; k < s.episodes.length; k++)
-                  WrappedMark(
-                      base: Offset(k * step + step / 2, 44),
-                      length: 44,
-                      width: (step * .55).clamp(2.0, 30.0),
-                      opacity: r == 0 ? 1 : .55),
+              child: Column(children: [
+                Text(_number(value), style: _display(170)),
+                Text(label.toUpperCase(), style: _storyLabel()),
               ]),
             ),
-          ),
-        ],
-        const _Gap(),
-        Row(children: [
-          _Poster(
-              image: inputs.seriesPoster(show.name),
-              width: 220,
-              title: show.name),
-          const SizedBox(width: 40),
-          Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('SÉRIE DE L\'ANNÉE', style: _storyLabel()),
-              const SizedBox(height: 10),
-              _Fit(show.name, width: 560, style: _display(96)),
-              const SizedBox(height: 14),
-              Text.rich(
-                  TextSpan(children: [
-                    TextSpan(
-                        text: _plural(
-                            show.episodes.length, 'épisode', 'épisodes')),
-                    if (marathon != null && marathon.series == show.name)
-                      TextSpan(
-                          text: ' · ${marathon.episodes} d\'affilée',
-                          style: _text(28, alpha: 1)),
-                  ]),
-                  style: _text(28)),
-            ]),
-          ),
         ]),
+        if (rest.isNotEmpty) ...[
+          const _Gap(1),
+          for (final (r, s) in rest.indexed) ...[
+            if (r > 0) const SizedBox(height: 22),
+            Row(children: [
+              _Poster(
+                  image: inputs.seriesPoster(s.name), width: 76, title: s.name),
+              const SizedBox(width: 28),
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Expanded(
+                          child: Text(s.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style:
+                                  _text(32, alpha: 1, weight: FontWeight.w600)),
+                        ),
+                        const SizedBox(width: 16),
+                        Text('${s.episodes.length}', style: _display(44)),
+                      ]),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 30,
+                        width: double.infinity,
+                        child: CustomPaint(
+                            painter: _PillsPainter(
+                                count: s.episodes.length,
+                                most: most,
+                                color: _pill(s.name))),
+                      ),
+                    ]),
+              ),
+            ]),
+          ],
+        ],
+        const SizedBox(height: 40),
+      ],
+    );
+  }
+}
+
+/// Des épisodes en pastilles : [count] sur une ligne calibrée pour [most].
+class _PillsPainter extends CustomPainter {
+  const _PillsPainter(
+      {required this.count, required this.most, required this.color});
+  final int count;
+  final int most;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final step = math.min(44.0, size.width / most);
+    final width = (step * .62).clamp(2.0, 26.0);
+    final paint = Paint()..color = color;
+    for (var k = 0; k < count; k++) {
+      canvas.drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromLTWH(k * step, 0, width, size.height),
+              Radius.circular(width / 2)),
+          paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PillsPainter old) =>
+      old.count != count || old.most != most || old.color != color;
+}
+
+/// Mon profil de spectateur : son ticket en grand, l'affiche en haut, et
+/// mes trois genres dessous.
+class _ProfileStory extends StatelessWidget {
+  const _ProfileStory({required this.inputs, required this.tint});
+  final WrappedInputs inputs;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = inputs.data;
+    final genres = data.stats.genres.take(3).map((g) => g.name).toList();
+    return _StoryFrame(
+      tint: tint,
+      year: data.year,
+      name: inputs.userName,
+      eyebrow: 'Mon profil de spectateur · ${data.year}',
+      children: [
         const _Gap(1),
+        Center(
+          child: Transform.rotate(
+            angle: -1.5 * math.pi / 180,
+            child: _ProfileTicket(
+                inputs: inputs, profile: data.profile, width: 620),
+          ),
+        ),
+        const _Gap(1),
+        if (genres.isNotEmpty)
+          Center(
+            child: _Fit(genres.join(' · ').toUpperCase(),
+                width: _storyWidth,
+                align: Alignment.center,
+                style: _display(56, color: _inkAt(.8))),
+          ),
+        const SizedBox(height: 40),
       ],
     );
   }
@@ -615,6 +713,9 @@ List<WrappedPage> wrappedStoryPages(WrappedInputs w) {
           'story-7-mes-series',
           (_) => _SeriesStory(
               inputs: w, tint: w.seriesTint(data.series.first.name))),
+    if (stats.films + stats.episodes > 0)
+      page(
+          'story-8-mon-profil', (_) => _ProfileStory(inputs: w, tint: youTint)),
   ];
 }
 

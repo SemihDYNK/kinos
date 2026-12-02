@@ -990,7 +990,12 @@ class _ProfileTicket extends StatelessWidget {
                   if (stats.episodes > 0)
                     ('Épisodes', '${stats.episodes}')
                   else
-                    ('Genres', '${stats.genres.length}'),
+                    (
+                      'Genres',
+                      '${{
+                        for (final e in inputs.data.timeline) ...e.genres
+                      }.length}'
+                    ),
                   ('Heures', formatHours(stats.seconds)),
                 ], value: 24),
                 _Barcode(seed: profile.id.length, height: 24),
