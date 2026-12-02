@@ -64,7 +64,7 @@ List<Widget> buildClientSettingsVisual(
         },
       ),
       SettingsListTileEnum(
-        label: const Text('Teinte des fiches'),
+        label: const Text("Teinte de l'accueil et des fiches"),
         subLabel: const Text(
             "La couleur tirée de l'image d'un film ou d'une série : discrète, ou vive comme une pochette d'album."),
         current: ref.watch(detailTintVividProvider) ? 'Vive' : 'Bridée',

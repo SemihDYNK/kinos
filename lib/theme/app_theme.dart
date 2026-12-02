@@ -249,6 +249,13 @@ abstract final class AppMaterial {
   static const tintFillActive = .16;
   static const tintGlow = .14;
 
+  /// Réactions des boutons de verre : grossissement au survol (le bouton
+  /// principal un peu moins), enfoncement à l'appui, contour avivé.
+  static const hoverScale = 1.04;
+  static const primaryHoverScale = 1.03;
+  static const pressScale = .97;
+  static const hoverEdge = Color(0x38FFFFFF);
+
   /// Lueur qui monte du bas : part de la hauteur, bornée.
   static const glow = Color(0x0DFFFFFF);
   static const glowFraction = .3;
@@ -370,6 +377,20 @@ abstract final class AppHeroLayout {
   static const titleMin = 64.0;
   static const titleMax = 144.0;
   static const imageFadeStart = .55;
+
+  /// Le flou de couleur sous l'image : l'image elle-même, décodée sur
+  /// quelques pixels et étirée (aucun flou calculé, la zone défile). Il
+  /// prend le relais de l'image qui s'efface et s'éteint plus bas, dans la
+  /// teinte ; voilé comme le bas de l'image.
+  static const bleedDecodeWidth = 24;
+  static const bleedFadeEnd = .7;
+  static const bleedScrim = .55;
+
+  /// La part de la teinte dans le bas du voile de lecture de l'image.
+  static const scrimTintShare = .75;
+
+  /// Nombre d'étapes des fondus adoucis (courbe, pas de ligne droite).
+  static const fadeSteps = 10;
   static const imageUniformScrimOpacity = .30;
   static const imageScrimOpacity = .85;
   static const imageReadingScrimOpacity = .75;
@@ -1457,7 +1478,12 @@ ThemeData buildAppTheme({
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
         backgroundBuilder: glassPrimaryBackground,
-        backgroundColor: const WidgetStatePropertyAll(AppColors.textPrimary),
+        // Le verre peint le fond (il grossit au survol) ; inactif, blanc
+        // comme avant.
+        backgroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.disabled)
+                ? AppColors.textPrimary
+                : Colors.transparent),
         foregroundColor: const WidgetStatePropertyAll(AppColors.background),
         textStyle: const WidgetStatePropertyAll(AppTypography.button),
         minimumSize: WidgetStatePropertyAll(Size(0, density.minTarget)),
@@ -1478,9 +1504,8 @@ ThemeData buildAppTheme({
         // plus claire au survol ; teintée sur une fiche ([GlassTint]).
         backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
         backgroundBuilder: glassButtonBackground,
-        side: const WidgetStatePropertyAll(
-          BorderSide(color: AppMaterial.idleEdge),
-        ),
+        // Le contour est peint par le verre, qui grossit avec lui.
+        side: const WidgetStatePropertyAll(BorderSide.none),
         shape: const WidgetStatePropertyAll(AppMaterial.pillShape),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         animationDuration: AppDurations.hover,

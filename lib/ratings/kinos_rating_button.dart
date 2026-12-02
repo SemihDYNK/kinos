@@ -22,6 +22,7 @@ class KinosRatingButton extends ConsumerStatefulWidget {
 
 class _RatingButtonState extends ConsumerState<KinosRatingButton> {
   final _popover = AnchoredPopoverController();
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
@@ -50,15 +51,13 @@ class _RatingButtonState extends ConsumerState<KinosRatingButton> {
           borderRadius: AppRadii.controlBorder,
           onActivate: _popover.toggle,
           // Le verre des boutons de la fiche, teinté avec eux.
-          child: DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: const BoxDecoration(
-                border: Border.fromBorderSide(
-                    BorderSide(color: AppMaterial.idleEdge)),
-                borderRadius: AppMaterial.pill),
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            onEnter: (_) => setState(() => _hovered = true),
+            onExit: (_) => setState(() => _hovered = false),
             child: glassButtonBackground(
                 context,
-                const {},
+                {if (_hovered) WidgetState.hovered},
                 SizedBox(
                   height: AppDetailLayout.ratingButtonHeight,
                   child: Padding(

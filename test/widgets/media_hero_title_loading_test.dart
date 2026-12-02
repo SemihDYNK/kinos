@@ -60,13 +60,15 @@ void main() {
     ], child: shell(SliverToBoxAdapter(child: HeroCarousel(items: movies)))));
     await tester.pump();
     expect(providers.map((provider) => provider.loads).toList(), [1, 1, 0, 1]);
-    expect(backdrops.map((provider) => provider.loads).toList(), [1, 1, 0, 1]);
+    // L'image affichée est aussi décodée en miniature pour le flou de
+    // couleur sous le bandeau.
+    expect(backdrops.map((provider) => provider.loads).toList(), [2, 1, 0, 1]);
     await tester.tap(find.byIcon(Icons.chevron_right_rounded));
     await tester.pump();
     await tester.pump();
     expect(find.text('2 / 4'), findsOneWidget);
     expect(providers.map((provider) => provider.loads).toList(), [1, 1, 1, 1]);
-    expect(backdrops.map((provider) => provider.loads).toList(), [1, 1, 1, 1]);
+    expect(backdrops.map((provider) => provider.loads).toList(), [2, 2, 1, 1]);
     for (final provider in [...providers, ...backdrops]) {
       provider.result.completeError(StateError('Logo unavailable'));
     }

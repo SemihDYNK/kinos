@@ -163,9 +163,12 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
       _palette.state = HeroPalette.fallback;
       return;
     }
+    // Le même réglage que les fiches : un film garde sa couleur de
+    // l'accueil à sa fiche.
     final palette = await ref.read(paletteServiceProvider).forItem(
           itemId: item.id,
           image: image.imageProvider,
+          vivid: ref.read(detailTintVividProvider),
         );
     if (!mounted || !identical(_paletteItem, item)) return;
     _palette.state = palette;

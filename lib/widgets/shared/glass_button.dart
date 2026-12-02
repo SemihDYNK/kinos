@@ -38,39 +38,78 @@ bool _active(Set<WidgetState> states) =>
 
 /// Le fond d'un bouton secondaire (contour, icône) : un verre discret,
 /// liseré blanc en haut et en bas, lueur qui monte du bas ; teinté sous
-/// [GlassTint].
+/// [GlassTint]. Au survol, il grossit un peu, son contour et son liseré
+/// s'avivent et une ombre le détache ; il s'enfonce à l'appui.
 Widget glassButtonBackground(
-    BuildContext context, Set<WidgetState> states, Widget? child) {
-  final light = GlassTint.lightOf(context);
-  final active = _active(states);
-  final fill = light == null
-      ? (active ? AppMaterial.activeFill : AppMaterial.idleFill)
-      : light.withValues(
-          alpha: active ? AppMaterial.tintFillActive : AppMaterial.tintFill);
-  return DecoratedBox(
-    decoration: BoxDecoration(color: fill, borderRadius: AppMaterial.pill),
-    child: CustomPaint(
-      painter: MaterialLight(AppMaterial.pill,
-          active: active, glow: light?.withValues(alpha: AppMaterial.tintGlow)),
-      child: child,
-    ),
-  );
-}
+        BuildContext context, Set<WidgetState> states, Widget? child) =>
+    _GlassFace(states: states, primary: false, child: child);
 
 /// Le fond du bouton principal (Lire) : plein, blanc ou, sous [GlassTint],
-/// la teinte claire de l'image ; un reflet discret en haut.
+/// la teinte claire de l'image ; mêmes réactions au survol et à l'appui.
 Widget glassPrimaryBackground(
-    BuildContext context, Set<WidgetState> states, Widget? child) {
-  if (states.contains(WidgetState.disabled)) return child ?? const SizedBox();
-  final light = GlassTint.lightOf(context);
-  return DecoratedBox(
-    decoration: BoxDecoration(
-        color: light ?? AppColors.textPrimary, borderRadius: AppMaterial.pill),
-    child: CustomPaint(
-      painter: MaterialLight(AppMaterial.pill, active: _active(states)),
-      child: child,
-    ),
-  );
+        BuildContext context, Set<WidgetState> states, Widget? child) =>
+    states.contains(WidgetState.disabled)
+        ? child ?? const SizedBox()
+        : _GlassFace(states: states, primary: true, child: child);
+
+class _GlassFace extends StatelessWidget {
+  const _GlassFace(
+      {required this.states, required this.primary, required this.child});
+  final Set<WidgetState> states;
+  final bool primary;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final light = GlassTint.lightOf(context);
+    final active = _active(states);
+    final pressed = states.contains(WidgetState.pressed);
+    final duration =
+        AppMotion.enabled(context) ? AppDurations.hover : Duration.zero;
+    final fill = primary
+        ? light ?? AppColors.textPrimary
+        : light == null
+            ? (active ? AppMaterial.activeFill : AppMaterial.idleFill)
+            : light.withValues(
+                alpha:
+                    active ? AppMaterial.tintFillActive : AppMaterial.tintFill);
+    return AnimatedScale(
+      scale: pressed
+          ? AppMaterial.pressScale
+          : active
+              ? (primary
+                  ? AppMaterial.primaryHoverScale
+                  : AppMaterial.hoverScale)
+              : 1,
+      duration: duration,
+      curve: AppMotion.easeOut,
+      child: CustomPaint(
+        // L'ombre, hors du bouton seulement, quand il se détache.
+        painter: active ? const MaterialShadow(AppMaterial.pill) : null,
+        child: AnimatedContainer(
+          duration: duration,
+          curve: AppMotion.easeOut,
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: AppMaterial.pill,
+            border: primary
+                ? null
+                : Border.all(
+                    color:
+                        active ? AppMaterial.hoverEdge : AppMaterial.idleEdge),
+          ),
+          child: CustomPaint(
+            painter: MaterialLight(AppMaterial.pill,
+                active: active,
+                glow: primary
+                    ? null
+                    : light?.withValues(alpha: AppMaterial.tintGlow)),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Un bouton rond de verre (favori, vu, plus…), le même matériau que les
@@ -79,7 +118,8 @@ const glassIconButtonStyle = ButtonStyle(
   foregroundColor: WidgetStatePropertyAll(AppColors.textPrimary),
   backgroundColor: WidgetStatePropertyAll(Colors.transparent),
   overlayColor: WidgetStatePropertyAll(Colors.transparent),
-  side: WidgetStatePropertyAll(BorderSide(color: AppMaterial.idleEdge)),
+  // Le contour est peint par le verre, qui grossit avec lui au survol.
+  side: WidgetStatePropertyAll(BorderSide.none),
   shape: WidgetStatePropertyAll(CircleBorder()),
   backgroundBuilder: glassButtonBackground,
   animationDuration: AppDurations.hover,

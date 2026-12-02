@@ -265,26 +265,11 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
                                 ? Duration.zero
                                 : AppDurations.heroTint,
                             decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    stops: widget.cinematic
-                                        ? const [
-                                            0,
-                                            AppDetailLayout.tintFadeStart,
-                                            1
-                                          ]
-                                        : null,
-                                    colors: widget.cinematic
-                                        ? [
-                                            context.tokens.heroTint,
-                                            context.tokens.heroTint,
-                                            context.tokens.heroDeep
-                                          ]
-                                        : [
-                                            context.tokens.heroTint,
-                                            context.tokens.heroDeep
-                                          ])),
+                                gradient: _pageGradient(context.tokens.heroTint,
+                                    context.tokens.heroDeep,
+                                    hold: widget.cinematic
+                                        ? AppDetailLayout.tintFadeStart
+                                        : 0)),
                           )),
                           SliverMainAxisGroup(slivers: [
                             SliverToBoxAdapter(child:
@@ -548,4 +533,24 @@ class _PopoverActionState extends State<_PopoverAction> {
         popoverBuilder: widget.popoverBuilder,
         child: widget.builder(_popover.toggle),
       );
+}
+
+/// Le fond de la fiche : la teinte, tenue jusqu'à [hold], puis qui descend
+/// en courbe vers le fond assombri — sans la ligne qu'un fondu droit laisse
+/// voir à son départ.
+LinearGradient _pageGradient(Color tint, Color deep, {required double hold}) {
+  const n = AppHeroLayout.fadeSteps;
+  return LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    stops: [
+      0,
+      for (var i = 0; i <= n; i++) hold + (1 - hold) * i / n,
+    ],
+    colors: [
+      tint,
+      for (var i = 0; i <= n; i++)
+        Color.lerp(tint, deep, Curves.easeInOutCubic.transform(i / n))!,
+    ],
+  );
 }

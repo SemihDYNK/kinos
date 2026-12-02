@@ -81,6 +81,11 @@ abstract final class TintLimits {
   /// Plafond de la teinte vive, au choix dans les réglages (fiches).
   static const vividMaxSaturation = 0.70;
 
+  /// Les jaunes qu'une teinte vive pousse vers l'ambre (degrés HSL).
+  static const yellowFrom = 40.0;
+  static const yellowTo = 70.0;
+  static const amberHue = 30.0;
+
   /// La teinte claire (bouton Lire, verre des boutons) : sa clarté, et sa
   /// saturation selon la teinte bridée ou vive.
   static const lightLightness = 0.80;
@@ -192,10 +197,12 @@ class PaletteService {
       maximumColorCount: TintLimits.maxColorCount,
     );
 
-    // Vive : la couleur signature de l'image, saturée, comme une pochette.
+    // Vive : la couleur signature de l'image, saturée, comme une pochette ;
+    // sa version sombre d'abord, qui reste riche une fois sous les bornes
+    // de clarté (l'éclatante, assombrie, devient terne).
     if (vivid) {
-      return generator.vibrantColor?.color ??
-          generator.darkVibrantColor?.color ??
+      return generator.darkVibrantColor?.color ??
+          generator.vibrantColor?.color ??
           generator.dominantColor?.color;
     }
     // DarkMuted d'abord : c'est la seule cible pensée pour un fond sombre.
@@ -213,7 +220,11 @@ class PaletteService {
       return HeroPalette.fallback;
     }
 
+    // Un jaune assombri devient olive : la teinte vive le pousse vers
+    // l'ambre, qui reste chaud et profond sous les bornes de clarté.
+    final hue = vivid ? _amber(hsl.hue) : hsl.hue;
     final tint = hsl
+        .withHue(hue)
         .withSaturation(hsl.saturation.clamp(
             0.0,
             vivid
@@ -233,7 +244,7 @@ class PaletteService {
     // texte secondaire teinté n'atteint pas son propre seuil : les deux
     // décisions sont indépendantes, l'échec de l'un ne doit pas jeter
     // l'autre, qui était pourtant bon.
-    final secondary = _shiftedSecondary(hsl.hue, tint);
+    final secondary = _shiftedSecondary(hue, tint);
     final effectiveSecondary =
         contrastRatio(secondary, tint) >= TintLimits.minSecondaryContrast
             ? secondary
@@ -243,8 +254,17 @@ class PaletteService {
       tint: tint,
       textSecondary: effectiveSecondary,
       isFallback: false,
-      light: _light(hsl, vivid: vivid),
+      light: _light(hsl.withHue(hue), vivid: vivid),
     );
+  }
+
+  /// Ramène les jaunes (40–70°) vers l'ambre (30°), progressivement.
+  static double _amber(double hue) {
+    if (hue < TintLimits.yellowFrom || hue > TintLimits.yellowTo) return hue;
+    final t = (hue - TintLimits.yellowFrom) /
+        (TintLimits.yellowTo - TintLimits.yellowFrom);
+    return TintLimits.amberHue +
+        (hue - TintLimits.amberHue) * (1 - math.sin(t * math.pi) * .7);
   }
 
   /// La teinte très claire : jamais plus saturée que l'image, assez claire

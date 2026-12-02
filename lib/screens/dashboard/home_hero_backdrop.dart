@@ -73,8 +73,44 @@ class _HomeHeroBackdropState extends State<HomeHeroBackdrop> {
         alignment: AppHeroLayout.imageAlignment,
         disableBlur: true);
     const guard = AppHeroLayout.seamGuard;
+    final bleed = _shown?.imageProvider;
     return ClipRect(
       child: Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
+        // Le flou de couleur : sous l'image, ses couleurs étirées qui
+        // continuent quand elle s'efface, puis se fondent dans la teinte.
+        if (bleed != null)
+          Positioned.fill(
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) {
+                final from = (cinematic
+                        ? AppDetailLayout.movieImageFadeStart
+                        : AppHeroLayout.imageFadeStart) *
+                    AppHeroLayout.bleedFadeEnd;
+                final fade = easedFade(from, 1);
+                return LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: [0, ...fade.stops],
+                  colors: [Colors.white, ...fade.colors],
+                ).createShader(rect);
+              },
+              child: Stack(fit: StackFit.expand, children: [
+                Image(
+                  image: ResizeImage(bleed,
+                      width: AppHeroLayout.bleedDecodeWidth,
+                      policy: ResizeImagePolicy.fit),
+                  fit: BoxFit.cover,
+                  alignment: AppHeroLayout.imageAlignment,
+                  filterQuality: FilterQuality.medium,
+                  gaplessPlayback: true,
+                ),
+                ColoredBox(
+                    color: AppColors.scrim
+                        .withValues(alpha: AppHeroLayout.bleedScrim)),
+              ]),
+            ),
+          ),
         Positioned(
           left: 0,
           right: 0,
@@ -85,18 +121,18 @@ class _HomeHeroBackdropState extends State<HomeHeroBackdrop> {
             shaderCallback: (rect) {
               // Fractions relatives à la zone affichée, pas à la garde.
               final visible = (rect.height - guard) / rect.height;
+              // Un fondu en courbe : l'image s'efface d'abord à peine, puis
+              // franchement, puis se dissout ; jamais de ligne de coupe.
+              final start = (cinematic
+                      ? AppDetailLayout.movieImageFadeStart
+                      : AppHeroLayout.imageFadeStart) *
+                  visible;
+              final fade = easedFade(start, visible);
               return LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                stops: [
-                  0,
-                  (cinematic
-                          ? AppDetailLayout.movieImageFadeStart
-                          : AppHeroLayout.imageFadeStart) *
-                      visible,
-                  visible,
-                ],
-                colors: const [Colors.white, Colors.white, Colors.transparent],
+                stops: [0, ...fade.stops],
+                colors: [Colors.white, ...fade.colors],
               ).createShader(rect);
             },
             child: Stack(fit: StackFit.expand, children: [
@@ -115,29 +151,33 @@ class _HomeHeroBackdropState extends State<HomeHeroBackdrop> {
                         offset: Offset(0, shift), child: child),
                     child: AppMotion.enabled(context)
                         ? AnimatedSwitcher(
-                      duration: cinematic
-                          ? AppDurations.heroTint
-                          : AppDurations.heroSlide,
-                      reverseDuration: AppDurations.pageTransition,
-                      switchInCurve: AppMotion.easeOut,
-                      switchOutCurve: AppMotion.easeOut,
-                      // Sans clé sur la transition : A → B → A peut garder deux sorties A.
-                      // Carrousel : la nouvelle image se pose en reculant
-                      // légèrement pendant son fondu, comme une mise au
-                      // point ; la fiche (cinematic) garde un fondu simple.
-                      transitionBuilder: (child, animation) => FadeTransition(
-                          opacity: animation,
-                          child: cinematic
-                              ? child
-                              : ScaleTransition(
-                                  scale: Tween(
-                                          begin: 1 + AppMotion.heroImageSettle,
-                                          end: 1.0)
-                                      .animate(animation),
-                                  alignment: AppHeroLayout.imageAlignment,
-                                  child: child)),
-                      child: imageWidget,
-                    )
+                            duration: cinematic
+                                ? AppDurations.heroTint
+                                : AppDurations.heroSlide,
+                            reverseDuration: AppDurations.pageTransition,
+                            switchInCurve: AppMotion.easeOut,
+                            switchOutCurve: AppMotion.easeOut,
+                            // Sans clé sur la transition : A → B → A peut garder deux sorties A.
+                            // Carrousel : la nouvelle image se pose en reculant
+                            // légèrement pendant son fondu, comme une mise au
+                            // point ; la fiche (cinematic) garde un fondu simple.
+                            transitionBuilder: (child, animation) =>
+                                FadeTransition(
+                                    opacity: animation,
+                                    child: cinematic
+                                        ? child
+                                        : ScaleTransition(
+                                            scale: Tween(
+                                                    begin: 1 +
+                                                        AppMotion
+                                                            .heroImageSettle,
+                                                    end: 1.0)
+                                                .animate(animation),
+                                            alignment:
+                                                AppHeroLayout.imageAlignment,
+                                            child: child)),
+                            child: imageWidget,
+                          )
                         : imageWidget,
                   ),
                   ColoredBox(
@@ -164,8 +204,14 @@ class _HomeHeroBackdropState extends State<HomeHeroBackdrop> {
                           alpha: AppHeroLayout.imageUpperScrimOpacity),
                       AppColors.scrim.withValues(
                           alpha: AppHeroLayout.imageReadingScrimOpacity),
-                      AppColors.scrim
-                          .withValues(alpha: AppHeroLayout.imageScrimOpacity),
+                      // Le bas du voile finit sur la teinte même du fond
+                      // (assez sombre pour le texte, vérifié) : l'image
+                      // rejoint la page sans marche noire.
+                      Color.lerp(
+                          AppColors.scrim.withValues(
+                              alpha: AppHeroLayout.imageScrimOpacity),
+                          context.tokens.heroTint,
+                          AppHeroLayout.scrimTintShare)!,
                     ],
                   ))),
                 ]),
@@ -176,4 +222,20 @@ class _HomeHeroBackdropState extends State<HomeHeroBackdrop> {
       ]),
     );
   }
+}
+
+/// Un fondu adouci de l'opaque au transparent entre [start] et [end]
+/// (fractions) : une courbe en S plutôt qu'une ligne droite, dont l'œil
+/// verrait le début et la fin.
+({List<double> stops, List<Color> colors}) easedFade(double start, double end) {
+  const n = AppHeroLayout.fadeSteps;
+  final stops = <double>[];
+  final colors = <Color>[];
+  for (var i = 0; i <= n; i++) {
+    final t = i / n;
+    stops.add(start + (end - start) * t);
+    colors.add(
+        Colors.white.withValues(alpha: 1 - Curves.easeInOutCubic.transform(t)));
+  }
+  return (stops: stops, colors: colors);
 }
