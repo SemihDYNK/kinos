@@ -16,10 +16,10 @@ import 'package:kinos/widgets/shared/anchored_popover.dart';
 import 'watch_date.dart';
 import 'watch_date_service.dart';
 
-/// Le menu de « Vu » : quand l'a-t-on vu. Entrée garde « Aujourd'hui ».
-/// Déjà vu, le même menu modifie la date et propose « Marquer comme non
-/// vu ». Les sélecteurs (jour, période, mois, année) s'ouvrent sur [host],
-/// qui reste là une fois le menu fermé.
+/// Le menu de « Vu » : aujourd'hui (Entrée), à la sortie, ou une autre
+/// date, choisie dans une fenêtre. Déjà vu, le même menu modifie la date et
+/// propose « Marquer comme non vu ». La fenêtre s'ouvre sur [host], qui
+/// reste là une fois le menu fermé.
 class WatchDateMenu extends ConsumerWidget {
   const WatchDateMenu({
     required this.item,
@@ -64,7 +64,8 @@ class WatchDateMenu extends ConsumerWidget {
       }());
     }
 
-    PopoverOption option(String title, String? detail, VoidCallback onSelect) =>
+    PopoverOption option(String title, VoidCallback onSelect,
+            {String? detail}) =>
         PopoverOption(
             onSelect: onSelect,
             content: Column(
@@ -81,38 +82,21 @@ class WatchDateMenu extends ConsumerWidget {
               ],
             ));
 
-    final now = DateTime.now();
     final options = [
-      option("Aujourd'hui", 'Entrée', () => pick(() async => const WatchNow())),
-      if (last != null && last is! WatchDuring)
-        option('Comme le précédent', last.label, () => pick(() async => last)),
+      option("Aujourd'hui", () => pick(() async => const WatchNow())),
       if (release != null)
-        option('À la sortie', release,
-            () => pick(() async => const WatchAtRelease())),
-      if (previous != null) ...[
-        option(
-            "Le même jour que l'épisode précédent",
-            DateFormat('d MMMM y', 'fr').format(previous),
-            () => pick(() async => WatchOn(previous))),
-        if (DateTime(previous.year, previous.month, previous.day + 1)
-            .isBefore(now))
-          option(
-              'Le lendemain',
-              DateFormat('d MMMM y', 'fr')
-                  .format(previous.add(const Duration(days: 1))),
-              () => pick(
-                  () async => WatchOn(previous.add(const Duration(days: 1))))),
-      ],
-      option('Une date précise…', null, () => pick(() => _day(host))),
-      if (container)
-        option('Pendant une période…', 'épisodes répartis dans l’ordre',
-            () => pick(() => _period(host))),
-      option('Un mois…', 'sans le jour', () => pick(() => _month(host, last))),
-      option('Une année…', 'sans le mois', () => pick(() => _year(host, last))),
-      option('Je ne sais plus', 'vu, mais hors journal et hors Wrapped',
-          () => pick(() async => const WatchUnknown())),
+        option('À la sortie', () => pick(() async => const WatchAtRelease()),
+            detail: release),
+      option(
+          'Autre…',
+          () => pick(() async => !host.mounted
+              ? null
+              : showDialog<WatchDate>(
+                  context: host,
+                  builder: (_) => WatchDateDialog(
+                      container: container, last: last, previous: previous)))),
       if (played)
-        option('Marquer comme non vu', null, () {
+        option('Marquer comme non vu', () {
           final service = ref.read(watchDateServiceProvider);
           unawaited(service.unmark(item).then(onChanged));
         }),
@@ -159,144 +143,294 @@ Future<void> showWatchDateDialog(BuildContext context, ItemBaseModel item,
   );
 }
 
-DateTime _today() {
-  final now = DateTime.now();
-  return DateTime(now.year, now.month, now.day);
-}
+enum _Mode { day, period, month, year }
 
-Future<WatchDate?> _day(BuildContext context) async {
-  if (!context.mounted) return null;
-  final day = await showDatePicker(
-    context: context,
-    initialDate: _today(),
-    firstDate: DateTime(1900),
-    lastDate: _today(),
-    helpText: 'Vu le',
-  );
-  return day == null ? null : WatchOn(day);
-}
+/// « Autre… » : un jour au calendrier, une période (série, saison), un mois
+/// ou une année ; les raccourcis (comme le précédent, l'épisode d'avant) et
+/// « Je ne sais plus ». Renvoie le choix, ou null si on annule.
+class WatchDateDialog extends StatefulWidget {
+  const WatchDateDialog(
+      {required this.container, this.last, this.previous, super.key});
 
-Future<WatchDate?> _period(BuildContext context) async {
-  if (!context.mounted) return null;
-  final range = await showDateRangePicker(
-    context: context,
-    firstDate: DateTime(1900),
-    lastDate: _today(),
-    helpText: 'Vu entre',
-  );
-  return range == null ? null : WatchDuring(range.start, range.end);
-}
+  /// Une série ou une saison : la période est proposée.
+  final bool container;
+  final WatchDate? last;
 
-Future<WatchDate?> _month(BuildContext context, WatchDate? last) async {
-  if (!context.mounted) return null;
-  final initial = switch (last) {
-    WatchInMonth(:final year) || WatchInYear(:final year) => year,
-    WatchOn(:final day) => day.year,
-    _ => DateTime.now().year,
-  };
-  return showDialog<WatchDate>(
-      context: context, builder: (_) => _MonthDialog(initialYear: initial));
-}
-
-Future<WatchDate?> _year(BuildContext context, WatchDate? last) async {
-  if (!context.mounted) return null;
-  final initial = switch (last) {
-    WatchInMonth(:final year) || WatchInYear(:final year) => year,
-    WatchOn(:final day) => day.year,
-    _ => DateTime.now().year,
-  };
-  final year = await showDialog<int>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      title: const Text('Vu en'),
-      content: SizedBox(
-        width: AppDetailLayout.popoverMaxWidth,
-        height: AppDetailLayout.popoverMaxWidth,
-        child: YearPicker(
-          firstDate: DateTime(1900),
-          lastDate: _today(),
-          selectedDate: DateTime(initial),
-          onChanged: (d) => Navigator.of(dialog).pop(d.year),
-        ),
-      ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.of(dialog).pop(),
-            child: const Text('Annuler')),
-      ],
-    ),
-  );
-  return year == null ? null : WatchInYear(year);
-}
-
-/// Un mois d'une année : l'année aux flèches, les douze mois en grille.
-class _MonthDialog extends StatefulWidget {
-  const _MonthDialog({required this.initialYear});
-  final int initialYear;
+  /// Le jour où l'épisode précédent a été vu.
+  final DateTime? previous;
 
   @override
-  State<_MonthDialog> createState() => _MonthDialogState();
+  State<WatchDateDialog> createState() => _WatchDateDialogState();
 }
 
-class _MonthDialogState extends State<_MonthDialog> {
-  late int _year = widget.initialYear;
+class _WatchDateDialogState extends State<WatchDateDialog> {
+  late final DateTime _today = () {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }();
+
+  late _Mode _mode = switch (widget.last) {
+    WatchInMonth() => _Mode.month,
+    WatchInYear() => _Mode.year,
+    WatchDuring() when widget.container => _Mode.period,
+    _ => _Mode.day,
+  };
+  late DateTime _day = switch (widget.last) {
+    WatchOn(:final day) => day,
+    _ => _today,
+  };
+  late DateTime _start = switch (widget.last) {
+    WatchDuring(:final start) => start,
+    _ => _today,
+  };
+  late DateTime _end = switch (widget.last) {
+    WatchDuring(:final end) => end,
+    _ => _today,
+  };
+  bool _editingEnd = false;
+  late int _year = switch (widget.last) {
+    WatchInMonth(:final year) || WatchInYear(:final year) => year,
+    WatchOn(:final day) => day.year,
+    _ => _today.year,
+  };
+  late int? _month = switch (widget.last) {
+    WatchInMonth(:final month) => month,
+    _ => null,
+  };
+
+  WatchDate? get _choice => switch (_mode) {
+        _Mode.day => WatchOn(_day),
+        _Mode.period => WatchDuring(_start, _end),
+        _Mode.month => _month == null ? null : WatchInMonth(_year, _month!),
+        _Mode.year => WatchInYear(_year),
+      };
+
+  void _done(WatchDate? date) => Navigator.of(context).pop(date);
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
     final text = Theme.of(context).textTheme;
-    Widget button(Widget child, VoidCallback? onPressed,
-            {bool autofocus = false}) =>
-        FocusRing(
-          borderRadius: AppRadii.controlBorder,
-          autofocus: autofocus,
-          onActivate: onPressed,
-          child: ExcludeFocus(
-              child: TextButton(onPressed: onPressed, child: child)),
-        );
+    final date = DateFormat('d MMMM y', 'fr');
+    final previous = widget.previous;
+    final last = widget.last;
+    final shortcuts = [
+      if (last != null && last is! WatchDuring)
+        _Choice(
+            label: 'Comme le précédent : ${last.label.toLowerCase()}',
+            onTap: () => _done(last)),
+      if (previous != null) ...[
+        _Choice(
+            label: "Jour de l'épisode précédent",
+            onTap: () => _done(WatchOn(previous))),
+        if (DateTime(previous.year, previous.month, previous.day + 1)
+            .isBefore(DateTime.now()))
+          _Choice(
+              label: 'Le lendemain',
+              onTap: () => _done(WatchOn(
+                  DateTime(previous.year, previous.month, previous.day + 1)))),
+      ],
+    ];
+
     return AlertDialog(
-      title: const Text('Vu en'),
+      backgroundColor: AppColors.surface,
+      title: const Text('Vu quand ?'),
       content: SizedBox(
-        width: AppDetailLayout.popoverMaxWidth,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(children: [
-              button(const Icon(Icons.chevron_left_rounded),
-                  _year <= 1900 ? null : () => setState(() => _year--)),
-              Expanded(
-                  child: Text('$_year',
-                      textAlign: TextAlign.center,
-                      style: text.titleLarge
-                          ?.copyWith(color: AppColors.textPrimary))),
-              button(const Icon(Icons.chevron_right_rounded),
-                  _year >= now.year ? null : () => setState(() => _year++)),
-            ]),
-            const SizedBox(height: AppSpacing.sm),
-            GridView.count(
-              crossAxisCount: 4,
-              shrinkWrap: true,
-              childAspectRatio: 2,
-              children: [
-                for (var m = 1; m <= 12; m++)
-                  button(
-                    Text(DateFormat('MMM', 'fr').format(DateTime(_year, m))),
-                    _year == now.year && m > now.month
-                        ? null
-                        : () =>
-                            Navigator.of(context).pop(WatchInMonth(_year, m)),
-                    autofocus: _year == now.year ? m == now.month : m == 1,
-                  ),
+        width: AppDetailLayout.watchDateWidth,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (shortcuts.isNotEmpty) ...[
+                Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    children: shortcuts),
+                const SizedBox(height: AppSpacing.md),
               ],
-            ),
-          ],
+              Wrap(spacing: AppSpacing.xs, children: [
+                for (final (mode, label) in [
+                  (_Mode.day, 'Jour'),
+                  if (widget.container) (_Mode.period, 'Période'),
+                  (_Mode.month, 'Mois'),
+                  (_Mode.year, 'Année'),
+                ])
+                  _Choice(
+                      label: label,
+                      selected: _mode == mode,
+                      onTap: () => setState(() => _mode = mode)),
+              ]),
+              const SizedBox(height: AppSpacing.sm),
+              switch (_mode) {
+                _Mode.day => _calendar(_day, (d) => setState(() => _day = d)),
+                _Mode.period => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(spacing: AppSpacing.xs, children: [
+                        _Choice(
+                            label: 'Du ${date.format(_start)}',
+                            selected: !_editingEnd,
+                            onTap: () => setState(() => _editingEnd = false)),
+                        _Choice(
+                            label: 'au ${date.format(_end)}',
+                            selected: _editingEnd,
+                            onTap: () => setState(() => _editingEnd = true)),
+                      ]),
+                      _calendar(
+                          _editingEnd ? _end : _start,
+                          (d) => setState(() {
+                                if (_editingEnd) {
+                                  _end = d;
+                                  if (_start.isAfter(d)) _start = d;
+                                } else {
+                                  _start = d;
+                                  if (_end.isBefore(d)) _end = d;
+                                  // Le début choisi, la fin ensuite.
+                                  _editingEnd = true;
+                                }
+                              }),
+                          key: ValueKey(_editingEnd)),
+                    ],
+                  ),
+                _Mode.month => _months(text),
+                _Mode.year => SizedBox(
+                    height: AppDetailLayout.watchDateCalendarHeight,
+                    child: YearPicker(
+                      firstDate: DateTime(1900),
+                      lastDate: _today,
+                      selectedDate: DateTime(_year),
+                      onChanged: (d) => setState(() => _year = d.year),
+                    ),
+                  ),
+              },
+            ],
+          ),
         ),
       ),
+      actionsAlignment: MainAxisAlignment.spaceBetween,
       actions: [
         TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Annuler')),
+            onPressed: () => _done(const WatchUnknown()),
+            child: const Text('Je ne sais plus')),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          TextButton(
+              onPressed: () => _done(null), child: const Text('Annuler')),
+          const SizedBox(width: AppSpacing.xs),
+          FilledButton(
+              onPressed: _choice == null ? null : () => _done(_choice),
+              child: const Text('Valider')),
+        ]),
       ],
+    );
+  }
+
+  Widget _calendar(DateTime value, ValueChanged<DateTime> onChanged,
+          {Key? key}) =>
+      SizedBox(
+        height: AppDetailLayout.watchDateCalendarHeight,
+        child: CalendarDatePicker(
+          key: key,
+          initialDate: value.isAfter(_today) ? _today : value,
+          firstDate: DateTime(1900),
+          lastDate: _today,
+          onDateChanged: onChanged,
+        ),
+      );
+
+  /// L'année aux flèches, les douze mois en grille.
+  Widget _months(TextTheme text) {
+    Widget arrow(IconData icon, VoidCallback? onPressed) => FocusRing(
+          borderRadius: AppRadii.controlBorder,
+          onActivate: onPressed,
+          child: ExcludeFocus(
+              child: IconButton(onPressed: onPressed, icon: Icon(icon))),
+        );
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Row(children: [
+        arrow(Icons.chevron_left_rounded,
+            _year <= 1900 ? null : () => setState(() => _year--)),
+        Expanded(
+            child: Text('$_year',
+                textAlign: TextAlign.center,
+                style:
+                    text.titleLarge?.copyWith(color: AppColors.textPrimary))),
+        arrow(Icons.chevron_right_rounded,
+            _year >= _today.year ? null : () => setState(() => _year++)),
+      ]),
+      const SizedBox(height: AppSpacing.sm),
+      GridView.count(
+        crossAxisCount: 4,
+        shrinkWrap: true,
+        childAspectRatio: 2,
+        mainAxisSpacing: AppSpacing.xs,
+        crossAxisSpacing: AppSpacing.xs,
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          for (var m = 1; m <= 12; m++)
+            _Choice(
+              label: DateFormat('MMM', 'fr').format(DateTime(_year, m)),
+              selected: _month == m,
+              center: true,
+              onTap: _year == _today.year && m > _today.month
+                  ? null
+                  : () => setState(() => _month = m),
+            ),
+        ],
+      ),
+    ]);
+  }
+}
+
+/// Un choix de la fenêtre : survol, focus visible, sélection marquée.
+class _Choice extends StatelessWidget {
+  const _Choice(
+      {required this.label,
+      required this.onTap,
+      this.selected = false,
+      this.center = false});
+  final String label;
+  final VoidCallback? onTap;
+  final bool selected;
+  final bool center;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final enabled = onTap != null;
+    return FocusRing(
+      borderRadius: AppRadii.controlBorder,
+      onActivate: onTap,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          canRequestFocus: false,
+          borderRadius: AppRadii.controlBorder,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration:
+                AppMotion.enabled(context) ? AppDurations.hover : Duration.zero,
+            alignment: center ? Alignment.center : null,
+            padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+            decoration: BoxDecoration(
+              borderRadius: AppRadii.controlBorder,
+              color: selected
+                  ? AppDetailLayout.popoverHighlight
+                  : Colors.transparent,
+              border: Border.all(
+                  color: selected ? AppColors.borderStrong : AppColors.border),
+            ),
+            child: Text(label,
+                style: text.bodyMedium?.copyWith(
+                    color: !enabled
+                        ? AppColors.textDisabled
+                        : selected
+                            ? AppColors.textPrimary
+                            : AppColors.textSecondary)),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -417,6 +417,10 @@ abstract final class AppDetailLayout {
   static const movieReadingScrimStart = .70;
   static const popoverMinWidth = 240.0;
   static const popoverMaxWidth = 360.0;
+
+  /// La fenêtre « Autre date » de « Vu » : calendrier, mois, années.
+  static const watchDateWidth = 360.0;
+  static const watchDateCalendarHeight = 320.0;
   static const popoverCheckSize = 18.0;
   static const popoverHighlight = Color(0x1AFFFFFF);
   static const movieSynopsisWidth = 680.0;

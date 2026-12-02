@@ -1,9 +1,12 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 import 'package:kinos/stats/viewing_backfill.dart';
 import 'package:kinos/stats/viewing_log.dart';
 import 'package:kinos/stats/viewing_stats.dart';
 import 'package:kinos/stats/watch_date/watch_date.dart';
+import 'package:kinos/stats/watch_date/watch_date_menu.dart';
 
 ViewingEvent _event(String id, DateTime at,
         {String kind = 'episode',
@@ -139,6 +142,53 @@ void main() {
       expect(march.episodes, 4);
       expect(march.buckets[0], 0, reason: 'le 1er mars ne reçoit rien');
       expect(march.buckets[19], 3000);
+    });
+  });
+
+  group('WatchDateDialog', () {
+    setUpAll(() => initializeDateFormatting('fr'));
+
+    // Ouvre la fenêtre ; ce qu'elle renvoie arrive dans [results].
+    Future<List<WatchDate?>> open(WidgetTester tester,
+        {bool container = false}) async {
+      final results = <WatchDate?>[];
+      await tester.pumpWidget(MaterialApp(
+          home: Builder(
+              builder: (context) => TextButton(
+                  onPressed: () async => results.add(
+                      await showDialog<WatchDate>(
+                          context: context,
+                          builder: (_) =>
+                              WatchDateDialog(container: container))),
+                  child: const Text('ouvrir')))));
+      await tester.tap(find.text('ouvrir'));
+      await tester.pumpAndSettle();
+      return results;
+    }
+
+    testWidgets('a month is picked in the grid, then confirmed',
+        (tester) async {
+      final results = await open(tester);
+      expect(find.text('Période'), findsNothing);
+      await tester.tap(find.text('Mois'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.chevron_left_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('mars'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Valider'));
+      await tester.pumpAndSettle();
+      final month = results.single as WatchInMonth;
+      expect((month.year, month.month), (DateTime.now().year - 1, 3));
+    });
+
+    testWidgets('a series offers a period; « Je ne sais plus » answers',
+        (tester) async {
+      final results = await open(tester, container: true);
+      expect(find.text('Période'), findsOneWidget);
+      await tester.tap(find.text('Je ne sais plus'));
+      await tester.pumpAndSettle();
+      expect(results.single, isA<WatchUnknown>());
     });
   });
 }
