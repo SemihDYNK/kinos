@@ -69,8 +69,7 @@ class StartupVideo {
   }
 
   /// Agrandissement de la vue (1 au départ). Tant que la vidéo est
-  /// arrêtée sur une image (la première, en attendant la dominante ; la
-  /// dernière, en attendant l'accueil), il croît à la vitesse de la caméra
+  /// arrêtée sur sa dernière image, en attendant l'accueil, il croît à la vitesse de la caméra
   /// en fin d'intro ([AppBrand.startupVideoZoomRate]) puis ralentit vers
   /// [AppBrand.startupVideoZoomRateSlow] (constante de temps
   /// [AppDurations.startupVideoZoomEase]) : une longue attente ne grossit
@@ -198,19 +197,15 @@ class StartupVideo {
   bool _wantsPlay = false;
   Timer? _hold;
 
-  /// Lance la lecture. La première image reste d'abord à l'écran, au plus
-  /// [AppDurations.startupVideoHold] : la dominante arrive souvent juste
-  /// après, et l'intro part alors directement, sans boucle. Sinon, la
-  /// boucle tourne jusqu'à son arrivée.
+  /// Lance la lecture : l'intro si la dominante est déjà là, sinon la
+  /// boucle, tout de suite et à sa taille. La dominante arrivée, l'intro
+  /// enchaîne à la fin du tour en cours, sans coupure ([startIntro]).
+  /// (L'ancien arrêt sur la première image, poussé d'un zoom en attendant
+  /// la dominante, faisait une image figée qui grossit avant la boucle.)
   void play() {
     if (!_open || _wantsPlay) return;
     _wantsPlay = true;
-    if (_intro) {
-      unawaited(_start());
-    } else {
-      _zoomOn();
-      _hold = Timer(AppDurations.startupVideoHold, () => unawaited(_start()));
-    }
+    unawaited(_start());
   }
 
   Future<void> _start() async {
