@@ -66,8 +66,12 @@ class EpisodeDetailsList extends ConsumerWidget {
     final textStyle = Theme.of(context).textTheme.titleMedium?.copyWith(
           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
         );
+    // Un affichage à la fois : l'ancien sort, puis le nouveau entre.
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 250),
+      duration:
+          AppMotion.enabled(context) ? AppDurations.pageSwap : Duration.zero,
+      switchInCurve: AppMotion.swapIn,
+      switchOutCurve: AppMotion.swapOut,
       child: switch (viewType) {
         EpisodeDetailsViewType.list => ListView.builder(
             shrinkWrap: true,

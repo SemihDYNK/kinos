@@ -73,8 +73,14 @@ class LibraryViews extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
+      // Changer de tri, de filtre ou d'affichage : l'ancienne grille sort,
+      // puis la nouvelle entre (jamais d'affiches superposées).
       sliver: SliverAnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: AppMotion.enabled(context)
+            ? AppDurations.pageSwap
+            : Duration.zero,
+        switchInCurve: AppMotion.swapIn,
+        switchOutCurve: AppMotion.swapOut,
         child: _getWidget(context, ref),
       ),
     );

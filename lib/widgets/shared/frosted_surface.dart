@@ -333,7 +333,7 @@ class _GlassMenuEntryState<T> extends m.State<_GlassMenuEntry<T>>
   late final _controller =
       m.AnimationController(vsync: this, duration: AppDurations.menuIn);
   late final _curve =
-      m.CurvedAnimation(parent: _controller, curve: AppMotion.easeOut);
+      m.CurvedAnimation(parent: _controller, curve: AppMotion.enterCurve);
   m.Alignment _origin = m.Alignment.topLeft;
 
   @override
@@ -384,10 +384,40 @@ class _GlassMenuEntryState<T> extends m.State<_GlassMenuEntry<T>>
                 child: m.Column(
                     mainAxisSize: m.MainAxisSize.min,
                     crossAxisAlignment: m.CrossAxisAlignment.stretch,
-                    children: widget.items
-                        .map((item) => m.ClipRRect(
-                            borderRadius: AppRadii.controlBorder, child: item))
-                        .toList()))),
+                    // Les lignes arrivent en cascade, juste après le menu.
+                    children: [
+                      for (final (i, item) in widget.items.indexed)
+                        _MenuLine(
+                            animation: m.CurvedAnimation(
+                                parent: _controller,
+                                curve: m.Interval(
+                                    (i * AppMotion.menuLineStep).clamp(0.0, .6),
+                                    1,
+                                    curve: AppMotion.enterCurve)),
+                            child: m.ClipRRect(
+                                borderRadius: AppRadii.controlBorder,
+                                child: item)),
+                    ]))),
+      );
+}
+
+/// Une ligne de menu qui entre (fondu, légère descente) avec son menu.
+class _MenuLine extends m.StatelessWidget {
+  const _MenuLine({required this.animation, required this.child});
+  final m.Animation<double> animation;
+  final m.Widget child;
+
+  @override
+  m.Widget build(m.BuildContext context) => m.AnimatedBuilder(
+        animation: animation,
+        child: child,
+        builder: (context, child) => m.FadeTransition(
+          opacity: m.AlwaysStoppedAnimation(animation.value),
+          child: m.Transform.translate(
+              offset:
+                  m.Offset(0, -AppMotion.menuLineDrop * (1 - animation.value)),
+              child: child),
+        ),
       );
 }
 
@@ -436,9 +466,9 @@ Future<T?> showGlassMenu<T>({
             ? popUpAnimationStyle ??
                 const m.AnimationStyle(
                     duration: Duration.zero,
-                    reverseDuration: AppDurations.hover,
+                    reverseDuration: AppDurations.menuOut,
                     curve: AppMotion.easeOut,
-                    reverseCurve: AppMotion.easeOut)
+                    reverseCurve: AppMotion.exitCurve)
             : m.AnimationStyle.noAnimation,
         requestFocus: requestFocus);
 
@@ -478,9 +508,9 @@ class GlassPopupMenuButton<T> extends m.PopupMenuButton<T> {
             popUpAnimationStyle: popUpAnimationStyle ??
                 const m.AnimationStyle(
                     duration: Duration.zero,
-                    reverseDuration: AppDurations.hover,
+                    reverseDuration: AppDurations.menuOut,
                     curve: AppMotion.easeOut,
-                    reverseCurve: AppMotion.easeOut),
+                    reverseCurve: AppMotion.exitCurve),
             itemBuilder: (context) => _entries(itemBuilder(context)),
             color: m.Colors.transparent,
             surfaceTintColor: m.Colors.transparent,

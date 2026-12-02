@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinos/theme/app_theme.dart';
 
 import 'package:flutter_blurhash/flutter_blurhash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,18 +54,26 @@ class KinosImage extends ConsumerWidget {
         fit: stackFit,
         children: [
           if (!disableBlur && useBluredPlaceHolder && newImage.hash.isNotEmpty || blurOnly && newImage.hash.isNotEmpty)
+            // En attendant l'image : une case unie de sa couleur moyenne
+            // (décodée sur un pixel), plutôt qu'un aperçu flou qui « saute »
+            // quand l'image nette arrive.
             Image(
               image: BlurHashImage(
                 newImage.hash,
-                decodingHeight: 16,
-                decodingWidth: 16,
+                decodingHeight: 1,
+                decodingWidth: 1,
               ),
-              fit: blurFit ?? fit,
-              height: 16,
+              fit: BoxFit.fill,
+              filterQuality: FilterQuality.none,
             ),
           if (!blurOnly && imageProvider != null)
             FadeInImage(
               placeholder: MemoryImage(kTransparentImage),
+              fadeInDuration: AppDurations.imageIn,
+              fadeInCurve: AppMotion.enterCurve,
+              // Le fondu de l'image vide d'attente : instantané (zéro est
+              // refusé par `FadeInImage`).
+              fadeOutDuration: const Duration(milliseconds: 1),
               fit: fit,
               placeholderFit: fit,
               alignment: alignment ?? Alignment.center,

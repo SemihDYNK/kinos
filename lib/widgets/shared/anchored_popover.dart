@@ -110,7 +110,7 @@ class _AnchoredPopoverState extends State<AnchoredPopover>
   AnimationController get _reveal => _revealController ??= AnimationController(
       vsync: this,
       duration: widget.unroll ? AppDurations.unroll : AppDurations.popover,
-      reverseDuration: AppDurations.hover)
+      reverseDuration: AppDurations.menuOut)
     ..addStatusListener((status) {
       if (status == AnimationStatus.dismissed) {
         WidgetsBinding.instance.addPostFrameCallback((_) {

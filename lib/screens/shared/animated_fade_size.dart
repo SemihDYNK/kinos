@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinos/theme/app_theme.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,7 +8,7 @@ class AnimatedFadeSize extends ConsumerWidget {
   final Widget child;
   final Alignment alignment;
   const AnimatedFadeSize({
-    this.duration = const Duration(milliseconds: 125),
+    this.duration = AppDurations.fadeSizeSwap,
     required this.child,
     this.alignment = Alignment.center,
     super.key,
@@ -19,10 +20,12 @@ class AnimatedFadeSize extends ConsumerWidget {
       duration: duration,
       alignment: alignment,
       curve: Curves.easeInOutCubic,
+      // Une étape remplace l'autre sans se superposer : l'ancienne sort,
+      // puis la nouvelle entre, pendant que la taille s'ajuste.
       child: AnimatedSwitcher(
         duration: duration,
-        switchInCurve: Curves.easeInOutCubic,
-        switchOutCurve: Curves.easeInOutCubic,
+        switchInCurve: AppMotion.swapIn,
+        switchOutCurve: AppMotion.swapOut,
         child: child,
       ),
     );

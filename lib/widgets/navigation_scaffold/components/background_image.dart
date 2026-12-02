@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinos/theme/app_theme.dart';
 
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,8 +82,14 @@ class _BackgroundImageState extends ConsumerState<BackgroundImage> {
     final backgroundOpacity = ref.watch(clientSettingsProvider.select((value) => value.backgroundImage.opacityValues));
 
     return RepaintBoundary(
+      // Entre deux images de fond, un fondu croisé lent et doux (c'est le
+      // seul cas où deux images se superposent volontairement).
       child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: AppMotion.enabled(context)
+            ? AppDurations.ambientSwap
+            : Duration.zero,
+        switchInCurve: Curves.easeInOut,
+        switchOutCurve: Curves.easeInOut,
         child: Container(
           key: ValueKey(image.key),
           foregroundDecoration: BoxDecoration(

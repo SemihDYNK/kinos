@@ -586,24 +586,33 @@ class _Numbers extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    Widget number(String value, String label) => Column(
+    // Changer de période : les nombres défilent jusqu'à leur nouvelle
+    // valeur, au lieu de sauter.
+    Widget number(int value, String Function(int) format, String label) =>
+        Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(value,
-                  style: text.displayMedium
-                      ?.copyWith(color: AppColors.textPrimary)),
+              TweenAnimationBuilder<double>(
+                  tween: Tween(end: value.toDouble()),
+                  duration: AppMotion.enabled(context)
+                      ? AppDurations.statsChange
+                      : Duration.zero,
+                  curve: AppMotion.enterCurve,
+                  builder: (context, shown, _) => Text(format(shown.round()),
+                      style: text.displayMedium
+                          ?.copyWith(color: AppColors.textPrimary))),
               Text(label,
                   style:
                       text.bodySmall?.copyWith(color: AppColors.textSecondary)),
             ]);
     return Wrap(spacing: AppSpacing.xxl, runSpacing: AppSpacing.lg, children: [
-      number('${stats.films}', stats.films > 1 ? 'films' : 'film'),
-      number(formatHours(stats.seconds), 'devant l\'écran'),
-      number('${stats.episodes}',
+      number(stats.films, (v) => '$v', stats.films > 1 ? 'films' : 'film'),
+      number(stats.seconds, formatHours, 'devant l\'écran'),
+      number(stats.episodes, (v) => '$v',
           'épisodes · ${stats.series} ${stats.series > 1 ? 'séries' : 'série'}'),
       if (stats.elsewhere > 0)
-        number('${stats.elsewhere}', 'vus ailleurs (cinéma…)'),
+        number(stats.elsewhere, (v) => '$v', 'vus ailleurs (cinéma…)'),
     ]);
   }
 }
@@ -660,11 +669,22 @@ class _Bars extends StatelessWidget {
                                             ? AppColors.textPrimary
                                             : AppColors.textSecondary)),
                           ),
-                        SizedBox(
-                          height: top == 0
-                              ? 0
-                              : height * (values[i] / top).clamp(.02, 1),
-                          width: double.infinity,
+                        // Les barres grandissent (ou rétrécissent) jusqu'à
+                        // leur nouvelle hauteur, en léger décalage.
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(
+                              end: top == 0
+                                  ? 0
+                                  : height * (values[i] / top).clamp(.02, 1)),
+                          duration: AppMotion.enabled(context)
+                              ? AppDurations.statsChange +
+                                  AppDurations.statsStagger * (i % 12)
+                              : Duration.zero,
+                          curve: AppMotion.enterCurve,
+                          builder: (context, barHeight, child) => SizedBox(
+                              height: barHeight,
+                              width: double.infinity,
+                              child: child),
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                                 color: color.withValues(

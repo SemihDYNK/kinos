@@ -845,7 +845,24 @@ abstract final class AppDurations {
   static const searchDebounce = Duration(milliseconds: 400);
 
   /// Entrée d'un menu contextuel : rapide, il doit être là sous le doigt.
-  static const menuIn = Duration(milliseconds: 140);
+  static const menuIn = Duration(milliseconds: 160);
+
+  /// Un menu se referme deux fois plus vite qu'il ne s'ouvre.
+  static const menuOut = Duration(milliseconds: 90);
+
+  /// Une image arrivée entre en fondu sur sa case de couleur.
+  static const imageIn = Duration(milliseconds: 200);
+
+  /// Une étape de formulaire qui en remplace une autre.
+  static const fadeSizeSwap = Duration(milliseconds: 260);
+
+  /// Statistiques : les nombres défilent et les barres grandissent vers
+  /// les valeurs d'une autre période, les barres en léger décalage.
+  static const statsChange = Duration(milliseconds: 600);
+  static const statsStagger = Duration(milliseconds: 18);
+
+  /// Le fondu croisé des images de fond d'ambiance.
+  static const ambientSwap = Duration(milliseconds: 700);
   static const unroll = Duration(milliseconds: 260);
   static const focusRing = Duration(milliseconds: 100);
   // Clic sur une tuile : enfoncement, d'où part la transition de page.
@@ -1123,6 +1140,11 @@ abstract final class AppMotion {
 
   /// Taille de départ d'un menu contextuel qui s'ouvre.
   static const menuInScale = .94;
+
+  /// Cascade des lignes d'un menu : écart (part de l'ouverture) et
+  /// descente, en pixels.
+  static const menuLineStep = .08;
+  static const menuLineDrop = 4.0;
   static const heroTitleReveal = Interval(0, .75, curve: easeOut);
   static const heroSynopsisReveal = Interval(.16, 1, curve: easeOut);
   static const pageTravelFraction = .015;
@@ -1133,6 +1155,11 @@ abstract final class AppMotion {
 
   /// Courbes d'entrée (décélère) et de sortie (accélère).
   static const enterCurve = Curves.easeOutCubic;
+
+  /// Pour un `AnimatedSwitcher` : l'ancien contenu sort seul (le premier
+  /// tiers), le nouveau n'entre qu'ensuite — jamais les deux superposés.
+  static const swapIn = Interval(.37, 1, curve: Curves.easeOutCubic);
+  static const swapOut = Interval(.63, 1, curve: Curves.easeInCubic);
 
   /// Cascade d'entrée : l'écart entre deux blocs (part de la transition) et
   /// leur montée, en pixels.
