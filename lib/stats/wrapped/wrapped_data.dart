@@ -98,6 +98,32 @@ typedef WrappedEver = ({
   ViewingEvent? first,
 });
 
+/// La fidélité à une personne (réalisateur, acteur) : l'année où elle
+/// entre dans le journal, et ses films vus depuis toujours.
+typedef WrappedFidelity = ({int since, int films});
+
+/// La fidélité des cinq premiers réalisateurs et acteurs de [year].
+Map<String, WrappedFidelity> wrappedFidelity(
+    Iterable<ViewingEvent> all, Iterable<String> names, int year) {
+  final wanted = names.toSet();
+  final since = <String, int>{};
+  final films = <String, Set<String>>{};
+  for (final e in all) {
+    if (!e.isMovie || e.at.year > year) continue;
+    for (final name in {...e.directors, ...e.cast}) {
+      if (!wanted.contains(name)) continue;
+      since[name] = since[name] == null
+          ? e.at.year
+          : (e.at.year < since[name]! ? e.at.year : since[name]!);
+      (films[name] ??= {}).add(e.identity);
+    }
+  }
+  return {
+    for (final name in since.keys)
+      name: (since: since[name]!, films: films[name]!.length)
+  };
+}
+
 /// Années de journal au minimum pour raconter « depuis toujours ».
 const _minEverYears = 2;
 
@@ -201,6 +227,8 @@ class WrappedData {
     this.channel,
     this.startedThisYear = const {},
     this.ever,
+    this.fidelity = const {},
+    this.seenTmdb = const {},
   });
 
   final int year;
@@ -258,6 +286,13 @@ class WrappedData {
 
   /// Depuis toujours, s'il y a plusieurs années de journal.
   final WrappedEver? ever;
+
+  /// La fidélité des cinq premiers réalisateurs et acteurs, par nom.
+  final Map<String, WrappedFidelity> fidelity;
+
+  /// Les films vus depuis toujours (jusqu'à l'année), par identifiant
+  /// TMDB : la part d'une filmographie déjà vue.
+  final Set<int> seenTmdb;
   final WrappedHook? hook;
 
   /// Les séries de l'année, de la plus regardée à la moins : leurs
@@ -483,6 +518,17 @@ WrappedData computeWrapped(
     channel: wrappedChannel(series),
     startedThisYear: seriesStartedIn(all, year),
     ever: wrappedEver(all, year),
+    fidelity: wrappedFidelity(
+        all,
+        [
+          for (final r in stats.directors.take(5)) r.name,
+          for (final r in stats.actors.take(5)) r.name,
+        ],
+        year),
+    seenTmdb: {
+      for (final e in all)
+        if (e.isMovie && e.at.year <= year && e.tmdbId != null) e.tmdbId!
+    },
     year: year,
     stats: stats,
     timeline: timeline,

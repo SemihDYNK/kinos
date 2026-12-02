@@ -289,68 +289,77 @@ class _FilmStory extends StatelessWidget {
   }
 }
 
-/// Mes fidèles : le réalisateur en haut, l'acteur en bas, chacun avec son
-/// éventail d'affiches.
-class _PeopleStory extends StatelessWidget {
-  const _PeopleStory({required this.inputs, required this.tint});
+/// Mon top 5 en cartes : les deux premières en grand, les trois suivantes
+/// dessous, puis le classement en texte.
+class _CardsStory extends StatelessWidget {
+  const _CardsStory(
+      {required this.inputs, required this.directing, required this.tint});
   final WrappedInputs inputs;
+  final bool directing;
   final Color tint;
+
+  static const _slots = [
+    (Offset(20, 80), -3.0, true, 1.18),
+    (Offset(500, 130), 3.0, true, 1.18),
+    (Offset(0, 820), -3.0, false, 1.0),
+    (Offset(310, 845), 2.0, false, 1.0),
+    (Offset(620, 820), -2.0, false, 1.0),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final data = inputs.data;
-    final stats = data.stats;
-    Widget block(
-        Ranked who, String role, List<ViewingEvent> films, bool right) {
-      final posters =
-          [for (final e in films) (e, inputs.poster(e))].take(5).toList();
-      return Column(
-        crossAxisAlignment:
-            right ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-        children: [
-          Text('$role · ${_films(who.count)}', style: _text(30)),
-          const SizedBox(height: 8),
-          _Fit(who.name.split(' ').last.toUpperCase(),
-              width: _storyWidth,
-              align: right ? Alignment.centerRight : Alignment.centerLeft,
-              style: _display(210)),
-          const SizedBox(height: 40),
-          SizedBox(
-            height: 260,
-            width: 150 + 110.0 * math.max(0, posters.length - 1),
-            child: Stack(clipBehavior: Clip.none, children: [
-              for (final (i, (e, image)) in posters.indexed)
-                Positioned(
-                  left: i * 110.0,
-                  child: Transform.rotate(
-                    angle: (i - (posters.length - 1) / 2) * 5 * math.pi / 180,
-                    child: _Poster(image: image, width: 150, title: e.title),
-                  ),
-                ),
-            ]),
-          ),
-        ],
-      );
-    }
-
-    final director = stats.directors.firstOrNull;
-    final actor = stats.actors.firstOrNull;
+    final people =
+        (directing ? data.stats.directors : data.stats.actors).take(5).toList();
     return _StoryFrame(
       tint: tint,
       year: data.year,
       name: inputs.userName,
-      eyebrow: 'Acte II · Mes fidèles',
+      eyebrow: 'Mon top 5 · ${data.year}',
       children: [
-        const _Gap(1),
-        if (director != null)
-          block(director, 'Mon réalisateur', data.directorFilms, false),
-        const _Gap(),
-        if (actor != null)
-          Align(
-            alignment: Alignment.centerRight,
-            child: block(actor, 'Mon acteur', data.actorFilms, true),
-          ),
-        const _Gap(1),
+        const SizedBox(height: 14),
+        Text(directing ? 'Mes réalisateurs' : 'Mes acteurs',
+            style: _display(120)),
+        Expanded(
+          child: Stack(clipBehavior: Clip.none, children: [
+            for (final (i, p) in people.indexed)
+              Positioned(
+                left: _slots[i].$1.dx,
+                top: _slots[i].$1.dy,
+                child: Transform.rotate(
+                  angle: _slots[i].$2 * math.pi / 180,
+                  child: Transform.scale(
+                    scale: _slots[i].$4,
+                    alignment: Alignment.topLeft,
+                    child: _PersonCard(
+                        inputs: inputs,
+                        person: p,
+                        rank: i + 1,
+                        directing: directing,
+                        large: _slots[i].$3),
+                  ),
+                ),
+              ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 10,
+              child: Column(children: [
+                for (final (i, p) in people.indexed)
+                  Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: '${i + 1}   '),
+                        TextSpan(
+                            text: p.name,
+                            style:
+                                _text(34, alpha: 1, weight: FontWeight.w600)),
+                      ]),
+                      style: _text(34)),
+              ]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 30),
       ],
     );
   }
@@ -579,15 +588,18 @@ List<WrappedPage> wrappedStoryPages(WrappedInputs w) {
     if (best != null)
       page('story-3-film-de-l-annee',
           (_) => _FilmStory(inputs: w, best: best, tint: w.tint(best.event))),
-    if (stats.directors.isNotEmpty || stats.actors.isNotEmpty)
-      page('story-4-mes-fideles',
-          (_) => _PeopleStory(inputs: w, tint: tasteTint)),
+    if (stats.directors.isNotEmpty)
+      page('story-4-mes-realisateurs',
+          (_) => _CardsStory(inputs: w, directing: true, tint: tasteTint)),
+    if (stats.actors.isNotEmpty)
+      page('story-5-mes-acteurs',
+          (_) => _CardsStory(inputs: w, directing: false, tint: tasteTint)),
     if (data.soulmate case final s? when s.shared.isNotEmpty)
-      page('story-5-ame-soeur',
+      page('story-6-ame-soeur',
           (_) => _SoulmateStory(inputs: w, soulmate: s, tint: youTint)),
     if (data.series.isNotEmpty)
       page(
-          'story-6-mes-series',
+          'story-7-mes-series',
           (_) => _SeriesStory(
               inputs: w, tint: w.seriesTint(data.series.first.name))),
   ];

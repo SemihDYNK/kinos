@@ -267,7 +267,7 @@ void main() {
       0
     ]);
     expect([
-      for (final id in ['genre', 'people', 'world', 'friends', 'you-love'])
+      for (final id in ['genre', 'directors', 'world', 'friends', 'you-love'])
         wrappedActOf(id)
     ], [
       1,

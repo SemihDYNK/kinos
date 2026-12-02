@@ -146,7 +146,7 @@ void main() {
       for (final label in [
         'ACTE I',
         'HEURES DEVANT L\'ÉCRAN',
-        'Votre réalisateur',
+        'Vos réalisateurs',
         'VOS AMIS NE SONT PAS D\'ACCORD',
         'À CONTRE-COURANT',
         'VOTRE VOYAGE DANS LE TEMPS',

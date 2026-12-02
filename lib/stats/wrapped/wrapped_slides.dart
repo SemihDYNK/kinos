@@ -10,7 +10,10 @@ import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
 import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/upcoming/upcoming_models.dart' show tmdbImage;
 import 'package:kinos/util/kinos_image.dart';
+import 'package:kinos/widgets/shared/frosted_surface.dart' show MaterialLight;
+import 'package:kinos/widgets/shared/glass_button.dart' show GlassTint;
 
 import '../stats_screen.dart' show formatHours, statsPortraitProvider;
 import '../viewing_log.dart';
@@ -241,12 +244,18 @@ List<WrappedSlide> buildWrappedSlides(WrappedInputs w) {
           seconds: AppWrapped.genre,
           tint: tasteTint,
           builder: (_) => _GenreScene(inputs: w)),
-    if (stats.directors.isNotEmpty || stats.actors.isNotEmpty)
+    if (stats.directors.isNotEmpty)
       WrappedSlide(
-          id: 'people',
+          id: 'directors',
           seconds: AppWrapped.person,
           tint: tasteTint,
-          builder: (_) => _PeopleScene(inputs: w)),
+          builder: (_) => _CardsScene(inputs: w, directing: true)),
+    if (stats.actors.isNotEmpty)
+      WrappedSlide(
+          id: 'actors',
+          seconds: AppWrapped.person,
+          tint: tasteTint,
+          builder: (_) => _CardsScene(inputs: w, directing: false)),
     if (data.friendsDisagree ?? data.friendsAgree case final take?)
       WrappedSlide(
           id: 'friends',

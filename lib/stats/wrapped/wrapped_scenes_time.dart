@@ -425,25 +425,40 @@ class _RhythmScene extends StatelessWidget {
                             busy != null &&
                             DateUtils.isSameDay(date, busy.day));
                     final seen = watched.contains(date);
-                    final p = wrappedRise(context, .5 + (lit ? d * .04 : 0));
+                    // Toutes les cases montent ensemble, en cascade ; puis
+                    // les jours de la série s'allument un à un.
+                    final p = wrappedRise(context, .4 + (lead + d) * .012);
+                    final order = from == null
+                        ? 0
+                        : date.difference(DateUtils.dateOnly(from)).inDays;
+                    final light = lit
+                        ? WrappedClock.at(context, 1 + order * .07,
+                            length: .35, curve: Curves.easeOut)
+                        : 0.0;
+                    final rest =
+                        _inkAt(seen ? .22 : AppWrappedCanvas.ghost / 2);
                     return Opacity(
                       opacity: p,
-                      child: Container(
-                        width: cell,
-                        height: cell,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(cell * .22),
-                          color: lit
-                              ? _ink
-                              : _inkAt(seen ? .22 : AppWrappedCanvas.ghost / 2),
+                      child: Transform.translate(
+                        offset: Offset(0, 12 * (1 - p)),
+                        child: Container(
+                          width: cell,
+                          height: cell,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(cell * .22),
+                            color: Color.lerp(rest, _ink, light),
+                          ),
+                          child: Text('$d',
+                              style: _text(18,
+                                      alpha: AppWrappedCanvas.dim,
+                                      weight: FontWeight.w600)
+                                  .copyWith(
+                                      color: Color.lerp(
+                                          _inkAt(AppWrappedCanvas.dim),
+                                          AppColors.background,
+                                          light))),
                         ),
-                        child: Text('$d',
-                            style: _text(18,
-                                    alpha: lit ? 1 : AppWrappedCanvas.dim,
-                                    weight: FontWeight.w600)
-                                .copyWith(
-                                    color: lit ? AppColors.background : null)),
                       ),
                     );
                   }),

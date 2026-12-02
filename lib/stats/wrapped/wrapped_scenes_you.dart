@@ -127,19 +127,32 @@ class _SoulmateScene extends ConsumerWidget {
         : last && films.length > 1
             ? 'Le plus gros désaccord · ${_stars(gap)} ${gap >= 4 ? 'étoiles' : 'étoile'} d\'écart'
             : 'À ${_stars(gap)} étoile près';
-    Widget swap(Widget child) => AnimatedSwitcher(
-          duration: motion
-              ? AppWrappedCanvas.exit + const Duration(milliseconds: 240)
-              : Duration.zero,
+    // L'affiche glisse de droite à gauche : l'ancienne sort, puis la
+    // nouvelle entre. Le reste ne bouge pas, les notes roulent.
+    final swapDuration = motion
+        ? AppWrappedCanvas.exit + const Duration(milliseconds: 240)
+        : Duration.zero;
+    Widget slide(Widget child) => AnimatedSwitcher(
+          duration: swapDuration,
           switchInCurve: AppMotion.swapIn,
           switchOutCurve: AppMotion.swapOut,
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: SlideTransition(
-                position: animation.drive(
-                    Tween(begin: const Offset(0, .06), end: Offset.zero)),
-                child: child),
-          ),
+          transitionBuilder: (child, animation) {
+            final incoming = child.key == ValueKey(index);
+            return FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                  position: animation.drive(Tween(
+                      begin: Offset(incoming ? .35 : -.35, 0),
+                      end: Offset.zero)),
+                  child: child),
+            );
+          },
+          child: KeyedSubtree(key: ValueKey(index), child: child),
+        );
+    Widget fade(Widget child) => AnimatedSwitcher(
+          duration: swapDuration,
+          switchInCurve: AppMotion.swapIn,
+          switchOutCurve: AppMotion.swapOut,
           child: KeyedSubtree(key: ValueKey(index), child: child),
         );
     return _Scene(children: [
@@ -171,9 +184,10 @@ class _SoulmateScene extends ConsumerWidget {
         top: 230,
         child: WrappedRise(
           at: .3,
-          child: swap(_FaceSide(
+          child: (_FaceSide(
               label: 'Vous',
               value: _stars(shown.mine),
+              rolling: shown.mine,
               glyphs: _starGlyphs(shown.mine),
               avatar: _Avatar(
                   name: me?.username ?? 'V', url: me?.avatarUrl, size: 64))),
@@ -184,9 +198,10 @@ class _SoulmateScene extends ConsumerWidget {
         top: 230,
         child: WrappedRise(
           at: .45,
-          child: swap(_FaceSide(
+          child: (_FaceSide(
               label: s.friend.name,
               value: _stars(shown.theirs),
+              rolling: shown.theirs,
               glyphs: _starGlyphs(shown.theirs),
               avatar: _Avatar(
                   name: s.friend.name, url: s.friend.avatarUrl, size: 64))),
@@ -198,7 +213,7 @@ class _SoulmateScene extends ConsumerWidget {
         top: 200,
         child: WrappedRise(
           at: .1,
-          child: swap(Column(children: [
+          child: slide(Column(children: [
             _Poster(
                 image: inputs.poster(shown.film),
                 width: 260,
@@ -234,7 +249,7 @@ class _SoulmateScene extends ConsumerWidget {
         left: 0,
         right: 0,
         bottom: 96,
-        child: swap(Text(verdict,
+        child: fade(Text(verdict,
             textAlign: TextAlign.center,
             style: _text(AppWrappedCanvas.body,
                 alpha: last ? 1 : AppWrappedCanvas.dim))),

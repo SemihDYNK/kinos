@@ -14,9 +14,13 @@ import 'package:kinos/anilist/anilist_providers.dart'
 import 'package:kinos/anilist/anilist_runtime.dart'
     show anilistConnectionProvider;
 import 'package:kinos/anilist/mapping.dart' show AnilistCatalogIndex;
+import 'package:kinos/letterboxd/letterboxd_import_controller.dart'
+    show letterboxdDiscoveryClient;
+import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/upcoming/upcoming_models.dart' show tmdbImage;
 import 'package:kinos/upcoming/upcoming_providers.dart' show upcomingProvider;
 
+import '../stats_screen.dart' show statsPersonProvider;
 import '../viewing_log.dart';
 import 'wrapped_data.dart';
 import 'wrapped_providers.dart';
@@ -398,3 +402,33 @@ ImageData paletteSource(ImageData image) {
   if (light == null) return image;
   return ImageData(path: light.toString(), key: '${image.key}:palette');
 }
+
+/// La filmographie d'une personne au cinéma, par identifiant TMDB : ses
+/// films réalisés, ou ceux où elle joue. Par Seerr ; null sans Seerr ou
+/// sans personne trouvée. Gardée en mémoire : l'export la relit.
+final wrappedFilmographyProvider = FutureProvider.autoDispose
+    .family<Set<int>?, ({String name, bool directing})>((ref, key) async {
+  final person = await ref.watch(statsPersonProvider(key.name).future);
+  if (person == null) return null;
+  final client =
+      letterboxdDiscoveryClient(ref.read(userProvider)?.seerrCredentials);
+  if (client == null) return null;
+  try {
+    final credits = await client.get('person/${person.id}/combined_credits');
+    final list = credits[key.directing ? 'crew' : 'cast'];
+    final films = {
+      if (list is List)
+        for (final c in list.whereType<Map>())
+          if (c['mediaType'] == 'movie' &&
+              c['id'] is int &&
+              (!key.directing || c['job'] == 'Director'))
+            c['id'] as int
+    };
+    ref.keepAlive();
+    return films.isEmpty ? null : films;
+  } catch (_) {
+    return null;
+  } finally {
+    client.close();
+  }
+});

@@ -171,7 +171,8 @@ int wrappedActOf(String slideId) => switch (slideId) {
         0,
       'act2' ||
       'genre' ||
-      'people' ||
+      'directors' ||
+      'actors' ||
       'friends' ||
       'public-loves' ||
       'you-love' ||

@@ -51,206 +51,318 @@ class _GenreScene extends StatelessWidget {
   }
 }
 
-/// Vos fidèles : le réalisateur et l'acteur de l'année, chacun avec son
-/// portrait et son éventail d'affiches, qui suit la souris en relief et
-/// dérive seul sans elle (clavier, mode salon).
-class _PeopleScene extends ConsumerStatefulWidget {
-  const _PeopleScene({required this.inputs});
+/// Vos fidèles en cartes de collection : le top 5 des réalisateurs (ou
+/// des acteurs), avec des chiffres vrais — la part de la filmographie vue
+/// (TMDB, par Seerr), les films de l'année, l'année d'entrée dans le
+/// journal. Les cartes sont distribuées une à une ; celle qu'on survole se
+/// redresse et passe devant.
+class _CardsScene extends StatefulWidget {
+  const _CardsScene({required this.inputs, required this.directing});
   final WrappedInputs inputs;
+  final bool directing;
 
   @override
-  ConsumerState<_PeopleScene> createState() => _PeopleSceneState();
+  State<_CardsScene> createState() => _CardsSceneState();
 }
 
-class _PeopleSceneState extends ConsumerState<_PeopleScene> {
-  var _pointer = Offset.zero;
+class _CardsSceneState extends State<_CardsScene> {
+  int? _hovered;
+
+  /// Place, rotation et taille de chaque carte, la première en grand.
+  static const _slots = [
+    (Offset(140, 210), -4.0, true),
+    (Offset(560, 410), 3.0, false),
+    (Offset(810, 430), -2.0, false),
+    (Offset(1060, 414), 4.0, false),
+    (Offset(1310, 434), -3.0, false),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final data = widget.inputs.data;
-    final stats = data.stats;
-    final director = stats.directors.firstOrNull;
-    final actor = stats.actors.firstOrNull;
-    final motion = WrappedClock.motionOf(context);
-    final seconds = WrappedClock.seconds(context);
-    final phase = seconds * 2 * math.pi / AppWrappedCanvas.parallaxDriftPeriod;
-    final drift = motion
-        ? Offset(math.sin(phase) * .6, math.cos(phase) * .4)
-        : Offset.zero;
-
-    Widget person(Ranked who, String role, List<ViewingEvent> films, double at,
-        bool right) {
-      // Faute d'affiche, l'aplat titré : l'éventail est toujours là.
-      final posters = [for (final e in films) (e, widget.inputs.poster(e))]
-          .take(6)
-          .toList();
-      final portrait = ref.watch(statsPortraitProvider(who.name)).valueOrNull;
-      final words = Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment:
-            right ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-        children: [
-          Text(role, style: _text(AppWrappedCanvas.body)),
-          const SizedBox(height: 6),
-          _Fit(who.name.split(' ').last.toUpperCase(),
-              width: portrait == null ? 620 : 380,
-              align: right ? Alignment.centerRight : Alignment.centerLeft,
-              style: _display(AppWrappedCanvas.title)),
-          const SizedBox(height: 6),
-          Text('${_films(who.count)} cette année',
-              style: _text(AppWrappedCanvas.body)),
-        ],
-      );
-      final face =
-          portrait == null ? null : _Portrait(url: portrait, width: 210);
-      return WrappedRise(
-        at: at,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment:
-              right ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (face != null && !right) ...[
-                  face,
-                  const SizedBox(width: AppWrappedCanvas.gutter * 1.3),
-                ],
-                words,
-                if (face != null && right) ...[
-                  const SizedBox(width: AppWrappedCanvas.gutter * 1.3),
-                  face,
-                ],
-              ],
+    final stats = widget.inputs.data.stats;
+    final people =
+        (widget.directing ? stats.directors : stats.actors).take(5).toList();
+    final order = [
+      for (var i = people.length - 1; i >= 0; i--)
+        if (i != _hovered) i,
+      if (_hovered != null) _hovered!,
+    ];
+    return _Scene(children: [
+      Positioned(
+        left: AppWrappedCanvas.inset,
+        top: 92,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const _Eyebrow('Acte II · Vos fidèles'),
+          const SizedBox(height: 12),
+          WrappedRise(
+            at: .1,
+            child: Text(widget.directing ? 'Vos réalisateurs' : 'Vos acteurs',
+                style: _display(AppWrappedCanvas.mid)),
+          ),
+        ]),
+      ),
+      Positioned(
+        right: AppWrappedCanvas.inset,
+        top: 110,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          for (final (i, p) in people.indexed)
+            WrappedRise(
+              at: 1.4 + i * .09,
+              child: Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: '${i + 1}   '),
+                    TextSpan(
+                        text: p.name,
+                        style: _text(AppWrappedCanvas.body,
+                            alpha: 1, weight: FontWeight.w600)),
+                  ]),
+                  style: _text(AppWrappedCanvas.body)),
             ),
-            const SizedBox(height: 34),
-            if (posters.isNotEmpty)
-              TweenAnimationBuilder<Offset>(
-                tween: Tween(end: _pointer),
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeOut,
-                builder: (context, pointer, _) {
-                  final p = pointer + drift;
-                  final bob = motion
-                      ? math.sin(seconds * 2 * math.pi / 4 + (right ? 2 : 0)) *
-                          AppWrappedCanvas.fanBob
-                      : 0.0;
-                  const width = 104.0, step = 78.0;
-                  return SizedBox(
-                    width: width + step * (posters.length - 1) + 40,
-                    height: width * 1.5 + 40,
-                    child: Stack(clipBehavior: Clip.none, children: [
-                      for (final (i, (e, image)) in posters.indexed)
-                        Positioned(
-                          left: (right ? 40 : 0) + i * step,
-                          top: 20 + bob,
-                          child: Transform.translate(
-                            offset: p *
-                                (AppWrappedCanvas.parallaxDepth +
-                                    i * AppWrappedCanvas.parallaxStep),
-                            child: Transform.rotate(
-                              angle: (i - (posters.length - 1) / 2) *
-                                  5 *
-                                  math.pi /
-                                  180,
-                              child: _Poster(
-                                  image: image, width: width, title: e.title),
-                            ),
-                          ),
-                        ),
-                    ]),
-                  );
-                },
-              ),
-          ],
-        ),
-      );
-    }
-
-    return MouseRegion(
-      onHover: (event) => setState(() => _pointer = Offset(
-          event.localPosition.dx / _canvas.width * 2 - 1,
-          event.localPosition.dy / _canvas.height * 2 - 1)),
-      onExit: (_) => setState(() => _pointer = Offset.zero),
-      child: _Scene(children: [
+        ]),
+      ),
+      for (final i in order)
         Positioned(
-          left: AppWrappedCanvas.inset,
-          right: AppWrappedCanvas.inset,
-          top: 100,
-          bottom: 90,
-          child: Row(children: [
-            Expanded(
-              child: director == null
-                  ? const SizedBox()
-                  : _Block(
-                      width: 660,
-                      child: person(director, 'Votre réalisateur',
-                          data.directorFilms, 0, false)),
+          left: _slots[i].$1.dx,
+          top: _slots[i].$1.dy,
+          child: MouseRegion(
+            onEnter: (_) => setState(() => _hovered = i),
+            onExit: (_) => setState(() => _hovered = null),
+            child: _Dealt(
+              at: .25 + i * .18,
+              angle: _slots[i].$2,
+              lifted: _hovered == i,
+              child: _PersonCard(
+                  inputs: widget.inputs,
+                  person: people[i],
+                  rank: i + 1,
+                  directing: widget.directing,
+                  large: _slots[i].$3),
             ),
-            Expanded(
-              child: actor == null
-                  ? const SizedBox()
-                  : _Block(
-                      width: 660,
-                      alignment: director == null
-                          ? Alignment.centerLeft
-                          : Alignment.centerRight,
-                      child: Align(
-                        alignment: director == null
-                            ? Alignment.centerLeft
-                            : Alignment.centerRight,
-                        child: person(actor, 'Votre acteur', data.actorFilms,
-                            .25, director != null),
-                      )),
-            ),
-          ]),
+          ),
         ),
-      ]),
+    ]);
+  }
+}
+
+/// Une carte distribuée : elle monte en place à [at] secondes, inclinée de
+/// [angle] degrés ; soulevée, elle se redresse.
+class _Dealt extends StatelessWidget {
+  const _Dealt(
+      {required this.at,
+      required this.angle,
+      required this.lifted,
+      required this.child});
+  final double at;
+  final double angle;
+  final bool lifted;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = WrappedClock.at(context, at,
+        length: .7, curve: AppWrappedCanvas.riseCurve);
+    final motion = WrappedClock.motionOf(context);
+    return Opacity(
+      opacity: p.clamp(0.0, 1.0),
+      child: Transform.translate(
+        offset: Offset(0, 60 * (1 - p)),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: lifted ? 1 : 0),
+          duration: motion ? AppDurations.hover * 2 : Duration.zero,
+          curve: AppWrappedCanvas.riseCurve,
+          builder: (context, lift, child) => Transform(
+            alignment: Alignment.bottomCenter,
+            transform: Matrix4.identity()
+              ..translateByDouble(0.0, -14 * lift, 0, 1)
+              ..rotateZ(angle * (1 - lift) * math.pi / 180)
+              ..scaleByDouble(1 + .03 * lift, 1 + .03 * lift, 1, 1),
+            child: child,
+          ),
+          child: child,
+        ),
+      ),
     );
   }
 }
 
-/// Un portrait (réalisateur, acteur) : une photo debout aux coins
-/// arrondis, qui se fond dans l'aura par le bas.
-class _Portrait extends StatelessWidget {
-  const _Portrait({required this.url, required this.width});
-  final String url;
-  final double width;
+/// La carte d'une personne : portrait rond, nom, quatre chiffres et une
+/// tranche verticale, sur le matériau de verre de Kinos.
+class _PersonCard extends ConsumerWidget {
+  const _PersonCard(
+      {required this.inputs,
+      required this.person,
+      required this.rank,
+      required this.directing,
+      required this.large});
+  final WrappedInputs inputs;
+  final Ranked person;
+  final int rank;
+  final bool directing;
+  final bool large;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: width,
-        height: width * 1.35,
-        decoration: BoxDecoration(
-          borderRadius:
-              BorderRadius.circular(AppWrappedCanvas.posterRadius * 2),
-          boxShadow: [
-            BoxShadow(
-                color: AppColors.scrim.withValues(alpha: .5),
-                blurRadius: AppWrappedCanvas.posterShadow),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final width = large ? 360.0 : 268.0;
+    final height = width * 1.47;
+    final photo = ref.watch(statsPortraitProvider(person.name)).valueOrNull;
+    final films = ref
+        .watch(wrappedFilmographyProvider(
+            (name: person.name, directing: directing)))
+        .valueOrNull;
+    final fidelity = inputs.data.fidelity[person.name];
+    final seen = films == null
+        ? null
+        : films.where(inputs.data.seenTmdb.contains).length;
+    final share = films == null || films.isEmpty
+        ? null
+        : (seen! / films.length).clamp(0.0, 1.0);
+    final meter = WrappedClock.at(context, 1.2,
+        length: 1.1, curve: AppWrappedCanvas.riseCurve);
+    final figure = _display(large ? 36 : 30);
+    Widget cell(String label, String value) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label.toUpperCase(),
+                style: _eyebrowStyle.copyWith(
+                    fontSize: 10, letterSpacing: 10 * .22)),
+            const SizedBox(height: 2),
+            Text(value, maxLines: 1, style: figure),
           ],
+        );
+    const radius = BorderRadius.vertical(
+        top: Radius.circular(26), bottom: Radius.circular(22));
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            _inkAt(.09),
+            _inkAt(.03),
+            (GlassTint.lightOf(context) ?? _ink).withValues(alpha: .08),
+          ],
+          stops: const [0, .45, 1],
         ),
-        clipBehavior: Clip.antiAlias,
-        child: ShaderMask(
-          blendMode: BlendMode.dstIn,
-          shaderCallback: (rect) => const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.textPrimary,
-              AppColors.textPrimary,
-              Colors.transparent
-            ],
-            stops: [0, .7, 1],
-          ).createShader(rect),
-          child: KinosImage(
-              image: ImageData(path: url, key: 'portrait:$url'),
-              alignment: Alignment.topCenter,
-              disableBlur: true),
+        boxShadow: [
+          BoxShadow(
+              color: AppColors.scrim.withValues(alpha: .55),
+              blurRadius: 60,
+              offset: const Offset(0, 30)),
+        ],
+      ),
+      child: CustomPaint(
+        painter: MaterialLight(radius),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 22, 14, 20),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AspectRatio(
+                      aspectRatio: 1,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: _inkAt(.14), width: 3),
+                          boxShadow: [
+                            BoxShadow(
+                                color: AppColors.scrim.withValues(alpha: .5),
+                                blurRadius: 30,
+                                offset: const Offset(0, 14)),
+                          ],
+                        ),
+                        child: ClipOval(
+                          child: photo == null
+                              ? ColoredBox(
+                                  color: AppColors.surface,
+                                  child: Center(
+                                      child: Text(
+                                          person.name
+                                              .split(' ')
+                                              .where((w) => w.isNotEmpty)
+                                              .take(2)
+                                              .map((w) => w[0])
+                                              .join(),
+                                          style: _display(width * .22))))
+                              : KinosImage(
+                                  image: ImageData(
+                                      path: tmdbImage(photo, size: 'w342'),
+                                      key: 'wrapped:person:$photo'),
+                                  alignment: Alignment.topCenter,
+                                  disableBlur: true),
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    _Fit(person.name.split(' ').last,
+                        width: width - 70, style: _display(large ? 70 : 56)),
+                    Container(
+                        height: 1,
+                        margin: const EdgeInsets.symmetric(vertical: 12),
+                        color: _inkAt(.16)),
+                    Row(children: [
+                      Expanded(
+                          child: share == null
+                              ? cell('Cette année', _films(person.count))
+                              : cell('Filmographie',
+                                  '${(share * 100).round()} %')),
+                      Expanded(
+                          child: share == null
+                              ? cell('Depuis', '${fidelity?.since ?? '—'}')
+                              : cell('Vus', '$seen/${films!.length}')),
+                    ]),
+                    if (share != null) ...[
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: SizedBox(
+                          height: 4,
+                          child: Stack(fit: StackFit.expand, children: [
+                            ColoredBox(color: _inkAt(.14)),
+                            FractionallySizedBox(
+                                alignment: Alignment.centerLeft,
+                                widthFactor: share * meter,
+                                child: const ColoredBox(color: _ink)),
+                          ]),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(children: [
+                        Expanded(
+                            child: cell('Cette année', _films(person.count))),
+                        Expanded(
+                            child: cell('Depuis', '${fidelity?.since ?? '—'}')),
+                      ]),
+                    ],
+                  ]),
+            ),
+            Container(
+              width: 26,
+              margin: const EdgeInsets.only(left: 10),
+              decoration: BoxDecoration(
+                  border: Border(left: BorderSide(color: _inkAt(.12)))),
+              child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    RotatedBox(
+                        quarterTurns: 1,
+                        child: Text('N°$rank', style: _display(22))),
+                    RotatedBox(
+                        quarterTurns: 1,
+                        child: Text('KINOS · WRAPPED ${inputs.data.year}',
+                            style: _eyebrowStyle.copyWith(
+                                fontSize: 11, letterSpacing: 11 * .25))),
+                  ]),
+            ),
+          ]),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// Vous face à vos amis Letterboxd, sur un même film.

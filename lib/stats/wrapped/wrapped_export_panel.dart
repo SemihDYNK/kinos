@@ -16,10 +16,11 @@ import 'wrapped_slides.dart';
 /// Les actes des stories, pour les choix « Acte I » à « Acte IV ».
 const _storyActs = {
   'story-2-le-temps': 0,
-  'story-4-mes-fideles': 1,
-  'story-6-mes-series': 2,
+  'story-4-mes-realisateurs': 1,
+  'story-5-mes-acteurs': 1,
+  'story-7-mes-series': 2,
   'story-3-film-de-l-annee': 3,
-  'story-5-ame-soeur': 3,
+  'story-6-ame-soeur': 3,
 };
 
 enum _Preset { recap, stories, act1, act2, act3, act4, all, custom }
@@ -397,9 +398,10 @@ String _storyLabel(String file) => switch (file) {
       'story-1-recap' => 'Récap',
       'story-2-le-temps' => 'Le temps',
       'story-3-film-de-l-annee' => 'Film de l\'année',
-      'story-4-mes-fideles' => 'Mes fidèles',
-      'story-5-ame-soeur' => 'Âme sœur',
-      'story-6-mes-series' => 'Mes séries',
+      'story-4-mes-realisateurs' => 'Mes réalisateurs',
+      'story-5-mes-acteurs' => 'Mes acteurs',
+      'story-6-ame-soeur' => 'Âme sœur',
+      'story-7-mes-series' => 'Mes séries',
       _ => file,
     };
 
@@ -413,7 +415,8 @@ String _slideLabel(String id) => switch (id) {
       'versus' => 'Face à l\'an dernier',
       'act2' => 'Acte II',
       'genre' => 'Les genres',
-      'people' => 'Vos fidèles',
+      'directors' => 'Vos réalisateurs',
+      'actors' => 'Vos acteurs',
       'friends' => 'Vos amis',
       'public-loves' || 'you-love' => 'À contre-courant',
       'agreement' => 'Vous et le public',

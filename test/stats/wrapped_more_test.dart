@@ -277,7 +277,7 @@ void main() {
       expect(tester.takeException(), isNull, reason: page.file);
     }
     expect(pages.length, added.length);
-    expect([for (final p in stories) p.file], contains('story-5-ame-soeur'));
+    expect([for (final p in stories) p.file], contains('story-6-ame-soeur'));
   });
 
   testWidgets('the export window picks stories, acts or everything',

@@ -253,9 +253,17 @@ class _ActScene extends StatelessWidget {
 /// les étoiles dessous.
 class _FaceSide extends StatelessWidget {
   const _FaceSide(
-      {required this.label, required this.value, this.glyphs, this.avatar});
+      {required this.label,
+      required this.value,
+      this.glyphs,
+      this.avatar,
+      this.rolling});
   final String label;
   final String value;
+
+  /// Une note sur 10 qui roule d'une valeur à l'autre, par demi-étoiles,
+  /// au lieu de [value] (le face-à-face de l'âme sœur).
+  final int? rolling;
   final String? glyphs;
   final Widget? avatar;
 
@@ -273,9 +281,21 @@ class _FaceSide extends StatelessWidget {
                     alpha: 1, weight: FontWeight.w600)),
           ]),
           const SizedBox(height: AppWrappedCanvas.gutter),
-          Text(value,
-              style: _display(AppWrappedCanvas.huge * .85).copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()])),
+          if (rolling case final target?)
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: target.toDouble()),
+              duration: WrappedClock.motionOf(context)
+                  ? AppWrappedCanvas.markMorph
+                  : Duration.zero,
+              curve: Curves.easeOutCubic,
+              builder: (context, v, _) => Text(_stars(v.round()),
+                  style: _display(AppWrappedCanvas.huge * .85).copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()])),
+            )
+          else
+            Text(value,
+                style: _display(AppWrappedCanvas.huge * .85).copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()])),
           if (glyphs != null) ...[
             const SizedBox(height: AppWrappedCanvas.gutter),
             Text(glyphs!,
