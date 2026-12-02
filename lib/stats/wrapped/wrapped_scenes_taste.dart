@@ -70,11 +70,11 @@ class _CardsSceneState extends State<_CardsScene> {
 
   /// Place, rotation et taille de chaque carte, la première en grand.
   static const _slots = [
-    (Offset(140, 210), -4.0, true),
-    (Offset(560, 410), 3.0, false),
-    (Offset(810, 430), -2.0, false),
-    (Offset(1060, 414), 4.0, false),
-    (Offset(1310, 434), -3.0, false),
+    (Offset(130, 250), -3.0, 360.0),
+    (Offset(570, 420), 2.0, 222.0),
+    (Offset(806, 436), -2.0, 222.0),
+    (Offset(1042, 420), 3.0, 222.0),
+    (Offset(1278, 436), -2.0, 222.0),
   ];
 
   @override
@@ -139,7 +139,7 @@ class _CardsSceneState extends State<_CardsScene> {
                   person: people[i],
                   rank: i + 1,
                   directing: widget.directing,
-                  large: _slots[i].$3),
+                  width: _slots[i].$3),
             ),
           ),
         ),
@@ -188,180 +188,177 @@ class _Dealt extends StatelessWidget {
   }
 }
 
-/// La carte d'une personne : portrait rond, nom, quatre chiffres et une
-/// tranche verticale, sur le matériau de verre de Kinos.
+/// La carte d'une personne : sa couleur propre (une teinte par rang),
+/// le portrait rond, le nom, la part de filmographie vue et deux faits,
+/// sur le matériau de verre de Kinos. Tout tient dans la carte : à défaut,
+/// son contenu rétrécit.
 class _PersonCard extends ConsumerWidget {
   const _PersonCard(
       {required this.inputs,
       required this.person,
       required this.rank,
       required this.directing,
-      required this.large});
+      required this.width});
   final WrappedInputs inputs;
   final Ranked person;
   final int rank;
   final bool directing;
-  final bool large;
+  final double width;
+
+  /// Le rapport hauteur sur largeur d'une carte.
+  static const ratio = 1.5;
+
+  /// La couleur d'une carte : la teinte de l'acte décalée selon le rang,
+  /// pour que les cinq cartes se distinguent.
+  static Color hue(BuildContext context, int rank, {bool deep = false}) {
+    final base = HSLColor.fromColor(
+        GlassTint.lightOf(context) ?? AppColors.heroFallback);
+    final h = (base.hue + (rank - 1) * 62) % 360;
+    return HSLColor.fromAHSL(1, h, deep ? .38 : .46, deep ? .12 : .34)
+        .toColor();
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final width = large ? 360.0 : 268.0;
-    final height = width * 1.47;
+    // Le contenu est composé pour une carte de 300 de large, puis mis à
+    // l'échelle : grande ou petite, la carte garde ses proportions.
+    const design = 300.0;
     final photo = ref.watch(statsPortraitProvider(person.name)).valueOrNull;
     final films = ref
         .watch(wrappedFilmographyProvider(
             (name: person.name, directing: directing)))
         .valueOrNull;
     final fidelity = inputs.data.fidelity[person.name];
-    final seen = films == null
-        ? null
-        : films.where(inputs.data.seenTmdb.contains).length;
+    final seen = films?.where(inputs.data.seenTmdb.contains).length;
     final share = films == null || films.isEmpty
         ? null
         : (seen! / films.length).clamp(0.0, 1.0);
     final meter = WrappedClock.at(context, 1.2,
         length: 1.1, curve: AppWrappedCanvas.riseCurve);
-    final figure = _display(large ? 36 : 30);
-    Widget cell(String label, String value) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label.toUpperCase(),
-                style: _eyebrowStyle.copyWith(
-                    fontSize: 10, letterSpacing: 10 * .22)),
-            const SizedBox(height: 2),
-            Text(value, maxLines: 1, style: figure),
-          ],
-        );
+    final initials = person.name
+        .split(' ')
+        .where((w) => w.isNotEmpty)
+        .take(2)
+        .map((w) => w[0])
+        .join();
     const radius = BorderRadius.vertical(
-        top: Radius.circular(26), bottom: Radius.circular(22));
-    return Container(
+        top: Radius.circular(24), bottom: Radius.circular(20));
+    final small = _text(13, alpha: .7);
+    return SizedBox(
       width: width,
-      height: height,
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            _inkAt(.09),
-            _inkAt(.03),
-            (GlassTint.lightOf(context) ?? _ink).withValues(alpha: .08),
-          ],
-          stops: const [0, .45, 1],
-        ),
-        boxShadow: [
-          BoxShadow(
-              color: AppColors.scrim.withValues(alpha: .55),
-              blurRadius: 60,
-              offset: const Offset(0, 30)),
-        ],
-      ),
-      child: CustomPaint(
-        painter: MaterialLight(radius),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 22, 14, 20),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(
+      height: width * ratio,
+      child: FittedBox(
+        child: Container(
+          width: design,
+          height: design * ratio,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [hue(context, rank), hue(context, rank, deep: true)],
+            ),
+            boxShadow: [
+              BoxShadow(
+                  color: AppColors.scrim.withValues(alpha: .55),
+                  blurRadius: 50,
+                  offset: const Offset(0, 24)),
+            ],
+          ),
+          child: CustomPaint(
+            painter: const MaterialLight(radius),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
               child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AspectRatio(
-                      aspectRatio: 1,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: _inkAt(.14), width: 3),
-                          boxShadow: [
-                            BoxShadow(
-                                color: AppColors.scrim.withValues(alpha: .5),
-                                blurRadius: 30,
-                                offset: const Offset(0, 14)),
-                          ],
-                        ),
-                        child: ClipOval(
-                          child: photo == null
-                              ? ColoredBox(
-                                  color: AppColors.surface,
-                                  child: Center(
-                                      child: Text(
-                                          person.name
-                                              .split(' ')
-                                              .where((w) => w.isNotEmpty)
-                                              .take(2)
-                                              .map((w) => w[0])
-                                              .join(),
-                                          style: _display(width * .22))))
-                              : KinosImage(
-                                  image: ImageData(
-                                      path: tmdbImage(photo, size: 'w342'),
-                                      key: 'wrapped:person:$photo'),
-                                  alignment: Alignment.topCenter,
-                                  disableBlur: true),
-                        ),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Text('N°$rank', style: _display(26)),
+                    const Spacer(),
+                    Text('WRAPPED ${inputs.data.year}',
+                        style: _eyebrowStyle.copyWith(
+                            fontSize: 10,
+                            letterSpacing: 10 * .3,
+                            color: _inkAt(.7))),
+                  ]),
+                  const SizedBox(height: 10),
+                  Center(
+                    child: Container(
+                      width: 190,
+                      height: 190,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: _inkAt(.25), width: 3),
+                        boxShadow: [
+                          BoxShadow(
+                              color: AppColors.scrim.withValues(alpha: .45),
+                              blurRadius: 24,
+                              offset: const Offset(0, 12)),
+                        ],
+                      ),
+                      child: ClipOval(
+                        child: photo == null
+                            ? ColoredBox(
+                                color: hue(context, rank, deep: true),
+                                child: Center(
+                                    child: Text(initials,
+                                        style: _display(70))))
+                            : KinosImage(
+                                image: ImageData(
+                                    path: tmdbImage(photo, size: 'w342'),
+                                    key: 'wrapped:person:$photo'),
+                                alignment: AppStatsLayout.portraitAlignment,
+                                disableBlur: true),
                       ),
                     ),
-                    const Spacer(),
-                    _Fit(person.name.split(' ').last,
-                        width: width - 70, style: _display(large ? 70 : 56)),
-                    Container(
-                        height: 1,
-                        margin: const EdgeInsets.symmetric(vertical: 12),
-                        color: _inkAt(.16)),
-                    Row(children: [
-                      Expanded(
-                          child: share == null
-                              ? cell('Cette année', _films(person.count))
-                              : cell('Filmographie',
-                                  '${(share * 100).round()} %')),
-                      Expanded(
-                          child: share == null
-                              ? cell('Depuis', '${fidelity?.since ?? '—'}')
-                              : cell('Vus', '$seen/${films!.length}')),
-                    ]),
-                    if (share != null) ...[
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: SizedBox(
-                          height: 4,
-                          child: Stack(fit: StackFit.expand, children: [
-                            ColoredBox(color: _inkAt(.14)),
-                            FractionallySizedBox(
-                                alignment: Alignment.centerLeft,
-                                widthFactor: share * meter,
-                                child: const ColoredBox(color: _ink)),
-                          ]),
-                        ),
+                  ),
+                  const Spacer(),
+                  _Fit(person.name.split(' ').last,
+                      width: design - 40, style: _display(54)),
+                  Text(directing ? 'Réalisation' : 'Interprétation',
+                      style: small),
+                  const SizedBox(height: 12),
+                  if (share != null) ...[
+                    Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text('${(share * 100).round()} %',
+                              style: _display(34)),
+                          const SizedBox(width: 8),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text('de sa filmographie · $seen/${films!.length}',
+                                style: small),
+                          ),
+                        ]),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(2),
+                      child: SizedBox(
+                        height: 4,
+                        child: Stack(fit: StackFit.expand, children: [
+                          ColoredBox(color: _inkAt(.2)),
+                          FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: share * meter,
+                              child: const ColoredBox(color: _ink)),
+                        ]),
                       ),
-                      const SizedBox(height: 8),
-                      Row(children: [
-                        Expanded(
-                            child: cell('Cette année', _films(person.count))),
-                        Expanded(
-                            child: cell('Depuis', '${fidelity?.since ?? '—'}')),
-                      ]),
-                    ],
-                  ]),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  Text(
+                      [
+                        '${_films(person.count)} cette année',
+                        if (fidelity != null) 'depuis ${fidelity.since}',
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _text(15, alpha: .85, weight: FontWeight.w500)),
+                ],
+              ),
             ),
-            Container(
-              width: 26,
-              margin: const EdgeInsets.only(left: 10),
-              decoration: BoxDecoration(
-                  border: Border(left: BorderSide(color: _inkAt(.12)))),
-              child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    RotatedBox(
-                        quarterTurns: 1,
-                        child: Text('N°$rank', style: _display(22))),
-                    RotatedBox(
-                        quarterTurns: 1,
-                        child: Text('KINOS · WRAPPED ${inputs.data.year}',
-                            style: _eyebrowStyle.copyWith(
-                                fontSize: 11, letterSpacing: 11 * .25))),
-                  ]),
-            ),
-          ]),
+          ),
         ),
       ),
     );
@@ -396,19 +393,26 @@ class _FriendsScene extends ConsumerWidget {
           label: friends.length > 1 ? 'Vos amis' : friends.first.friend.name,
           value: _publicNumber(take.friends),
           glyphs: friends.length > 1 ? 'en moyenne' : null),
+      // Chaque ami, sa note : on voit qui pense quoi.
       caption: Row(mainAxisSize: MainAxisSize.min, children: [
-        for (final f in friends.take(6))
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child:
-                _Avatar(name: f.friend.name, url: f.friend.avatarUrl, size: 40),
+        for (final (i, f) in friends.take(5).indexed) ...[
+          if (i > 0) const SizedBox(width: AppWrappedCanvas.gutter * 1.2),
+          WrappedRise(
+            at: 1.2 + i * .1,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              _Avatar(name: f.friend.name, url: f.friend.avatarUrl, size: 44),
+              const SizedBox(width: 10),
+              Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(f.friend.name,
+                        style: _text(16, alpha: 1, weight: FontWeight.w600)),
+                    Text(_starGlyphs(f.rating), style: _text(16)),
+                  ]),
+            ]),
           ),
-        const SizedBox(width: AppWrappedCanvas.gutter / 2),
-        Text(
-            friends.length > 1
-                ? '${_plural(friends.length, 'ami', 'amis')} l\'ont noté'
-                : '',
-            style: _text(AppWrappedCanvas.body)),
+        ],
       ]),
     );
   }
@@ -592,7 +596,8 @@ class _VoyageScene extends StatelessWidget {
                 return SizedBox(
                   width: column,
                   child: Opacity(
-                    opacity: .25 + .75 * lit,
+                    // Une décennie n'existe qu'une fois atteinte.
+                    opacity: lit,
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       if (films.isNotEmpty)
                         Transform.translate(

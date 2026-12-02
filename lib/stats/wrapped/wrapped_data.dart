@@ -421,12 +421,9 @@ WrappedData computeWrapped(
       : takes.fold(0.0, (a, t) => a + gap(t).abs()) / takes.length / 2;
 
   double friendGap(FriendTake t) => t.mine - t.friends;
-  // Un désaccord se lit face à plusieurs amis : deux au moins, et un
-  // seul ami seulement faute de mieux.
+  // Un désaccord se lit face à plusieurs amis : deux au moins.
   final several = friendTakes.where((t) => t.ratings.length >= 2).toList();
-  final disagree = (several.any((t) => friendGap(t).abs() >= friendsGap)
-          ? several
-          : friendTakes)
+  final disagree = several
       .where((t) => friendGap(t).abs() >= friendsGap)
       .fold<FriendTake?>(
           null,

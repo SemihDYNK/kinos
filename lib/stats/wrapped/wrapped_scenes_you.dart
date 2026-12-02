@@ -33,10 +33,10 @@ class _ProfileScene extends StatelessWidget {
     final shown = genres.take(19).toList();
     final top = shown.isEmpty ? 1 : shown.first.count;
     return _Scene(children: [
-      Positioned(
+      const Positioned(
         left: AppWrappedCanvas.inset,
         top: 92,
-        child: const _Eyebrow('Votre profil de spectateur'),
+        child: _Eyebrow('Votre profil de spectateur'),
       ),
       Positioned(
         left: AppWrappedCanvas.inset + 20,
@@ -168,7 +168,7 @@ class _CardFrame extends StatelessWidget {
         ],
       ),
       child: CustomPaint(
-        painter: MaterialLight(radius),
+        painter: const MaterialLight(radius),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 22, 14, 20),
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -242,30 +242,9 @@ class _SoulmateScene extends ConsumerWidget {
         : last && films.length > 1
             ? 'Le plus gros désaccord · ${_stars(gap)} ${gap >= 4 ? 'étoiles' : 'étoile'} d\'écart'
             : 'À ${_stars(gap)} étoile près';
-    // L'affiche glisse de droite à gauche : l'ancienne sort, puis la
-    // nouvelle entre. Le reste ne bouge pas, les notes roulent.
     final swapDuration = motion
         ? AppWrappedCanvas.exit + const Duration(milliseconds: 240)
         : Duration.zero;
-    Widget slide(Widget child) => AnimatedSwitcher(
-          duration: motion ? const Duration(milliseconds: 520) : Duration.zero,
-          // Deux affiches peuvent se fondre l'une dans l'autre : la
-          // suivante arrive de la droite pendant que l'autre s'efface.
-          switchInCurve: AppWrappedCanvas.riseCurve,
-          switchOutCurve: Curves.easeIn,
-          transitionBuilder: (child, animation) {
-            final incoming = child.key == ValueKey(index);
-            return FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                  position: animation.drive(Tween(
-                      begin: Offset(incoming ? .12 : -.12, 0),
-                      end: Offset.zero)),
-                  child: child),
-            );
-          },
-          child: KeyedSubtree(key: ValueKey(index), child: child),
-        );
     Widget fade(Widget child) => AnimatedSwitcher(
           duration: swapDuration,
           switchInCurve: AppMotion.swapIn,
@@ -297,7 +276,7 @@ class _SoulmateScene extends ConsumerWidget {
         ]),
       ),
       Positioned(
-        left: 140,
+        left: 60,
         top: 230,
         child: WrappedRise(
           at: .3,
@@ -311,7 +290,7 @@ class _SoulmateScene extends ConsumerWidget {
         ),
       ),
       Positioned(
-        right: 140,
+        right: 60,
         top: 230,
         child: WrappedRise(
           at: .45,
@@ -330,18 +309,49 @@ class _SoulmateScene extends ConsumerWidget {
         top: 200,
         child: WrappedRise(
           at: .1,
-          child: slide(Column(children: [
-            _Poster(
-                image: inputs.poster(shown.film),
-                width: 260,
-                title: shown.film.title),
+          // Un carrousel : les affiches défilent de droite à gauche, la
+          // courante au centre, ses voisines plus petites et éteintes.
+          child: Column(children: [
+            SizedBox(
+              height: 390,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: index.toDouble()),
+                duration:
+                    motion ? const Duration(milliseconds: 650) : Duration.zero,
+                curve: AppWrappedCanvas.riseCurve,
+                builder: (context, at, _) => Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.topCenter,
+                  children: [
+                    for (final (k, r) in films.indexed)
+                      if ((k - at).abs() < 1.6)
+                        Transform.translate(
+                          offset: Offset((k - at) * 215, 0),
+                          child: Transform.scale(
+                            alignment: Alignment.topCenter,
+                            scale: 1 - .42 * math.min(1, (k - at).abs()),
+                            child: Opacity(
+                              opacity: 1 -
+                                  .7 * math.min(1.0, (k - at).abs()) -
+                                  .3 * math.max(0.0, (k - at).abs() - 1) / .6,
+                              child: _Poster(
+                                  image: inputs.poster(r.film),
+                                  width: 260,
+                                  title: r.film.title),
+                            ),
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+            ),
             const SizedBox(height: 18),
-            _Fit(shown.film.title,
+            fade(_Fit(shown.film.title,
                 width: 420,
                 align: Alignment.center,
                 style: _text(AppWrappedCanvas.body,
-                    alpha: 1, weight: FontWeight.w600)),
-          ])),
+                    alpha: 1, weight: FontWeight.w600))),
+          ]),
         ),
       ),
       Positioned(

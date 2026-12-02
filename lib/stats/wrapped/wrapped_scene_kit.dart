@@ -281,19 +281,32 @@ class _FaceSide extends StatelessWidget {
                     alpha: 1, weight: FontWeight.w600)),
           ]),
           const SizedBox(height: AppWrappedCanvas.gutter),
+          // La note change avec le carrousel : l'ancienne monte et
+          // s'efface, puis la nouvelle arrive par le bas.
           if (rolling case final target?)
-            TweenAnimationBuilder<double>(
-              tween: Tween(end: target.toDouble()),
+            AnimatedSwitcher(
               duration: WrappedClock.motionOf(context)
-                  ? AppWrappedCanvas.markMorph
+                  ? AppWrappedCanvas.exit + const Duration(milliseconds: 240)
                   : Duration.zero,
-              curve: Curves.easeOutCubic,
-              builder: (context, v, _) => Column(children: [
-                Text(_stars(v.round()),
+              switchInCurve: AppMotion.swapIn,
+              switchOutCurve: AppMotion.swapOut,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: animation.drive(Tween(
+                      begin: child.key == ValueKey(target)
+                          ? const Offset(0, .15)
+                          : const Offset(0, -.15),
+                      end: Offset.zero)),
+                  child: child,
+                ),
+              ),
+              child: Column(key: ValueKey(target), children: [
+                Text(_stars(target),
                     style: _display(AppWrappedCanvas.huge * .85).copyWith(
                         fontFeatures: const [FontFeature.tabularFigures()])),
                 const SizedBox(height: AppWrappedCanvas.gutter),
-                Text(_starGlyphs(v.round()),
+                Text(_starGlyphs(target),
                     style: _text(AppWrappedCanvas.lead,
                         alpha: AppWrappedCanvas.dim)),
               ]),

@@ -705,6 +705,11 @@ abstract final class AppWrapped {
   static const exportEnter = Duration(milliseconds: 700);
   static const exportPreview = Duration(milliseconds: 380);
 
+  /// L'aperçu en grand : sa part de l'écran, et le voile sur l'appli
+  /// derrière (elle reste visible).
+  static const exportPreviewHeight = .8;
+  static const exportPreviewVeil = .45;
+
   /// La carte du Wrapped sur l'accueil (décembre) : hauteur, taille du
   /// titre, et le nombre de films en dessous duquel elle ne s'affiche pas.
   static const homeCardHeight = 180.0;

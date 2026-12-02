@@ -109,29 +109,60 @@ class _RecapStory extends StatelessWidget {
             ].join(' · '),
             style: _text(36)),
         const _Gap(),
+        // Le n° 1 en grand, les quatre suivants en carré à côté.
         if (top.isNotEmpty)
-          Row(children: [
-            for (final (i, r) in top.indexed) ...[
-              if (i > 0) const SizedBox(width: 24),
-              SizedBox(
-                width: 150,
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _Poster(
-                          image: inputs.poster(r.event),
-                          width: 150,
-                          title: r.event.title),
-                      const SizedBox(height: 14),
-                      Text('${i + 1}', style: _display(44)),
-                      Text(r.event.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: _text(21)),
-                      Text(_starGlyphs(r.rating), style: _text(21)),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(
+              width: 400,
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Poster(
+                        image: inputs.poster(top.first.event),
+                        width: 400,
+                        title: top.first.event.title),
+                    const SizedBox(height: 16),
+                    Row(children: [
+                      Text('1', style: _display(64)),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(top.first.event.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _text(28,
+                                      alpha: 1, weight: FontWeight.w600)),
+                              Text(_starGlyphs(top.first.rating),
+                                  style: _text(26)),
+                            ]),
+                      ),
                     ]),
-              ),
-            ],
+                  ]),
+            ),
+            const SizedBox(width: 40),
+            Expanded(
+              child: Wrap(spacing: 24, runSpacing: 24, children: [
+                for (final (i, r) in top.skip(1).indexed)
+                  SizedBox(
+                    width: 168,
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _Poster(
+                              image: inputs.poster(r.event),
+                              width: 168,
+                              title: r.event.title),
+                          const SizedBox(height: 10),
+                          Text('${i + 2}  ${r.event.title}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _text(20, alpha: 1)),
+                        ]),
+                  ),
+              ]),
+            ),
           ]),
         const _Gap(),
         Wrap(runSpacing: 60, children: [
@@ -299,11 +330,11 @@ class _CardsStory extends StatelessWidget {
   final Color tint;
 
   static const _slots = [
-    (Offset(20, 80), -3.0, true, 1.18),
-    (Offset(500, 130), 3.0, true, 1.18),
-    (Offset(0, 820), -3.0, false, 1.0),
-    (Offset(310, 845), 2.0, false, 1.0),
-    (Offset(620, 820), -2.0, false, 1.0),
+    (Offset(10, 40), -3.0, 430.0),
+    (Offset(470, 80), 3.0, 430.0),
+    (Offset(0, 760), -3.0, 286.0),
+    (Offset(307, 780), 2.0, 286.0),
+    (Offset(614, 760), -2.0, 286.0),
   ];
 
   @override
@@ -328,16 +359,12 @@ class _CardsStory extends StatelessWidget {
                 top: _slots[i].$1.dy,
                 child: Transform.rotate(
                   angle: _slots[i].$2 * math.pi / 180,
-                  child: Transform.scale(
-                    scale: _slots[i].$4,
-                    alignment: Alignment.topLeft,
-                    child: _PersonCard(
-                        inputs: inputs,
-                        person: p,
-                        rank: i + 1,
-                        directing: directing,
-                        large: _slots[i].$3),
-                  ),
+                  child: _PersonCard(
+                      inputs: inputs,
+                      person: p,
+                      rank: i + 1,
+                      directing: directing,
+                      width: _slots[i].$3),
                 ),
               ),
             Positioned(
@@ -384,9 +411,10 @@ class _SoulmateStory extends ConsumerWidget {
         ? films.last
         : null;
     Widget side(String name, String? url, int value) => Column(children: [
-          _Avatar(name: name, url: url, size: 96),
-          const SizedBox(height: 20),
-          Text(_stars(value), style: _display(170)),
+          _Avatar(name: name, url: url, size: 120),
+          const SizedBox(height: 24),
+          Text(_stars(value), style: _display(210)),
+          Text(_starGlyphs(value), style: _text(30)),
         ]);
     return _StoryFrame(
       tint: tint,
@@ -417,7 +445,7 @@ class _SoulmateStory extends ConsumerWidget {
                       side(me?.username ?? 'Moi', me?.avatarUrl, close.mine))),
           _Poster(
               image: inputs.poster(close.film),
-              width: 380,
+              width: 400,
               title: close.film.title),
           Expanded(
               child: FittedBox(
@@ -487,7 +515,8 @@ class _SeriesStory extends StatelessWidget {
     final stats = data.stats;
     final top = data.series.take(5).toList();
     final most = top.map((s) => s.episodes.length).fold(1, math.max);
-    final step = math.min(14.0, _storyWidth / most);
+    // Peu d'épisodes : des traits larges qui remplissent la story.
+    final step = math.min(60.0, _storyWidth / most);
     final show = data.series.first;
     final marathon = data.marathon;
     return _StoryFrame(
@@ -526,7 +555,7 @@ class _SeriesStory extends StatelessWidget {
                   WrappedMark(
                       base: Offset(k * step + step / 2, 44),
                       length: 44,
-                      width: math.max(2, step * .55),
+                      width: (step * .55).clamp(2.0, 30.0),
                       opacity: r == 0 ? 1 : .55),
               ]),
             ),

@@ -6,13 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/theme/app_theme.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 
 import 'wrapped_audio.dart';
-import 'wrapped_export.dart';
 import 'wrapped_export_panel.dart';
 import 'wrapped_canvas.dart';
 import 'wrapped_media.dart';

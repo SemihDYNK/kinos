@@ -5,9 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/theme/app_theme.dart';
-import 'package:kinos/util/kinos_image.dart';
 
 /// L'horloge d'une diapo : ses secondes écoulées, et sa durée. Tout le
 /// mouvement d'une diapo s'écrit en secondes depuis son début, comme un

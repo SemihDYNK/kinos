@@ -168,7 +168,9 @@ class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel>
     final toggle = await Navigator.of(context).push<bool>(PageRouteBuilder(
       opaque: false,
       barrierDismissible: true,
-      barrierColor: AppColors.scrim.withValues(alpha: .8),
+      // L'appli reste visible derrière, juste assombrie.
+      barrierColor:
+          AppColors.scrim.withValues(alpha: AppWrapped.exportPreviewVeil),
       transitionDuration: motion ? AppWrapped.exportPreview : Duration.zero,
       reverseTransitionDuration:
           motion ? AppWrapped.exportPreview : Duration.zero,
@@ -557,18 +559,24 @@ class _Preview extends StatelessWidget {
         autofocus: true,
         child: GestureDetector(
           onTap: () => Navigator.of(context).pop(false),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            child: Center(
-              child: AspectRatio(
-                aspectRatio: size.aspectRatio,
-                child: Hero(
-                  tag: 'wrapped-export:${page.file}',
-                  child: ClipRRect(
-                    borderRadius: AppRadii.controlBorder,
-                    child: FittedBox(
-                      child: SizedBox.fromSize(
-                          size: size, child: wrappedStill(page)),
+          behavior: HitTestBehavior.opaque,
+          child: Center(
+            // L'aperçu s'agrandit par-dessus la fenêtre, sans prendre tout
+            // l'écran.
+            child: FractionallySizedBox(
+              heightFactor: AppWrapped.exportPreviewHeight,
+              widthFactor: AppWrapped.exportPreviewHeight,
+              child: Center(
+                child: AspectRatio(
+                  aspectRatio: size.aspectRatio,
+                  child: Hero(
+                    tag: 'wrapped-export:${page.file}',
+                    child: ClipRRect(
+                      borderRadius: AppRadii.controlBorder,
+                      child: FittedBox(
+                        child: SizedBox.fromSize(
+                            size: size, child: wrappedStill(page)),
+                      ),
                     ),
                   ),
                 ),
