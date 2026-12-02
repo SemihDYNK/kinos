@@ -40,7 +40,8 @@ class FrostedSurface extends m.StatelessWidget {
         painter: opaque
             ? null
             : MaterialLight(borderRadius,
-                glow: light?.withValues(alpha: AppMaterial.tintGlow)),
+                glow: light?.withValues(alpha: AppMaterial.tintGlow),
+                rim: light),
         // Ink must paint above the tint rather than on the page's Material.
         child: m.Material(
             type: m.MaterialType.transparency,
@@ -65,12 +66,17 @@ class FrostedSurface extends m.StatelessWidget {
 /// vertical, lueur du bas et liseré du bord haut. [active] l'avive pour
 /// l'élément sélectionné (onglet, puce, segment).
 class MaterialLight extends m.CustomPainter {
-  const MaterialLight(this.borderRadius, {this.active = false, this.glow});
+  const MaterialLight(this.borderRadius,
+      {this.active = false, this.glow, this.rim});
   final m.BorderRadius borderRadius;
   final bool active;
 
   /// La lueur du bas, teintée (bouton d'une fiche) ; blanche sinon.
   final m.Color? glow;
+
+  /// La couleur des reflets des bords (haut et bas) : la teinte claire
+  /// d'une fiche ; blanche sinon. Leur intensité ne change pas.
+  final m.Color? rim;
 
   @override
   void paint(m.Canvas canvas, m.Size size) {
@@ -118,19 +124,25 @@ class MaterialLight extends m.CustomPainter {
             end: m.Alignment.bottomCenter,
             stops: [0, top, bottom, 1],
             colors: [
-              active ? AppMaterial.activeHighlight : AppMaterial.highlight,
-              const m.Color(0x00FFFFFF),
-              const m.Color(0x00FFFFFF),
-              AppMaterial.lowlight,
+              _tinted(
+                  active ? AppMaterial.activeHighlight : AppMaterial.highlight),
+              _tinted(const m.Color(0x00FFFFFF)),
+              _tinted(const m.Color(0x00FFFFFF)),
+              _tinted(AppMaterial.lowlight),
             ],
           ).createShader(bounds));
   }
+
+  /// Un reflet blanc, dans la teinte [rim] à la même intensité.
+  m.Color _tinted(m.Color white) =>
+      rim == null ? white : rim!.withValues(alpha: white.a);
 
   @override
   bool shouldRepaint(MaterialLight oldDelegate) =>
       oldDelegate.borderRadius != borderRadius ||
       oldDelegate.active != active ||
-      oldDelegate.glow != glow;
+      oldDelegate.glow != glow ||
+      oldDelegate.rim != rim;
 }
 
 /// Ombre portée d'un panneau translucide, peinte seulement hors de sa

@@ -95,9 +95,14 @@ ci-dessus) ou vive au choix dans les réglages (« Teinte des fiches »).
 Hors des fiches, le bouton Lire reste blanc et les boutons neutres.
 
 Matériau des boutons et panneaux (`AppMaterial`, `MaterialLight`) :
-liseré blanc en haut, plus faible en bas, flancs éteints, lueur qui monte
-du bas. Discret — ne jamais le renforcer ; la lumière des bords reste
-blanche, seule la lueur et le remplissage se teintent.
+liseré en haut, plus faible en bas, flancs éteints, lueur qui monte du
+bas. Discret — ne jamais le renforcer. Blanc hors des fiches ; sur une
+fiche, reflets, contour, lueur et remplissage prennent la teinte claire
+(intensités inchangées). Sous le bandeau d'une fiche : teinte pleine (le
+bas de l'image s'y fond exactement), puis une descente en courbe vers
+`heroDeep` sur la hauteur du contenu. Barre du haut et capsule latérale
+en forme de gélule (bouts entièrement arrondis, pastille active qui
+glisse — `GlassTabs`).
 
 ### Texte sur image
 

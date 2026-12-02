@@ -159,8 +159,12 @@ abstract final class AppNavigation {
   static const inset = 12.0;
   static const collapsedWidth = 68.0;
   static const expandedWidth = 240.0;
-  static const radius = 24.0;
-  static const selectionRadius = 12.0;
+  // En forme de gélule, comme la capsule des saisons : des bouts
+  // entièrement arrondis (la moitié de la largeur repliée, de la hauteur
+  // de la barre du haut), et des pastilles d'élément actif arrondies de
+  // même.
+  static const radius = collapsedWidth / 2;
+  static const selectionRadius = rowHeight / 2;
   static const rowHeight = 48.0;
   static const iconSize = 22.0;
   static const avatarSize = 32.0;
@@ -387,7 +391,7 @@ abstract final class AppHeroLayout {
   static const bleedScrim = .55;
 
   /// La part de la teinte dans le bas du voile de lecture de l'image.
-  static const scrimTintShare = .75;
+  static const scrimTintShare = 1.0;
 
   /// Nombre d'étapes des fondus adoucis (courbe, pas de ligne droite).
   static const fadeSteps = 10;
@@ -458,6 +462,10 @@ abstract final class AppDetailLayout {
   /// Part de la teinte dans le fond de toute la fiche, sous le bandeau
   /// ([AppTokens.heroDeep]).
   static const pageTint = .45;
+
+  /// La hauteur sur laquelle la teinte descend vers le fond assombri,
+  /// sous le bandeau.
+  static const pageFadeLength = 1100.0;
   static const movieViewportFraction = .86;
   static const movieMinHeight = 760.0;
   static const movieBottomPadding = 48.0;

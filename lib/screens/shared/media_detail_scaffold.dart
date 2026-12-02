@@ -259,18 +259,11 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       slivers: [
                         SliverStack(children: [
+                          // Sous le bandeau : la teinte pleine, sur laquelle
+                          // le bas de l'image se fond exactement.
                           SliverPositioned.fill(
-                              child: AnimatedContainer(
-                            duration: MediaQuery.disableAnimationsOf(context)
-                                ? Duration.zero
-                                : AppDurations.heroTint,
-                            decoration: BoxDecoration(
-                                gradient: _pageGradient(context.tokens.heroTint,
-                                    context.tokens.heroDeep,
-                                    hold: widget.cinematic
-                                        ? AppDetailLayout.tintFadeStart
-                                        : 0)),
-                          )),
+                              child:
+                                  ColoredBox(color: context.tokens.heroTint)),
                           SliverMainAxisGroup(slivers: [
                             SliverToBoxAdapter(child:
                                 LayoutBuilder(builder: (context, constraints) {
@@ -360,8 +353,22 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
                                           : AppDetailLayout.tintTailHeight)),
                           ]),
                         ]),
-                        ...widget.content(context, padding),
-                        const DefaultSliverBottomPadding(),
+                        // Le contenu : la teinte descend en courbe vers le
+                        // fond assombri sur la hauteur de la page.
+                        SliverStack(children: [
+                          SliverPositioned.fill(
+                              child: LayoutBuilder(
+                                  builder: (context, box) => DecoratedBox(
+                                      decoration: BoxDecoration(
+                                          gradient: _pageGradient(
+                                              context.tokens.heroTint,
+                                              context.tokens.heroDeep,
+                                              length: box.maxHeight))))),
+                          SliverMainAxisGroup(slivers: [
+                            ...widget.content(context, padding),
+                            const DefaultSliverBottomPadding(),
+                          ]),
+                        ]),
                       ]),
                 ),
               ))),
@@ -535,22 +542,22 @@ class _PopoverActionState extends State<_PopoverAction> {
       );
 }
 
-/// Le fond de la fiche : la teinte, tenue jusqu'à [hold], puis qui descend
-/// en courbe vers le fond assombri — sans la ligne qu'un fondu droit laisse
-/// voir à son départ.
-LinearGradient _pageGradient(Color tint, Color deep, {required double hold}) {
+/// Le fond du contenu de la fiche : la teinte en haut, qui descend en
+/// courbe vers le fond assombri sur [AppDetailLayout.pageFadeLength]
+/// pixels (ou toute la page si elle est plus courte), puis le sombre.
+LinearGradient _pageGradient(Color tint, Color deep, {required double length}) {
   const n = AppHeroLayout.fadeSteps;
+  final end = length <= 0
+      ? 1.0
+      : (AppDetailLayout.pageFadeLength / length).clamp(0.0, 1.0);
   return LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    stops: [
-      0,
-      for (var i = 0; i <= n; i++) hold + (1 - hold) * i / n,
-    ],
+    stops: [for (var i = 0; i <= n; i++) end * i / n, 1],
     colors: [
-      tint,
       for (var i = 0; i <= n; i++)
         Color.lerp(tint, deep, Curves.easeInOutCubic.transform(i / n))!,
+      deep,
     ],
   );
 }

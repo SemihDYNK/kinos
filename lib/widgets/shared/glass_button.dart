@@ -94,16 +94,20 @@ class _GlassFace extends StatelessWidget {
             borderRadius: AppMaterial.pill,
             border: primary
                 ? null
-                : Border.all(
-                    color:
-                        active ? AppMaterial.hoverEdge : AppMaterial.idleEdge),
+                : Border.all(color: () {
+                    final edge =
+                        active ? AppMaterial.hoverEdge : AppMaterial.idleEdge;
+                    return light?.withValues(alpha: edge.a) ?? edge;
+                  }()),
           ),
           child: CustomPaint(
             painter: MaterialLight(AppMaterial.pill,
                 active: active,
                 glow: primary
                     ? null
-                    : light?.withValues(alpha: AppMaterial.tintGlow)),
+                    : light?.withValues(alpha: AppMaterial.tintGlow),
+                // Les reflets des bords prennent la teinte de la fiche.
+                rim: primary ? null : light),
             child: child,
           ),
         ),
