@@ -1893,7 +1893,13 @@ class FocusRing extends StatefulWidget {
     this.focusNode,
     this.posterMotion = false,
     this.pressMotion = false,
+    this.hoverOutline = true,
   });
+
+  /// Faux : le survol de la souris ne dessine pas de contour (l'élément
+  /// montre lui-même son survol, comme la barre latérale) ; le focus
+  /// clavier garde le sien.
+  final bool hoverOutline;
 
   final Widget child;
   final VoidCallback? onActivate;
@@ -1987,7 +1993,7 @@ class _FocusRingState extends State<FocusRing> {
         border: Border.all(
           color: _focused
               ? AppColors.focus
-              : _hovered
+              : _hovered && widget.hoverOutline
                   ? widget.posterMotion
                       ? AppColors.posterHoverBorder
                       : AppColors.borderStrong

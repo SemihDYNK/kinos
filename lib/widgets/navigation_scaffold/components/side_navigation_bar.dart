@@ -213,6 +213,7 @@ class SideNavigationRail extends ConsumerWidget {
                                                 child: FocusRing(
                                                   borderRadius:
                                                       AppNavigation.selection,
+                                                  hoverOutline: false,
                                                   onActivate: () {
                                                     ref
                                                         .read(
@@ -222,14 +223,15 @@ class SideNavigationRail extends ConsumerWidget {
                                                     context.router.navigate(
                                                         const DashboardRoute());
                                                   },
-                                                  child: SizedBox(
+                                                  child: _HoverVeil(
+                                                      child: SizedBox(
                                                     height:
                                                         AppNavigation.rowHeight,
                                                     child: Center(
                                                         child: _BrandSwap(
                                                             progress:
                                                                 progress)),
-                                                  ),
+                                                  )),
                                                 ),
                                               ),
                                               Padding(
@@ -246,6 +248,7 @@ class SideNavigationRail extends ConsumerWidget {
                                                   child: FocusRing(
                                                     borderRadius:
                                                         AppNavigation.selection,
+                                                    hoverOutline: false,
                                                     onActivate: () => ref
                                                         .read(
                                                             clientSettingsProvider
@@ -295,6 +298,7 @@ class SideNavigationRail extends ConsumerWidget {
                                                             borderRadius:
                                                                 AppNavigation
                                                                     .selection,
+                                                            hoverOutline: false,
                                                             focusNode: i ==
                                                                     navBarNodeIndex
                                                                 ? navBarNode
@@ -342,6 +346,7 @@ class SideNavigationRail extends ConsumerWidget {
                                                   child: FocusRing(
                                                     borderRadius:
                                                         AppNavigation.selection,
+                                                    hoverOutline: false,
                                                     onActivate: () =>
                                                         _openSettings(context),
                                                     child: _RailRow(
@@ -371,12 +376,15 @@ class SideNavigationRail extends ConsumerWidget {
                                                   child: FocusRing(
                                                     borderRadius:
                                                         AppNavigation.selection,
+                                                    hoverOutline: false,
                                                     onActivate: () =>
                                                         context.router.navigate(
                                                             const StatsRoute()),
-                                                    child: _ProfileRow(
-                                                        user: user,
-                                                        expansion: progress),
+                                                    child: _HoverVeil(
+                                                        child: _ProfileRow(
+                                                            user: user,
+                                                            expansion:
+                                                                progress)),
                                                   ),
                                                 ),
                                               ),
@@ -516,7 +524,7 @@ class _RailHintState extends State<_RailHint> {
 /// d'item actif — fond `surfaceHigh` et icône `textPrimary` — reste le même
 /// dans les deux états ; le liseré vertical, lui, n'a de sens qu'avec un
 /// libellé à côté, donc seulement en mode déplié.
-class _RailRow extends StatelessWidget {
+class _RailRow extends StatefulWidget {
   final IconData icon;
   final String label;
   final bool selected;
@@ -528,40 +536,71 @@ class _RailRow extends StatelessWidget {
       required this.expansion});
 
   @override
+  State<_RailRow> createState() => _RailRowState();
+}
+
+class _RailRowState extends State<_RailRow> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
+    final selected = widget.selected;
+    final icon = widget.icon;
+    final label = widget.label;
+    final expansion = widget.expansion;
     final foreground =
-        selected ? AppColors.textPrimary : AppColors.textSecondary;
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-          minHeight: AppNavigation.rowHeight * context.tokens.density.scale),
-      // L'élément actif : la même pastille de verre éclairée que l'onglet
-      // actif de la barre du haut, qui apparaît en fondu.
-      child: Stack(children: [
-        Positioned.fill(
-          child: AnimatedOpacity(
-            opacity: selected ? 1 : 0,
-            duration: AppMotion.enabled(context)
-                ? AppDurations.navigationSelection
-                : Duration.zero,
-            curve: AppMotion.navigationReveal,
-            child: const ActiveMaterial(borderRadius: AppNavigation.selection),
-          ),
-        ),
-        Padding(
-        padding: const EdgeInsets.all(AppSpacing.xs),
-        child: Row(children: [
-          SizedBox(
-              width: AppNavigation.collapsedWidth -
-                  AppSpacing.xs * 4 -
-                  FocusRing.boxInset(context),
-              child: Center(
-                  child: Icon(icon,
-                      color: foreground, size: AppNavigation.iconSize))),
-          _RailLabel(label: label, expansion: expansion, color: foreground),
-        ]),
-      ),
-      ]),
-    );
+        selected || _hovered ? AppColors.textPrimary : AppColors.textSecondary;
+    final duration = AppMotion.enabled(context)
+        ? AppDurations.navigationSelection
+        : Duration.zero;
+    return MouseRegion(
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+              minHeight:
+                  AppNavigation.rowHeight * context.tokens.density.scale),
+          // L'élément actif : la même pastille de verre éclairée que l'onglet
+          // actif de la barre du haut, qui apparaît en fondu.
+          child: Stack(children: [
+            // Survol : un voile léger de la forme de la pastille active, qui
+            // s'allume ensuite en pastille quand l'élément est choisi.
+            Positioned.fill(
+              child: AnimatedOpacity(
+                opacity: _hovered && !selected ? 1 : 0,
+                duration: duration,
+                curve: AppMotion.navigationReveal,
+                child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                        color: AppMaterial.hoverFill,
+                        borderRadius: AppNavigation.selection)),
+              ),
+            ),
+            Positioned.fill(
+              child: AnimatedOpacity(
+                opacity: selected ? 1 : 0,
+                duration: duration,
+                curve: AppMotion.navigationReveal,
+                child:
+                    const ActiveMaterial(borderRadius: AppNavigation.selection),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.xs),
+              child: Row(children: [
+                SizedBox(
+                    width: AppNavigation.collapsedWidth -
+                        AppSpacing.xs * 4 -
+                        FocusRing.boxInset(context),
+                    child: Center(
+                        child: Icon(icon,
+                            color: foreground, size: AppNavigation.iconSize))),
+                _RailLabel(
+                    label: label, expansion: expansion, color: foreground),
+              ]),
+            ),
+          ]),
+        ));
   }
 }
 
@@ -619,6 +658,41 @@ class _RailLabel extends StatelessWidget {
                 ),
               ));
   }
+}
+
+/// Le survol d'un élément de la barre : un voile léger de la forme des
+/// pastilles, à la place du contour (gardé pour le focus clavier).
+class _HoverVeil extends StatefulWidget {
+  const _HoverVeil({required this.child});
+  final Widget child;
+
+  @override
+  State<_HoverVeil> createState() => _HoverVeilState();
+}
+
+class _HoverVeilState extends State<_HoverVeil> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: Stack(children: [
+          Positioned.fill(
+            child: AnimatedOpacity(
+              opacity: _hovered ? 1 : 0,
+              duration: AppMotion.enabled(context)
+                  ? AppDurations.navigationSelection
+                  : Duration.zero,
+              child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                      color: AppMaterial.hoverFill,
+                      borderRadius: AppNavigation.selection)),
+            ),
+          ),
+          widget.child,
+        ]),
+      );
 }
 
 class _ProfileRow extends StatelessWidget {
