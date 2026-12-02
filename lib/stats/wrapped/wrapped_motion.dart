@@ -96,7 +96,10 @@ class _WrappedGrainState extends State<WrappedGrain> {
   Widget build(BuildContext context) {
     final noise = _noise;
     if (noise == null || widget.opacity <= 0) return const SizedBox.shrink();
-    final frame = WrappedClock.motionOf(context)
+    // Dans une diapo, le grain avance avec son horloge ; sous l'aura de
+    // l'écran, hors de toute diapo, il reste posé.
+    final clock = context.dependOnInheritedWidgetOfExactType<WrappedClock>();
+    final frame = clock != null && clock.motion
         ? (WrappedClock.seconds(context) * 24).floor()
         : 0;
     return IgnorePointer(

@@ -18,6 +18,7 @@ import 'package:kinos/stats/wrapped/wrapped_media.dart';
 import 'package:kinos/stats/wrapped/wrapped_motion.dart';
 import 'package:kinos/stats/wrapped/wikiquote.dart';
 import 'package:kinos/stats/wrapped/wrapped_audio.dart';
+import 'package:kinos/stats/wrapped/wrapped_canvas.dart';
 import 'package:kinos/stats/wrapped/wrapped_export.dart';
 import 'package:kinos/stats/wrapped/wrapped_providers.dart';
 import 'package:kinos/stats/wrapped/wrapped_quotes.dart';
@@ -162,6 +163,17 @@ void main() {
     }
     expect(tester.takeException(), isNull);
     expect(seen.length, 11, reason: 'seen: $seen');
+  });
+
+  testWidgets('the aura holds outside any slide clock', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        theme: buildAppTheme(),
+        home: const WrappedAura(tint: AppColors.heroFallback)));
+    // Le grain se charge en arrière-plan, puis se peint.
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a year of series only still plays', (tester) async {
