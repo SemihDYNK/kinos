@@ -505,6 +505,95 @@ abstract final class AppDetailLayout {
 
 /// Page Statistiques.
 /// Le Wrapped : un générique lent, calé sur la durée de chaque diapo.
+/// Le Wrapped graphique : chaque diapo se compose sur une toile fixe
+/// (16:9 à l'écran, 9:16 en story), mise à l'échelle de la fenêtre. Les
+/// tailles ci-dessous sont en pixels de cette toile.
+abstract final class AppWrappedCanvas {
+  /// Les toiles : la diapo et la story.
+  static const slide = Size(1600, 900);
+  static const story = Size(1080, 1920);
+
+  /// Marges : bord de la diapo, bord de la story, gouttière.
+  static const inset = 120.0;
+  static const storyInset = 90.0;
+  static const storyTop = 110.0;
+  static const gutter = 24.0;
+
+  /// L'échelle typographique : le chiffre-image, les grands titres, le
+  /// titre, le sous-titre, le corps, la légende, les petites capitales.
+  static const hero = 380.0;
+  static const huge = 300.0;
+  static const large = 190.0;
+  static const title = 150.0;
+  static const mid = 96.0;
+  static const stat = 64.0;
+  static const lead = 26.0;
+  static const body = 22.0;
+  static const caption = 17.0;
+  static const eyebrow = 18.0;
+  static const eyebrowTracking = .32;
+
+  /// Interlignage du chiffre-image (police condensée).
+  static const displayHeight = .86;
+
+  /// Le texte secondaire, le texte effacé, le filigrane (opacité du
+  /// blanc).
+  static const dim = .62;
+  static const faint = .3;
+  static const ghost = .1;
+  static const track = .16;
+
+  /// L'entrée d'un élément : durée (secondes), montée (pixels), courbe.
+  static const rise = .6;
+  static const riseDistance = 24.0;
+  static const riseCurve = Cubic(.22, 1, .36, 1);
+
+  /// Un chiffre qui se compte (secondes).
+  static const count = 1.5;
+
+  /// Les traits partagés d'une diapo à l'autre (tiges, barres, épisodes) :
+  /// la durée du passage, le décalage entre deux traits, sa borne, et le
+  /// balancement des tiges.
+  static const markMorph = Duration(milliseconds: 900);
+  static const markStagger = Duration(milliseconds: 30);
+  static const markStaggerSpan = Duration(milliseconds: 700);
+  static const swayDepth = .1;
+  static const markGlow = 18.0;
+
+  /// Entre deux diapos : l'ancienne sort (et un carton d'acte se traverse),
+  /// puis la nouvelle entre.
+  static const exit = Duration(milliseconds: 140);
+  static const actExit = Duration(milliseconds: 420);
+  static const actZoom = 7.0;
+  static const exitLift = 18.0;
+  static const exitShrink = .015;
+
+  /// L'aura : saturation et clarté de ses nappes, leur force, le fond, le
+  /// voile des bords, la vitesse de dérive et le passage d'une teinte à
+  /// l'autre.
+  static const auraSaturation = .36;
+  static const auraLightness = .24;
+  static const auraAlpha = .32;
+  static const auraGroundSaturation = .3;
+  static const auraGroundLightness = .04;
+  static const auraVignette = .65;
+  static const auraDrift = .08;
+  static const auraShift = Duration(milliseconds: 1200);
+  static const auraGrain = .08;
+
+  /// Les affiches : rayon, et l'ombre portée.
+  static const posterRadius = 8.0;
+  static const posterShadow = 30.0;
+
+  /// La parallaxe des éventails (réalisateur, acteur) : profondeur de la
+  /// première affiche, ajout par affiche, et la dérive seule (sans souris),
+  /// en secondes par aller-retour.
+  static const parallaxDepth = 6.0;
+  static const parallaxStep = 5.0;
+  static const parallaxDriftPeriod = 9.0;
+  static const fanBob = 6.0;
+}
+
 abstract final class AppWrapped {
   /// Entrée d'un texte (secondes), et le resserrement de ses lettres
   /// (fraction de la taille de police au départ).
@@ -652,6 +741,7 @@ abstract final class AppWrapped {
   static const elsewhere = 8.0;
   static const filmOfYear = 11.0;
   static const recap = 14.0;
+  static const ever = 11.0;
   static const when = 10.0;
   static const pace = 9.0;
   static const finished = 10.0;

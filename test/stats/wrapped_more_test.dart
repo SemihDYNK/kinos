@@ -164,8 +164,7 @@ void main() {
     expect(wrappedActOf('records'), 1);
     expect(wrappedActOf('channel'), 2);
     expect(wrappedActOf('anime'), 2);
-    expect(wrappedActOf('abandoned'), 2);
-    expect(wrappedActOf('returning'), 2);
+    expect(wrappedActOf('threads'), 2);
     expect(wrappedActOf('soulmate'), 3);
   });
 
@@ -201,8 +200,7 @@ void main() {
     'records',
     'channel',
     'anime',
-    'abandoned',
-    'returning',
+    'threads',
     'soulmate',
   ];
 
@@ -217,7 +215,7 @@ void main() {
       expect(ids, contains(id));
     }
     expect(ids.indexOf('versus'), lessThan(ids.indexOf('act2')));
-    expect(ids.indexOf('returning'), lessThan(ids.indexOf('series-of-year')));
+    expect(ids.indexOf('threads'), lessThan(ids.indexOf('series-of-year')));
     expect(ids.indexOf('soulmate'), greaterThan(ids.indexOf('profile')));
     for (final slide in slides.where((s) => added.contains(s.id))) {
       await tester.pumpWidget(ProviderScope(
@@ -265,25 +263,19 @@ void main() {
       for (final s in buildWrappedSlides(w))
         if (added.contains(s.id)) s
     ];
-    final pages = wrappedExportPages(w, slides,
-        year: false, acts: false, allSlides: true);
-    // La story de l'acte IV, signée par l'âme sœur.
-    final summaries = wrappedExportPages(w, const [],
-        year: false, acts: true, allSlides: false);
+    final pages = wrappedExportPages(w, slides, stories: false, screens: true);
+    // Les stories, dont celle de l'âme sœur.
+    final stories =
+        wrappedExportPages(w, const [], stories: true, screens: false);
     final dir =
         (await tester.runAsync(() => Directory.systemTemp.createTemp('w')))!;
     addTearDown(() => dir.deleteSync(recursive: true));
-    for (final page in pages) {
-      await tester.runAsync(() => exportWrapped(context,
-          dir: dir, pages: [page], formats: {WrappedFormat.story}));
+    for (final page in [...pages, ...stories]) {
+      await tester
+          .runAsync(() => exportWrapped(context, dir: dir, pages: [page]));
       expect(tester.takeException(), isNull, reason: page.file);
     }
     expect(pages.length, added.length);
-    for (final page in summaries) {
-      await tester.runAsync(() => exportWrapped(context,
-          dir: dir, pages: [page], formats: {WrappedFormat.story}));
-      expect(tester.takeException(), isNull, reason: page.file);
-    }
-    expect([for (final p in summaries) p.file], contains('03-acte-4-vous'));
+    expect([for (final p in stories) p.file], contains('story-5-ame-soeur'));
   });
 }

@@ -88,6 +88,45 @@ typedef WrappedMarathon = ({
   int seconds,
 });
 
+/// Depuis toujours : les films vus chaque année jusqu'à celle du Wrapped
+/// (un film compte une fois par année), le total de films distincts, le
+/// temps passé devant l'écran et le premier film noté au journal.
+typedef WrappedEver = ({
+  List<({int year, int films})> years,
+  int films,
+  int seconds,
+  ViewingEvent? first,
+});
+
+/// Années de journal au minimum pour raconter « depuis toujours ».
+const _minEverYears = 2;
+
+WrappedEver? wrappedEver(Iterable<ViewingEvent> all, int year) {
+  final byYear = <int, Set<String>>{};
+  final films = <String>{};
+  var seconds = 0;
+  ViewingEvent? first;
+  for (final e in all) {
+    if (e.at.year > year) continue;
+    seconds += e.seconds;
+    if (!e.isMovie) continue;
+    (byYear[e.at.year] ??= {}).add(e.identity);
+    films.add(e.identity);
+    if (first == null || e.at.isBefore(first.at)) first = e;
+  }
+  if (byYear.length < _minEverYears) return null;
+  final years = byYear.keys.toList()..sort();
+  return (
+    years: [
+      for (var y = years.first; y <= year; y++)
+        (year: y, films: byYear[y]?.length ?? 0)
+    ],
+    films: films.length,
+    seconds: seconds,
+    first: first,
+  );
+}
+
 /// Les épisodes en marathon : le plus long enchaînement d'une même série
 /// (au moins quatre épisodes, aucun écart de plus de
 /// 36 h entre deux), le plus d'épisodes d'abord, puis le plus court.
@@ -161,6 +200,7 @@ class WrappedData {
     this.world,
     this.channel,
     this.startedThisYear = const {},
+    this.ever,
   });
 
   final int year;
@@ -215,6 +255,9 @@ class WrappedData {
 
   /// Les séries commencées cette année (les abandons les cherchent).
   final Set<String> startedThisYear;
+
+  /// Depuis toujours, s'il y a plusieurs années de journal.
+  final WrappedEver? ever;
   final WrappedHook? hook;
 
   /// Les séries de l'année, de la plus regardée à la moins : leurs
@@ -439,6 +482,7 @@ WrappedData computeWrapped(
     world: wrappedWorld(films.values, facts),
     channel: wrappedChannel(series),
     startedThisYear: seriesStartedIn(all, year),
+    ever: wrappedEver(all, year),
     year: year,
     stats: stats,
     timeline: timeline,

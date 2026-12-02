@@ -161,12 +161,17 @@ class WrappedAudio {
 /// L'acte d'une diapo (0 : le temps, 1 : les goûts, 2 : les séries,
 /// 3 : vous), d'après son identifiant.
 int wrappedActOf(String slideId) => switch (slideId) {
-      'opening' || 'act1' || 'time' || 'when' || 'rhythm' || 'versus' => 0,
+      'opening' ||
+      'act1' ||
+      'time' ||
+      'ratings' ||
+      'when' ||
+      'rhythm' ||
+      'versus' =>
+        0,
       'act2' ||
       'genre' ||
-      'director' ||
-      'actor' ||
-      'ratings' ||
+      'people' ||
       'friends' ||
       'public-loves' ||
       'you-love' ||
@@ -178,13 +183,11 @@ int wrappedActOf(String slideId) => switch (slideId) {
         1,
       'act3' ||
       'series' ||
-      'channel' ||
-      'anime' ||
       'marathon' ||
       'pace' ||
-      'finished' ||
-      'abandoned' ||
-      'returning' ||
+      'threads' ||
+      'anime' ||
+      'channel' ||
       'series-of-year' =>
         2,
       _ => 3,

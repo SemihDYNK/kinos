@@ -125,10 +125,10 @@ void main() {
     ));
     await tester.pump();
     await tester.pump(const Duration(seconds: 5));
-    expect(find.text('Votre année 2026'), findsOneWidget);
+    expect(find.text('Votre année'), findsOneWidget);
     // Manuel par défaut : la diapo reste après son mouvement.
     await tester.pump(const Duration(seconds: 30));
-    expect(find.text('Votre année 2026'), findsOneWidget);
+    expect(find.text('Votre année'), findsOneWidget);
     // Espace lance la lecture automatique : la diapo finie passe aussitôt.
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pump(const Duration(seconds: 3));
@@ -144,21 +144,16 @@ void main() {
       await tester.pump(const Duration(seconds: 7));
       for (final label in [
         'ACTE I',
-        'VOUS AVEZ PASSÉ',
-        'VOTRE GENRE',
-        'VOS SÉRIES',
-        'VOTRE RÉALISATEUR',
-        'VOS NOTES',
+        'HEURES DEVANT L\'ÉCRAN',
+        'Votre réalisateur',
         'VOS AMIS NE SONT PAS D\'ACCORD',
         'À CONTRE-COURANT',
-        'VOTRE PLUS VIEUX VOYAGE',
+        'VOTRE VOYAGE DANS LE TEMPS',
         'HORS DE CHEZ VOUS',
-        'VOTRE FILM DE L\'ANNÉE',
+        'VOS SÉRIES',
         'VOTRE PROFIL DE SPECTATEUR',
-        'Film de l\'année',
-        '« Je rêve pour gagner ma vie. »',
-        "“The name's Bond. James Bond.”",
-        'JAMES BOND · CASINO ROYALE',
+        'VOTRE FILM DE L\'ANNÉE',
+        'VOTRE TOP',
       ]) {
         if (find.text(label).evaluate().isNotEmpty) seen.add(label);
       }
@@ -166,24 +161,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     }
     expect(tester.takeException(), isNull);
-    expect(seen.length, 16, reason: 'seen: $seen');
-  });
-
-  test('the timeline speed never jumps nor goes backwards', () {
-    final path =
-        smoothPath([(0, 0, 0), (.5, 40, 20), (.64, 43, 20), (1, 90, 0)]);
-    var previous = path(0);
-    var speed = 0.0;
-    for (var i = 1; i <= 1000; i++) {
-      final x = i / 1000, p = path(x);
-      expect(p, greaterThanOrEqualTo(previous - 1e-9));
-      final v = (p - previous) * 1000;
-      expect((v - speed).abs(), lessThan(5), reason: 'at $x');
-      previous = p;
-      speed = v;
-    }
-    expect(path(.5), closeTo(40, 1e-9));
-    expect(path(1), closeTo(90, 1e-9));
+    expect(seen.length, 11, reason: 'seen: $seen');
   });
 
   testWidgets('a year of series only still plays', (tester) async {
@@ -209,7 +187,7 @@ void main() {
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(seconds: 6));
       await tester.pump(const Duration(seconds: 6));
-      series |= find.text('5 épisodes').evaluate().isNotEmpty;
+      series |= find.text('VOS SÉRIES').evaluate().isNotEmpty;
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump(const Duration(seconds: 2));
     }
@@ -217,25 +195,7 @@ void main() {
     expect(series, isTrue);
   });
 
-  testWidgets('a rolling year moves only the digit that changes',
-      (tester) async {
-    Widget board(String year) => MaterialApp(
-        theme: buildAppTheme(),
-        home: Center(
-            child: RollingText(year, style: const TextStyle(fontSize: 40))));
-    await tester.pumpWidget(board('1990'));
-    await tester.pumpWidget(board('1980'));
-    await tester.pump(const Duration(milliseconds: 200));
-    // En plein roulement : l'ancien chiffre sort, le nouveau entre.
-    expect(find.text('9'), findsWidgets);
-    expect(find.text('8'), findsWidgets);
-    await tester.pumpAndSettle();
-    expect(find.text('9'), findsWidgets, reason: 'the 9 of 19… stays');
-    expect(find.text('8'), findsWidgets);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('the year and act recaps export as PNG stories', (tester) async {
+  testWidgets('the stories and the slides export as PNG', (tester) async {
     late BuildContext context;
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -256,117 +216,39 @@ void main() {
     final w = WrappedInputs(
         data: data(), art: const {}, tints: const {}, ratings: ratings);
     final pages = wrappedExportPages(w.withName('Semih'), const [],
-        year: true, acts: true, allSlides: false);
-    expect([
-      for (final p in pages) p.file
-    ], [
-      '00-recap',
-      '01-acte-1-le-temps',
-      '02-acte-2-les-gouts',
-      '03-acte-4-vous'
-    ]);
+        stories: true, screens: false);
+    expect(pages.first.file, 'story-1-recap');
+    expect(pages.every((p) => p.story), isTrue);
     // Les vraies entrées-sorties passent par runAsync : dans le temps
     // simulé du test, elles ne se terminent jamais.
     final dir =
         (await tester.runAsync(() => Directory.systemTemp.createTemp('w')))!;
     addTearDown(() => dir.deleteSync(recursive: true));
-    final files = await tester.runAsync(() => exportWrapped(context,
-        dir: dir, pages: pages, formats: {WrappedFormat.story}));
-    expect(files!.length, 4);
-    expect(tester.takeException(), isNull, reason: 'recaps');
-    final codec = await tester.runAsync(
-        () async => ui.instantiateImageCodec(await files.first.readAsBytes()));
-    expect([
-      for (final f in files) f.uri.pathSegments.last
-    ], [
-      '00-recap.png',
-      '01-acte-1-le-temps.png',
-      '02-acte-2-les-gouts.png',
-      '03-acte-4-vous.png'
-    ]);
-    final frame = await tester.runAsync(() => codec!.getNextFrame());
-    expect((frame!.image.width, frame.image.height), (1080, 1920));
+    final files = await tester
+        .runAsync(() => exportWrapped(context, dir: dir, pages: pages));
+    expect(files!.length, pages.length);
+    expect(tester.takeException(), isNull, reason: 'stories');
+    expect(files.first.uri.pathSegments.last, 'story-1-recap.png');
+    for (final file in files) {
+      final codec = await tester.runAsync(
+          () async => ui.instantiateImageCodec(await file.readAsBytes()));
+      final frame = await tester.runAsync(() => codec!.getNextFrame());
+      expect((frame!.image.width, frame.image.height), (1080, 1920),
+          reason: file.path);
+    }
 
-    // Toutes les diapos tiennent aussi en story, dans leur état final.
+    // Toutes les diapos s'exportent à l'écran (16:9), dans leur état final.
     final all = wrappedExportPages(w, buildWrappedSlides(w),
-        year: false, acts: false, allSlides: true);
+        stories: false, screens: true);
     for (final page in all) {
-      await tester.runAsync(() => exportWrapped(context,
-          dir: dir, pages: [page], formats: {WrappedFormat.story}));
+      final out = await tester
+          .runAsync(() => exportWrapped(context, dir: dir, pages: [page]));
       expect(tester.takeException(), isNull, reason: page.file);
+      final codec = await tester.runAsync(
+          () async => ui.instantiateImageCodec(await out!.first.readAsBytes()));
+      final frame = await tester.runAsync(() => codec!.getNextFrame());
+      expect((frame!.image.width, frame.image.height), (1920, 1080),
+          reason: page.file);
     }
-  });
-
-  testWidgets('the recap holds in a 9:16 story', (tester) async {
-    tester.view.physicalSize = const Size(1080, 1920);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-      theme: buildAppTheme(),
-      home: WrappedClock(
-        duration: 1,
-        motion: false,
-        progress: const AlwaysStoppedAnimation(1),
-        child: WrappedRecap(
-            inputs: WrappedInputs(
-                data: data(),
-                art: const {},
-                tints: const {},
-                ratings: ratings)),
-      ),
-    ));
-    await tester.pump();
-    expect(tester.takeException(), isNull);
-    expect(find.text('FILM DE L\'ANNÉE'), findsOneWidget);
-    expect(find.text('2026'), findsNWidgets(2),
-        reason: 'the year, bottom right, and the giant one behind');
-  });
-
-  testWidgets('the recaps hold as 16:9 stories', (tester) async {
-    tester.view.physicalSize = const Size(1920, 1080);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final w = WrappedInputs(
-        data: data(), art: const {}, tints: const {}, ratings: ratings);
-    for (final summary in [
-      null,
-      timeSummary(w),
-      tasteSummary(w),
-      filmsSummary(w)
-    ]) {
-      await tester.pumpWidget(ProviderScope(
-        key: UniqueKey(),
-        overrides: [
-          statsPortraitProvider.overrideWith((ref, name) async => null),
-        ],
-        child: MaterialApp(
-          theme: buildAppTheme(),
-          home: WrappedStoryLayout(
-            child: WrappedClock(
-              duration: 1,
-              motion: false,
-              progress: const AlwaysStoppedAnimation(1),
-              child: WrappedRecap(inputs: w, summary: summary),
-            ),
-          ),
-        ),
-      ));
-      await tester.pump();
-      expect(tester.takeException(), isNull, reason: '${summary?.kind}');
-    }
-    expect(
-        wrappedExportCount([
-          WrappedPage(file: 'a', seconds: 1, builder: (_) => const SizedBox()),
-          WrappedPage(
-              file: 'b',
-              seconds: 1,
-              summary: true,
-              builder: (_) => const SizedBox()),
-        ], {
-          WrappedFormat.screen,
-          WrappedFormat.screenStory
-        }),
-        3,
-        reason: 'the story-style screen format keeps only the recaps');
   });
 }

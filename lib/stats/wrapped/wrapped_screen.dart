@@ -13,7 +13,7 @@ import 'package:kinos/widgets/shared/frosted_surface.dart';
 
 import 'wrapped_audio.dart';
 import 'wrapped_export.dart';
-import 'wrapped_galaxy.dart';
+import 'wrapped_canvas.dart';
 import 'wrapped_media.dart';
 import 'wrapped_motion.dart';
 import 'wrapped_providers.dart';
@@ -112,8 +112,9 @@ class _YearWrappedScreenState extends ConsumerState<YearWrappedScreen> {
     });
   }
 
-  /// Le sens de la dernière navigation : la lame repart en arrière.
-  bool _forward = true;
+  /// La diapo qu'on vient de quitter (dans les deux sens) : un carton
+  /// d'acte se laisse traverser, plus longuement qu'une sortie simple.
+  String? _leaving;
 
   void _go(List<WrappedSlide> slides, int delta) {
     final index = slides.indexWhere((s) => s.id == _current);
@@ -126,7 +127,7 @@ class _YearWrappedScreenState extends ConsumerState<YearWrappedScreen> {
     final leaving = slides[index < 0 ? 0 : index].id;
     final progress = _progress.value;
     setState(() {
-      _forward = delta > 0;
+      _leaving = leaving;
       _from = delta > 0 ? leaving : null;
       _fromProgress = progress;
       _current = slides[next.clamp(0, slides.length - 1)].id;
@@ -264,6 +265,9 @@ class _YearWrappedScreenState extends ConsumerState<YearWrappedScreen> {
                       ? 'Rien à raconter sur ${widget.year}.'
                       : 'Préparation de votre année ${widget.year}…')
                   : Stack(fit: StackFit.expand, children: [
+                      // L'aura reste d'une diapo à l'autre ; elle change de
+                      // teinte avec l'acte.
+                      WrappedAura(tint: current.tint, animate: motion),
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTapUp: (details) {
@@ -271,37 +275,43 @@ class _YearWrappedScreenState extends ConsumerState<YearWrappedScreen> {
                           _go(slides,
                               details.localPosition.dx < width / 3 ? -1 : 1);
                         },
-                        child: AnimatedSwitcher(
-                          // Le récap prolonge le film de l'année : même
-                          // image, sans fondu.
-                          duration: motion &&
-                                  !(current.id == 'recap' &&
-                                      _from == 'film-of-year')
-                              ? AppWrapped.blade
-                              : Duration.zero,
-                          transitionBuilder: (child, animation) =>
-                              bladeTransition(child, animation,
-                                  forward: _forward),
-                          child: _SlideHost(
-                            key: ValueKey(current.id),
-                            slide: current,
-                            motion: motion,
-                            from: _from,
-                            fromProgress: _fromProgress,
-                            // L'ancienne diapo, encore là pendant le fondu,
-                            // ne pilote plus rien.
-                            onTick: (value) {
-                              if (current.id == (_current ?? slides.first.id)) {
-                                _progress.value = value;
-                              }
-                            },
-                            onDone: () {
-                              if (_auto &&
-                                  current.id == (_current ?? slides.first.id)) {
-                                _go(slides, 1);
-                              }
-                            },
-                          ),
+                        child: WrappedCanvas(
+                          child: Stack(fit: StackFit.expand, children: [
+                            // Les traits glissent d'une diapo à l'autre.
+                            WrappedMarksLayer(
+                                marks: current.marks, motion: motion),
+                            _SlideSwitch(
+                              current: current,
+                              leavingAct: slides
+                                      .where((s) => s.id == _leaving)
+                                      .firstOrNull
+                                      ?.isAct ??
+                                  false,
+                              motion: motion,
+                              child: _SlideHost(
+                                key: ValueKey(current.id),
+                                slide: current,
+                                motion: motion,
+                                from: _from,
+                                fromProgress: _fromProgress,
+                                // L'ancienne diapo, encore là pendant sa
+                                // sortie, ne pilote plus rien.
+                                onTick: (value) {
+                                  if (current.id ==
+                                      (_current ?? slides.first.id)) {
+                                    _progress.value = value;
+                                  }
+                                },
+                                onDone: () {
+                                  if (_auto &&
+                                      current.id ==
+                                          (_current ?? slides.first.id)) {
+                                    _go(slides, 1);
+                                  }
+                                },
+                              ),
+                            ),
+                          ]),
                         ),
                       ),
                       _Progress(
@@ -365,11 +375,22 @@ class _SlideHostState extends State<_SlideHost>
   @override
   void initState() {
     super.initState();
-    _clock.forward();
+    // La diapo précédente sort d'abord : l'horloge part après elle.
+    final wait = _SlideSwitch.exitOf(context);
+    if (wait == Duration.zero) {
+      _clock.forward();
+    } else {
+      _start = Timer(wait, () {
+        if (mounted) _clock.forward();
+      });
+    }
   }
+
+  Timer? _start;
 
   @override
   void dispose() {
+    _start?.cancel();
     _clock.dispose();
     super.dispose();
   }
@@ -383,6 +404,73 @@ class _SlideHostState extends State<_SlideHost>
             from: widget.from,
             progress: widget.fromProgress,
             child: Builder(builder: widget.slide.builder)),
+      );
+}
+
+/// Le passage d'une diapo à l'autre : l'ancienne sort (140 ms, elle
+/// accélère ; un carton d'acte se laisse traverser), puis la nouvelle
+/// entre. Jamais deux diapos superposées.
+class _SlideSwitch extends StatelessWidget {
+  const _SlideSwitch(
+      {required this.current,
+      required this.leavingAct,
+      required this.motion,
+      required this.child});
+  final WrappedSlide current;
+  final bool leavingAct;
+  final bool motion;
+  final Widget child;
+
+  /// Le temps de sortie de la diapo qu'on quitte, pour la diapo qui entre.
+  static Duration exitOf(BuildContext context) =>
+      context.findAncestorWidgetOfExactType<_SlideSwitch>()?._exit ??
+      Duration.zero;
+
+  Duration get _exit => !motion
+      ? Duration.zero
+      : leavingAct
+          ? AppWrappedCanvas.actExit
+          : AppWrappedCanvas.exit;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+        duration: _exit,
+        layoutBuilder: (current, previous) =>
+            Stack(fit: StackFit.expand, children: [
+          ...previous,
+          if (current != null) current,
+        ]),
+        transitionBuilder: (child, animation) {
+          if (child.key == ValueKey(current.id)) {
+            // La nouvelle attend que l'ancienne soit partie.
+            return FadeTransition(
+                opacity: animation.drive(CurveTween(curve: const Threshold(1))),
+                child: child);
+          }
+          final exit = ReverseAnimation(animation);
+          final isAct = (child as _SlideHost).slide.isAct;
+          return WrappedExit(
+            progress: exit,
+            child: isAct
+                ? child
+                : AnimatedBuilder(
+                    animation: exit,
+                    child: child,
+                    builder: (context, child) {
+                      final t = AppMotion.exitCurve.transform(exit.value);
+                      return Opacity(
+                        opacity: 1 - t,
+                        child: Transform.translate(
+                          offset: Offset(0, -AppWrappedCanvas.exitLift * t),
+                          child: Transform.scale(
+                              scale: 1 - AppWrappedCanvas.exitShrink * t,
+                              child: child),
+                        ),
+                      );
+                    }),
+          );
+        },
+        child: child,
       );
 }
 
@@ -514,10 +602,8 @@ class _ExportPanel extends ConsumerStatefulWidget {
 }
 
 class _ExportPanelState extends ConsumerState<_ExportPanel> {
-  bool _year = true;
-  bool _acts = true;
-  bool _slides = false;
-  final _formats = {WrappedFormat.story};
+  bool _stories = true;
+  bool _screens = false;
   bool _name = false;
   (int, int)? _progress;
   Directory? _done;
@@ -526,29 +612,24 @@ class _ExportPanelState extends ConsumerState<_ExportPanel> {
   List<WrappedPage> _pages() => wrappedExportPages(
       widget.inputs.withName(_name ? ref.read(userProvider)?.name : null),
       widget.slides,
-      year: _year,
-      acts: _acts,
-      allSlides: _slides);
+      stories: _stories,
+      screens: _screens);
 
   Future<void> _export() async {
     final pages = _pages();
-    if (wrappedExportCount(pages, _formats) == 0) return;
+    if (pages.isEmpty) return;
     setState(() {
-      _progress = (0, wrappedExportCount(pages, _formats));
+      _progress = (0, pages.length);
       _done = null;
       _error = null;
     });
     try {
       final dir = await wrappedExportDirectory(widget.inputs.data.year);
       if (!mounted) return;
-      await exportWrapped(context,
-          dir: dir,
-          pages: pages,
-          formats: _formats,
-          warm: [
-            for (final a in widget.inputs.art.values)
-              if (a.poster case final poster?) poster.imageProvider,
-          ], onProgress: (done, total) {
+      await exportWrapped(context, dir: dir, pages: pages, warm: [
+        for (final a in widget.inputs.art.values)
+          if (a.poster case final poster?) poster.imageProvider,
+      ], onProgress: (done, total) {
         if (mounted) setState(() => _progress = (done, total));
       });
       if (mounted) setState(() => _done = dir);
@@ -563,7 +644,7 @@ class _ExportPanelState extends ConsumerState<_ExportPanel> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final busy = _progress != null;
-    final count = wrappedExportCount(_pages(), _formats);
+    final count = _pages().length;
     Widget check(String label, bool value, ValueChanged<bool> onChanged,
             {bool autofocus = false}) =>
         CheckboxListTile(
@@ -591,33 +672,14 @@ class _ExportPanelState extends ConsumerState<_ExportPanel> {
                     Text('Pages',
                         style: text.labelMedium
                             ?.copyWith(color: AppColors.textSecondary)),
-                    check('Le récap de l\'année', _year, (v) => _year = v,
+                    check(
+                        'Les stories (9:16) : le récap, le temps, le film '
+                        'de l\'année, vos fidèles, l\'âme sœur, les séries',
+                        _stories,
+                        (v) => _stories = v,
                         autofocus: true),
-                    check('Un récap par acte (le temps, les goûts, les films)',
-                        _acts, (v) => _acts = v),
-                    check('Toutes les diapos', _slides, (v) => _slides = v),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text('Formats',
-                        style: text.labelMedium
-                            ?.copyWith(color: AppColors.textSecondary)),
-                    check(
-                        'Story (9:16)',
-                        _formats.contains(WrappedFormat.story),
-                        (v) => v
-                            ? _formats.add(WrappedFormat.story)
-                            : _formats.remove(WrappedFormat.story)),
-                    check(
-                        'Écran (16:9), comme les diapos',
-                        _formats.contains(WrappedFormat.screen),
-                        (v) => v
-                            ? _formats.add(WrappedFormat.screen)
-                            : _formats.remove(WrappedFormat.screen)),
-                    check(
-                        'Écran (16:9), comme les stories (récaps seulement)',
-                        _formats.contains(WrappedFormat.screenStory),
-                        (v) => v
-                            ? _formats.add(WrappedFormat.screenStory)
-                            : _formats.remove(WrappedFormat.screenStory)),
+                    check('Toutes les diapos (16:9)', _screens,
+                        (v) => _screens = v),
                     const SizedBox(height: AppSpacing.sm),
                     check('Afficher mon nom', _name, (v) => _name = v),
                     const SizedBox(height: AppSpacing.md),

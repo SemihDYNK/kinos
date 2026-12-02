@@ -260,14 +260,14 @@ void main() {
 
   test('each slide plays the mood of its act', () {
     expect([
-      for (final id in ['opening', 'time', 'rhythm']) wrappedActOf(id)
+      for (final id in ['opening', 'time', 'ratings']) wrappedActOf(id)
     ], [
       0,
       0,
       0
     ]);
     expect([
-      for (final id in ['genre', 'director', 'ratings', 'friends', 'you-love'])
+      for (final id in ['genre', 'people', 'world', 'friends', 'you-love'])
         wrappedActOf(id)
     ], [
       1,
@@ -283,7 +283,7 @@ void main() {
       1
     ]);
     expect([
-      for (final id in ['act3', 'series', 'marathon', 'pace', 'finished'])
+      for (final id in ['act3', 'series', 'marathon', 'pace', 'threads'])
         wrappedActOf(id)
     ], [
       2,
@@ -293,7 +293,7 @@ void main() {
       2
     ]);
     expect([
-      for (final id in ['profile', 'next-year', 'film-of-year', 'recap'])
+      for (final id in ['profile', 'next-year', 'film-of-year', 'ever'])
         wrappedActOf(id)
     ], [
       3,

@@ -11,56 +11,32 @@ import 'package:kinos/theme/app_theme.dart';
 
 import 'wrapped_motion.dart';
 
-/// Un format d'export, en pixels : la story (9:16), l'écran (16:9) tel
-/// que la diapo, ou l'écran (16:9) composé comme les stories.
+/// Un format d'export, en pixels : la story (9:16) ou l'écran (16:9).
+/// Chaque page a le sien : les stories sont composées pour la verticale,
+/// les diapos pour l'écran.
 enum WrappedFormat {
-  story(Size(1080, 1920), 'story'),
-  screen(Size(1920, 1080), 'ecran'),
-  screenStory(Size(1920, 1080), 'ecran-story', storyLayout: true);
+  story(Size(1080, 1920)),
+  screen(Size(1920, 1080));
 
-  const WrappedFormat(this.size, this.suffix, {this.storyLayout = false});
+  const WrappedFormat(this.size);
   final Size size;
-  final String suffix;
 
-  /// Les pages de synthèse composées comme les stories, même en paysage.
-  /// Les diapos n'ont pas de mise en page story : ce format ne garde que
-  /// les synthèses.
-  final bool storyLayout;
-
-  bool includes(WrappedPage page) => !storyLayout || page.summary;
+  static WrappedFormat of(WrappedPage page) =>
+      page.story ? WrappedFormat.story : WrappedFormat.screen;
 }
 
-/// Le nombre d'images que donnent [pages] dans [formats].
-int wrappedExportCount(List<WrappedPage> pages, Set<WrappedFormat> formats) => [
-      for (final page in pages)
-        for (final format in formats)
-          if (format.includes(page)) 1
-    ].length;
-
-/// Demande aux pages de synthèse la mise en page des stories, même en
-/// paysage.
-class WrappedStoryLayout extends InheritedWidget {
-  const WrappedStoryLayout({required super.child, super.key});
-
-  static bool of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<WrappedStoryLayout>() != null;
-
-  @override
-  bool updateShouldNotify(WrappedStoryLayout oldWidget) => false;
-}
-
-/// Une page à exporter : son nom de fichier (sans extension ni format) et
-/// son contenu, posé dans son état final.
+/// Une page à exporter : son nom de fichier (sans extension), son format
+/// et son contenu, posé dans son état final.
 class WrappedPage {
   const WrappedPage(
       {required this.file,
       required this.seconds,
       required this.builder,
-      this.summary = false});
+      this.story = false});
   final String file;
 
-  /// Une page de synthèse (récap de l'année ou d'un acte).
-  final bool summary;
+  /// Une story de partage (9:16) ; sinon une diapo (16:9).
+  final bool story;
   final double seconds;
   final WidgetBuilder builder;
 }
@@ -181,26 +157,22 @@ Future<ui.Image> renderOffscreen(
 
 /// Une page posée dans son état final : horloge arrêtée à la fin, sans
 /// mouvement.
-Widget wrappedStill(WrappedPage page, {bool story = false}) {
-  final still = ColoredBox(
-    color: AppColors.scrim,
-    child: WrappedClock(
-      duration: page.seconds,
-      motion: false,
-      progress: const AlwaysStoppedAnimation(1),
-      child: Builder(builder: page.builder),
-    ),
-  );
-  return story ? WrappedStoryLayout(child: still) : still;
-}
+Widget wrappedStill(WrappedPage page) => ColoredBox(
+      color: AppColors.scrim,
+      child: WrappedClock(
+        duration: page.seconds,
+        motion: false,
+        progress: const AlwaysStoppedAnimation(1),
+        child: Builder(builder: page.builder),
+      ),
+    );
 
-/// Exporte [pages] dans [formats] vers [dir] : un PNG par page et par
-/// format. [onProgress] reçoit (faites, total).
+/// Exporte [pages] vers [dir] : un PNG par page, dans son format.
+/// [onProgress] reçoit (faites, total).
 Future<List<File>> exportWrapped(
   BuildContext context, {
   required Directory dir,
   required List<WrappedPage> pages,
-  required Set<WrappedFormat> formats,
   List<ImageProvider> warm = const [],
   void Function(int done, int total)? onProgress,
 }) async {
@@ -211,23 +183,18 @@ Future<List<File>> exportWrapped(
     await precacheImage(image, context, onError: (_, __) {});
   }
   final files = <File>[];
-  final total = wrappedExportCount(pages, formats);
   var done = 0;
   for (final page in pages) {
-    for (final format in WrappedFormat.values.where(formats.contains)) {
-      if (!format.includes(page)) continue;
-      if (!context.mounted) return files;
-      final image = await renderOffscreen(
-          context, wrappedStill(page, story: format.storyLayout), format.size);
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      if (bytes == null) continue;
-      final suffix = formats.length > 1 ? '-${format.suffix}' : '';
-      final file = File(p.join(dir.path, '${page.file}$suffix.png'));
-      await file.writeAsBytes(bytes.buffer.asUint8List(), flush: true);
-      files.add(file);
-      onProgress?.call(++done, total);
-    }
+    if (!context.mounted) return files;
+    final image = await renderOffscreen(
+        context, wrappedStill(page), WrappedFormat.of(page).size);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    if (bytes == null) continue;
+    final file = File(p.join(dir.path, '${page.file}.png'));
+    await file.writeAsBytes(bytes.buffer.asUint8List(), flush: true);
+    files.add(file);
+    onProgress?.call(++done, pages.length);
   }
   return files;
 }

@@ -1,0 +1,696 @@
+part of 'wrapped_slides.dart';
+
+// ---------------------------------------------------------------------------
+// Acte IV : vous. Puis depuis toujours, et le récap.
+// ---------------------------------------------------------------------------
+
+/// Votre profil de spectateur : son titre en très grand, sa phrase, ses
+/// faits.
+class _ProfileScene extends StatelessWidget {
+  const _ProfileScene({required this.profile});
+  final WrappedProfile profile;
+
+  @override
+  Widget build(BuildContext context) => _Scene(children: [
+        Positioned(
+          left: AppWrappedCanvas.inset,
+          right: AppWrappedCanvas.inset,
+          top: 0,
+          bottom: 0,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _Eyebrow('Votre profil de spectateur'),
+              const SizedBox(height: AppWrappedCanvas.gutter / 2),
+              WrappedRise(
+                at: .15,
+                child: _Fit(profile.title,
+                    width: 1360, style: _display(AppWrappedCanvas.title)),
+              ),
+              const SizedBox(height: AppWrappedCanvas.gutter),
+              WrappedRise(
+                at: .4,
+                child: SizedBox(
+                  width: 1000,
+                  child: Text(profile.line,
+                      style: _text(AppWrappedCanvas.lead + 4, alpha: 1)),
+                ),
+              ),
+              const SizedBox(height: AppWrappedCanvas.gutter * 1.5),
+              for (final (i, fact) in profile.facts.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: WrappedRise(
+                      at: .8 + i * .2,
+                      child: Text(fact, style: _text(AppWrappedCanvas.body))),
+                ),
+            ],
+          ),
+        ),
+      ]);
+}
+
+/// L'âme sœur : un film commun à la fois, vos deux notes en très grand de
+/// part et d'autre de son affiche, jusqu'au plus gros désaccord.
+class _SoulmateScene extends ConsumerWidget {
+  const _SoulmateScene({required this.inputs, required this.soulmate});
+  final WrappedInputs inputs;
+  final WrappedSoulmate soulmate;
+
+  /// Les films du face-à-face : les plus proches d'abord, le plus grand
+  /// écart en dernier.
+  static List<SharedRating> sequence(WrappedSoulmate s) {
+    final sorted = [...s.shared]..sort((a, b) =>
+        (a.mine - a.theirs).abs().compareTo((b.mine - b.theirs).abs()));
+    if (sorted.length <= 5) return sorted;
+    return [...sorted.take(4), sorted.last];
+  }
+
+  /// La part des films communs notés à une demi-étoile près.
+  static int agreement(WrappedSoulmate s) => s.shared.isEmpty
+      ? 0
+      : (s.shared.where((r) => (r.mine - r.theirs).abs() <= 1).length /
+              s.shared.length *
+              100)
+          .round();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(letterboxdFriendsAccountProvider).valueOrNull;
+    final s = soulmate;
+    final films = sequence(s);
+    if (films.isEmpty) return const _Scene(children: []);
+    const start = 1.2, step = 1.7;
+    final motion = WrappedClock.motionOf(context);
+    final seconds = WrappedClock.seconds(context);
+    final index = motion
+        ? ((seconds - start) / step).floor().clamp(0, films.length - 1)
+        : films.length - 1;
+    final shown = films[index];
+    final last = index == films.length - 1;
+    final gap = (shown.mine - shown.theirs).abs();
+    final verdict = gap == 0
+        ? 'Pile la même note'
+        : last && films.length > 1
+            ? 'Le plus gros désaccord · ${_stars(gap)} ${gap >= 4 ? 'étoiles' : 'étoile'} d\'écart'
+            : 'À ${_stars(gap)} étoile près';
+    Widget swap(Widget child) => AnimatedSwitcher(
+          duration: motion
+              ? AppWrappedCanvas.exit + const Duration(milliseconds: 240)
+              : Duration.zero,
+          switchInCurve: AppMotion.swapIn,
+          switchOutCurve: AppMotion.swapOut,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+                position: animation.drive(
+                    Tween(begin: const Offset(0, .06), end: Offset.zero)),
+                child: child),
+          ),
+          child: KeyedSubtree(key: ValueKey(index), child: child),
+        );
+    return _Scene(children: [
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 76,
+        child: Column(children: [
+          const _Eyebrow('Votre âme sœur cinéphile'),
+          const SizedBox(height: 10),
+          WrappedRise(
+            at: .1,
+            child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(
+                      text: s.friend.name,
+                      style: _text(AppWrappedCanvas.lead + 4,
+                          alpha: 1, weight: FontWeight.w600)),
+                  TextSpan(
+                      text: ' · ${agreement(s)} % d\'accord sur '
+                          '${_plural(s.shared.length, 'film commun', 'films communs')}'),
+                ]),
+                style: _text(AppWrappedCanvas.lead)),
+          ),
+        ]),
+      ),
+      Positioned(
+        left: 140,
+        top: 230,
+        child: WrappedRise(
+          at: .3,
+          child: swap(_FaceSide(
+              label: 'Vous',
+              value: _stars(shown.mine),
+              glyphs: _starGlyphs(shown.mine),
+              avatar: _Avatar(
+                  name: me?.username ?? 'V', url: me?.avatarUrl, size: 64))),
+        ),
+      ),
+      Positioned(
+        right: 140,
+        top: 230,
+        child: WrappedRise(
+          at: .45,
+          child: swap(_FaceSide(
+              label: s.friend.name,
+              value: _stars(shown.theirs),
+              glyphs: _starGlyphs(shown.theirs),
+              avatar: _Avatar(
+                  name: s.friend.name, url: s.friend.avatarUrl, size: 64))),
+        ),
+      ),
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 200,
+        child: WrappedRise(
+          at: .1,
+          child: swap(Column(children: [
+            _Poster(
+                image: inputs.poster(shown.film),
+                width: 260,
+                title: shown.film.title),
+            const SizedBox(height: 18),
+            _Fit(shown.film.title,
+                width: 420,
+                align: Alignment.center,
+                style: _text(AppWrappedCanvas.body,
+                    alpha: 1, weight: FontWeight.w600)),
+          ])),
+        ),
+      ),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 150,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (var i = 0; i < films.length; i++)
+            AnimatedContainer(
+              duration:
+                  motion ? const Duration(milliseconds: 300) : Duration.zero,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              width: i == index ? 24 : 8,
+              height: 8,
+              decoration: BoxDecoration(
+                  color: _inkAt(i == index ? 1 : .25),
+                  borderRadius: BorderRadius.circular(4)),
+            ),
+        ]),
+      ),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 96,
+        child: swap(Text(verdict,
+            textAlign: TextAlign.center,
+            style: _text(AppWrappedCanvas.body,
+                alpha: last ? 1 : AppWrappedCanvas.dim))),
+      ),
+    ]);
+  }
+}
+
+/// Pour l'an prochain : trois films de la bibliothèque à voir.
+class _NextYearScene extends StatelessWidget {
+  const _NextYearScene({required this.inputs});
+  final WrappedInputs inputs;
+
+  @override
+  Widget build(BuildContext context) => _Scene(children: [
+        _Centered(children: [
+          _Eyebrow('Pour ${inputs.data.year + 1}'),
+          const SizedBox(height: 10),
+          WrappedRise(
+              at: .1,
+              child: Text('Par où commencer',
+                  style: _display(AppWrappedCanvas.mid))),
+          const SizedBox(height: 44),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (final (i, pick) in inputs.nextYear.take(3).indexed) ...[
+              if (i > 0) const SizedBox(width: 60),
+              WrappedRise(
+                at: .4 + i * .15,
+                child: SizedBox(
+                  width: 230,
+                  child: Column(children: [
+                    _Poster(image: pick.poster, width: 230, title: pick.title),
+                    const SizedBox(height: 16),
+                    _Fit(pick.title,
+                        width: 230,
+                        align: Alignment.center,
+                        style: _text(AppWrappedCanvas.body,
+                            alpha: 1, weight: FontWeight.w600)),
+                    if (pick.year != null)
+                      Text('${pick.year}',
+                          style: _text(AppWrappedCanvas.caption)),
+                  ]),
+                ),
+              ),
+            ],
+          ]),
+          const SizedBox(height: 34),
+          WrappedRise(
+            at: 1,
+            child: Text(
+                'Pas encore vus, dans votre bibliothèque, choisis d\'après vos goûts.',
+                style: _text(AppWrappedCanvas.body)),
+          ),
+        ]),
+      ]);
+}
+
+/// Le film de l'année, à deviner : trois affiches floutées, un clic sur
+/// l'une révèle la bonne (seule au bout de quelques secondes, pour la
+/// lecture automatique et le clavier).
+class _FilmOfYearScene extends StatefulWidget {
+  const _FilmOfYearScene({required this.inputs, required this.best});
+  final WrappedInputs inputs;
+  final ({ViewingEvent event, int rating}) best;
+
+  @override
+  State<_FilmOfYearScene> createState() => _FilmOfYearSceneState();
+}
+
+class _FilmOfYearSceneState extends State<_FilmOfYearScene> {
+  bool _revealed = false;
+
+  static const _autoReveal = 4.5;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget.inputs;
+    final best = widget.best.event;
+    // Les deux suivants, affiche ou non : floutés, ils se valent.
+    final others = [for (final r in w.data.runnersUp) r.event].take(2).toList();
+    // Le gagnant n'est pas toujours au milieu : sa place dépend de l'année.
+    final candidates = [...others]
+      ..insert(w.data.year % (others.length + 1), best);
+    final motion = WrappedClock.motionOf(context);
+    final seconds = WrappedClock.seconds(context);
+    final revealed = _revealed || !motion || seconds >= _autoReveal;
+    final rated = w.data.stats.ratings.fold(0, (a, b) => a + b);
+    return _Scene(children: [
+      _Centered(children: [
+        const _Eyebrow('Votre film de l\'année'),
+        const SizedBox(height: 14),
+        WrappedRise(
+          at: .15,
+          child: AnimatedSwitcher(
+            duration: motion
+                ? AppWrappedCanvas.exit + const Duration(milliseconds: 240)
+                : Duration.zero,
+            switchInCurve: AppMotion.swapIn,
+            switchOutCurve: AppMotion.swapOut,
+            child: revealed
+                ? _Fit(best.title,
+                    key: const ValueKey('title'),
+                    width: 1300,
+                    align: Alignment.center,
+                    style: _display(AppWrappedCanvas.mid))
+                : Text('Lequel ?',
+                    key: const ValueKey('ask'),
+                    style: _display(AppWrappedCanvas.mid)),
+          ),
+        ),
+        const SizedBox(height: 40),
+        WrappedRise(
+          at: .3,
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (final (i, e) in candidates.indexed) ...[
+              if (i > 0) const SizedBox(width: 40),
+              _Guess(
+                image: w.poster(e),
+                title: e.title,
+                winner: e == best,
+                revealed: revealed,
+                bob: motion
+                    ? math.sin(seconds * 2 * math.pi / 3.2 + i * 1.1)
+                    : 0,
+                onTap: () => setState(() => _revealed = true),
+              ),
+            ],
+          ]),
+        ),
+        const SizedBox(height: 34),
+        AnimatedOpacity(
+          opacity: revealed ? 1 : 0,
+          duration: motion ? const Duration(milliseconds: 500) : Duration.zero,
+          child: Text(
+              '${_starGlyphs(widget.best.rating)} · parmi ${_plural(rated, 'film noté', 'films notés')}',
+              style: _text(AppWrappedCanvas.lead, alpha: 1)),
+        ),
+      ]),
+    ]);
+  }
+}
+
+/// Une affiche à deviner : floutée, puis nette pour la bonne, éteinte
+/// pour les autres.
+class _Guess extends StatelessWidget {
+  const _Guess(
+      {required this.image,
+      required this.title,
+      required this.winner,
+      required this.revealed,
+      required this.bob,
+      required this.onTap});
+  final ImageData? image;
+  final String title;
+  final bool winner;
+  final bool revealed;
+  final double bob;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const width = 250.0;
+    final motion = WrappedClock.motionOf(context);
+    final duration = motion ? const Duration(milliseconds: 700) : Duration.zero;
+    return Transform.translate(
+      offset: Offset(0, revealed ? 0 : bob * AppWrappedCanvas.fanBob),
+      child: AnimatedScale(
+        scale: !revealed
+            ? 1
+            : winner
+                ? 1.12
+                : .9,
+        duration: duration,
+        curve: AppWrappedCanvas.riseCurve,
+        child: AnimatedOpacity(
+          opacity: !revealed || winner ? 1 : .25,
+          duration: duration,
+          child: Semantics(
+            button: !revealed,
+            label: revealed ? title : 'Révéler cette affiche',
+            child: MouseRegion(
+              cursor: revealed ? MouseCursor.defer : SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: revealed ? null : onTap,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: !revealed || !winner ? 22 : 0),
+                  duration: duration,
+                  curve: AppWrappedCanvas.riseCurve,
+                  builder: (context, blur, child) => ClipRRect(
+                    borderRadius:
+                        BorderRadius.circular(AppWrappedCanvas.posterRadius),
+                    child: ImageFiltered(
+                      enabled: blur > .5,
+                      imageFilter: ui.ImageFilter.blur(
+                          sigmaX: blur, sigmaY: blur, tileMode: TileMode.decal),
+                      child: ColorFiltered(
+                        colorFilter: ColorFilter.matrix(
+                            revealed && !winner ? _gray : _identity),
+                        child: child,
+                      ),
+                    ),
+                  ),
+                  child: _Poster(image: image, width: width, title: title),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static const _identity = <double>[
+    1, 0, 0, 0, 0, //
+    0, 1, 0, 0, 0, //
+    0, 0, 1, 0, 0, //
+    0, 0, 0, 1, 0,
+  ];
+  static const _gray = <double>[
+    .33, .33, .33, 0, 0, //
+    .33, .33, .33, 0, 0, //
+    .33, .33, .33, 0, 0, //
+    0, 0, 0, 1, 0,
+  ];
+}
+
+/// Depuis toujours : une colonne par année, un carré par film ; l'année
+/// du Wrapped en blanc, l'année record mise en avant.
+class _EverScene extends StatelessWidget {
+  const _EverScene({required this.year, required this.ever});
+  final int year;
+  final WrappedEver ever;
+
+  @override
+  Widget build(BuildContext context) {
+    final years = ever.years;
+    final record = years.fold(years.first, (a, b) => b.films > a.films ? b : a);
+    final column = math.min(180.0, 1300 / years.length);
+    final square =
+        _Squares.sizeFor(years.fold(1, (m, y) => math.max(m, y.films)));
+    final perRow = _Squares.perRowIn(column - 12, square);
+    final few = years.length <= 6;
+    final spanYears = year - years.first.year + 1;
+    final first = ever.first;
+    return _Scene(children: [
+      Positioned(
+        left: AppWrappedCanvas.inset,
+        top: 92,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const _Eyebrow('Depuis toujours'),
+          const SizedBox(height: 12),
+          WrappedRise(
+            at: .1,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              WrappedCount(
+                  value: ever.films,
+                  at: .2,
+                  format: (v) => _number(v),
+                  style: _display(AppWrappedCanvas.mid * 1.15)),
+              const SizedBox(width: 16),
+              Text('films', style: _display(AppWrappedCanvas.mid * 1.15)),
+            ]),
+          ),
+        ]),
+      ),
+      Positioned(
+        right: AppWrappedCanvas.inset,
+        top: 120,
+        child: WrappedRise(
+          at: .2,
+          child: Row(children: [
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text('${_number(_hours(ever.seconds))} h',
+                  style: _display(AppWrappedCanvas.stat)),
+              Text('à l\'écran', style: _text(AppWrappedCanvas.caption)),
+            ]),
+            const SizedBox(width: 70),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(_plural(spanYears, 'an', 'ans'),
+                  style: _display(AppWrappedCanvas.stat)),
+              Text('de journal', style: _text(AppWrappedCanvas.caption)),
+            ]),
+          ]),
+        ),
+      ),
+      Positioned(
+        left: 150,
+        right: 150,
+        bottom: 120,
+        child: Row(
+          mainAxisAlignment:
+              few ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (final (k, y) in years.indexed) ...[
+              if (few && k > 0) const SizedBox(width: 70),
+              SizedBox(
+                width: column,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  if (y.year == record.year ||
+                      y.year == year ||
+                      (k == 0 && first != null))
+                    WrappedRise(
+                      at: 1 + k * .22,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text.rich(
+                            TextSpan(children: [
+                              TextSpan(
+                                  text: y.year == year
+                                      ? 'Cette année'
+                                      : y.year == record.year
+                                          ? 'Votre année record'
+                                          : 'Premier film noté',
+                                  style: _text(16, alpha: 1)),
+                              if (y.year != year &&
+                                  y.year != record.year &&
+                                  first != null)
+                                TextSpan(
+                                    text:
+                                        '\n${first.title} · ${DateFormat('d MMM', _locale).format(first.at)}'),
+                            ]),
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: _text(14)),
+                      ),
+                    ),
+                  _Squares(
+                      count: y.films,
+                      at: .4 + k * .22,
+                      perRow: perRow,
+                      square: square,
+                      alpha: y.year == year
+                          ? 1
+                          : y.year == record.year
+                              ? .5
+                              : .28),
+                  const SizedBox(height: 14),
+                  Text('${y.films}', style: _text(18)),
+                  Text('${y.year}',
+                      style: _display(30,
+                          color: _inkAt(
+                              y.year == year ? 1 : AppWrappedCanvas.dim))),
+                ]),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ]);
+  }
+}
+
+/// Le récap : les heures, le top 5 en affiches, et quatre chiffres.
+class _RecapScene extends StatelessWidget {
+  const _RecapScene({required this.inputs});
+  final WrappedInputs inputs;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = inputs.data;
+    final stats = data.stats;
+    final top = [
+      if (data.filmOfYear case final best?) best,
+      ...data.runnersUp,
+    ].take(5).toList();
+    final cells = _recapCells(inputs);
+    return _Scene(children: [
+      Positioned(
+        left: AppWrappedCanvas.inset,
+        top: 92,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _Eyebrow('Votre année ${data.year}'),
+          const SizedBox(height: 12),
+          WrappedRise(
+            at: .1,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(_number(_hours(stats.seconds)),
+                  style: _display(AppWrappedCanvas.large * 1.2)),
+              Text('h', style: _display(AppWrappedCanvas.mid)),
+            ]),
+          ),
+          const SizedBox(height: 10),
+          WrappedRise(
+            at: .2,
+            child: Text(
+                [
+                  'devant l\'écran',
+                  _films(stats.films),
+                  if (stats.series > 0)
+                    _plural(stats.series, 'série', 'séries'),
+                ].join(' · '),
+                style: _text(AppWrappedCanvas.lead)),
+          ),
+          const SizedBox(height: 70),
+          Row(children: [
+            for (final (i, c) in cells.indexed) ...[
+              if (i > 0) const SizedBox(width: 56),
+              WrappedRise(
+                at: .8 + i * .1,
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(c.label.toUpperCase(), style: _eyebrowStyle),
+                      const SizedBox(height: 8),
+                      _Fit(c.value,
+                          width: 220, style: _display(AppWrappedCanvas.stat)),
+                      Text(c.detail, style: _text(AppWrappedCanvas.caption)),
+                    ]),
+              ),
+            ],
+          ]),
+        ]),
+      ),
+      if (top.isNotEmpty)
+        Positioned(
+          right: AppWrappedCanvas.inset,
+          top: 110,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            const _Eyebrow('Votre top', at: .3),
+            const SizedBox(height: 16),
+            for (final (i, r) in top.indexed)
+              WrappedRise(
+                at: .4 + i * .1,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    SizedBox(
+                      width: 300,
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            _Fit(r.event.title,
+                                width: 300,
+                                align: Alignment.centerRight,
+                                style: _text(AppWrappedCanvas.body,
+                                    alpha: 1, weight: FontWeight.w600)),
+                            Text(_starGlyphs(r.rating),
+                                style: _text(AppWrappedCanvas.caption)),
+                          ]),
+                    ),
+                    const SizedBox(width: 16),
+                    _Poster(
+                        image: inputs.poster(r.event),
+                        width: 76,
+                        title: r.event.title),
+                    const SizedBox(width: 16),
+                    SizedBox(
+                      width: 30,
+                      child: Text('${i + 1}',
+                          style: _display(AppWrappedCanvas.stat * .7)),
+                    ),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+    ]);
+  }
+}
+
+/// Les quatre chiffres du récap : genre, réalisateur, acteur, et l'âme
+/// sœur (ou la série de l'année).
+List<({String label, String value, String detail})> _recapCells(
+    WrappedInputs w) {
+  final data = w.data;
+  final stats = data.stats;
+  String last(String name) => name.split(' ').last.toUpperCase();
+  return [
+    if (stats.genres.firstOrNull case final g?)
+      (label: 'Genre', value: g.name.toUpperCase(), detail: _films(g.count)),
+    if (stats.directors.firstOrNull case final d?)
+      (label: 'Réalisateur', value: last(d.name), detail: _films(d.count)),
+    if (stats.actors.firstOrNull case final a?)
+      (label: 'Acteur', value: last(a.name), detail: _films(a.count)),
+    if (data.soulmate case final s?)
+      (
+        label: 'Âme sœur',
+        value: s.friend.name.toUpperCase(),
+        detail: '${_SoulmateScene.agreement(s)} % d\'accord'
+      )
+    else if (data.series.firstOrNull case final s?)
+      (
+        label: 'Série',
+        value: s.name.toUpperCase(),
+        detail: _plural(s.episodes.length, 'épisode', 'épisodes')
+      ),
+  ];
+}
