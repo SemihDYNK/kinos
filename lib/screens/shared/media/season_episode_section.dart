@@ -19,6 +19,8 @@ import 'package:kinos/widgets/shared/item_actions.dart';
 import 'package:kinos/widgets/shared/labeled_selector.dart';
 import 'package:kinos/widgets/shared/media_progress_bar.dart';
 import 'package:kinos/widgets/shared/media_thumbnail.dart';
+import 'package:kinos/widgets/shared/glass_tabs.dart';
+import 'package:kinos/screens/shared/media/episode_row.dart';
 
 /// Sélecteur de saison ([LabeledSelector], même composant que les
 /// sélecteurs de piste juste au-dessus) puis grille des épisodes de la
@@ -50,6 +52,9 @@ class SeasonEpisodeSection extends ConsumerStatefulWidget {
 class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
   String? _selectedSeasonId;
 
+  /// Sens du dernier changement de saison : la rangée arrive de ce côté.
+  int _direction = 1;
+
   @override
   void initState() {
     super.initState();
@@ -71,6 +76,75 @@ class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
     final selected = withEpisodes
             .firstWhereOrNull((season) => season.id == _selectedSeasonId) ??
         withEpisodes.first;
+
+    // Fiche série : les saisons dans une capsule de verre (pastille qui
+    // glisse), puis une seule rangée d'épisodes, ouverte là où on en est.
+    if (widget.seriesPresentation) {
+      final index = withEpisodes.indexOf(selected);
+      return Padding(
+        padding: widget.contentPadding.copyWith(top: 0, bottom: 0),
+        child: FocusTraversalGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (withEpisodes.length > 1)
+                FrostedSurface(
+                  color: AppNavigation.surface,
+                  borderRadius: AppTopNavigation.capsuleBorder,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.xxs),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: GlassTabs(activeIndex: index, children: [
+                        for (final season in withEpisodes)
+                          GlassTab(
+                            label: _seasonLabel(context, season),
+                            active: season.id == selected.id,
+                            onTap: () => setState(() {
+                              _direction =
+                                  withEpisodes.indexOf(season) >= index ? 1 : -1;
+                              _selectedSeasonId = season.id;
+                            }),
+                          ),
+                      ]),
+                    ),
+                  ),
+                )
+              else
+                Text(_seasonLabel(context, selected),
+                    style: AppTypography.sectionTitleSmall),
+              const SizedBox(height: AppSpacing.md),
+              AnimatedSwitcher(
+                duration: AppMotion.enabled(context)
+                    ? AppDurations.pillSlide
+                    : Duration.zero,
+                switchInCurve: AppMotion.easeOut,
+                switchOutCurve: AppMotion.easeOut,
+                layoutBuilder: (current, previous) => Stack(
+                    alignment: Alignment.topLeft,
+                    children: [...previous, if (current != null) current]),
+                transitionBuilder: (child, animation) {
+                  final incoming = child.key == ValueKey(selected.id);
+                  final offset = Tween(
+                          begin: Offset(
+                              AppDetailLayout.episodeRowSlide *
+                                  _direction *
+                                  (incoming ? 1 : -1),
+                              0),
+                          end: Offset.zero)
+                      .animate(animation);
+                  return FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(position: offset, child: child));
+                },
+                child: EpisodeRow(
+                    key: ValueKey(selected.id), episodes: selected.episodes),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Padding(
       padding: widget.contentPadding.copyWith(top: 0, bottom: 0),

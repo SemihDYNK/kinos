@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/screens/shared/media_detail_scaffold.dart';
 import 'package:kinos/screens/dashboard/home_hero_backdrop.dart';
@@ -106,7 +107,7 @@ void main() {
           tester.getRect(find.byKey(const ValueKey('detail-tint-fade')));
       expect(tail.top,
           closeTo(tester.getRect(find.byType(HomeHeroBackdrop)).bottom, .01));
-      expect(tail.height, 112);
+      expect(tail.height, AppDetailLayout.tintTailHeight);
       expect(tester.getRect(find.byType(HomeHeroBackdrop)).left, 0);
       expect(tester.getRect(find.byType(HomeHeroBackdrop)).top, 0);
       expect(

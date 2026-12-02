@@ -534,15 +534,20 @@ class _RailRow extends StatelessWidget {
     return ConstrainedBox(
       constraints: BoxConstraints(
           minHeight: AppNavigation.rowHeight * context.tokens.density.scale),
-      child: AnimatedContainer(
-        duration: AppMotion.enabled(context)
-            ? AppDurations.navigationSelection
-            : Duration.zero,
-        curve: AppMotion.navigationReveal,
-        decoration: BoxDecoration(
-          color: selected ? AppMaterial.activeFill : Colors.transparent,
-          borderRadius: AppNavigation.selection,
+      // L'élément actif : la même pastille de verre éclairée que l'onglet
+      // actif de la barre du haut, qui apparaît en fondu.
+      child: Stack(children: [
+        Positioned.fill(
+          child: AnimatedOpacity(
+            opacity: selected ? 1 : 0,
+            duration: AppMotion.enabled(context)
+                ? AppDurations.navigationSelection
+                : Duration.zero,
+            curve: AppMotion.navigationReveal,
+            child: const ActiveMaterial(borderRadius: AppNavigation.selection),
+          ),
         ),
+        Padding(
         padding: const EdgeInsets.all(AppSpacing.xs),
         child: Row(children: [
           SizedBox(
@@ -555,6 +560,7 @@ class _RailRow extends StatelessWidget {
           _RailLabel(label: label, expansion: expansion, color: foreground),
         ]),
       ),
+      ]),
     );
   }
 }

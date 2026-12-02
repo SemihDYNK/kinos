@@ -172,7 +172,7 @@ void main() {
   testWidgets('active underline slides and can change target mid-flight',
       (tester) async {
     await mount(tester);
-    final indicator = find.byKey(const ValueKey('catalog-active-indicator'));
+    final indicator = find.byKey(const ValueKey('glass-tabs-indicator'));
     final start = tester.getCenter(indicator).dx;
     expect(start, closeTo(tester.getCenter(find.text('À la une')).dx, 1));
     await tester.tap(find.text('Films'));
@@ -207,7 +207,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       await tester.pump();
-      final indicator = find.byKey(const ValueKey('catalog-active-indicator'));
+      final indicator = find.byKey(const ValueKey('glass-tabs-indicator'));
       expect(tester.getCenter(indicator).dx,
           closeTo(tester.getCenter(find.text('Films')).dx, 1));
       expect(tester.takeException(), isNull);

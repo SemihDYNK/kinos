@@ -5,6 +5,7 @@ import 'package:kinos/upcoming/upcoming_follow_dialog.dart';
 import 'package:kinos/anilist/anilist_mapping_dialog.dart';
 import 'package:kinos/models/items/movie_model.dart';
 import 'package:flutter/material.dart';
+import 'package:kinos/screens/details_screens/components/movie_more_sections.dart';
 import 'package:kinos/stats/watch_date/watch_date_menu.dart';
 
 import 'package:auto_route/auto_route.dart';
@@ -254,6 +255,9 @@ class _ItemDetailScreenState extends ConsumerState<MovieDetailScreen> {
                         contentPadding: padding),
                   ),
                 ),
+              // La saga, puis le réalisateur : le bas de la fiche n'est
+              // jamais vide.
+              ...movieMoreSlivers(context, ref, details, padding),
               if (details.related.isNotEmpty)
                 SliverPadding(
                   padding: const EdgeInsets.only(top: AppSpacing.xl),

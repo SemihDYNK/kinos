@@ -5,6 +5,7 @@ import 'package:kinos/upcoming/upcoming_models.dart'
 import 'package:kinos/upcoming/upcoming_strings.dart' show EntityStrings;
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:kinos/widgets/shared/glass_tabs.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart';
@@ -103,7 +104,7 @@ class CatalogNavigationBar extends ConsumerWidget {
                       Flexible(
                           child: SingleChildScrollView(
                               scrollDirection: Axis.horizontal,
-                              child: _CatalogTabs(
+                              child: GlassTabs(
                                   activeIndex: route == DashboardRoute.name
                                       ? scope == allCatalog
                                           ? 0
@@ -157,89 +158,6 @@ class CatalogNavigationBar extends ConsumerWidget {
                       _CatalogSearchButton(
                           pageContext: context, anchorKey: _capsuleKey),
                     ])))),
-      ),
-    ]);
-  }
-}
-
-class _CatalogTabs extends StatefulWidget {
-  const _CatalogTabs({required this.activeIndex, required this.children});
-  final int? activeIndex;
-  final List<Widget> children;
-  @override
-  State<_CatalogTabs> createState() => _CatalogTabsState();
-}
-
-class _CatalogTabsState extends State<_CatalogTabs> {
-  final _rowKey = GlobalKey();
-  final _tabKeys = <GlobalKey>[];
-
-  /// Bord gauche et largeur de l'onglet actif, dans la rangée.
-  ({double left, double width})? _indicator;
-
-  void _measure() {
-    if (!mounted) return;
-    final index = widget.activeIndex;
-    if (index == null || index >= _tabKeys.length) return;
-    final row = _rowKey.currentContext?.findRenderObject() as RenderBox?;
-    final tab =
-        _tabKeys[index].currentContext?.findRenderObject() as RenderBox?;
-    if (row == null || tab == null || !row.hasSize || !tab.hasSize) return;
-    final left = tab.localToGlobal(Offset.zero, ancestor: row).dx;
-    final width = tab.size.width;
-    final current = _indicator;
-    if (current == null ||
-        (left - current.left).abs() > .01 ||
-        (width - current.width).abs() > .01) {
-      setState(() => _indicator = (left: left, width: width));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    while (_tabKeys.length < widget.children.length) {
-      _tabKeys.add(GlobalKey());
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-    final indicator = _indicator;
-    return Stack(children: [
-      // L'onglet actif : une pastille éclairée par en dessous, qui glisse
-      // d'un onglet à l'autre.
-      if (indicator != null && widget.activeIndex != null)
-        Positioned.fill(
-          child: IgnorePointer(
-              child: TweenAnimationBuilder<Rect?>(
-            tween: RectTween(
-                end: Rect.fromLTWH(indicator.left, 0, indicator.width, 0)),
-            duration: AppMotion.enabled(context)
-                ? AppDurations.navigationSelection
-                : Duration.zero,
-            curve: AppMotion.navigationReveal,
-            builder: (_, rect, __) => Stack(children: [
-              Positioned(
-                left: rect!.left,
-                width: rect.width,
-                top: 0,
-                bottom: 0,
-                child: const ActiveMaterial(
-                    key: ValueKey('catalog-active-indicator'),
-                    borderRadius: AppTopNavigation.tabBorder),
-              ),
-            ]),
-          )),
-        ),
-      // Le survol ne repeint que cette couche, jamais le flou en dessous.
-      RepaintBoundary(
-        child: Row(
-            key: _rowKey,
-            mainAxisSize: MainAxisSize.min,
-            // Un écart entre onglets : le survol ne touche jamais la pastille
-            // de l'onglet actif.
-            spacing: AppSpacing.xxs,
-            children: [
-              for (var i = 0; i < widget.children.length; i++)
-                KeyedSubtree(key: _tabKeys[i], child: widget.children[i]),
-            ]),
       ),
     ]);
   }

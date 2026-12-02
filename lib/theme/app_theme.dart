@@ -439,10 +439,20 @@ abstract final class AppDetailLayout {
   static const reviewMarkSize = 12.0;
   static const seriesViewportFraction = .68;
   static const seriesMinHeight = 560.0;
-  static const seriesTintTailHeight = 64.0;
+  static const seriesTintTailHeight = 24.0;
   static const seriesEpisodeWidth = 320.0;
   static const seriesEpisodeColumns = 4;
-  static const tintTailHeight = 112.0;
+
+  /// Rangée d'épisodes d'une série : glissement à l'arrivée d'une saison
+  /// (part de la largeur), flou d'un épisode masqué (anti-spoil), et
+  /// grossissement d'une vignette survolée.
+  static const episodeRowSlide = .04;
+  static const spoilerBlur = 14.0;
+  static const spoilerVeil = .35;
+  static const episodeHoverScale = 1.03;
+  // La teinte couvre toute la fiche : la marge sous le bandeau ne réserve
+  // plus la place du dégradé, et le contenu suit de près.
+  static const tintTailHeight = 24.0;
   static const tintFadeStart = .80;
 
   /// Part de la teinte dans le fond de toute la fiche, sous le bandeau
@@ -807,6 +817,9 @@ abstract final class AppDurations {
   static const navigationExpand = Duration(milliseconds: 320);
   static const navigationCollapse = Duration(milliseconds: 220);
   static const navigationSelection = Duration(milliseconds: 240);
+
+  /// Le glissement de la pastille d'onglets ([GlassTabs]).
+  static const pillSlide = Duration(milliseconds: 450);
   static const favouriteRemoval = Duration(milliseconds: 180);
   static const popover = Duration(milliseconds: 180);
 
@@ -1112,6 +1125,9 @@ abstract final class AppMotion {
   /// Part du déroulé pendant laquelle le voile finit d'apparaître en fondu.
   static const unrollFadeEnd = .35;
   static const navigationReveal = Cubic(.2, 1, .3, 1);
+
+  /// La pastille d'onglets ([GlassTabs]) : un léger rebond à l'arrivée.
+  static const pillSpring = Cubic(.34, 1.32, .5, 1);
   static const navigationLabels = Interval(.25, 1, curve: Curves.easeOut);
   static const posterReveal = Cubic(.2, 1.3, .35, 1);
   static const posterZoom = .025;

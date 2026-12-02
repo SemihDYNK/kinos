@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinos/screens/shared/media/episode_row.dart';
+import 'package:kinos/widgets/shared/glass_tabs.dart';
 
 import 'package:kinos/l10n/generated/app_localizations.dart';
 import 'package:kinos/localization_delegates.dart';
@@ -68,7 +71,8 @@ Widget _harness(
     required double width,
     bool seriesPresentation = false,
     String? initialSeasonId}) {
-  return MaterialApp(
+  return ProviderScope(
+      child: MaterialApp(
     theme: buildAppTheme(),
     localizationsDelegates: KinosLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
@@ -85,7 +89,7 @@ Widget _harness(
         ),
       ),
     ),
-  );
+  ));
 }
 
 void main() {
@@ -138,21 +142,21 @@ void main() {
           _season('s2', 2, episodeCount: 4),
         ]));
     await tester.pumpAndSettle();
-    expect(find.text('Saison 2'), findsOneWidget);
-    expect(find.textContaining('4 '), findsWidgets);
-    final grid = tester.widget<GridView>(find.byType(GridView));
-    expect(
-        (grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
-            .crossAxisCount,
-        4);
+    // La capsule des saisons : la saison de l'épisode à suivre est active,
+    // et la rangée montre ses quatre épisodes.
+    GlassTab tab(String label) => tester.widget<GlassTab>(
+        find.byWidgetPredicate((w) => w is GlassTab && w.label == label));
+    expect(tab('Saison 2').active, isTrue);
+    expect(tab('Saison 1').active, isFalse);
+    expect(tester.widget<EpisodeRow>(find.byType(EpisodeRow)).episodes,
+        hasLength(4));
+    // Au clavier : le premier onglet, puis Entrée.
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
-    expect(find.text('Saison 1'), findsOneWidget);
-    expect(find.textContaining('8 '), findsWidgets);
+    expect(tab('Saison 1').active, isTrue);
+    expect(tester.widget<EpisodeRow>(find.byType(EpisodeRow)).episodes,
+        hasLength(8));
     expect(tester.takeException(), isNull);
   });
 }
