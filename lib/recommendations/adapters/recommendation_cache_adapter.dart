@@ -1,7 +1,11 @@
 import 'package:drift/drift.dart' show Value;
 
 import 'package:kinos/arr/models/arr_library_entry.dart';
+import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart'
+    show BaseItemKind;
 import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/models/items/movie_model.dart';
+import 'package:kinos/models/items/series_model.dart';
 import 'package:kinos/models/syncing/database_item.dart';
 import 'package:kinos/recommendations/adapters/justification_label.dart';
 import 'package:kinos/recommendations/models/scored_candidate.dart';
@@ -33,7 +37,14 @@ List<RecommendationCacheEntriesCompanion> buildJellyfinCacheEntries(
       position: entries.length,
       source: RecommendationEntrySource.jellyfin,
       jellyfinItemId: Value(item.id),
-      jellyfinItemType: Value(item.jellyType?.name),
+      // Un item chargé sans `ref` n'a pas de `jellyType` : la classe dit le
+      // type, sinon une série relue du cache redevient un film.
+      jellyfinItemType: Value(item.jellyType?.name ??
+          switch (item) {
+            SeriesModel() => BaseItemKind.series.name,
+            MovieModel() => BaseItemKind.movie.name,
+            _ => null,
+          }),
       title: item.name,
       // `yearAired`, pas `productionYear` — jamais peuplé pour un item
       // chargé depuis le serveur (cf. `OverviewModel.fromBaseItemDto`,

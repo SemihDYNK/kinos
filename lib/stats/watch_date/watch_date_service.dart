@@ -28,6 +28,12 @@ final watchDateServiceProvider =
     Provider<WatchDateService>((ref) => WatchDateService(ref));
 
 /// La date du jour où l'épisode précédent a été vu, s'il l'a été.
+/// Le titre relu sur le serveur, pour les choix du menu (série ou film,
+/// date de sortie).
+final watchTargetProvider = FutureProvider.autoDispose
+    .family<ItemBaseModel, ItemBaseModel>(
+        (ref, item) => ref.read(watchDateServiceProvider).resolve(item));
+
 final previousEpisodeDayProvider =
     FutureProvider.autoDispose.family<DateTime?, String>((ref, id) async {
   final api = ref.read(jellyApiProvider);
@@ -51,6 +57,10 @@ class WatchDateService {
 
   /// Renvoie les données utilisateur du titre une fois marqué.
   Future<UserData?> mark(ItemBaseModel item, WatchDate date) async {
+    // Une tuile peut porter un titre incomplet (une série relue comme un
+    // film) : le titre est relu sur le serveur avant de choisir comment
+    // le marquer.
+    item = await resolve(item);
     // Maintenant : le marquage d'avant, rien à retenir.
     if (date is WatchNow) {
       final response =
@@ -103,18 +113,21 @@ class WatchDateService {
       }
     } else {
       final episodes = await _episodes(item);
-      final days = date is WatchDuring
-          ? spreadDays(date.start, date.end, episodes.length)
-          : _airDays(episodes, fallback: _release(item));
+      final dated = date is WatchDuring
+          ? [
+              for (final day
+                  in spreadDays(date.start, date.end, episodes.length))
+                WatchMark(sent: day, precision: DatePrecision.day)
+            ]
+          : await _airMarks(item, episodes);
       for (var i = 0; i < episodes.length; i += 6) {
         await Future.wait([
           for (var k = i; k < (i + 6).clamp(0, episodes.length); k++)
-            post(episodes[k].id, days[k]),
+            post(episodes[k].id, dated[k].sent),
         ]);
       }
       for (var k = 0; k < episodes.length; k++) {
-        marks[episodes[k].id] =
-            WatchMark(sent: days[k], precision: DatePrecision.day);
+        marks[episodes[k].id] = dated[k];
       }
       result =
           (await api.usersUserIdItemsItemIdGet(itemId: item.id)).body?.userData;
@@ -124,6 +137,20 @@ class WatchDateService {
     }
     unawaited(_refreshJournal());
     return result;
+  }
+
+  /// Le titre tel que Jellyfin le connaît (son vrai type, ses dates) ;
+  /// celui de la tuile si le serveur ne répond pas.
+  Future<ItemBaseModel> resolve(ItemBaseModel item) async {
+    try {
+      final fresh = (await ref
+              .read(jellyApiProvider)
+              .usersUserIdItemsItemIdGet(itemId: item.id))
+          .body;
+      return fresh ?? item;
+    } catch (_) {
+      return item;
+    }
   }
 
   /// Marque comme non vu (la progression repart de zéro), et relit le
@@ -171,13 +198,39 @@ class WatchDateService {
     return episodes;
   }
 
-  /// Chaque épisode à sa date de diffusion ; sans date, celle de l'épisode
-  /// d'avant (ou la sortie de la série).
-  List<DateTime> _airDays(List<EpisodeModel> episodes, {DateTime? fallback}) {
-    var last = fallback ?? noon(DateTime(2000));
+  /// Chaque épisode à sa date de diffusion. Sans date dans Jellyfin
+  /// (des saisons entières d'anime n'en ont pas), l'année de sa saison,
+  /// comptée à l'année près ; sans année non plus, hors journal. Jamais la
+  /// date d'un autre épisode : une saison entière s'y empilerait.
+  Future<List<WatchMark>> _airMarks(
+      ItemBaseModel item, List<EpisodeModel> episodes) async {
+    final years = <int, int>{};
+    if (episodes.any((e) => e.dateAired == null)) {
+      try {
+        final response = await ref
+            .read(jellyApiProvider)
+            .showsSeriesIdSeasonsGet(
+                seriesId: item is SeasonModel ? item.seriesId : item.id);
+        for (final season in response.body?.items ?? const <BaseItemDto>[]) {
+          final year = season.premiereDate?.year ?? season.productionYear;
+          if (season.indexNumber != null && year != null) {
+            years[season.indexNumber!] = year;
+          }
+        }
+      } catch (error) {
+        _log.warning('Années des saisons inconnues : $error');
+      }
+    }
+    final fallback = _release(item) ?? noon(DateTime(2000));
     return [
       for (final e in episodes)
-        last = e.dateAired == null ? last : noon(e.dateAired!.toLocal()),
+        if (e.dateAired case final aired?)
+          WatchMark(sent: noon(aired.toLocal()), precision: DatePrecision.day)
+        else if (years[e.season] case final year?)
+          WatchMark(
+              sent: DateTime(year, 1, 1, 12), precision: DatePrecision.year)
+        else
+          WatchMark(sent: fallback, precision: null),
     ];
   }
 

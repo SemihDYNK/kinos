@@ -45,11 +45,16 @@ class ItemContextMenuRegion extends ConsumerWidget {
   }
 }
 
+/// Où le dernier menu d'un titre s'est ouvert : un sous-menu choisi
+/// dedans (« Vu quand ? ») s'ouvre au même endroit. Lu une fois, oublié.
+Offset? lastItemMenuAt;
+
 /// Le menu d'un titre à [at] : son nom en tête, puis ses actions, regroupées
 /// (lire, puis le suivi, puis le rangement, puis la gestion, et la
 /// suppression à part).
-Future<void> showItemContextMenu(BuildContext context, WidgetRef ref,
-    ItemBaseModel item, Offset at) async {
+Future<void> showItemContextMenu(
+    BuildContext context, WidgetRef ref, ItemBaseModel item, Offset at) async {
+  lastItemMenuAt = at;
   final actions = item.generateActions(context, ref);
   await showGlassMenu<dynamic>(
     context: context,
@@ -98,8 +103,8 @@ class _ItemMenuHeaderState extends State<_ItemMenuHeader> {
               Text(subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall
-                      ?.copyWith(color: AppColors.textSecondary)),
+                  style:
+                      text.bodySmall?.copyWith(color: AppColors.textSecondary)),
           ],
         ),
       ),

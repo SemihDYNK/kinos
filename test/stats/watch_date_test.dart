@@ -176,6 +176,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('mars'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Valider'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Valider'));
       await tester.pumpAndSettle();
       final month = results.single as WatchInMonth;
@@ -186,6 +188,8 @@ void main() {
         (tester) async {
       final results = await open(tester, container: true);
       expect(find.text('Période'), findsOneWidget);
+      await tester.ensureVisible(find.text('Je ne sais plus'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Je ne sais plus'));
       await tester.pumpAndSettle();
       expect(results.single, isA<WatchUnknown>());

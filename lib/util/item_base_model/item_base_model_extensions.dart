@@ -309,7 +309,7 @@ extension ItemBaseModelExtensions on ItemBaseModel {
             action: () async {
               // Films et séries : on choisit quand on l'a vu.
               if (_datedWatch) {
-                await showWatchDateDialog(context, this, onChanged: (data) {
+                await showWatchDateDialog(context, ref, this, onChanged: (data) {
                   onUserDataChanged?.call(data);
                   if (context.mounted) context.refreshData();
                 });
@@ -327,7 +327,7 @@ extension ItemBaseModelExtensions on ItemBaseModel {
         if (!exclude.contains(ItemActions.markPlayed) && userData.played && _datedWatch)
           ItemActionButton(
             icon: const Icon(Icons.event_rounded),
-            action: () => showWatchDateDialog(context, this, onChanged: (data) {
+            action: () => showWatchDateDialog(context, ref, this, onChanged: (data) {
               onUserDataChanged?.call(data);
               if (context.mounted) context.refreshData();
             }),
