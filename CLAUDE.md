@@ -104,6 +104,19 @@ bas de l'image s'y fond exactement), puis une descente en courbe vers
 en forme de gélule (bouts entièrement arrondis, pastille active qui
 glisse — `GlassTabs`).
 
+### Mouvement
+
+Validé le 2 décembre 2026 (planche « Mouvement ») : jamais deux contenus
+superposés — l'ancien sort (140 ms, accélère), puis le nouveau entre
+(240 ms, décélère). Changement de page : `pageSwapTransition`
+(`page_motion.dart`, aussi dans le thème pour toutes les pages) ;
+`AnimatedSwitcher` de contenu : `AppMotion.swapIn` / `swapOut`. Seules
+deux images peuvent se fondre l'une dans l'autre (bandeau, fond
+d'ambiance). Les images et titres partagés volent par-dessus
+(`MediaArtwork`) ; depuis le carrousel, l'envol vers la fiche est gardé
+tel quel. Menus : déroulés depuis leur bouton, lignes en cascade, fermés
+en 90 ms.
+
 ### Texte sur image
 
 Les jetons de texte secondaire (`AppColors.textSecondary`, `context.tokens
