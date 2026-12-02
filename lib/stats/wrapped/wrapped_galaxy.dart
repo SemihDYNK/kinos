@@ -71,10 +71,15 @@ class GalaxyPainter extends CustomPainter {
       this.lit = false,
       this.corridor = .3,
       this.blades = AppWrapped.galaxyBlades,
+      this.dim = 1,
       this.seed = 5});
 
   final List<Color> tints;
   final double seconds;
+
+  /// La force des arêtes : moins de lumière quand beaucoup de texte se
+  /// pose dessus (stories).
+  final double dim;
   final bool motion;
   final Offset focus;
   final ({Offset center, double radius})? veil;
@@ -165,7 +170,7 @@ class GalaxyPainter extends CustomPainter {
       // Les arêtes : l'intérieure franche, l'extérieure fine.
       final shimmer = .6 + .4 * math.sin(t * .8 + b.phase);
       final entry = lit ? (t * .9 - b.lit * 1.4).clamp(0.0, 1.0) : 1.0;
-      final light = (fog * shimmer * entry).clamp(0.0, 1.0);
+      final light = (fog * shimmer * entry * dim).clamp(0.0, 1.0);
       if (light <= 0) continue;
       final edgeSat = colors.length > 1 ? .6 : math.min(.6, bs + .15);
       final lightness = colors.length > 1 && b.tint > 0 ? .72 : .84;
@@ -276,6 +281,7 @@ class GalaxyPainter extends CustomPainter {
       old.motion != motion ||
       old.focus != focus ||
       old.lit != lit ||
+      old.dim != dim ||
       old.seed != seed ||
       !_sameColors(old.tints, tints);
 

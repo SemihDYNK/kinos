@@ -642,8 +642,6 @@ class _ActCard extends StatelessWidget {
 // La frise (le temps, le voyage à rebours)
 // ---------------------------------------------------------------------------
 
-double _easeInOut(double x) => Curves.easeInOutCubic.transform(x.clamp(0, 1));
-
 /// Un trajet qui passe par chaque repère (avancement, position, vitesse)
 /// avec une vitesse continue (Hermite cubique). Les vitesses trop fortes
 /// pour un segment sont bridées, pour que la frise ne recule jamais.
@@ -676,172 +674,9 @@ double Function(double x) smoothPath(List<(double, double, double)> keys) {
   };
 }
 
-/// Une frise d'affiches qui défile selon [path] (indice fractionnaire du
-/// film au centre, pour un avancement de 0 à 1 sur [travel] secondes). Le
-/// fond suit la vitesse : la couleur des films qui passent quand elle va
-/// vite, l'image du film central quand elle ralentit. À l'arrêt, la frise
-/// se range et le voile de lecture arrive sous [texts].
-class _Frise extends StatefulWidget {
-  const _Frise({
-    required this.inputs,
-    required this.items,
-    required this.travel,
-    required this.path,
-    required this.label,
-    required this.texts,
-    this.overlay,
-  });
-  final WrappedInputs inputs;
-  final List<ViewingEvent> items;
-  final double travel;
-  final double Function(double x) path;
-  final String Function(ViewingEvent e) label;
-  final List<Widget> Function(WrappedType type, Size size) texts;
-  final Widget? Function(double x, WrappedType type, Size size)? overlay;
-
-  @override
-  State<_Frise> createState() => _FriseState();
-}
-
-class _FriseState extends State<_Frise> {
-  /// Le film dont l'image est en fond : il ne change que quand la frise
-  /// ralentit assez pour qu'on la voie. À pleine vitesse, aucune image
-  /// n'est chargée ni décodée pour rien.
-  int _banner = 0;
-  bool _warmed = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_warmed) return;
-    _warmed = true;
-    // Les images des moments lents : le départ, le ralenti, l'arrivée.
-    final last = widget.items.length - 1;
-    final stops = {
-      0,
-      for (final x in [.5, .57, .64, 1.0])
-        widget.path(x).round().clamp(0, last),
-      last,
-    };
-    for (final i in stops) {
-      final image = widget.inputs.backdrop(widget.items[i]);
-      if (image != null) {
-        precacheImage(image.imageProvider, context, onError: (_, __) {});
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final inputs = widget.inputs;
-    final items = widget.items;
-    final travel = widget.travel;
-    final path = widget.path;
-    final label = widget.label;
-    final texts = widget.texts;
-    final overlay = widget.overlay;
-    final motion = WrappedClock.motionOf(context);
-    final t = WrappedClock.seconds(context);
-    final x = motion ? (t / travel).clamp(0.0, 1.0) : 1.0;
-    final last = (items.length - 1).toDouble();
-    final i = path(x).clamp(0.0, last);
-    const eps = .004;
-    final speed = motion && x < 1
-        ? ((path((x + eps).clamp(0, 1)) - path((x - eps).clamp(0, 1))) /
-                (2 * eps) /
-                travel)
-            .abs()
-        : 0.0;
-    final settle = motion ? WrappedClock.at(context, travel, length: 1.6) : 1.0;
-    final c = i.round().clamp(0, items.length - 1);
-    final clear =
-        x >= 1 ? 1.0 : (1 - speed / AppWrapped.friseClearSpeed).clamp(0.0, 1.0);
-    if (clear > .02) _banner = c;
-
-    Color tintAt(double at) {
-      final a = at.floor().clamp(0, items.length - 1);
-      final b = at.ceil().clamp(0, items.length - 1);
-      return Color.lerp(inputs.tint(items[a]), inputs.tint(items[b]),
-          at - at.floorToDouble())!;
-    }
-
-    return _Frame(builder: (context, size, type) {
-      final posterH = size.height * AppWrapped.frisePoster;
-      final posterW = posterH * 2 / 3;
-      final step = posterW + AppWrapped.friseGap;
-      final reach = (size.width / step / 2).ceil() + 2;
-      final extra = overlay?.call(x, type, size);
-      return [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(colors: [
-              tintAt((i - 4).clamp(0, last)),
-              tintAt(i),
-              tintAt((i + 4).clamp(0, last)),
-            ]),
-          ),
-        ),
-        Opacity(
-          opacity: clear,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 700),
-            child: KenBurns(
-                key: ValueKey(_banner),
-                child: WrappedImage(inputs.backdrop(items[_banner]))),
-          ),
-        ),
-        ColoredBox(color: AppColors.scrim.withValues(alpha: .35)),
-        WrappedScrim(opacity: settle),
-        Opacity(
-          opacity: 1 - settle * (1 - AppWrapped.friseSettleOpacity),
-          child: Transform.translate(
-            offset:
-                Offset(0, settle * size.height * AppWrapped.friseSettleOffset),
-            child: Transform.scale(
-              scale: 1 - settle * (1 - AppWrapped.friseSettleScale),
-              child: Stack(children: [
-                for (var k = math.max(0, c - reach);
-                    k <= math.min(items.length - 1, c + reach);
-                    k++)
-                  Positioned(
-                    left: size.width / 2 - posterW / 2 + (k - i) * step,
-                    top: size.height / 2 - posterH / 2,
-                    width: posterW,
-                    height: posterH,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppSpacing.xxs),
-                      child: inputs.poster(items[k]) == null
-                          ? ColoredBox(color: inputs.tint(items[k]))
-                          : KinosImage(
-                              image: inputs.poster(items[k]),
-                              disableBlur: true),
-                    ),
-                  ),
-              ]),
-            ),
-          ),
-        ),
-        Positioned(
-          top: size.height * .09,
-          left: 0,
-          right: 0,
-          child: Opacity(
-            opacity: 1 - settle,
-            child: Text(label(items[c]).toUpperCase(),
-                textAlign: TextAlign.center,
-                style: type.cap.copyWith(
-                    color: AppColors.textPrimary,
-                    letterSpacing:
-                        type.cap.fontSize! * AppWrapped.capTracking)),
-          ),
-        ),
-        if (extra != null) extra,
-        WrappedTextBlock(children: texts(type, size)),
-      ];
-    });
-  }
-}
-
+/// Le temps de l'année, dans la galerie de verre : chaque mois est une
+/// arête qui s'allume à hauteur de ses heures, de janvier à décembre ; le
+/// mois le plus chargé éclaire la brume autour de lui.
 class _TimeSlide extends StatelessWidget {
   const _TimeSlide({required this.inputs});
   final WrappedInputs inputs;
@@ -849,75 +684,166 @@ class _TimeSlide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final data = inputs.data;
-    final items = data.timeline;
-    final last = (items.length - 1).toDouble();
-    final peak = data.stats.busiestBucket;
-    final peakStart =
-        peak == null ? -1 : items.indexWhere((e) => e.at.month - 1 == peak);
-    final peakCount =
-        peak == null ? 0 : items.where((e) => e.at.month - 1 == peak).length;
-    const travel = AppWrapped.time - 4;
-    // Un seul élan : la frise accélère, traverse l'année, puis freine
-    // jusqu'au dernier film. Pas de ralenti en chemin : le mois le plus
-    // chargé se lit au passage.
-    double path(double x) => _easeInOut(x) * last;
-    final peakEnd = peakStart + peakCount - 1;
-
+    final stats = data.stats;
+    final peak = stats.busiestBucket;
     final month = peak == null
         ? ''
         : toBeginningOfSentenceCase(
             DateFormat('MMMM', _locale).format(DateTime(data.year, peak + 1)));
-    return _Frise(
-      inputs: inputs,
-      items: items,
-      travel: travel,
-      path: path,
-      label: (e) => DateFormat('d MMMM', _locale).format(e.at),
-      overlay: peak == null || peakCount < 2
-          ? null
-          : (x, type, size) {
-              // Visible tant que la frise traverse ce mois-là.
-              final i = path(x);
-              final on = (i - peakStart + 1).clamp(0.0, 1.0) *
-                  (peakEnd + 1 - i).clamp(0.0, 1.0);
-              if (on == 0) return null;
-              return Positioned(
-                left: size.width * AppWrapped.inset,
-                bottom: size.height * .12,
-                child: Opacity(
-                  opacity: on,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                        color: AppColors.scrim.withValues(alpha: .55),
-                        borderRadius: AppRadii.cardBorder),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-                      child: Text(
-                          '$month a compté pour ${formatHours(data.stats.buckets[peak])}.',
-                          style: type.small
-                              .copyWith(color: AppColors.textPrimary)),
-                    ),
-                  ),
+    final seconds = WrappedClock.seconds(context);
+    final motion = WrappedClock.motionOf(context);
+    return _Frame(
+        builder: (context, size, type) => [
+              GalaxyBackdrop(
+                tints: [inputs.tint(data.filmOfYear?.event)],
+                focus: const Offset(.72, .55),
+                veil: (center: const Offset(.22, .5), radius: .34),
+                corridor: .55,
+                blades: AppWrapped.galaxyBlades - 8,
+                seed: data.year,
+              ),
+              CustomPaint(
+                painter: _MonthEdges(
+                  buckets: stats.buckets,
+                  peak: peak,
+                  seconds: motion ? seconds : 99,
+                  tint: inputs.tint(data.filmOfYear?.event),
+                  labels: [
+                    for (var m = 1; m <= 12; m++)
+                      DateFormat('MMMMM', _locale)
+                          .format(DateTime(data.year, m))
+                          .toUpperCase()
+                  ],
+                  label: type.cap,
                 ),
-              );
-            },
-      texts: (type, size) => [
-        WrappedText('Vous avez passé',
-            style: type.cap, at: travel + .6, caps: true),
-        SizedBox(height: size.height * .025),
-        WrappedText(
-            formatHours(data.stats.seconds).replaceFirst(' h', ' heures'),
-            style: type.big,
-            at: travel + 1.6),
-        SizedBox(height: size.height * .025),
-        WrappedText(
-            'devant l\'écran en ${data.year}${_daysPhrase(data.stats.seconds)}.',
-            style: type.small,
-            at: travel + 3),
-      ],
-    );
+              ),
+              WrappedTextBlock(widthFraction: .42, children: [
+                WrappedText('Vous avez passé',
+                    style: type.cap, at: .4, caps: true),
+                SizedBox(height: size.height * .025),
+                WrappedText(
+                    formatHours(stats.seconds).replaceFirst(' h', ' heures'),
+                    style: type.big,
+                    at: 1.2),
+                SizedBox(height: size.height * .025),
+                WrappedText(
+                    'devant l\'écran en ${data.year}${_daysPhrase(stats.seconds)}.',
+                    style: type.small,
+                    at: 2.6),
+                if (peak != null && stats.buckets[peak] > 0) ...[
+                  SizedBox(height: size.height * .015),
+                  WrappedText(
+                      '$month a compté pour ${formatHours(stats.buckets[peak])}.',
+                      style: type.small,
+                      at: _MonthEdges.risen + 1),
+                ],
+              ]),
+            ]);
   }
+}
+
+class _MonthEdges extends CustomPainter {
+  _MonthEdges(
+      {required this.buckets,
+      required this.peak,
+      required this.seconds,
+      required this.tint,
+      required this.labels,
+      required this.label});
+  final List<int> buckets;
+  final int? peak;
+  final double seconds;
+  final Color tint;
+  final List<String> labels;
+  final TextStyle label;
+
+  // Les arêtes montent une à une à partir de [_start], chacune en
+  // [_rise] secondes ; tout est levé à [risen].
+  static const _start = 1.0, _step = .12, _rise = 1.6;
+  static const risen = _start + 11 * _step + _rise;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final x0 = w * .5, x1 = w * .92, top = h * .2, bottom = h * .8;
+    final most = buckets.fold(0, math.max);
+    final hsl = HSLColor.fromColor(tint);
+    final sat = math.min(hsl.saturation, AppWrapped.galaxyMaxSaturation);
+    Color light(double l, double a) =>
+        HSLColor.fromAHSL(a.clamp(0.0, 1.0), hsl.hue, sat, l).toColor();
+    final count = math.min(12, buckets.length);
+    for (var i = 0; i < count; i++) {
+      final x = x0 + (i + .5) / 12 * (x1 - x0);
+      final hot = i == peak;
+      final p = ((seconds - _start - i * _step) / _rise).clamp(0.0, 1.0);
+      final e = Curves.easeOutCubic.transform(p);
+      final v = most == 0 ? 0.0 : buckets[i] / most;
+      final y = bottom - (bottom - top) * v * e;
+      // L'arête de verre, éteinte sur toute sa hauteur.
+      canvas.drawLine(
+          Offset(x, top - h * .04),
+          Offset(x, bottom),
+          Paint()
+            ..color = AppColors.textPrimary.withValues(alpha: .08)
+            ..strokeWidth = math.max(1, w / 1600));
+      if (v > 0 && e > 0) {
+        final shader = ui.Gradient.linear(Offset(x, y), Offset(x, bottom), [
+          light(hot ? .96 : .86, hot ? 1 : .85),
+          light(.7, .25),
+        ]);
+        canvas.drawLine(
+            Offset(x, y),
+            Offset(x, bottom),
+            Paint()
+              ..shader = shader
+              ..blendMode = BlendMode.plus
+              ..strokeWidth = w / 1600 * (hot ? 14 : 9)
+              ..color = AppColors.textPrimary.withValues(alpha: .14));
+        canvas.drawLine(
+            Offset(x, y),
+            Offset(x, bottom),
+            Paint()
+              ..shader = shader
+              ..blendMode = BlendMode.plus
+              ..strokeWidth = math.max(1.2, w / 1600 * (hot ? 3.2 : 2)));
+        // L'éclat au sommet.
+        final r = w * (hot ? .035 : .018);
+        canvas.drawCircle(
+            Offset(x, y),
+            r,
+            Paint()
+              ..blendMode = BlendMode.plus
+              ..shader = ui.Gradient.radial(Offset(x, y), r,
+                  [light(.95, hot ? .7 : .45), light(.95, 0)]));
+        // Le mois le plus chargé éclaire la brume, une fois levé.
+        if (hot && e > .9) {
+          final halo = (e - .9) * 10;
+          canvas.drawCircle(
+              Offset(x, y),
+              w * .3,
+              Paint()
+                ..blendMode = BlendMode.plus
+                ..shader = ui.Gradient.radial(Offset(x, y), w * .3,
+                    [light(.6, .12 * halo), light(.6, 0)]));
+        }
+      }
+      // L'initiale du mois.
+      final text = TextPainter(
+          text: TextSpan(
+              text: labels[i],
+              style: label.copyWith(
+                  color:
+                      AppColors.textPrimary.withValues(alpha: hot ? 1 : .45))),
+          textDirection: ui.TextDirection.ltr)
+        ..layout();
+      text.paint(canvas, Offset(x - text.width / 2, bottom + h * .03));
+      text.dispose();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MonthEdges old) =>
+      old.seconds != seconds || old.tint != tint || old.peak != peak;
 }
 
 /// Une matrice de saturation : 1 garde les couleurs, 0 donne du noir et
@@ -2086,7 +2012,9 @@ class _StoryPage extends ConsumerWidget {
     final look = kind == WrappedSummaryKind.films ? _archetypeLook(w) : null;
     // L'âme sœur, quand elle signe la story de l'archétype.
     final soulmate = look == null ? null : data.soulmate?.friend;
-    final ground = look?.ground ?? storyColor(look?.tint ?? w.tint(lead));
+    // Les autres pages sont dans la galerie de verre, teintée par leur film.
+    final galaxy = look == null;
+    final ground = look?.ground ?? AppWrapped.galaxyGround;
     final ink = storyInk(ground);
     final soft = ink.withValues(alpha: .72);
     final line = ink.withValues(alpha: .26);
@@ -2141,7 +2069,7 @@ class _StoryPage extends ConsumerWidget {
           );
       // Les chiffres du bas : chaque colonne centrée sur sa moitié (ou son
       // tiers), les filets posés à part sans rien décaler.
-      Widget numbers(List<(String, String)> items) => SizedBox(
+      Widget numberRow(List<(String, String)> items) => SizedBox(
             height: 15 * u,
             child: LayoutBuilder(
                 builder: (context, box) => Stack(children: [
@@ -2221,6 +2149,19 @@ class _StoryPage extends ConsumerWidget {
                     ])),
           );
 
+      // Les chiffres, posés sur un panneau du matériau de l'app dans la
+      // galerie.
+      Widget numbers(List<(String, String)> items) => !galaxy
+          ? numberRow(items)
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.textPrimary.withValues(alpha: .05),
+                borderRadius: BorderRadius.circular(4 * u),
+                border: Border.all(
+                    color: AppColors.textPrimary.withValues(alpha: .14)),
+              ),
+              child: numberRow(items));
+
       final content = switch (kind) {
         WrappedSummaryKind.year =>
           _yearStory(context, u, capText, condText, poster, body, soft),
@@ -2236,13 +2177,26 @@ class _StoryPage extends ConsumerWidget {
         child: ColoredBox(
           color: ground,
           child: Stack(fit: StackFit.expand, children: [
-            // Des nappes de couleur tirées du film de la page, qui se
-            // fondent sous le grain : l'affiche nette reste la seule image.
-            CustomPaint(
-                painter: StoryMesh(
-                    ground: ground,
-                    seed: (look?.watermark ?? lead?.identity ?? '').hashCode ^
-                        kind.index)),
+            // La galerie de verre, figée, dans la teinte du film de la
+            // page ; l'archétype garde ses nappes, sa matière à lui.
+            if (galaxy)
+              CustomPaint(
+                  painter: GalaxyPainter(
+                      tints: [w.tint(lead)],
+                      seconds: 8,
+                      motion: false,
+                      focus: landscape
+                          ? const Offset(.3, .42)
+                          : const Offset(.5, .34),
+                      corridor: .35,
+                      blades: AppWrapped.galaxyBlades - 8,
+                      dim: AppWrapped.storyGalaxyLight,
+                      seed: (lead?.identity ?? '').hashCode ^ kind.index))
+            else
+              CustomPaint(
+                  painter: StoryMesh(
+                      ground: ground,
+                      seed: (look.watermark).hashCode ^ kind.index)),
             // Le chiffre géant en filigrane, qui déborde du cadre.
             // (Pas pour le temps : son cadran porte déjà le chiffre.)
             if (kind != WrappedSummaryKind.time)

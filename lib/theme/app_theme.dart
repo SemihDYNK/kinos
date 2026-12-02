@@ -477,16 +477,6 @@ abstract final class AppWrapped {
   /// diapo 16:9 de même largeur, agrandie de ce facteur.
   static const storyTextScale = 1.5;
 
-  /// La frise : hauteur des affiches (fraction de la diapo), écart, vitesse
-  /// au-delà de laquelle l'image du film central s'efface (films par
-  /// seconde), et sa place une fois rangée.
-  static const frisePoster = .30;
-  static const friseGap = 10.0;
-  static const friseClearSpeed = 3.0;
-  static const friseSettleScale = .5;
-  static const friseSettleOffset = .34;
-  static const friseSettleOpacity = .55;
-
   /// La galerie de verre, décor des cartons (comme l'intro Galaxie) : le
   /// fond, la saturation maximale de la teinte, le nombre de lames, la
   /// vitesse du travelling (profondeur par seconde) et la force du voile
@@ -496,6 +486,9 @@ abstract final class AppWrapped {
   static const galaxyBlades = 20;
   static const galaxySpeed = .05;
   static const galaxyVeil = .6;
+
+  /// La lumière des arêtes derrière une story, chargée de texte.
+  static const storyGalaxyLight = .4;
 
   /// La lame de verre qui passe d'une diapo à l'autre : durée, largeur et
   /// inclinaison (fractions de la largeur), traînée de lumière derrière.
