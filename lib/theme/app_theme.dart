@@ -1,4 +1,5 @@
 import 'package:kinos/util/motion_input.dart';
+import 'package:kinos/widgets/shared/glass_button.dart';
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
@@ -222,9 +223,11 @@ abstract final class AppGlass {
 
 /// La matière des éléments flottants (capsule, menus, fenêtres, boutons
 /// secondaires, puces) : graphite translucide et flou, un voile plus clair
-/// en haut, un liseré lumineux sur le bord haut, une lueur qui monte du bas
-/// et une ombre portée qui donne la profondeur. Toujours neutre : la
-/// lumière est blanche, jamais teintée.
+/// en haut, un liseré lumineux sur le bord haut (et, plus faible, sur le
+/// bord bas), une lueur qui monte du bas et une ombre portée qui donne la
+/// profondeur. La lumière des bords est toujours blanche ; sur une fiche,
+/// seul le remplissage des boutons et la lueur du bas prennent la teinte
+/// claire de l'image ([GlassTint]).
 abstract final class AppMaterial {
   /// Voile vertical posé sur la couleur de fond du panneau.
   static const sheenTop = Color(0x0AFFFFFF);
@@ -234,6 +237,17 @@ abstract final class AppMaterial {
   static const edge = Color(0x14FFFFFF);
   static const highlight = Color(0x24FFFFFF);
   static const highlightDepth = 12.0;
+
+  /// Le liseré du bord bas, plus faible que celui du haut, qui remonte
+  /// sur quelques pixels.
+  static const lowlight = Color(0x12FFFFFF);
+  static const lowlightDepth = 8.0;
+
+  /// Bouton de verre sur une fiche : la part de teinte claire dans son
+  /// remplissage (au repos, puis survolé) et dans la lueur du bas.
+  static const tintFill = .10;
+  static const tintFillActive = .16;
+  static const tintGlow = .14;
 
   /// Lueur qui monte du bas : part de la hauteur, bornée.
   static const glow = Color(0x0DFFFFFF);
@@ -409,6 +423,10 @@ abstract final class AppDetailLayout {
   static const seriesEpisodeColumns = 4;
   static const tintTailHeight = 112.0;
   static const tintFadeStart = .80;
+
+  /// Part de la teinte dans le fond de toute la fiche, sous le bandeau
+  /// ([AppTokens.heroDeep]).
+  static const pageTint = .45;
   static const movieViewportFraction = .86;
   static const movieMinHeight = 760.0;
   static const movieBottomPadding = 48.0;
@@ -1291,9 +1309,19 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.density,
     required this.heroTint,
     required this.heroTextSecondary,
+    this.heroLight = AppColors.textPrimary,
   });
 
   final AppDensity density;
+
+  /// La teinte claire de l'image courante (bouton Lire et verre des
+  /// boutons d'une fiche) ; blanc sans teinte.
+  final Color heroLight;
+
+  /// Le fond d'une fiche sous son bandeau : la teinte, assombrie vers le
+  /// noir de l'app, pour que la page entière garde l'ambiance de l'image.
+  Color get heroDeep =>
+      Color.lerp(AppColors.background, heroTint, AppDetailLayout.pageTint)!;
 
   /// Dominante courante du bandeau. Déjà bridée par le service de palette.
   final Color heroTint;
@@ -1312,11 +1340,13 @@ class AppTokens extends ThemeExtension<AppTokens> {
     AppDensity? density,
     Color? heroTint,
     Color? heroTextSecondary,
+    Color? heroLight,
   }) =>
       AppTokens(
         density: density ?? this.density,
         heroTint: heroTint ?? this.heroTint,
         heroTextSecondary: heroTextSecondary ?? this.heroTextSecondary,
+        heroLight: heroLight ?? this.heroLight,
       );
 
   @override
@@ -1328,6 +1358,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       heroTextSecondary:
           Color.lerp(heroTextSecondary, other.heroTextSecondary, t) ??
               heroTextSecondary,
+      heroLight: Color.lerp(heroLight, other.heroLight, t) ?? heroLight,
     );
   }
 }
@@ -1345,6 +1376,7 @@ ThemeData buildAppTheme({
   AppDensity density = AppDensity.desk,
   Color heroTint = AppColors.heroFallback,
   Color heroTextSecondary = AppColors.textSecondary,
+  Color heroLight = AppColors.textPrimary,
 }) {
   const scheme = ColorScheme.dark(
     surface: AppColors.background,
@@ -1380,6 +1412,7 @@ ThemeData buildAppTheme({
         density: density,
         heroTint: heroTint,
         heroTextSecondary: heroTextSecondary,
+        heroLight: heroLight,
       ),
     ],
     // Les 15 slots Material sont couverts explicitement : aucun ne doit
@@ -1419,9 +1452,11 @@ ThemeData buildAppTheme({
       space: 1,
     ),
 
-    // Bouton principal : blanc plein, jamais teinté par la palette.
+    // Bouton principal : blanc plein ; sur une fiche, la teinte claire de
+    // l'image ([GlassTint]).
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
+        backgroundBuilder: glassPrimaryBackground,
         backgroundColor: const WidgetStatePropertyAll(AppColors.textPrimary),
         foregroundColor: const WidgetStatePropertyAll(AppColors.background),
         textStyle: const WidgetStatePropertyAll(AppTypography.button),
@@ -1439,13 +1474,10 @@ ThemeData buildAppTheme({
         foregroundColor: const WidgetStatePropertyAll(AppColors.textPrimary),
         textStyle: const WidgetStatePropertyAll(AppTypography.button),
         minimumSize: WidgetStatePropertyAll(Size(0, density.minTarget)),
-        // Bouton secondaire : une pastille de verre, plus claire au survol.
-        backgroundColor: WidgetStateProperty.resolveWith((states) =>
-            states.contains(WidgetState.hovered) ||
-                    states.contains(WidgetState.focused) ||
-                    states.contains(WidgetState.pressed)
-                ? AppMaterial.activeFill
-                : AppMaterial.idleFill),
+        // Bouton secondaire : une pastille de verre (liseré, lueur du bas),
+        // plus claire au survol ; teintée sur une fiche ([GlassTint]).
+        backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+        backgroundBuilder: glassButtonBackground,
         side: const WidgetStatePropertyAll(
           BorderSide(color: AppMaterial.idleEdge),
         ),

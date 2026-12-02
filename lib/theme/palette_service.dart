@@ -27,7 +27,12 @@ class HeroPalette {
     required this.tint,
     required this.textSecondary,
     required this.isFallback,
+    this.light = AppColors.textPrimary,
   });
+
+  /// La même teinte, très claire : le bouton Lire d'une fiche et le
+  /// remplissage de ses boutons de verre. Blanc pour le repli neutre.
+  final Color light;
 
   /// Fond du bandeau, déjà bridé.
   final Color tint;
@@ -54,10 +59,11 @@ class HeroPalette {
   bool operator ==(Object other) =>
       other is HeroPalette &&
       other.tint == tint &&
-      other.textSecondary == textSecondary;
+      other.textSecondary == textSecondary &&
+      other.light == light;
 
   @override
-  int get hashCode => Object.hash(tint, textSecondary);
+  int get hashCode => Object.hash(tint, textSecondary, light);
 }
 
 // ---------------------------------------------------------------------------
@@ -71,6 +77,18 @@ abstract final class TintLimits {
 
   /// Plafond de saturation. Au-delà, on lit une couleur et non une ambiance.
   static const maxSaturation = 0.40;
+
+  /// Plafond de la teinte vive, au choix dans les réglages (fiches).
+  static const vividMaxSaturation = 0.70;
+
+  /// La teinte claire (bouton Lire, verre des boutons) : sa clarté, et sa
+  /// saturation selon la teinte bridée ou vive.
+  static const lightLightness = 0.80;
+  static const lightSaturation = 0.50;
+  static const vividLightSaturation = 0.75;
+
+  /// Contraste minimal du texte sombre sur la teinte claire.
+  static const minLightContrast = 7.0;
 
   /// En dessous, la jaquette est trop désaturée : le résultat serait un
   /// gris-brun indéfinissable. Mieux vaut le repli neutre.
@@ -130,34 +148,41 @@ class PaletteService {
   /// [seedColor] permet de passer la couleur moyenne du blurhash renvoyé par
   /// Jellyfin : elle sert d'affichage immédiat avant que la jaquette soit
   /// téléchargée. Elle passe par le même bridage.
+  ///
+  /// [vivid] : la teinte vive des fiches (réglage) — la couleur la plus
+  /// vibrante de l'image plutôt que la plus sourde, moins bridée en
+  /// saturation. Elle a son propre cache.
   Future<HeroPalette> forItem({
     required String itemId,
     required ImageProvider image,
+    bool vivid = false,
   }) {
-    return _inFlight.putIfAbsent(itemId, () async {
+    final key = vivid ? 'vivid:$itemId' : itemId;
+    return _inFlight.putIfAbsent(key, () async {
       try {
-        final cached = await _cache.read(itemId);
-        if (cached != null) return _buildFrom(Color(cached));
+        final cached = await _cache.read(key);
+        if (cached != null) return _buildFrom(Color(cached), vivid: vivid);
 
-        final extracted = await _extract(image);
+        final extracted = await _extract(image, vivid: vivid);
         if (extracted == null) return HeroPalette.fallback;
 
-        await _cache.write(itemId, extracted.toARGB32());
-        return _buildFrom(extracted);
+        await _cache.write(key, extracted.toARGB32());
+        return _buildFrom(extracted, vivid: vivid);
       } catch (_) {
         return HeroPalette.fallback;
       } finally {
-        _inFlight.remove(itemId);
+        _inFlight.remove(key);
       }
     });
   }
 
   /// Version synchrone à partir d'une couleur déjà connue (blurhash).
-  HeroPalette fromSeed(Color seed) => _buildFrom(seed);
+  HeroPalette fromSeed(Color seed, {bool vivid = false}) =>
+      _buildFrom(seed, vivid: vivid);
 
   // -------------------------------------------------------------------------
 
-  Future<Color?> _extract(ImageProvider image) async {
+  Future<Color?> _extract(ImageProvider image, {bool vivid = false}) async {
     final generator = await PaletteGenerator.fromImageProvider(
       // ImageConfiguration.size is only a hint; enforce the decode dimensions.
       ResizeImage(image,
@@ -167,6 +192,12 @@ class PaletteService {
       maximumColorCount: TintLimits.maxColorCount,
     );
 
+    // Vive : la couleur signature de l'image, saturée, comme une pochette.
+    if (vivid) {
+      return generator.vibrantColor?.color ??
+          generator.darkVibrantColor?.color ??
+          generator.dominantColor?.color;
+    }
     // DarkMuted d'abord : c'est la seule cible pensée pour un fond sombre.
     // Les autres sont trop lumineuses et sortent des bornes après bridage.
     return generator.darkMutedColor?.color ??
@@ -174,7 +205,7 @@ class PaletteService {
         generator.dominantColor?.color;
   }
 
-  HeroPalette _buildFrom(Color raw) {
+  HeroPalette _buildFrom(Color raw, {bool vivid = false}) {
     final hsl = HSLColor.fromColor(raw);
 
     // Jaquette trop désaturée : le repli neutre est plus beau qu'un gris sale.
@@ -183,7 +214,11 @@ class PaletteService {
     }
 
     final tint = hsl
-        .withSaturation(hsl.saturation.clamp(0.0, TintLimits.maxSaturation))
+        .withSaturation(hsl.saturation.clamp(
+            0.0,
+            vivid
+                ? TintLimits.vividMaxSaturation
+                : TintLimits.maxSaturation))
         .withLightness(
           hsl.lightness.clamp(TintLimits.minLightness, TintLimits.maxLightness),
         )
@@ -208,7 +243,24 @@ class PaletteService {
       tint: tint,
       textSecondary: effectiveSecondary,
       isFallback: false,
+      light: _light(hsl, vivid: vivid),
     );
+  }
+
+  /// La teinte très claire : jamais plus saturée que l'image, assez claire
+  /// pour du texte sombre (vérifié ; sinon un cran plus claire).
+  Color _light(HSLColor hsl, {required bool vivid}) {
+    final saturation = math.min(hsl.saturation,
+        vivid ? TintLimits.vividLightSaturation : TintLimits.lightSaturation);
+    var lightness = TintLimits.lightLightness;
+    var light = HSLColor.fromAHSL(1, hsl.hue, saturation, lightness).toColor();
+    while (contrastRatio(AppColors.background, light) <
+            TintLimits.minLightContrast &&
+        lightness < .96) {
+      lightness += .02;
+      light = HSLColor.fromAHSL(1, hsl.hue, saturation, lightness).toColor();
+    }
+    return light;
   }
 
   /// Cherche la clarté la plus basse (donc la plus proche de la teinte, la

@@ -37,5 +37,6 @@ final appThemeProvider = Provider<ThemeData>((ref) {
     density: density,
     heroTint: palette.tint,
     heroTextSecondary: palette.textSecondary,
+    heroLight: palette.light,
   );
 });

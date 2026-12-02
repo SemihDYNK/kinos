@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinos/widgets/shared/glass_button.dart';
 
 import 'package:kinos/models/items/item_shared_models.dart';
 import 'package:kinos/screens/details_screens/person_detail_screen.dart';
@@ -275,7 +276,7 @@ class _CastTile extends StatelessWidget {
                         style: Theme.of(context)
                             .textTheme
                             .bodyMedium
-                            ?.copyWith(color: AppColors.textSecondary),
+                            ?.copyWith(color: secondaryTextOf(context)),
                       ),
                     ),
                   ),

@@ -83,8 +83,21 @@ est découpé à ses contours, jamais appliqué au bandeau. La largeur
 `AdaptiveLayout.of(context).sideBarWidth` réserve l'espace des textes et actions,
 pas celui de l'image ou du dégradé. Les grilles de jaquettes restent neutres.
 
-Ne se teignent jamais non plus : anneau de focus, bouton de lecture
-principal, barres de progression.
+Ne se teignent jamais non plus : anneau de focus, barres de progression.
+
+Fiches (film, série, épisode — `MediaDetailScaffold`), validé le
+2 décembre 2026 : toute la page prend l'ambiance de l'image, façon Apple
+Music. Le fond descend de la teinte vers `heroDeep` (teinte assombrie),
+les textes secondaires prennent `heroTextSecondary`, et sous `GlassTint`
+les boutons de verre reçoivent un voile de la teinte claire
+(`heroLight`) ; le bouton Lire en est rempli. Teinte bridée (règles
+ci-dessus) ou vive au choix dans les réglages (« Teinte des fiches »).
+Hors des fiches, le bouton Lire reste blanc et les boutons neutres.
+
+Matériau des boutons et panneaux (`AppMaterial`, `MaterialLight`) :
+liseré blanc en haut, plus faible en bas, flancs éteints, lueur qui monte
+du bas. Discret — ne jamais le renforcer ; la lumière des bords reste
+blanche, seule la lueur et le remplissage se teintent.
 
 ### Texte sur image
 

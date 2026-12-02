@@ -27,6 +27,7 @@ import 'package:kinos/widgets/shared/pull_to_refresh.dart';
 import 'package:kinos/widgets/shared/scroll_pinned_back_button.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
 import 'package:kinos/widgets/shared/appear_in.dart';
+import 'package:kinos/widgets/shared/glass_button.dart';
 
 /// Écran de détail film/série (et fiche Seerr, cf. `SeerrDetailsScreen`) —
 /// même langage visuel que le tableau de bord : bandeau plein cadre teinté
@@ -208,6 +209,7 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
     final palette = await ref.read(paletteServiceProvider).forItem(
           itemId: itemId,
           image: image.imageProvider,
+          vivid: ref.read(detailTintVividProvider),
         );
 
     if (!mounted || !identical(_lastPaletteImage, image)) return;
@@ -236,120 +238,160 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
     return PullToRefresh(
       onRefresh: widget.onRefresh,
       refreshOnStart: true,
-      child: (context) => Scaffold(
-        backgroundColor: AppColors.background,
-        // Le bouton retour glisse dans le coin de la fenêtre dès que la
-        // fiche défile, comme sur la page d'un genre : il ne recouvre plus
-        // le contenu qui passe dessous.
-        body: ScrollPinnedBackButton(
-          restLeft: sidebar + AppSpacing.sm,
-          restTop: MediaQuery.paddingOf(context).top + AppSpacing.sm,
-          frostedAtRest: true,
-          onBack: () => context.router.popBack(),
-          child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverStack(children: [
-                  SliverPositioned.fill(
-                      child: AnimatedContainer(
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : AppDurations.heroTint,
-                    decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            stops: widget.cinematic
-                                ? const [0, AppDetailLayout.tintFadeStart, 1]
-                                : null,
-                            colors: widget.cinematic
-                                ? [
-                                    context.tokens.heroTint,
-                                    context.tokens.heroTint,
-                                    AppColors.background
-                                  ]
-                                : [
-                                    context.tokens.heroTint,
-                                    AppColors.background
-                                  ])),
-                  )),
-                  SliverMainAxisGroup(slivers: [
-                    SliverToBoxAdapter(
-                        child: LayoutBuilder(builder: (context, constraints) {
-                      final available = constraints.maxWidth - sidebar;
-                      return ConstrainedBox(
-                          constraints: BoxConstraints(
-                              minHeight: (MediaQuery.sizeOf(context).height *
-                                      (widget.seriesLayout
-                                          ? AppDetailLayout
-                                              .seriesViewportFraction
-                                          : widget.cinematic
-                                              ? AppDetailLayout
-                                                  .movieViewportFraction
-                                              : AppDetailLayout
-                                                  .viewportHeightFraction))
-                                  .clamp(
-                                      widget.seriesLayout
-                                          ? AppDetailLayout.seriesMinHeight *
-                                              context.tokens.density.scale
-                                          : widget.cinematic
-                                              ? AppDetailLayout.movieMinHeight *
-                                                  context.tokens.density.scale
-                                              : AppDetailLayout.minHeightFor(
-                                                  context.tokens.density),
-                                      double.infinity)),
-                          child:
-                              Stack(alignment: Alignment.bottomLeft, children: [
-                            Positioned.fill(
-                                child: MediaArtwork(
-                                    child: HomeHeroBackdrop(
-                                        image: image,
-                                        fallback: switch (
-                                            MediaNavigationScope.tagOf(
-                                                context)) {
-                                          MediaNavigationOrigin origin =>
-                                            origin.image,
-                                          _ => null,
-                                        },
-                                        cinematic: widget.cinematic))),
-                            Padding(
-                                padding: EdgeInsetsDirectional.fromSTEB(
-                                    sidebar + AppSpacing.screenPadding,
-                                    AppDetailLayout.topPadding,
-                                    AppSpacing.screenPadding,
-                                    widget.cinematic
-                                        ? AppDetailLayout.movieBottomPadding
-                                        : AppHeroLayout.titleBottomSpace),
-                                child: SizedBox(
-                                    width: available *
-                                        (available < AppHeroLayout.narrowWidth
-                                            ? AppHeroLayout
-                                                .narrowTextWidthFraction
-                                            : AppHeroLayout.textWidthFraction),
-                                    child: _TitleBlock(
-                                        widget: widget,
-                                        availableWidth: available,
-                                        onMore: widget.actions == null
-                                            ? null
-                                            : () => _showActions(context)))),
-                          ]));
-                    })),
-                    if (widget.cinematic)
-                      SliverToBoxAdapter(
-                          child: SizedBox(
-                              key: const ValueKey('detail-tint-fade'),
-                              height: widget.seriesLayout
-                                  ? AppDetailLayout.seriesTintTailHeight
-                                  : AppDetailLayout.tintTailHeight)),
-                  ]),
-                ]),
-                ...widget.content(context, padding),
-                const DefaultSliverBottomPadding(),
-              ]),
-        ),
-      ),
+      // Toute la fiche prend l'ambiance de l'image : fond assombri de la
+      // teinte, boutons de verre teintés, bouton Lire de sa teinte claire.
+      child: (context) => GlassTint(
+          child: Theme(
+              // Les textes secondaires de la fiche prennent sa teinte.
+              data: _tintedText(
+                  Theme.of(context), context.tokens.heroTextSecondary),
+              child: Scaffold(
+                backgroundColor: context.tokens.heroDeep,
+                // Le bouton retour glisse dans le coin de la fenêtre dès que la
+                // fiche défile, comme sur la page d'un genre : il ne recouvre plus
+                // le contenu qui passe dessous.
+                body: ScrollPinnedBackButton(
+                  restLeft: sidebar + AppSpacing.sm,
+                  restTop: MediaQuery.paddingOf(context).top + AppSpacing.sm,
+                  frostedAtRest: true,
+                  onBack: () => context.router.popBack(),
+                  child: CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        SliverStack(children: [
+                          SliverPositioned.fill(
+                              child: AnimatedContainer(
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : AppDurations.heroTint,
+                            decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    stops: widget.cinematic
+                                        ? const [
+                                            0,
+                                            AppDetailLayout.tintFadeStart,
+                                            1
+                                          ]
+                                        : null,
+                                    colors: widget.cinematic
+                                        ? [
+                                            context.tokens.heroTint,
+                                            context.tokens.heroTint,
+                                            context.tokens.heroDeep
+                                          ]
+                                        : [
+                                            context.tokens.heroTint,
+                                            context.tokens.heroDeep
+                                          ])),
+                          )),
+                          SliverMainAxisGroup(slivers: [
+                            SliverToBoxAdapter(child:
+                                LayoutBuilder(builder: (context, constraints) {
+                              final available = constraints.maxWidth - sidebar;
+                              return ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                      minHeight: (MediaQuery.sizeOf(context)
+                                                  .height *
+                                              (widget.seriesLayout
+                                                  ? AppDetailLayout
+                                                      .seriesViewportFraction
+                                                  : widget.cinematic
+                                                      ? AppDetailLayout
+                                                          .movieViewportFraction
+                                                      : AppDetailLayout
+                                                          .viewportHeightFraction))
+                                          .clamp(
+                                              widget.seriesLayout
+                                                  ? AppDetailLayout
+                                                          .seriesMinHeight *
+                                                      context
+                                                          .tokens.density.scale
+                                                  : widget.cinematic
+                                                      ? AppDetailLayout
+                                                              .movieMinHeight *
+                                                          context.tokens.density
+                                                              .scale
+                                                      : AppDetailLayout
+                                                          .minHeightFor(context
+                                                              .tokens.density),
+                                              double.infinity)),
+                                  child: Stack(
+                                      alignment: Alignment.bottomLeft,
+                                      children: [
+                                        Positioned.fill(
+                                            child: MediaArtwork(
+                                                child: HomeHeroBackdrop(
+                                                    image: image,
+                                                    fallback: switch (
+                                                        MediaNavigationScope
+                                                            .tagOf(context)) {
+                                                      MediaNavigationOrigin
+                                                        origin =>
+                                                        origin.image,
+                                                      _ => null,
+                                                    },
+                                                    cinematic:
+                                                        widget.cinematic))),
+                                        Padding(
+                                            padding:
+                                                EdgeInsetsDirectional.fromSTEB(
+                                                    sidebar +
+                                                        AppSpacing
+                                                            .screenPadding,
+                                                    AppDetailLayout.topPadding,
+                                                    AppSpacing.screenPadding,
+                                                    widget.cinematic
+                                                        ? AppDetailLayout
+                                                            .movieBottomPadding
+                                                        : AppHeroLayout
+                                                            .titleBottomSpace),
+                                            child: SizedBox(
+                                                width: available *
+                                                    (available <
+                                                            AppHeroLayout
+                                                                .narrowWidth
+                                                        ? AppHeroLayout
+                                                            .narrowTextWidthFraction
+                                                        : AppHeroLayout
+                                                            .textWidthFraction),
+                                                child: _TitleBlock(
+                                                    widget: widget,
+                                                    availableWidth: available,
+                                                    onMore: widget.actions ==
+                                                            null
+                                                        ? null
+                                                        : () => _showActions(
+                                                            context)))),
+                                      ]));
+                            })),
+                            if (widget.cinematic)
+                              SliverToBoxAdapter(
+                                  child: SizedBox(
+                                      key: const ValueKey('detail-tint-fade'),
+                                      height: widget.seriesLayout
+                                          ? AppDetailLayout.seriesTintTailHeight
+                                          : AppDetailLayout.tintTailHeight)),
+                          ]),
+                        ]),
+                        ...widget.content(context, padding),
+                        const DefaultSliverBottomPadding(),
+                      ]),
+                ),
+              ))),
     );
   }
+}
+
+ThemeData _tintedText(ThemeData theme, Color secondary) {
+  final text = theme.textTheme;
+  return theme.copyWith(
+      textTheme: text.copyWith(
+    bodySmall: text.bodySmall?.copyWith(color: secondary),
+    labelMedium: text.labelMedium?.copyWith(color: secondary),
+    labelSmall: text.labelSmall?.copyWith(color: secondary),
+  ));
 }
 
 class _TitleBlock extends StatelessWidget {
@@ -365,11 +407,8 @@ class _TitleBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final secondary =
         AppColors.textPrimary.withValues(alpha: AppHeroLayout.secondaryOpacity);
-    final iconStyle = IconButton.styleFrom(
-        foregroundColor: AppColors.textPrimary,
-        backgroundColor: AppPlayerStyle.controlSurface,
-        side: const BorderSide(color: AppMaterial.idleEdge),
-        shape: const CircleBorder());
+    // Le verre des boutons ronds, teinté par la fiche ([GlassTint]).
+    const iconStyle = glassIconButtonStyle;
     Widget action(Widget icon, String tooltip, VoidCallback callback) =>
         FocusRing(
             borderRadius: AppMaterial.pill,
@@ -389,99 +428,102 @@ class _TitleBlock extends StatelessWidget {
         // n'est découpé, les nouveaux éléments entrent déjà en fondu.
         clipBehavior: Clip.none,
         child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          MediaArtwork(
-              title: true,
-              child: MediaHeroTitle(
-                  title: widget.title,
-                  logo: widget.useTitleLogo && widget.parentLink == null
-                      ? widget.backDrops?.logo ?? widget.item?.tvPosterLogo
-                      : null,
-                  availableWidth: availableWidth)),
-          if (parent != null)
-            Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.xs),
-                child: FocusRing(
-                    borderRadius: AppMaterial.pill,
-                    onActivate: parent.onTap,
-                    child: ExcludeFocus(
-                        child: TextButton.icon(
-                            onPressed: parent.onTap,
-                            icon: const Icon(
-                                Icons.subdirectory_arrow_right_rounded),
-                            label: Text(parent.label,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis))))),
-          if (widget.originalTitle?.trim().isNotEmpty == true &&
-              widget.originalTitle!.toLowerCase() != widget.title.toLowerCase())
-            AppearIn(
-                child: Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.xs),
-                child: Text(widget.originalTitle!,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(color: secondary)))),
-          if (widget.metaLine.isNotEmpty)
-            AppearIn(
-                child: Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.md),
-                child: Text(widget.metaLine,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(color: secondary)))),
-          const SizedBox(height: AppSpacing.lg),
-          Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (widget.onPlay != null)
-                  FocusRing(
-                      borderRadius: AppMaterial.pill,
-                      autofocus: AdaptiveLayout.inputDeviceOf(context) ==
-                          InputDevice.dPad,
-                      onActivate: widget.onPlay,
-                      child: ExcludeFocus(
-                          child: FilledButton.icon(
-                              onPressed: widget.onPlay,
-                              icon: Icon(widget.playIcon),
-                              label: Text(widget.playLabel ??
-                                  context.localized.playLabel)))),
-                if (widget.onToggleFavourite != null)
-                  action(AnimatedFavouriteIcon(selected: widget.isFavourite),
-                      context.localized.favorite, widget.onToggleFavourite!),
-                if (widget.watchedMenu case final menu?)
-                  _PopoverAction(
-                      popoverBuilder: menu,
-                      builder: (toggle) => action(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              MediaArtwork(
+                  title: true,
+                  child: MediaHeroTitle(
+                      title: widget.title,
+                      logo: widget.useTitleLogo && widget.parentLink == null
+                          ? widget.backDrops?.logo ?? widget.item?.tvPosterLogo
+                          : null,
+                      availableWidth: availableWidth)),
+              if (parent != null)
+                Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: FocusRing(
+                        borderRadius: AppMaterial.pill,
+                        onActivate: parent.onTap,
+                        child: ExcludeFocus(
+                            child: TextButton.icon(
+                                onPressed: parent.onTap,
+                                icon: const Icon(
+                                    Icons.subdirectory_arrow_right_rounded),
+                                label: Text(parent.label,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis))))),
+              if (widget.originalTitle?.trim().isNotEmpty == true &&
+                  widget.originalTitle!.toLowerCase() !=
+                      widget.title.toLowerCase())
+                AppearIn(
+                    child: Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.xs),
+                        child: Text(widget.originalTitle!,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: secondary)))),
+              if (widget.metaLine.isNotEmpty)
+                AppearIn(
+                    child: Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.md),
+                        child: Text(widget.metaLine,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: secondary)))),
+              const SizedBox(height: AppSpacing.lg),
+              Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (widget.onPlay != null)
+                      FocusRing(
+                          borderRadius: AppMaterial.pill,
+                          autofocus: AdaptiveLayout.inputDeviceOf(context) ==
+                              InputDevice.dPad,
+                          onActivate: widget.onPlay,
+                          child: ExcludeFocus(
+                              child: FilledButton.icon(
+                                  onPressed: widget.onPlay,
+                                  icon: Icon(widget.playIcon),
+                                  label: Text(widget.playLabel ??
+                                      context.localized.playLabel)))),
+                    if (widget.onToggleFavourite != null)
+                      action(
+                          AnimatedFavouriteIcon(selected: widget.isFavourite),
+                          context.localized.favorite,
+                          widget.onToggleFavourite!),
+                    if (widget.watchedMenu case final menu?)
+                      _PopoverAction(
+                          popoverBuilder: menu,
+                          builder: (toggle) => action(
+                              AnimatedWatchedIcon(selected: widget.isPlayed),
+                              widget.isPlayed
+                                  ? 'Vu · modifier la date'
+                                  : context.localized.markAsWatched,
+                              toggle))
+                    else if (widget.onTogglePlayed != null)
+                      action(
                           AnimatedWatchedIcon(selected: widget.isPlayed),
                           widget.isPlayed
-                              ? 'Vu · modifier la date'
+                              ? context.localized.markAsUnwatched
                               : context.localized.markAsWatched,
-                          toggle))
-                else if (widget.onTogglePlayed != null)
-                  action(
-                      AnimatedWatchedIcon(selected: widget.isPlayed),
-                      widget.isPlayed
-                          ? context.localized.markAsUnwatched
-                          : context.localized.markAsWatched,
-                      widget.onTogglePlayed!),
-                if (widget.rating != null) widget.rating!,
-                if (onMore != null)
-                  action(const Icon(AppIcons.more),
-                      context.localized.moreOptions, onMore!),
-              ]),
-          if (widget.heroContent != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            AppearIn(child: widget.heroContent!),
-          ],
-        ]));
+                          widget.onTogglePlayed!),
+                    if (widget.rating != null) widget.rating!,
+                    if (onMore != null)
+                      action(const Icon(AppIcons.more),
+                          context.localized.moreOptions, onMore!),
+                  ]),
+              if (widget.heroContent != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                AppearIn(child: widget.heroContent!),
+              ],
+            ]));
   }
 }
 

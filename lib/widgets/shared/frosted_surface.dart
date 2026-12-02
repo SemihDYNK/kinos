@@ -1,6 +1,7 @@
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart' as m;
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/glass_button.dart';
 
 /// One clipped backdrop per floating panel. Never blurs the whole screen.
 ///
@@ -22,14 +23,24 @@ class FrostedSurface extends m.StatelessWidget {
   @override
   m.Widget build(m.BuildContext context) {
     final opaque = m.MediaQuery.highContrastOf(context);
+    // Sur une fiche teintée, le verre prend un voile de sa teinte claire.
+    final light = GlassTint.lightOf(context);
     final surface = m.DecoratedBox(
       decoration: m.BoxDecoration(
-        color: opaque ? AppColors.surfaceHigh : color,
+        color: opaque
+            ? AppColors.surfaceHigh
+            : light == null
+                ? color
+                : m.Color.alphaBlend(
+                    light.withValues(alpha: AppMaterial.tintFill), color),
         borderRadius: borderRadius,
         border: m.Border.all(color: AppMaterial.edge),
       ),
       child: m.CustomPaint(
-        painter: opaque ? null : MaterialLight(borderRadius),
+        painter: opaque
+            ? null
+            : MaterialLight(borderRadius,
+                glow: light?.withValues(alpha: AppMaterial.tintGlow)),
         // Ink must paint above the tint rather than on the page's Material.
         child: m.Material(
             type: m.MaterialType.transparency,
@@ -54,9 +65,12 @@ class FrostedSurface extends m.StatelessWidget {
 /// vertical, lueur du bas et liseré du bord haut. [active] l'avive pour
 /// l'élément sélectionné (onglet, puce, segment).
 class MaterialLight extends m.CustomPainter {
-  const MaterialLight(this.borderRadius, {this.active = false});
+  const MaterialLight(this.borderRadius, {this.active = false, this.glow});
   final m.BorderRadius borderRadius;
   final bool active;
+
+  /// La lueur du bas, teintée (bouton d'une fiche) ; blanche sinon.
+  final m.Color? glow;
 
   @override
   void paint(m.Canvas canvas, m.Size size) {
@@ -84,13 +98,16 @@ class MaterialLight extends m.CustomPainter {
             begin: m.Alignment.bottomCenter,
             end: m.Alignment.topCenter,
             colors: [
-              active ? AppMaterial.activeGlow : AppMaterial.glow,
-              const m.Color(0x00FFFFFF),
+              this.glow ?? (active ? AppMaterial.activeGlow : AppMaterial.glow),
+              (this.glow ?? AppMaterial.glow).withValues(alpha: 0),
             ],
           ).createShader(glow));
     canvas.restore();
-    // Liseré : le contour, clair en haut, éteint après quelques pixels.
-    final stop = (AppMaterial.highlightDepth / size.height).clamp(0.0, 1.0);
+    // Liseré : le contour, clair en haut, éteint après quelques pixels sur
+    // les flancs, puis qui revient, plus faible, sur le bord bas.
+    final top = (AppMaterial.highlightDepth / size.height).clamp(0.0, .5);
+    final bottom =
+        (1 - AppMaterial.lowlightDepth / size.height).clamp(top, 1.0);
     canvas.drawRRect(
         rrect.deflate(.5),
         m.Paint()
@@ -99,17 +116,21 @@ class MaterialLight extends m.CustomPainter {
           ..shader = m.LinearGradient(
             begin: m.Alignment.topCenter,
             end: m.Alignment.bottomCenter,
-            stops: [0, stop],
+            stops: [0, top, bottom, 1],
             colors: [
               active ? AppMaterial.activeHighlight : AppMaterial.highlight,
               const m.Color(0x00FFFFFF),
+              const m.Color(0x00FFFFFF),
+              AppMaterial.lowlight,
             ],
           ).createShader(bounds));
   }
 
   @override
   bool shouldRepaint(MaterialLight oldDelegate) =>
-      oldDelegate.borderRadius != borderRadius || oldDelegate.active != active;
+      oldDelegate.borderRadius != borderRadius ||
+      oldDelegate.active != active ||
+      oldDelegate.glow != glow;
 }
 
 /// Ombre portée d'un panneau translucide, peinte seulement hors de sa

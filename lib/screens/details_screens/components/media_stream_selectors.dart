@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinos/widgets/shared/glass_button.dart';
 
 import 'package:collection/collection.dart';
 
@@ -58,7 +59,7 @@ class MediaStreamSelectors extends StatelessWidget {
                       style: Theme.of(context)
                           .textTheme
                           .bodySmall
-                          ?.copyWith(color: AppColors.textSecondary)),
+                          ?.copyWith(color: secondaryTextOf(context))),
               onSelect: () => onChanged(
                   mediaStream.copyWith(defaultAudioStreamIndex: e.index)),
             );
@@ -89,7 +90,7 @@ class MediaStreamSelectors extends StatelessWidget {
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall
-                                ?.copyWith(color: AppColors.textSecondary)),
+                                ?.copyWith(color: secondaryTextOf(context))),
                     onSelect: () => onChanged(
                         mediaStream.copyWith(defaultSubStreamIndex: e.index)),
                   );

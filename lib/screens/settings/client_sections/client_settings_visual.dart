@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/l10n/generated/app_localizations.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
+import 'package:kinos/providers/theme/palette_service_provider.dart';
 import 'package:kinos/screens/settings/settings_list_tile.dart';
 import 'package:kinos/screens/settings/widgets/settings_label_divider.dart';
 import 'package:kinos/screens/settings/widgets/settings_list_group.dart';
@@ -61,6 +62,22 @@ List<Widget> buildClientSettingsVisual(
             )
           ];
         },
+      ),
+      SettingsListTileEnum(
+        label: const Text('Teinte des fiches'),
+        subLabel: const Text(
+            "La couleur tirée de l'image d'un film ou d'une série : discrète, ou vive comme une pochette d'album."),
+        current: ref.watch(detailTintVividProvider) ? 'Vive' : 'Bridée',
+        itemBuilder: (context) => [
+          ItemActionButton(
+            label: const Text('Bridée'),
+            action: () => setDetailTintVivid(ref, false),
+          ),
+          ItemActionButton(
+            label: const Text('Vive'),
+            action: () => setDetailTintVivid(ref, true),
+          ),
+        ],
       ),
       SettingsListTileEnum(
         label: Text(context.localized.settingsStartupIntroTitle),

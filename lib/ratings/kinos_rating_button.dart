@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
+import 'package:kinos/widgets/shared/glass_button.dart';
 
 import 'kinos_ratings.dart';
 
@@ -48,28 +49,34 @@ class _RatingButtonState extends ConsumerState<KinosRatingButton> {
         child: FocusRing(
           borderRadius: AppRadii.controlBorder,
           onActivate: _popover.toggle,
+          // Le verre des boutons de la fiche, teinté avec eux.
           child: DecoratedBox(
-            decoration: BoxDecoration(
-                color: AppPlayerStyle.controlSurface,
-                border: Border.all(color: AppColors.borderStrong),
-                borderRadius: AppRadii.controlBorder),
-            child: SizedBox(
-              height: AppDetailLayout.ratingButtonHeight,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (rating == null) ...[
-                    const Icon(Icons.star_outline_rounded,
-                        color: AppColors.textPrimary),
-                    const SizedBox(width: AppSpacing.xxs),
-                    Text('Noter',
-                        style: text.labelLarge
-                            ?.copyWith(color: AppColors.textPrimary)),
-                  ] else
-                    StarRow(value: rating.value),
-                ]),
-              ),
-            ),
+            position: DecorationPosition.foreground,
+            decoration: const BoxDecoration(
+                border: Border.fromBorderSide(
+                    BorderSide(color: AppMaterial.idleEdge)),
+                borderRadius: AppMaterial.pill),
+            child: glassButtonBackground(
+                context,
+                const {},
+                SizedBox(
+                  height: AppDetailLayout.ratingButtonHeight,
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (rating == null) ...[
+                        const Icon(Icons.star_outline_rounded,
+                            color: AppColors.textPrimary),
+                        const SizedBox(width: AppSpacing.xxs),
+                        Text('Noter',
+                            style: text.labelLarge
+                                ?.copyWith(color: AppColors.textPrimary)),
+                      ] else
+                        StarRow(value: rating.value),
+                    ]),
+                  ),
+                )),
           ),
         ),
       ),

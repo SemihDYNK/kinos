@@ -22,7 +22,9 @@ class PendingPaletteService extends PaletteService {
   final pending = <String, Completer<HeroPalette>>{};
   @override
   Future<HeroPalette> forItem(
-          {required String itemId, required ImageProvider image}) =>
+          {required String itemId,
+          required ImageProvider image,
+          bool vivid = false}) =>
       (pending[itemId] ??= Completer<HeroPalette>()).future;
 }
 

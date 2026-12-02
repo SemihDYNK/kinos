@@ -25,7 +25,9 @@ class TestPalette extends PaletteService {
   TestPalette() : super(InMemoryPaletteCache());
   @override
   Future<HeroPalette> forItem(
-          {required String itemId, required ImageProvider image}) async =>
+          {required String itemId,
+          required ImageProvider image,
+          bool vivid = false}) async =>
       HeroPalette.fallback;
 }
 
