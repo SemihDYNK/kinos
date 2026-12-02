@@ -140,6 +140,26 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
   late final HeroPalette _previousPalette;
   WindowTitleNotifier? _windowTitleNotifier;
 
+  /// Le bandeau, mesuré après chaque image : la teinte reste pleine sur sa
+  /// hauteur (et la marge dessous), le fond descend vers le sombre ensuite.
+  final _headerKey = GlobalKey();
+  double? _headerExtent;
+
+  void _measureHeader() {
+    if (!mounted) return;
+    final box = _headerKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final extent = box.size.height +
+        (widget.cinematic
+            ? (widget.seriesLayout
+                ? AppDetailLayout.seriesTintTailHeight
+                : AppDetailLayout.tintTailHeight)
+            : 0);
+    if (_headerExtent == null || (extent - _headerExtent!).abs() > 1) {
+      setState(() => _headerExtent = extent);
+    }
+  }
+
   void _pushTitle() {
     final isCurrent = ModalRoute.of(context)?.isCurrent ?? false;
     if (!isCurrent) return;
@@ -231,6 +251,7 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
   @override
   Widget build(BuildContext context) {
     _palette ??= ref.read(heroPaletteProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureHeader());
     final sidebar = AdaptiveLayout.of(context).sideBarWidth;
     final padding = AdaptiveLayout.adaptivePadding(context,
         horizontalPadding: AppSpacing.screenPadding);
@@ -258,17 +279,29 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
                   child: CustomScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       slivers: [
+                        // Un seul fond, peint d'un bloc sous toute la fiche
+                        // (deux fonds raccordés laissaient des jointures) :
+                        // la teinte pleine sous le bandeau, où le bas de
+                        // l'image se fond exactement, puis une descente en
+                        // courbe vers le fond assombri.
                         SliverStack(children: [
-                          // Sous le bandeau : la teinte pleine, sur laquelle
-                          // le bas de l'image se fond exactement.
                           SliverPositioned.fill(
-                              child:
-                                  ColoredBox(color: context.tokens.heroTint)),
+                              child: LayoutBuilder(
+                                  builder: (context, box) => DecoratedBox(
+                                      decoration: BoxDecoration(
+                                          gradient: _pageGradient(
+                                              context.tokens.heroTint,
+                                              context.tokens.heroDeep,
+                                              hold: _headerExtent ??
+                                                  MediaQuery.sizeOf(context)
+                                                      .height,
+                                              length: box.maxHeight))))),
                           SliverMainAxisGroup(slivers: [
                             SliverToBoxAdapter(child:
                                 LayoutBuilder(builder: (context, constraints) {
                               final available = constraints.maxWidth - sidebar;
                               return ConstrainedBox(
+                                  key: _headerKey,
                                   constraints: BoxConstraints(
                                       minHeight: (MediaQuery.sizeOf(context)
                                                   .height *
@@ -351,20 +384,6 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
                                       height: widget.seriesLayout
                                           ? AppDetailLayout.seriesTintTailHeight
                                           : AppDetailLayout.tintTailHeight)),
-                          ]),
-                        ]),
-                        // Le contenu : la teinte descend en courbe vers le
-                        // fond assombri sur la hauteur de la page.
-                        SliverStack(children: [
-                          SliverPositioned.fill(
-                              child: LayoutBuilder(
-                                  builder: (context, box) => DecoratedBox(
-                                      decoration: BoxDecoration(
-                                          gradient: _pageGradient(
-                                              context.tokens.heroTint,
-                                              context.tokens.heroDeep,
-                                              length: box.maxHeight))))),
-                          SliverMainAxisGroup(slivers: [
                             ...widget.content(context, padding),
                             const DefaultSliverBottomPadding(),
                           ]),
@@ -542,19 +561,23 @@ class _PopoverActionState extends State<_PopoverAction> {
       );
 }
 
-/// Le fond du contenu de la fiche : la teinte en haut, qui descend en
-/// courbe vers le fond assombri sur [AppDetailLayout.pageFadeLength]
-/// pixels (ou toute la page si elle est plus courte), puis le sombre.
-LinearGradient _pageGradient(Color tint, Color deep, {required double length}) {
+/// Le fond de toute la fiche : la teinte pleine sur les [hold] premiers
+/// pixels (le bandeau), puis une descente en courbe vers le fond assombri
+/// sur [AppDetailLayout.pageFadeLength] pixels, puis le sombre ; [length]
+/// est la hauteur de la page.
+LinearGradient _pageGradient(Color tint, Color deep,
+    {required double hold, required double length}) {
   const n = AppHeroLayout.fadeSteps;
-  final end = length <= 0
-      ? 1.0
-      : (AppDetailLayout.pageFadeLength / length).clamp(0.0, 1.0);
+  if (length <= 0) return LinearGradient(colors: [tint, tint]);
+  final start = (hold / length).clamp(0.0, 1.0);
+  final end =
+      ((hold + AppDetailLayout.pageFadeLength) / length).clamp(start, 1.0);
   return LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    stops: [for (var i = 0; i <= n; i++) end * i / n, 1],
+    stops: [0, for (var i = 0; i <= n; i++) start + (end - start) * i / n, 1],
     colors: [
+      tint,
       for (var i = 0; i <= n; i++)
         Color.lerp(tint, deep, Curves.easeInOutCubic.transform(i / n))!,
       deep,
