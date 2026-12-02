@@ -259,6 +259,11 @@ abstract final class AppMaterial {
   /// Bouton de verre sur une fiche : la part de teinte claire dans son
   /// remplissage (au repos, puis survolé) et dans la lueur du bas.
   static const tintFill = .10;
+
+  /// Sur une fiche, la part du graphite gardée sous un panneau de verre
+  /// (capsule, sélecteurs, menus) : assez peu pour que le voile de la
+  /// teinte s'y voie comme sur les boutons, sans quoi le gris l'éteint.
+  static const tintBaseShare = .35;
   static const tintFillActive = .16;
   static const tintGlow = .14;
 

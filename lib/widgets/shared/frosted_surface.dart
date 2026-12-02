@@ -32,7 +32,9 @@ class FrostedSurface extends m.StatelessWidget {
             : light == null
                 ? color
                 : m.Color.alphaBlend(
-                    light.withValues(alpha: AppMaterial.tintFill), color),
+                    light.withValues(alpha: AppMaterial.tintFill),
+                    color.withValues(
+                        alpha: color.a * AppMaterial.tintBaseShare)),
         borderRadius: borderRadius,
         border: m.Border.all(color: AppMaterial.edge),
       ),

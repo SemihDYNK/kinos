@@ -19,6 +19,8 @@ import 'package:kinos/widgets/shared/item_actions.dart';
 import 'package:kinos/widgets/shared/labeled_selector.dart';
 import 'package:kinos/widgets/shared/media_progress_bar.dart';
 import 'package:kinos/widgets/shared/media_thumbnail.dart';
+import 'package:kinos/widgets/shared/glass_button.dart'
+    show glassIconButtonStyle;
 import 'package:kinos/widgets/shared/glass_tabs.dart';
 import 'package:kinos/screens/shared/media/episode_row.dart';
 import 'package:kinos/screens/shared/media/item_context_menu.dart'
@@ -78,14 +80,18 @@ class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
     });
   }
 
+  /// Une coche ronde au bout de la capsule : toute la saison au journal.
+  /// Le même menu s'ouvre au clic droit sur l'onglet de la saison.
   Widget _seasonButton(SeasonModel season) {
     final seen = season.episodes.isNotEmpty &&
         season.episodes.every((e) => e.userData.played);
     return Builder(
-      builder: (button) => OutlinedButton.icon(
+      builder: (button) => IconButton(
+        style: glassIconButtonStyle,
+        tooltip:
+            seen ? 'Saison vue · modifier la date' : 'Marquer la saison vue',
         onPressed: () => _markSeason(button, season),
         icon: Icon(seen ? AppIcons.watchedSelected : AppIcons.watched),
-        label: Text(seen ? 'Saison vue' : 'Marquer la saison vue'),
       ),
     );
   }
@@ -128,17 +134,27 @@ class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
                         scrollDirection: Axis.horizontal,
                         child: GlassTabs(activeIndex: index, children: [
                           for (final season in withEpisodes)
-                            GlassTab(
-                              compact: true,
-                              label: _seasonLabel(context, season),
-                              active: season.id == selected.id,
-                              onTap: () => setState(() {
-                                _direction =
-                                    withEpisodes.indexOf(season) >= index
-                                        ? 1
-                                        : -1;
-                                _selectedSeasonId = season.id;
-                              }),
+                            // Clic droit : toute la saison au journal.
+                            GestureDetector(
+                              onSecondaryTapDown: (details) {
+                                lastItemMenuAt = details.globalPosition;
+                                showWatchDateDialog(context, ref, season,
+                                    onChanged: (_) {
+                                  if (mounted) context.refreshData();
+                                });
+                              },
+                              child: GlassTab(
+                                compact: true,
+                                label: _seasonLabel(context, season),
+                                active: season.id == selected.id,
+                                onTap: () => setState(() {
+                                  _direction =
+                                      withEpisodes.indexOf(season) >= index
+                                          ? 1
+                                          : -1;
+                                  _selectedSeasonId = season.id;
+                                }),
+                              ),
                             ),
                         ]),
                       ),
