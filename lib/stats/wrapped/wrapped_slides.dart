@@ -2780,42 +2780,51 @@ class WrappedRecap extends StatelessWidget {
       // bord de l'image, décalée vers la gauche. Aucun bord d'image ne
       // reste visible.
       final reach = portrait ? .52 : .62;
+      // L'image s'éteint vers la galerie de verre : un masque, pas un voile
+      // noir, pour que les arêtes apparaissent là où elle s'efface.
       final fade = LinearGradient(
         begin: portrait ? Alignment.topCenter : Alignment.centerLeft,
         end: portrait ? Alignment.bottomCenter : Alignment.centerRight,
         stops: [0, reach * .5, reach * .92],
         colors: [
-          AppColors.scrim.withValues(alpha: 0),
-          AppColors.scrim.withValues(alpha: 0),
-          AppColors.scrim,
+          AppColors.textPrimary,
+          AppColors.textPrimary,
+          AppColors.textPrimary.withValues(alpha: 1 - shift),
         ],
       );
       final pad = size.width * (portrait ? .07 : AppWrapped.inset * .7);
       return [
+        GalaxyBackdrop(
+          tints: [inputs.tint(best?.event)],
+          focus: portrait ? const Offset(.5, .7) : const Offset(.78, .5),
+          veil: (
+            center: portrait ? const Offset(.5, .72) : const Offset(.78, .6),
+            radius: portrait ? .5 : .3
+          ),
+          corridor: .3,
+        ),
         // L'image garde la taille du plein cadre et glisse simplement vers
-        // la gauche (vers le haut en vertical) ; le dégradé noir couvre ce
-        // qui dépasse. Aucun recadrage pendant le mouvement.
+        // la gauche (vers le haut en vertical) ; le masque efface ce qui
+        // dépasse. Aucun recadrage pendant le mouvement.
         Positioned.fill(
-          child: ClipRect(
-            child: Transform.translate(
-              offset: portrait
-                  ? Offset(0, -size.height * (1 - reach) * .5 * shift)
-                  : Offset(-size.width * (1 - reach) * .5 * shift, 0),
-              child: joined
-                  ? Transform.scale(
-                      scale: startScale + (1 - startScale) * shift,
-                      child: banner)
-                  : KenBurns(child: banner),
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: fade.createShader,
+            child: ClipRect(
+              child: Transform.translate(
+                offset: portrait
+                    ? Offset(0, -size.height * (1 - reach) * .5 * shift)
+                    : Offset(-size.width * (1 - reach) * .5 * shift, 0),
+                child: joined
+                    ? Transform.scale(
+                        scale: startScale + (1 - startScale) * shift,
+                        child: banner)
+                    : KenBurns(child: banner),
+              ),
             ),
           ),
         ),
         if (joined && shift < 1) WrappedScrim(opacity: 1 - shift * shift),
-        Positioned.fill(
-            child: IgnorePointer(
-                child: Opacity(
-                    opacity: shift,
-                    child: DecoratedBox(
-                        decoration: BoxDecoration(gradient: fade))))),
         // Le texte du film de l'année, tel qu'on le quitte, qui s'efface.
         if (joined && leave > 0 && best != null)
           Opacity(
@@ -2936,6 +2945,16 @@ class _WhenSlide extends StatelessWidget {
     final grow = WrappedClock.at(context, .8, length: 2.4);
     return _Frame(
         builder: (context, size, type) => [
+              // La galerie de verre derrière le cadran, dans la teinte du
+              // film de l'année.
+              GalaxyBackdrop(
+                tints: [inputs.tint(inputs.data.filmOfYear?.event)],
+                focus: const Offset(.81, .5),
+                veil: (center: const Offset(.25, .5), radius: .36),
+                corridor: .5,
+                blades: AppWrapped.galaxyBlades - 6,
+                seed: peak,
+              ),
               Align(
                 alignment: const Alignment(.62, 0),
                 child: SizedBox.square(
@@ -3143,8 +3162,8 @@ class _FinishedSlide extends StatelessWidget {
   }
 }
 
-/// Votre profil de spectateur : son nom en très grand, sur la couleur du
-/// film de l'année.
+/// Votre profil de spectateur : son nom en très grand, dans la galerie de
+/// verre teintée du film de l'année.
 class _ProfileSlide extends StatelessWidget {
   const _ProfileSlide({required this.inputs});
   final WrappedInputs inputs;
@@ -3152,21 +3171,15 @@ class _ProfileSlide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final profile = inputs.data.profile;
-    final tint = storyColor(inputs.tint(inputs.data.filmOfYear?.event));
-    final glow = WrappedClock.at(context, 0, length: 4);
     return _Frame(
         builder: (context, size, type) => [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(-.4, -.2),
-                    radius: 1.2,
-                    colors: [
-                      Color.lerp(AppColors.scrim, tint, .55 * glow)!,
-                      AppColors.scrim,
-                    ],
-                  ),
-                ),
+              // La galerie de verre, dans la teinte du film de l'année.
+              GalaxyBackdrop(
+                tints: [inputs.tint(inputs.data.filmOfYear?.event)],
+                focus: const Offset(.7, .45),
+                veil: (center: const Offset(.32, .5), radius: .46),
+                corridor: .4,
+                seed: profile.title.hashCode,
               ),
               WrappedTextBlock(widthFraction: .8, children: [
                 WrappedText('Votre profil de spectateur',

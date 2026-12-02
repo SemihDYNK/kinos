@@ -137,7 +137,6 @@ class _RecordsSlide extends StatelessWidget {
       (r.shortest, 'Le plus court'),
     ];
     final longest = r.longest.runtimeSeconds!;
-    final ground = storyColor(inputs.tint(r.longest));
     return _Frame(builder: (context, size, type) {
       final portrait = size.height > size.width;
       // La place des affiches : à droite en 16:9, en bas en story.
@@ -152,8 +151,17 @@ class _RecordsSlide extends StatelessWidget {
           gap * (columns.length - 1);
       final scale = total > areaW ? areaW / total : 1.0;
       return [
-        CustomPaint(painter: StoryMesh(ground: ground, seed: longest)),
-        const WrappedGrain(opacity: AppWrapped.storyGrain),
+        // La galerie de verre, dans la teinte du plus long film.
+        GalaxyBackdrop(
+          tints: [inputs.tint(r.longest)],
+          focus: Offset(portrait ? .5 : .72, portrait ? .7 : .5),
+          veil: (
+            center: portrait ? const Offset(.5, .25) : const Offset(.25, .5),
+            radius: .38
+          ),
+          corridor: .45,
+          seed: longest,
+        ),
         // En 16:9, les affiches occupent la moitié droite, centrées dans
         // l'espace que le texte laisse ; en story, le bas de l'image.
         Positioned(
