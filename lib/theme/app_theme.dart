@@ -965,6 +965,11 @@ abstract final class AppWindow {
     colors: [Color(0xD9000000), Color(0x00000000), Color(0x00000000)],
   );
   static const checkSize = 20.0;
+
+  /// Une affiche de la grille des résultats d'identification, avec son
+  /// titre et son année.
+  static const resultWidth = 180.0;
+  static const resultHeight = 300.0;
   static const checkRadius = BorderRadius.all(Radius.circular(6));
 }
 

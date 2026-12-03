@@ -6,6 +6,7 @@ import 'package:kinos/theme/app_icons.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/kinos_image.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/glass_tabs.dart';
 
 /// Le cadre des fenêtres : le titre concerné en grand, sur son image quand
 /// il en a une ; le contenu ; puis un pied avec les raccourcis et les
@@ -246,4 +247,46 @@ class KinosCheckRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Les onglets d'une fenêtre : la capsule de verre, à la pastille glissante.
+class KinosWindowTabs extends StatelessWidget {
+  const KinosWindowTabs({
+    required this.labels,
+    required this.active,
+    required this.onSelected,
+    super.key,
+  });
+
+  final List<String> labels;
+  final int active;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: FrostedSurface(
+            color: AppNavigation.surface,
+            borderRadius: AppTopNavigation.capsuleBorder,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.xxs),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: GlassTabs(activeIndex: active, children: [
+                  for (final (index, label) in labels.indexed)
+                    GlassTab(
+                      compact: true,
+                      label: label,
+                      active: index == active,
+                      onTap: () => onSelected(index),
+                    ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
 }
