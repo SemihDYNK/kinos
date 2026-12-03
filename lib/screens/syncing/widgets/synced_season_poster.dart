@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinos/theme/app_theme.dart';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:background_downloader/background_downloader.dart';
@@ -56,7 +57,8 @@ class _SyncedSeasonPosterState extends ConsumerState<SyncedSeasonPoster> {
                         season.navigateTo(context);
                         return context.maybePop();
                       },
-                      child: Card(
+                      child: ClipRRect(
+                        borderRadius: AppRadii.cardBorder,
                         child: KinosImage(
                           image: season.getPosters?.primary ??
                               season.parentImages?.backDrop?.firstOrNull ??
