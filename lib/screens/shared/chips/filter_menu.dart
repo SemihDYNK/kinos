@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:iconsax_plus/iconsax_plus.dart';
+
 import 'package:kinos/screens/shared/chips/filter_button.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
 
@@ -47,7 +49,11 @@ class _FilterMenuState extends State<FilterMenu> {
               icon: widget.icon,
               label: Row(
                 mainAxisSize: MainAxisSize.min,
-                children: [widget.label, const Icon(Icons.expand_more)],
+                spacing: 6,
+                children: [
+                  widget.label,
+                  const Icon(IconsaxPlusLinear.arrow_down, size: 16),
+                ],
               ),
               onPressed: widget.options.isEmpty ? null : _controller.toggle,
             ),

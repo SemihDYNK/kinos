@@ -8,6 +8,7 @@ import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart';
 import 'package:kinos/models/settings/home_row_model.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/settings/home_rows_provider.dart';
+import 'package:kinos/screens/settings/settings_scaffold.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
 
@@ -21,16 +22,9 @@ class HomeRowsSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final rows = ref.watch(homeRowsProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        title: Text('Rangées de l\'accueil',
-            style: Theme.of(context).textTheme.headlineMedium),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-        children: [
+    return SettingsScaffold(
+      label: 'Rangées de l\'accueil',
+      items: [
           if (rows.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
@@ -67,8 +61,7 @@ class HomeRowsSettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
-        ],
-      ),
+      ],
     );
   }
 
