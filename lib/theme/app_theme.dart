@@ -954,6 +954,25 @@ abstract final class AppMenu {
   static const maxWidth = 320.0;
 }
 
+/// Le tutoriel de premier démarrage : la fenêtre et sa liste d'étapes.
+abstract final class AppOnboardingLayout {
+  static const width = 1000.0;
+  static const height = 620.0;
+  static const railWidth = 236.0;
+  static const markSize = 18.0;
+  static const markIconSize = 12.0;
+  static const markStroke = 1.5;
+
+  /// Largeur de lecture du texte d'introduction d'une étape.
+  static const leadWidth = 520.0;
+
+  /// Le texte secondaire sur le verre de la fenêtre.
+  static const secondaryAlpha = .72;
+
+  /// Un bouton sans effet (« Retour » sur la première étape).
+  static const disabledOpacity = .35;
+}
+
 abstract final class AppPageLayout {
   static const titleSize = 42.0;
   static const titleHeight = 1.1;

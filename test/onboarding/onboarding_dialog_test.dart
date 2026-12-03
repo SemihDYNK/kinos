@@ -1,0 +1,170 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kinos/l10n/generated/app_localizations.dart';
+import 'package:kinos/models/account_model.dart';
+import 'package:kinos/onboarding/onboarding_dialog.dart';
+import 'package:kinos/onboarding/onboarding_status.dart';
+import 'package:kinos/onboarding/onboarding_steps.dart';
+import 'package:kinos/providers/shared_provider.dart';
+import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/theme/app_theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../widgets/seerr_discovery_section_test.dart' show account;
+
+/// Un profil administrateur ou non, qui peut changer.
+class OnboardingUser extends User {
+  @override
+  AccountModel? build() => account('a');
+  void change(String id) => state = account(id);
+}
+
+void main() {
+  late ProviderContainer container;
+  bool? result;
+
+  Future<void> mount(WidgetTester tester,
+      {Set<OnboardingStep> configured = const {},
+      Size size = const Size(1280, 800)}) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    container = ProviderContainer(overrides: [
+      userProvider.overrideWith(OnboardingUser.new),
+      onboardingConfiguredProvider.overrideWith((ref) => configured),
+      sharedPreferencesProvider
+          .overrideWithValue(await SharedPreferences.getInstance()),
+    ]);
+    addTearDown(container.dispose);
+    result = null;
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        theme: buildAppTheme(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+            builder: (context) => Scaffold(
+                body: TextButton(
+                    onPressed: () async =>
+                        result = await showOnboardingDialog(context),
+                    child: const Text('Open')))),
+      ),
+    ));
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, String label) async {
+    await tester.tap(find.text(label).last);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> jump(WidgetTester tester, OnboardingStep step) async {
+    final cell = find.byKey(ValueKey('onboarding-rail-${step.name}'));
+    await tester.ensureVisible(cell);
+    await tester.tap(cell);
+    await tester.pumpAndSettle();
+  }
+
+  const welcome = 'Réglons Kinos à votre goût';
+
+  testWidgets('Commencer, Retour, Passer, Suivant move between steps',
+      (tester) async {
+    await mount(tester);
+    expect(find.text(welcome), findsOneWidget);
+    expect(find.text('Passer'), findsNothing);
+    await tap(tester, 'Retour');
+    expect(find.text(welcome), findsOneWidget);
+    await tap(tester, 'Commencer');
+    // Le titre de l'étape et sa cellule dans la liste.
+    expect(find.text('Apparence'), findsNWidgets(2));
+    await tap(tester, 'Passer');
+    expect(find.text('Lecture'), findsNWidgets(2));
+    await tap(tester, 'Suivant');
+    expect(find.text('Seerr'), findsNWidgets(2));
+    await tap(tester, 'Retour');
+    expect(find.text('Lecture'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the rail jumps to a step', (tester) async {
+    await mount(tester);
+    await jump(tester, OnboardingStep.anilist);
+    expect(find.text('AniList'), findsNWidgets(2));
+  });
+
+  testWidgets('Terminer returns true', (tester) async {
+    await mount(tester);
+    await jump(tester, OnboardingStep.done);
+    await tap(tester, 'Terminer');
+    expect(result, isTrue);
+  });
+
+  testWidgets('Quitter asks first', (tester) async {
+    await mount(tester);
+    await tap(tester, 'Quitter le tutoriel');
+    expect(find.text('Quitter le tutoriel ?'), findsOneWidget);
+    await tap(tester, 'Continuer');
+    expect(find.text(welcome), findsOneWidget);
+    expect(result, isNull);
+    await tap(tester, 'Quitter le tutoriel');
+    await tap(tester, 'Quitter');
+    expect(result, isTrue);
+  });
+
+  testWidgets('Escape asks the same', (tester) async {
+    await mount(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Quitter le tutoriel ?'), findsOneWidget);
+    expect(result, isNull);
+  });
+
+  testWidgets('a profile change closes it with false', (tester) async {
+    await mount(tester);
+    await tap(tester, 'Quitter le tutoriel');
+    (container.read(userProvider.notifier) as OnboardingUser).change('b');
+    await tester.pumpAndSettle();
+    expect(find.text('Quitter le tutoriel ?'), findsNothing);
+    expect(find.text(welcome), findsNothing);
+    expect(result, isFalse);
+  });
+
+  testWidgets('the whole window works with the keyboard alone', (tester) async {
+    await mount(tester);
+    // Le focus part sur « Commencer ».
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Apparence'), findsNWidgets(2));
+    // À gauche : « Passer ».
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Lecture'), findsNWidgets(2));
+  });
+
+  testWidgets('no overflow at 900×600', (tester) async {
+    await mount(tester, size: const Size(900, 600));
+    for (final step in onboardingSteps(isAdmin: false)) {
+      await jump(tester, step);
+      expect(tester.takeException(), isNull, reason: step.name);
+    }
+  });
+
+  testWidgets('the summary offers Configurer for unconfigured services only',
+      (tester) async {
+    await mount(tester, configured: {OnboardingStep.seerr});
+    await jump(tester, OnboardingStep.done);
+    // Letterboxd et AniList ; profil sans droits d'administration.
+    expect(find.text('Configurer'), findsNWidgets(2));
+    expect(find.text('Actif'), findsOneWidget);
+    await tester.tap(find.text('Configurer').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Letterboxd'), findsNWidgets(2));
+  });
+}
