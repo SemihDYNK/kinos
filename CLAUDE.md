@@ -205,6 +205,8 @@ v0.20.0 (3 décembre) ajoute les fiches teintées, le matériau de verre
 unifié, le choix de la date de visionnage et le Wrapped redessiné (tickets
 des fidèles et du profil, huit stories, fenêtre d'export), ouvert dès le
 3 décembre.
+v0.20.1 (3 décembre) ajoute les fonds maillés aux couleurs de l'image sur
+les fiches et l'accueil.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 
