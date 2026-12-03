@@ -11,6 +11,7 @@ import 'package:kinos/models/account_model.dart';
 import 'package:kinos/onboarding/onboarding_dialog.dart';
 import 'package:kinos/onboarding/onboarding_status.dart';
 import 'package:kinos/onboarding/onboarding_steps.dart';
+import 'package:kinos/onboarding/onboarding_strings.dart';
 import 'package:kinos/providers/dashboard/hero_items_provider.dart';
 import 'package:kinos/providers/cultures_provider.dart';
 import 'package:kinos/providers/incognito_mode_provider.dart';
@@ -168,18 +169,39 @@ void main() {
     expect(result, isFalse);
   });
 
-  testWidgets('the whole window works with the keyboard alone', (tester) async {
+  testWidgets('Enter alone walks the steps, focus staying on Suivant',
+      (tester) async {
     await mount(tester);
-    // Le focus part sur « Commencer ».
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
-    expect(find.text('Apparence'), findsNWidgets(2));
-    // À gauche : « Passer ».
+    // Le focus part sur « Commencer » ; la phrase d'une étape ne se lit que
+    // dans son contenu, jamais dans la liste.
+    for (final lead in [
+      OnboardingStrings.appearanceLead,
+      OnboardingStrings.playbackLead,
+      OnboardingStrings.seerrLead,
+    ]) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text(lead), findsOneWidget);
+    }
+    // À gauche de « Suivant » : « Passer ».
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    expect(find.text('Lecture'), findsNWidgets(2));
+    expect(find.text(OnboardingStrings.seerrLead), findsNothing);
+    expect(find.text('Letterboxd'), findsNWidgets(2));
+    // Le temps de l'écriture différée des réglages.
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('reaching the last step from Passer keeps a focused button',
+      (tester) async {
+    await mount(tester);
+    await jump(tester, OnboardingStep.anilist);
+    await tap(tester, 'Passer');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(result, isTrue);
   });
 
   testWidgets('no overflow at 900×600', (tester) async {

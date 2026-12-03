@@ -44,6 +44,20 @@ bool _onTop(BuildContext context) {
   return true;
 }
 
+/// « Revoir le tutoriel » : mené au bout ou quitté, il compte comme vu,
+/// pour que l'accueil ne le rouvre pas ensuite.
+Future<void> replayOnboarding(BuildContext context, WidgetRef ref,
+    {Future<bool> Function(BuildContext context) open =
+        showOnboardingDialog}) async {
+  final user = ref.read(userProvider);
+  final server = user?.credentials.serverId;
+  final id = user?.id;
+  final store = OnboardingStore(ref.read(sharedPreferencesProvider));
+  if (await open(context) && server != null && id != null) {
+    await store.markSeen(server, id);
+  }
+}
+
 /// Guette le moment d'ouvrir le tutoriel, une fois par profil.
 class OnboardingGate extends ConsumerStatefulWidget {
   const OnboardingGate(

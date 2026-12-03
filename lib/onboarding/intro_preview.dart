@@ -74,9 +74,16 @@ class _IntroPreviewState extends State<_IntroPreview> {
   StartupSounds? _sounds;
   bool _opening = false;
 
+  /// Pris dès l'ouverture, avant même la vidéo : les touches n'atteignent
+  /// pas la page de dessous.
+  final _focus = FocusScopeNode(debugLabel: 'intro-preview');
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
     if (!_classic) unawaited(StartupAurora.loadLiquid());
     if (_galaxy) {
       unawaited(StartupVideo.fresh().then((video) {
@@ -109,6 +116,7 @@ class _IntroPreviewState extends State<_IntroPreview> {
     // d'une vidéo encore à l'écran fait tomber Kinos (cf. release).
     _video?.release();
     _sounds?.release();
+    _focus.dispose();
     widget.onGone();
     super.dispose();
   }
@@ -118,33 +126,39 @@ class _IntroPreviewState extends State<_IntroPreview> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (!_ready) return const ColoredBox(color: AppColors.background);
+  Widget build(BuildContext context) => FocusScope(
+        node: _focus,
+        // Aucun clic non plus ne traverse, même pendant l'ouverture.
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          child: _ready
+              ? _curtain()
+              : const ColoredBox(color: AppColors.background),
+        ),
+      );
+
+  Widget _curtain() {
     // Deux rideaux comme au démarrage : le premier assemble, le second
     // ouvre. La clé les distingue.
     final key = ValueKey(_opening);
     final onRevealed = _opening ? widget.onDone : null;
     final onLogoReady = _opening ? null : _open;
     void clap() => _sounds?.clap();
-    // Le focus reste sur l'aperçu : les touches n'atteignent pas la page.
-    return FocusScope(
-      autofocus: true,
-      child: _classic
-          ? classic.StartupCurtain(
-              key: key,
-              intro: true,
-              tint: widget.tint,
-              onClap: clap,
-              onLogoReady: onLogoReady,
-              onRevealed: onRevealed)
-          : StartupCurtain(
-              key: key,
-              intro: true,
-              tint: widget.tint,
-              video: _video,
-              onClap: clap,
-              onLogoReady: onLogoReady,
-              onRevealed: onRevealed),
-    );
+    return _classic
+        ? classic.StartupCurtain(
+            key: key,
+            intro: true,
+            tint: widget.tint,
+            onClap: clap,
+            onLogoReady: onLogoReady,
+            onRevealed: onRevealed)
+        : StartupCurtain(
+            key: key,
+            intro: true,
+            tint: widget.tint,
+            video: _video,
+            onClap: clap,
+            onLogoReady: onLogoReady,
+            onRevealed: onRevealed);
   }
 }

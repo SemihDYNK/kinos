@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinos/onboarding/intro_preview.dart';
 import 'package:kinos/screens/shared/classic/startup_curtain.dart' as classic;
@@ -70,6 +71,35 @@ void main() {
     expect(find.byType(StartupCurtain), findsOneWidget);
     await playOut(tester);
     expect(find.byType(StartupCurtain), findsNothing);
+  });
+
+  testWidgets('keys and clicks never reach the page below', (tester) async {
+    var escapes = 0, clicks = 0;
+    await tester.pumpWidget(MaterialApp(
+        home: CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () => escapes++
+      },
+      child: Builder(builder: (c) {
+        context = c;
+        return Scaffold(
+            body: TextButton(
+                autofocus: true,
+                onPressed: () => clicks++,
+                child: const Text('dessous')));
+      }),
+    )));
+    await tester.pump();
+    show(StartupIntroStyle.gallery, () {});
+    await tester.pump();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.tapAt(tester.getCenter(find.text('dessous')));
+    await tester.pump();
+    expect(escapes, 0);
+    expect(clicks, 0);
+    await playOut(tester);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('aurora uses the classic curtain', (tester) async {

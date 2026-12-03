@@ -120,6 +120,7 @@ class PlaybackStep extends ConsumerWidget {
           itemBuilder: (context) => [
             for (final type in AutoNextType.values)
               ItemActionButton(
+                selected: video.nextVideoType == type,
                 label: Text(type.label(context)),
                 action: () =>
                     player.state = video.copyWith(nextVideoType: type),
@@ -133,6 +134,7 @@ class PlaybackStep extends ConsumerWidget {
           itemBuilder: (context) => [
             for (final bitrate in Bitrate.values)
               ItemActionButton(
+                selected: video.maxInternetBitrate == bitrate,
                 label: Text(bitrate.label(context)),
                 action: () =>
                     player.state = video.copyWith(maxInternetBitrate: bitrate),

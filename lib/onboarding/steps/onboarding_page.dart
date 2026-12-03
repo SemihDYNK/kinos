@@ -54,12 +54,14 @@ class OnboardingButton extends StatelessWidget {
       required this.onPressed,
       this.primary = false,
       this.autofocus = false,
+      this.focusNode,
       super.key});
 
   final String label;
   final VoidCallback? onPressed;
   final bool primary;
   final bool autofocus;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) => Opacity(
@@ -68,6 +70,7 @@ class OnboardingButton extends StatelessWidget {
           borderRadius: AppMaterial.pill,
           onActivate: onPressed,
           autofocus: autofocus,
+          focusNode: focusNode,
           child: ExcludeFocus(
             child: primary
                 ? FilledButton(onPressed: onPressed, child: Text(label))

@@ -38,8 +38,24 @@ class _OnboardingDialogState extends ConsumerState<OnboardingDialog> {
   OnboardingStep _step = OnboardingStep.welcome;
   final _visited = <OnboardingStep>{};
   bool _asking = false;
+  final _primary = FocusNode(debugLabel: 'onboarding-primary');
 
-  void _go(OnboardingStep step) => setState(() => _step = step);
+  @override
+  void dispose() {
+    _primary.dispose();
+    super.dispose();
+  }
+
+  void _go(OnboardingStep step) {
+    setState(() => _step = step);
+    // « Passer » disparaît aux deux bouts : le focus revient sur le bouton
+    // principal au lieu de se perdre.
+    if (step == OnboardingStep.welcome || step == OnboardingStep.done) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _primary.requestFocus();
+      });
+    }
+  }
 
   Future<void> _askQuit() async {
     if (_asking) return;
@@ -156,7 +172,10 @@ class _OnboardingDialogState extends ConsumerState<OnboardingDialog> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
+                              // Une clé chacun : sans elle, « Passer »
+                              // reprenait le focus de « Commencer ».
                               OnboardingButton(
+                                  key: const ValueKey('onboarding-back'),
                                   label: OnboardingStrings.back,
                                   onPressed: first
                                       ? null
@@ -164,11 +183,14 @@ class _OnboardingDialogState extends ConsumerState<OnboardingDialog> {
                               const SizedBox(width: AppSpacing.xs),
                               if (!first && !last) ...[
                                 OnboardingButton(
+                                    key: const ValueKey('onboarding-skip'),
                                     label: OnboardingStrings.skip,
                                     onPressed: () => _go(steps[index + 1])),
                                 const SizedBox(width: AppSpacing.xs),
                               ],
                               OnboardingButton(
+                                key: const ValueKey('onboarding-primary'),
+                                focusNode: _primary,
                                 label: first
                                     ? OnboardingStrings.start
                                     : last

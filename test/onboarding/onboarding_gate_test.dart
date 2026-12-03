@@ -127,6 +127,23 @@ void main() {
     expect(opened, 0);
   });
 
+  testWidgets('replaying from the settings marks it seen', (tester) async {
+    result = true;
+    await mount(tester, onDashboard: false);
+    late WidgetRef ref;
+    late BuildContext context;
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(home: Consumer(builder: (c, r, _) {
+        context = c;
+        ref = r;
+        return const SizedBox();
+      })),
+    ));
+    await replayOnboarding(context, ref, open: (_) async => true);
+    expect(seen('a'), isTrue);
+  });
+
   testWidgets('does not open over a page pushed above the home',
       (tester) async {
     result = true;
