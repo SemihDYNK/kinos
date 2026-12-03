@@ -971,6 +971,9 @@ abstract final class AppOnboardingLayout {
 
   /// Un bouton sans effet (« Retour » sur la première étape).
   static const disabledOpacity = .35;
+
+  /// Le logo complet sur « Bienvenue ».
+  static const wordmarkWidth = 320.0;
 }
 
 abstract final class AppPageLayout {

@@ -16,7 +16,6 @@ abstract final class OnboardingStrings {
   static const quitStay = 'Continuer';
   static const quitLeave = 'Quitter';
 
-  static const welcomeMark = 'Kinos';
   static const welcomeTitle = 'Réglons Kinos à votre goût';
   static const welcomeLead =
       "Quelques minutes pour l'apparence, la lecture et vos services. Chaque "
