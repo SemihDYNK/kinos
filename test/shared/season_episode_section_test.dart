@@ -159,4 +159,21 @@ void main() {
         hasLength(8));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('les flèches de la rangée restent dans ses limites',
+      (tester) async {
+    tester.view.physicalSize = const Size(1920, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_harness(
+        width: 1920,
+        seriesPresentation: true,
+        seasons: [_season('s1', 1, episodeCount: 8)]));
+    await tester.pumpAndSettle();
+    final row = tester.getRect(find.byType(EpisodeRow));
+    for (final tooltip in ['Épisodes précédents', 'Épisodes suivants']) {
+      final arrow = tester.getRect(find.byTooltip(tooltip));
+      expect(row.expandToInclude(arrow), row, reason: tooltip);
+    }
+  });
 }
