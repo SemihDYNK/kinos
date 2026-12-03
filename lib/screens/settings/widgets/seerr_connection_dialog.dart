@@ -55,14 +55,54 @@ enum SeerrAuthTab {
       };
 }
 
-class SeerrConnectionDialog extends ConsumerStatefulWidget {
+class SeerrConnectionDialog extends StatelessWidget {
   const SeerrConnectionDialog({super.key});
 
   @override
-  ConsumerState<ConsumerStatefulWidget> createState() => _SeerrConnectionDialogState();
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: 640,
+        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 12,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    context.localized.seerr,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(IconsaxPlusBold.close_circle),
+                ),
+              ],
+            ),
+            const SeerrConnectionForm(),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _SeerrConnectionDialogState extends ConsumerState<SeerrConnectionDialog> {
+/// La connexion à Seerr (champs, état, déconnexion), partagée par la fenêtre
+/// des réglages et le tutoriel de premier démarrage.
+class SeerrConnectionForm extends ConsumerStatefulWidget {
+  const SeerrConnectionForm({super.key});
+
+  @override
+  ConsumerState<ConsumerStatefulWidget> createState() => _SeerrConnectionFormState();
+}
+
+class _SeerrConnectionFormState extends ConsumerState<SeerrConnectionForm> {
   late final TextEditingController apiKeyController;
   late final TextEditingController serverController;
   late final TextEditingController localEmailController;
@@ -370,23 +410,6 @@ class _SeerrConnectionDialogState extends ConsumerState<SeerrConnectionDialog> {
     }
   }
 
-  Widget _header(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            context.localized.seerr,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-        ),
-        IconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(IconsaxPlusBold.close_circle),
-        ),
-      ],
-    );
-  }
-
   Widget _errorBanner() {
     return Container(
       width: double.infinity,
@@ -668,28 +691,12 @@ class _SeerrConnectionDialogState extends ConsumerState<SeerrConnectionDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxWidth: 640,
-        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 12,
-          children: [
-            _header(context),
-            if (loading)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: CircularProgressIndicator(strokeCap: StrokeCap.round),
-              )
-            else
-              AnimatedFadeSize(child: seerrUser != null ? _loggedInContent() : _authContent()),
-          ],
-        ),
-      ),
-    );
+    if (loading) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: CircularProgressIndicator(strokeCap: StrokeCap.round),
+      );
+    }
+    return AnimatedFadeSize(child: seerrUser != null ? _loggedInContent() : _authContent());
   }
 }

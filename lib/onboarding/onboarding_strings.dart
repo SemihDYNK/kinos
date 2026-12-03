@@ -54,6 +54,10 @@ abstract final class OnboardingStrings {
   static const remoteQualityHint = 'Limite le débit quand vous êtes à distance';
   static const unavailable = 'Indisponible';
 
+  static const seerrLead =
+      "Demandez l'ajout d'un titre qui n'est pas dans la bibliothèque et "
+      'suivez la demande.';
+
   static String step(OnboardingStep step) => switch (step) {
         OnboardingStep.welcome => 'Bienvenue',
         OnboardingStep.appearance => 'Apparence',

@@ -8,14 +8,17 @@ import 'package:kinos/onboarding/onboarding_dialog.dart';
 import 'package:kinos/onboarding/onboarding_status.dart';
 import 'package:kinos/onboarding/onboarding_steps.dart';
 import 'package:kinos/providers/dashboard/hero_items_provider.dart';
+import 'package:kinos/providers/cultures_provider.dart';
+import 'package:kinos/providers/seerr_user_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
+import 'package:kinos/upcoming/upcoming_providers.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widgets/seerr_discovery_section_test.dart' show account;
-import 'step_harness.dart' show desktopLayout;
+import 'step_harness.dart' show FakeCultures, FakeSeerrUser, desktopLayout;
 
 /// Un profil administrateur ou non, qui peut changer.
 class OnboardingUser extends User {
@@ -38,6 +41,9 @@ void main() {
     container = ProviderContainer(overrides: [
       userProvider.overrideWith(OnboardingUser.new),
       heroItemsProvider.overrideWith((ref) async => []),
+      seerrUserProvider.overrideWith(FakeSeerrUser.new),
+      upcomingStoreProvider.overrideWith((ref) => null),
+      culturesProvider.overrideWith(FakeCultures.new),
       onboardingConfiguredProvider.overrideWith((ref) => configured),
       sharedPreferencesProvider
           .overrideWithValue(await SharedPreferences.getInstance()),

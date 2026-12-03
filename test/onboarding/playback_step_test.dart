@@ -13,13 +13,6 @@ import 'package:kinos/util/bitrate_helper.dart';
 import '../widgets/seerr_discovery_section_test.dart' show account;
 import 'step_harness.dart';
 
-class _Cultures extends Cultures {
-  @override
-  List<CultureDto> build() => const [
-        CultureDto(displayName: 'Japonais', threeLetterISOLanguageName: 'JPN'),
-      ];
-}
-
 class _User extends User {
   _User({this.ready = true});
   final bool ready;
@@ -53,7 +46,7 @@ void main() {
     final user = _User();
     await mountStep(tester, const PlaybackStep(), overrides: [
       userProvider.overrideWith(() => user),
-      culturesProvider.overrideWith(_Cultures.new),
+      culturesProvider.overrideWith(FakeCultures.new),
     ]);
     final any = lookupAppLocalizations(const Locale('fr')).anyLanguage;
     await choose(tester, find.text(any).first, 'Japonais');
@@ -65,7 +58,7 @@ void main() {
   testWidgets('remote quality updates the player settings', (tester) async {
     final container = await mountStep(tester, const PlaybackStep(), overrides: [
       userProvider.overrideWith(_User.new),
-      culturesProvider.overrideWith(_Cultures.new),
+      culturesProvider.overrideWith(FakeCultures.new),
     ]);
     final before = container.read(videoPlayerSettingsProvider);
     final context = tester.element(find.byType(PlaybackStep));
@@ -86,7 +79,7 @@ void main() {
     final user = _User(ready: false);
     await mountStep(tester, const PlaybackStep(), overrides: [
       userProvider.overrideWith(() => user),
-      culturesProvider.overrideWith(_Cultures.new),
+      culturesProvider.overrideWith(FakeCultures.new),
     ]);
     expect(find.text('Indisponible'), findsNWidgets(3));
     await tester.tap(find.text('Indisponible').first);

@@ -10,6 +10,7 @@ import 'package:kinos/onboarding/steps/appearance_step.dart';
 import 'package:kinos/onboarding/steps/done_step.dart';
 import 'package:kinos/onboarding/steps/onboarding_page.dart';
 import 'package:kinos/onboarding/steps/playback_step.dart';
+import 'package:kinos/onboarding/steps/seerr_step.dart';
 import 'package:kinos/onboarding/steps/welcome_step.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/theme/app_theme.dart';
@@ -202,6 +203,7 @@ class _OnboardingDialogState extends ConsumerState<OnboardingDialog> {
         OnboardingStep.done => DoneStep(steps: steps, onGo: _go),
         OnboardingStep.appearance => const AppearanceStep(),
         OnboardingStep.playback => const PlaybackStep(),
+        OnboardingStep.seerr => const SeerrStep(),
         // Les étapes suivantes arrivent une à une.
         _ => OnboardingPage(title: OnboardingStrings.step(step)),
       };

@@ -1,13 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart' show CultureDto;
+import 'package:kinos/providers/cultures_provider.dart';
+import 'package:kinos/providers/seerr_user_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
+import 'package:kinos/seerr/seerr_models.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout_model.dart';
 import 'package:kinos/util/poster_defaults.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widgets/support/page_shell.dart';
+
+/// Le compte Seerr, sans réseau.
+class FakeSeerrUser extends SeerrUser {
+  @override
+  SeerrUserModel? build() => null;
+  @override
+  Future<SeerrUserModel?> refreshUser() async =>
+      const SeerrUserModel(id: 1, username: 'exemple');
+}
+
+/// Les langues du serveur, sans réseau.
+class FakeCultures extends Cultures {
+  @override
+  List<CultureDto> build() => const [
+        CultureDto(displayName: 'Japonais', threeLetterISOLanguageName: 'JPN'),
+      ];
+}
 
 /// Une fenêtre de bureau.
 const desktopLayout = AdaptiveLayoutModel(

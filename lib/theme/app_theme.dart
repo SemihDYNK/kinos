@@ -966,6 +966,9 @@ abstract final class AppOnboardingLayout {
   /// Largeur de lecture du texte d'introduction d'une étape.
   static const leadWidth = 520.0;
 
+  /// Largeur d'un formulaire de service.
+  static const formWidth = 520.0;
+
   /// Le texte secondaire sur le verre de la fenêtre.
   static const secondaryAlpha = .72;
 
