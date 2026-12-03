@@ -23,6 +23,7 @@ enum MetaEditOptions {
   general,
   primary,
   logo,
+  thumb,
   backdrops,
   advanced;
 
@@ -32,6 +33,7 @@ enum MetaEditOptions {
         MetaEditOptions.general => context.localized.general,
         MetaEditOptions.primary => context.localized.primary,
         MetaEditOptions.logo => context.localized.logo(1),
+        MetaEditOptions.thumb => 'Vignette',
         MetaEditOptions.backdrops => context.localized.backdrop(1),
         MetaEditOptions.advanced => context.localized.advanced
       };
@@ -44,6 +46,7 @@ Future<ItemBaseModel?> showEditItemPopup(
     MetaEditOptions.general,
     MetaEditOptions.primary,
     MetaEditOptions.logo,
+    MetaEditOptions.thumb,
     MetaEditOptions.backdrops,
     MetaEditOptions.advanced,
   },
@@ -116,6 +119,8 @@ class _EditDialogSwitcherState extends ConsumerState<EditDialogSwitcher> with Ti
             key: ValueKey(ImageType.primary), type: ImageType.primary),
         MetaEditOptions.logo: const EditImageContent(
             key: ValueKey(ImageType.logo), type: ImageType.logo),
+        MetaEditOptions.thumb: const EditImageContent(
+            key: ValueKey(ImageType.thumb), type: ImageType.thumb),
         MetaEditOptions.backdrops: const EditImageContent(
             key: ValueKey(ImageType.backdrop), type: ImageType.backdrop),
         MetaEditOptions.advanced: EditFields(

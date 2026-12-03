@@ -50,23 +50,27 @@ class _EditImageContentState extends ConsumerState<EditImageContent> {
     final images = ref.watch(editItemProvider.select((value) => switch (widget.type) {
           ImageType.backdrop => value.backdrop.images,
           ImageType.logo => value.logo.images,
+          ImageType.thumb => value.thumb.images,
           ImageType.primary || _ => value.primary.images,
         }));
 
     final customImages = ref.watch(editItemProvider.select((value) => switch (widget.type) {
           ImageType.backdrop => value.backdrop.customImages,
           ImageType.logo => value.logo.customImages,
+          ImageType.thumb => value.thumb.customImages,
           ImageType.primary || _ => value.primary.customImages,
         }));
 
     final selectedImage = ref.watch(editItemProvider.select((value) => switch (widget.type) {
           ImageType.logo => value.logo.selected,
+          ImageType.thumb => value.thumb.selected,
           ImageType.primary => value.primary.selected,
           _ => null,
         }));
 
     final serverImages = ref.watch(editItemProvider.select((value) => switch (widget.type) {
           ImageType.logo => value.logo.serverImages,
+          ImageType.thumb => value.thumb.serverImages,
           ImageType.primary => value.primary.serverImages,
           ImageType.backdrop => value.backdrop.serverImages,
           _ => null,
@@ -80,7 +84,7 @@ class _EditImageContentState extends ConsumerState<EditImageContent> {
     final fit = widget.type == ImageType.logo ? BoxFit.contain : BoxFit.cover;
     final (tileWidth, ratio) = switch (widget.type) {
       ImageType.logo => (AppWindow.logoTileWidth, AppWindow.logoRatio),
-      ImageType.backdrop => (AppWindow.backdropTileWidth, AppMedia.resumeAspectRatio),
+      ImageType.backdrop || ImageType.thumb => (AppWindow.backdropTileWidth, AppMedia.resumeAspectRatio),
       _ => (AppWindow.posterTileWidth, AppMedia.posterAspectRatio),
     };
 
