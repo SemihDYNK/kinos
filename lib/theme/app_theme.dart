@@ -510,14 +510,20 @@ abstract final class AppDetailLayout {
   /// sous le bandeau.
   static const pageFadeLength = 1100.0;
 
-  /// Le fond maillé : les couleurs d'appoint de l'image, en grandes taches
-  /// fondues dans la teinte, comme une pochette d'Apple Music. Chaque
-  /// tache : son centre (x en part de la largeur, y en part de la descente
-  /// sous le bandeau) et son rayon en part de la largeur.
-  static const meshSpots = [(.88, -.05, .70), (.08, .30, .65), (.62, .70, .60)];
+  /// Le fond maillé : les couleurs de l'image, en ovales prolongés sous
+  /// l'endroit où elles s'y trouvent (cf. `pageMeshZones`). Ils descendent
+  /// jusqu'à [meshDepth] de la descente ; leur rayon (part de la largeur)
+  /// va de [meshMinRadius] à [meshMaxRadius] selon la présence de la
+  /// couleur, et [meshSquash] les couche.
+  static const meshDepth = .65;
+  static const meshMinRadius = .16;
+  static const meshMaxRadius = .36;
+  static const meshSquash = .72;
 
-  /// Opacité au cœur d'une tache.
+  /// Opacité au cœur d'une tache, et part gardée par une couleur à peine
+  /// présente.
   static const meshStrength = .95;
+  static const meshFaint = .7;
 
   /// Les taches s'éteignent avec la descente vers le fond assombri (part
   /// de [pageFadeLength]).
@@ -1821,8 +1827,8 @@ ThemeData buildAppTheme({
     // Segments : une pastille de verre, le segment choisi éclairé.
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.resolveWith((states) =>
-            states.contains(WidgetState.selected)
+        backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
                 ? AppMaterial.activeFill
                 : states.contains(WidgetState.hovered)
                     ? AppMaterial.hoverFill

@@ -169,41 +169,20 @@ void main() {
     });
   });
 
-  group('meshAccents', () {
-    const tint = Color(0xFF2A1838);
-    test('keeps distinct, present hues, clamped like the tint', () {
-      final accents = meshAccents([
-        (const Color(0xFFE0407A), 300), // rose
-        (const Color(0xFF3050D0), 250), // bleu
-        (const Color(0xFF3355CC), 200), // trop proche du bleu
-        (const Color(0xFF40C080), 1), // trop rare
-      ], tint);
-      expect(accents, hasLength(2));
-      for (final c in accents) {
-        final hsl = HSLColor.fromColor(c);
-        expect(hsl.lightness, lessThanOrEqualTo(TintLimits.maxLightness + .01));
-        expect(
-            hsl.saturation, lessThanOrEqualTo(TintLimits.maxSaturation + .01));
-        expect(contrastRatio(AppColors.textPrimary, c),
-            greaterThanOrEqualTo(TintLimits.minContrast));
-      }
-    });
-
-    test('a single-colour image gives no accent', () {
-      expect(meshAccents([(const Color(0xFF2B1A3A), 500)], tint), isEmpty);
-    });
-
-    test('accents are cached with the palette', () async {
-      final cache = InMemoryPaletteCache();
-      await cache.write(PaletteService.meshKey('x'), 1);
-      await cache.write('${PaletteService.meshKey('x')}:0', 0xFF301020);
-      final accents = await PaletteService(cache).accentsFor(
-          itemId: 'x', image: MemoryImage(Uint8List(0)), tint: tint);
-      expect(accents, [const Color(0xFF301020)]);
-    });
-  });
-
   group('meshZones', () {
+    test('une fiche lit la moitié basse puis la moitié haute', () {
+      // Rouge en haut, bleu en bas.
+      final rgba = Uint8List.fromList([
+        for (var y = 0; y < 10; y++)
+          for (var x = 0; x < 10; x++)
+            ...y < 5 ? [200, 30, 30, 255] : [30, 30, 200, 255],
+      ]);
+      final zones = pageMeshZones(rgba, 10, 10);
+      expect(zones.length, TintLimits.meshColumns * 2);
+      expect(zones.first.color.b, greaterThan(zones.first.color.r));
+      expect(zones.last.color.r, greaterThan(zones.last.color.b));
+    });
+
     // 10 × 4 : rouge à gauche, gris au milieu, bleu à droite.
     Uint8List picture() {
       final bytes = Uint8List(10 * 4 * 4);

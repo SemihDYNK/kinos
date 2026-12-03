@@ -95,10 +95,11 @@ Ne se teignent jamais non plus : anneau de focus, barres de progression.
 Fiches (film, série, épisode — `MediaDetailScaffold`), validé le
 2 décembre 2026 : toute la page prend l'ambiance de l'image, façon Apple
 Music. Le fond descend de la teinte vers `heroDeep` (teinte assombrie) ;
-depuis le 3 décembre il est maillé : jusqu'à trois autres couleurs de
-l'image (`meshAccents`), bridées comme la teinte, s'y fondent en grandes
-taches qui s'éteignent avec la descente. Comme la teinte, elles suivent
-le réglage bridée / vive. Les textes secondaires prennent `heroTextSecondary`, et sous `GlassTint`
+depuis le 3 décembre il est maillé : les couleurs de l'image, là où
+elles s'y trouvent (`pageMeshZones`), se reflètent sous le bandeau en
+ovales — le bas de l'image juste dessous, son haut plus loin — et
+s'éteignent avec la descente. Comme la teinte, elles suivent le réglage
+bridée / vive. Les textes secondaires prennent `heroTextSecondary`, et sous `GlassTint`
 les boutons de verre reçoivent un voile de la teinte claire
 (`heroLight`) ; le bouton Lire en est rempli. Teinte bridée (règles
 ci-dessus) ou vive au choix dans les réglages (« Teinte des fiches »).

@@ -117,16 +117,8 @@ abstract final class TintLimits {
   /// Peu de couleurs suffit pour une dominante, et c'est bien plus rapide.
   static const maxColorCount = 12;
 
-  /// Le fond maillé d'une fiche : au plus tant de couleurs d'appoint en
-  /// plus de la teinte, chacune bridée comme elle.
-  static const meshAccents = 3;
-
-  /// Écart de teinte minimal (degrés HSL) entre deux couleurs du maillage :
-  /// en dessous, elles se confondent et la tache ne se lit pas.
-  static const meshMinHueGap = 24.0;
-
-  /// Une couleur d'appoint pèse au moins cette part des pixels de l'image :
-  /// un détail minuscule de l'affiche ne colore pas toute la page.
+  /// Une couleur pèse au moins cette part des pixels de sa colonne : un
+  /// détail minuscule de l'image ne colore pas le fond.
   static const meshMinShare = .02;
 
   /// Le maillage de l'accueil : l'image découpée en tant de colonnes, lues
@@ -193,13 +185,17 @@ class MeshZone {
 
 /// Les couleurs d'une image là où elles se trouvent : pour chaque colonne de
 /// [rgba] ([width] × [height]), la famille de teintes la plus présente dans
-/// la part basse, bridée comme la teinte, avec son barycentre. Vide si
-/// l'image n'a aucune couleur.
+/// la bande de [from] à [to] (parts de la hauteur ; par défaut la part
+/// basse), bridée comme la teinte, avec son barycentre. Vide si la bande
+/// n'a aucune couleur.
 List<MeshZone> meshZones(Uint8List rgba, int width, int height,
-    {bool vivid = false}) {
+    {bool vivid = false,
+    double from = TintLimits.meshSampleFrom,
+    double to = 1}) {
   const columns = TintLimits.meshColumns;
   const bins = TintLimits.meshHueBins;
-  final top = (height * TintLimits.meshSampleFrom).floor();
+  final top = (height * from).floor();
+  final bottom = (height * to).floor();
   double spread(double v) =>
       (.5 + (v - .5) * TintLimits.meshSpread).clamp(0.0, 1.0);
 
@@ -209,7 +205,7 @@ List<MeshZone> meshZones(Uint8List rgba, int width, int height,
     final x1 = width * (c + 1) ~/ columns;
     // Par famille : poids, rouge, vert, bleu, x, y.
     final sums = List.generate(bins, (_) => List.filled(6, 0.0));
-    for (var y = top; y < height; y++) {
+    for (var y = top; y < bottom; y++) {
       for (var x = x0; x < x1; x++) {
         final i = (y * width + x) * 4;
         final color = Color.fromARGB(255, rgba[i], rgba[i + 1], rgba[i + 2]);
@@ -222,11 +218,11 @@ List<MeshZone> meshZones(Uint8List rgba, int width, int height,
         sum[2] += color.g * weight;
         sum[3] += color.b * weight;
         sum[4] += (x - x0 + .5) / (x1 - x0) * weight;
-        sum[5] += (y - top + .5) / (height - top) * weight;
+        sum[5] += (y - top + .5) / (bottom - top) * weight;
       }
     }
     final best = sums.reduce((a, b) => b[0] > a[0] ? b : a);
-    final share = best[0] / math.max(1, (x1 - x0) * (height - top));
+    final share = best[0] / math.max(1, (x1 - x0) * (bottom - top));
     Color? color;
     var cx = .5, cy = .5;
     if (share >= TintLimits.meshMinShare) {
@@ -261,33 +257,21 @@ List<MeshZone> meshZones(Uint8List rgba, int width, int height,
   ];
 }
 
-/// Les couleurs d'appoint du maillage, tirées des nuances d'une image
-/// (couleur, nombre de pixels) : les plus présentes d'abord, bridées
-/// comme la teinte, assez éloignées d'elle et entre elles. Vide si
-/// l'image n'a qu'une couleur.
-List<Color> meshAccents(List<(Color, int)> swatches, Color tint,
+/// Les zones d'une fiche : les [TintLimits.meshColumns] de la moitié basse
+/// de l'image, puis celles de la moitié haute. Vide si l'image n'a aucune
+/// couleur ; une moitié grise garde ses places, transparentes.
+List<MeshZone> pageMeshZones(Uint8List rgba, int width, int height,
     {bool vivid = false}) {
-  final total = swatches.fold(0, (sum, s) => sum + s.$2);
-  if (total == 0) return const [];
-  final sorted = [...swatches]..sort((a, b) => b.$2.compareTo(a.$2));
-  double gap(Color a, Color b) {
-    final d = (HSLColor.fromColor(a).hue - HSLColor.fromColor(b).hue).abs();
-    return math.min(d, 360 - d);
-  }
-
-  final picked = <Color>[];
-  for (final (raw, population) in sorted) {
-    if (picked.length == TintLimits.meshAccents) break;
-    if (population / total < TintLimits.meshMinShare) continue;
-    final clamped = clampTint(raw, vivid: vivid);
-    if (clamped == null) continue;
-    if ([tint, ...picked]
-        .any((c) => gap(c, clamped) < TintLimits.meshMinHueGap)) {
-      continue;
-    }
-    picked.add(clamped);
-  }
-  return picked;
+  final halves = [
+    meshZones(rgba, width, height, vivid: vivid, from: .5),
+    meshZones(rgba, width, height, vivid: vivid, from: 0, to: .5),
+  ];
+  if (halves.every((h) => h.isEmpty)) return const [];
+  const none = MeshZone(Color(0x00000000), .5, .5, 0);
+  return [
+    for (final half in halves)
+      ...half.isEmpty ? List.filled(TintLimits.meshColumns, none) : half,
+  ];
 }
 
 /// Une couleur ramenée dans les bornes d'un fond (clarté, saturation,
@@ -343,64 +327,25 @@ class PaletteService {
   /// temps pendant le défilement.
   final _inFlight = <String, Future<HeroPalette>>{};
 
-  /// Les couleurs d'appoint déjà demandées, le temps de la session.
-  final _accents = <String, Future<List<Color>>>{};
-
-  /// La clé du cache où vit le nombre de couleurs d'appoint de [itemId] ;
-  /// chacune vit ensuite sous `clé:rang`.
-  static String meshKey(String itemId, {bool vivid = false}) =>
-      'mesh:${vivid ? 'vivid:' : ''}$itemId';
-
-  /// Les couleurs d'appoint du fond maillé d'une fiche (cf. [meshAccents]),
-  /// autour de [tint], la teinte déjà retenue. Gardées en cache comme elle ;
-  /// vide en cas d'échec.
-  Future<List<Color>> accentsFor({
-    required String itemId,
-    required ImageProvider image,
-    required Color tint,
-    bool vivid = false,
-  }) {
-    final key = meshKey(itemId, vivid: vivid);
-    return _accents.putIfAbsent(key, () async {
-      try {
-        if (await _cache.read(key) case final count?) {
-          return [
-            for (var i = 0; i < count; i++)
-              if (await _cache.read('$key:$i') case final argb?) Color(argb),
-          ];
-        }
-        final generator = await _generate(image);
-        final accents = meshAccents([
-          for (final c in generator.paletteColors) (c.color, c.population)
-        ], tint, vivid: vivid);
-        for (var i = 0; i < accents.length; i++) {
-          await _cache.write('$key:$i', accents[i].toARGB32());
-        }
-        await _cache.write(key, accents.length);
-        return accents;
-      } catch (_) {
-        _accents.remove(key);
-        return const [];
-      }
-    });
-  }
-
   /// Les zones de couleur déjà demandées, le temps de la session.
   final _zones = <String, Future<List<MeshZone>>>{};
 
   /// La clé du cache des zones de [itemId] : leur nombre, puis `clé:rang`
   /// (couleur) et `clé:rang:p` (position et force).
-  static String zonesKey(String itemId, {bool vivid = false}) =>
-      'zones:${vivid ? 'vivid:' : ''}$itemId';
+  static String zonesKey(String itemId,
+          {bool vivid = false, bool page = false}) =>
+      '${page ? 'page-' : ''}zones:${vivid ? 'vivid:' : ''}$itemId';
 
   /// Les couleurs de [image] là où elles se trouvent (cf. [meshZones]),
-  /// pour le maillage de l'accueil. Gardées en cache ; vide en cas d'échec.
+  /// pour le maillage de l'accueil, ou d'une fiche avec [page] (cf.
+  /// [pageMeshZones]). Gardées en cache ; vide en cas d'échec.
   Future<List<MeshZone>> zonesFor({
     required String itemId,
     required ImageProvider image,
     bool vivid = false,
+    bool page = false,
   }) {
-    final key = zonesKey(itemId, vivid: vivid);
+    final key = zonesKey(itemId, vivid: vivid, page: page);
     return _zones.putIfAbsent(key, () async {
       try {
         if (await _cache.read(key) case final count?) {
@@ -421,8 +366,8 @@ class PaletteService {
         final bytes = await decoded.image.toByteData();
         final zones = bytes == null
             ? const <MeshZone>[]
-            : meshZones(bytes.buffer.asUint8List(), decoded.image.width,
-                decoded.image.height,
+            : (page ? pageMeshZones : meshZones)(bytes.buffer.asUint8List(),
+                decoded.image.width, decoded.image.height,
                 vivid: vivid);
         decoded.dispose();
         for (var i = 0; i < zones.length; i++) {

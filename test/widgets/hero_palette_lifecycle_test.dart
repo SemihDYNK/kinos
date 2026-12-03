@@ -29,18 +29,11 @@ class PendingPaletteService extends PaletteService {
       (pending[itemId] ??= Completer<HeroPalette>()).future;
 
   @override
-  Future<List<Color>> accentsFor(
-          {required String itemId,
-          required ImageProvider image,
-          required Color tint,
-          bool vivid = false}) async =>
-      const [];
-
-  @override
   Future<List<MeshZone>> zonesFor(
           {required String itemId,
           required ImageProvider image,
-          bool vivid = false}) async =>
+          bool vivid = false,
+          bool page = false}) async =>
       const [];
 }
 

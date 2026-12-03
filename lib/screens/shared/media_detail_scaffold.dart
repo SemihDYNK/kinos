@@ -3,6 +3,7 @@ import 'package:kinos/widgets/shared/animated_media_icon.dart';
 import 'package:kinos/theme/app_icons.dart';
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:auto_route/auto_route.dart';
@@ -141,8 +142,9 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
   ImageData? _lastPaletteImage;
   StateController<HeroPalette>? _palette;
 
-  /// Les couleurs d'appoint du fond maillé (cf. [PaletteService.accentsFor]).
-  List<Color> _accents = const [];
+  /// Les couleurs de l'image, à leur place, pour le fond maillé (cf.
+  /// [pageMeshZones]).
+  List<MeshZone> _zones = const [];
   late final HeroPalette _previousPalette;
   WindowTitleNotifier? _windowTitleNotifier;
 
@@ -241,17 +243,17 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
     if (!mounted || !identical(_lastPaletteImage, image)) return;
     _palette?.state = palette;
     if (palette.isFallback) {
-      setState(() => _accents = const []);
+      setState(() => _zones = const []);
       return;
     }
-    final accents = await ref.read(paletteServiceProvider).accentsFor(
+    final zones = await ref.read(paletteServiceProvider).zonesFor(
           itemId: itemId,
           image: image.imageProvider,
-          tint: palette.tint,
           vivid: ref.read(detailTintVividProvider),
+          page: true,
         );
     if (!mounted || !identical(_lastPaletteImage, image)) return;
-    setState(() => _accents = accents);
+    setState(() => _zones = zones);
   }
 
   void _showActions(BuildContext context) {
@@ -306,7 +308,7 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
                           SliverPositioned.fill(
                               child: RepaintBoundary(
                                   child: _MeshBackground(
-                                      accents: _accents,
+                                      zones: _zones,
                                       hold: _headerExtent ??
                                           MediaQuery.sizeOf(context).height))),
                           SliverMainAxisGroup(slivers: [
@@ -587,8 +589,8 @@ class _PopoverActionState extends State<_PopoverAction> {
 /// arrivent en fondu quand l'image a été lue, et s'éteignent avec la
 /// descente vers le fond assombri.
 class _MeshBackground extends StatelessWidget {
-  const _MeshBackground({required this.accents, required this.hold});
-  final List<Color> accents;
+  const _MeshBackground({required this.zones, required this.hold});
+  final List<MeshZone> zones;
   final double hold;
 
   @override
@@ -596,13 +598,13 @@ class _MeshBackground extends StatelessWidget {
     final tint = context.tokens.heroTint;
     final deep = context.tokens.heroDeep;
     return TweenAnimationBuilder<double>(
-      key: ValueKey(Object.hashAll(accents)),
+      key: ValueKey(Object.hashAll(zones)),
       tween: Tween(begin: AppMotion.enabled(context) ? 0 : 1, end: 1),
       duration: AppDurations.heroTint,
       curve: AppMotion.easeOut,
       builder: (context, t, _) => CustomPaint(
           painter: DetailMeshPainter(
-              tint: tint, deep: deep, accents: accents, hold: hold, t: t)),
+              tint: tint, deep: deep, zones: zones, hold: hold, t: t)),
     );
   }
 }
@@ -612,12 +614,12 @@ class DetailMeshPainter extends CustomPainter {
   DetailMeshPainter(
       {required this.tint,
       required this.deep,
-      required this.accents,
+      required this.zones,
       required this.hold,
       required this.t});
   final Color tint;
   final Color deep;
-  final List<Color> accents;
+  final List<MeshZone> zones;
   final double hold;
   final double t;
 
@@ -634,24 +636,37 @@ class DetailMeshPainter extends CustomPainter {
           ..shader = _pageGradient(tint, deep,
                   hold: hold, fade: fade, length: size.height)
               .createShader(page));
-    if (accents.isEmpty || t == 0) return;
+    if (zones.isEmpty || t == 0) return;
 
     final zone = Rect.fromLTWH(0, 0, size.width, hold + fade);
     // Les taches s'éteignent avec la descente : rien ne déborde sur le
     // fond assombri.
     final top = hold / zone.height;
     final end = (hold + fade * AppDetailLayout.meshFadeShare) / zone.height;
+    const minRadius = AppDetailLayout.meshMinRadius;
+    const maxRadius = AppDetailLayout.meshMaxRadius;
+    const faint = AppDetailLayout.meshFaint;
     paintMeshSpots(canvas, zone, spots: [
-      for (var i = 0; i < accents.length; i++)
-        if (AppDetailLayout.meshSpots[i % AppDetailLayout.meshSpots.length]
-            case (final x, final y, final r))
-          (
-            color:
-                accents[i].withValues(alpha: AppDetailLayout.meshStrength * t),
-            center: Offset(size.width * x, hold + fade * y),
-            radius: size.width * r,
-            squash: 1,
-          ),
+      // L'image se reflète sous elle-même : son bas juste sous le bandeau,
+      // son haut plus loin dans la descente, chaque couleur à son abscisse.
+      for (final (i, z) in zones.indexed)
+        (
+          color: z.color.withValues(
+              alpha: z.color.a *
+                  AppDetailLayout.meshStrength *
+                  (faint + (1 - faint) * z.strength) *
+                  t),
+          center: Offset(
+              size.width * z.x,
+              hold +
+                  fade *
+                      AppDetailLayout.meshDepth *
+                      ((i < TintLimits.meshColumns ? 0 : 1) + 1 - z.y) /
+                      2),
+          radius:
+              size.width * (minRadius + (maxRadius - minRadius) * z.strength),
+          squash: AppDetailLayout.meshSquash,
+        ),
     ], maskStops: [
       0,
       top,
@@ -671,7 +686,7 @@ class DetailMeshPainter extends CustomPainter {
       old.deep != deep ||
       old.hold != hold ||
       old.t != t ||
-      !sameColors(old.accents, accents);
+      !listEquals(old.zones, zones);
 }
 
 /// Le fond de toute la fiche : la teinte pleine sur les [hold] premiers
