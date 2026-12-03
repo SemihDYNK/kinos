@@ -965,6 +965,12 @@ abstract final class AppWindow {
     colors: [Color(0xD9000000), Color(0x00000000), Color(0x00000000)],
   );
   static const checkSize = 20.0;
+
+  /// Largeurs maximales des vignettes de l'éditeur d'images.
+  static const posterTileWidth = 160.0;
+  static const backdropTileWidth = 380.0;
+  static const logoTileWidth = 260.0;
+  static const logoRatio = 2.4;
   static const avatarSize = 144.0;
   static const cropSize = 320.0;
 

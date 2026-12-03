@@ -108,11 +108,20 @@ class _EditDialogSwitcherState extends ConsumerState<EditDialogSwitcher> with Ti
 
     Map<MetaEditOptions, Widget> widgets = Map.fromEntries(
       {
-        MetaEditOptions.general: EditFields(fields: generalFields, json: state),
-        MetaEditOptions.primary: const EditImageContent(type: ImageType.primary),
-        MetaEditOptions.logo: const EditImageContent(type: ImageType.logo),
-        MetaEditOptions.backdrops: const EditImageContent(type: ImageType.backdrop),
-        MetaEditOptions.advanced: EditFields(fields: advancedFields, json: state),
+        MetaEditOptions.general: EditFields(
+            key: const ValueKey(MetaEditOptions.general),
+            fields: generalFields,
+            json: state),
+        MetaEditOptions.primary: const EditImageContent(
+            key: ValueKey(ImageType.primary), type: ImageType.primary),
+        MetaEditOptions.logo: const EditImageContent(
+            key: ValueKey(ImageType.logo), type: ImageType.logo),
+        MetaEditOptions.backdrops: const EditImageContent(
+            key: ValueKey(ImageType.backdrop), type: ImageType.backdrop),
+        MetaEditOptions.advanced: EditFields(
+            key: const ValueKey(MetaEditOptions.advanced),
+            fields: advancedFields,
+            json: state),
       }.entries.where((entry) => widget.options.contains(entry.key)),
     );
 
