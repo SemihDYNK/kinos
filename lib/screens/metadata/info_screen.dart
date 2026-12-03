@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/models/information_model.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/providers/items/information_provider.dart';
 import 'package:kinos/screens/shared/adaptive_dialog.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/clipboard_helper.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/clickable_text.dart';
+import 'package:kinos/widgets/shared/glass_button.dart' show glassIconButtonStyle;
+import 'package:kinos/widgets/shared/kinos_window.dart';
 
 Future<void> showInfoScreen(BuildContext context, ItemBaseModel item) async {
   return showDialogAdaptive(
@@ -32,171 +33,126 @@ class ItemInfoScreenState extends ConsumerState<ItemInfoScreen> {
   AutoDisposeStateNotifierProvider<InformationNotifier, InformationProviderModel> get provider =>
       informationProvider(widget.item.id);
 
-  FocusNode focusNode = FocusNode();
-
   @override
   void initState() {
     super.initState();
-    Future.microtask(() {
-      focusNode.requestFocus();
-      return ref.read(provider.notifier).getItemInformation(widget.item);
-    });
+    Future.microtask(
+        () => ref.read(provider.notifier).getItemInformation(widget.item));
   }
 
   @override
   Widget build(BuildContext context) {
     final info = ref.watch(provider);
-    final videoStreams = (info.model?.videoStreams.map((map) => streamModel("Video", map)) ?? []).toList();
-    final audioStreams = (info.model?.audioStreams.map((map) => streamModel("Audio", map)) ?? []).toList();
-    final subStreams = (info.model?.subStreams.map((map) => streamModel("Subtitle", map)) ?? []).toList();
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Focus(
-        autofocus: true,
-        focusNode: focusNode,
-        onKeyEvent: (node, event) => KeyEventResult.ignored,
+    final model = info.model;
+    final groups = [
+      ('Vidéo', model?.videoStreams ?? const <Map<String, dynamic>>[]),
+      ('Audio', model?.audioStreams ?? const <Map<String, dynamic>>[]),
+      ('Sous-titres', model?.subStreams ?? const <Map<String, dynamic>>[]),
+    ].where((group) => group.$2.isNotEmpty).toList();
+
+    return KinosWindow(
+      kind: 'Informations du fichier',
+      title: widget.item.name,
+      width: AppWindow.wideWidth,
+      hints: const [KeyHint('Échap', 'fermer')],
+      actions: [
+        OutlinedButton(
+          onPressed: model == null
+              ? null
+              : () => context.copyToClipboard(model.toString()),
+          child: const Text('Copier tout'),
+        ),
+        OutlinedButton(
+          onPressed: () =>
+              ref.read(provider.notifier).getItemInformation(widget.item),
+          child: Text(context.localized.refresh),
+        ),
+        FilledButton(
+          autofocus: true,
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.localized.close),
+        ),
+      ],
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.max,
-                  spacing: 12,
+            if (info.loading) const LinearProgressIndicator(),
+            if (model != null) ...[
+              _lines(model.baseInformation),
+              const SizedBox(height: AppSpacing.md),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns = constraints.maxWidth >= AppWindow.width
+                      ? groups.length.clamp(1, 3)
+                      : 1;
+                  final width = (constraints.maxWidth -
+                          AppSpacing.lg * (columns - 1)) /
+                      columns;
+                  return Wrap(
+                    spacing: AppSpacing.lg,
+                    runSpacing: AppSpacing.lg,
+                    children: [
+                      for (final (label, streams) in groups)
+                        SizedBox(width: width, child: _group(label, streams)),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _group(String label, List<Map<String, dynamic>> streams) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Divider(),
+          const SizedBox(height: AppSpacing.sm),
+          Text(label, style: AppTypography.sectionTitle),
+          for (final stream in streams) ...[
+            Align(
+              alignment: Alignment.centerRight,
+              child: IconButton(
+                style: glassIconButtonStyle,
+                tooltip: 'Copier cette piste',
+                onPressed: () => context
+                    .copyToClipboard(InformationModel.mapToString(stream)),
+                icon: const Icon(Icons.copy_all_rounded),
+              ),
+            ),
+            _lines(stream),
+          ],
+        ],
+      );
+
+  Widget _lines(Map<String, dynamic> map) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final entry in map.entries)
+            if (entry.value != null)
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(entry.key, style: AppTypography.meta),
+                    const SizedBox(width: AppSpacing.md),
                     Expanded(
-                      child: Text(
-                        widget.item.name,
-                        softWrap: false,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleLarge,
+                      child: SelectableText(
+                        entry.value.toString(),
+                        textAlign: TextAlign.end,
+                        style: AppTypography.cardTitle,
                       ),
-                    ),
-                    IconButton(
-                        onPressed: () => context.copyToClipboard(info.model.toString()),
-                        icon: const Icon(Icons.copy_all_rounded)),
-                    IconButton(
-                      onPressed: () => ref.read(provider.notifier).getItemInformation(widget.item),
-                      icon: const Icon(IconsaxPlusLinear.refresh),
                     ),
                   ],
                 ),
-                const Opacity(opacity: 0.3, child: Divider()),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Flexible(
-              fit: FlexFit.loose,
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      if (info.model != null) ...{
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(width: double.infinity, child: streamModel("Info", info.model!.baseInformation)),
-                            if ([...videoStreams, ...audioStreams, ...subStreams].isNotEmpty) ...{
-                              const Divider(),
-                              Wrap(
-                                alignment: WrapAlignment.start,
-                                runAlignment: WrapAlignment.start,
-                                crossAxisAlignment: WrapCrossAlignment.start,
-                                runSpacing: 16,
-                                spacing: 16,
-                                children: [
-                                  ...videoStreams,
-                                  ...audioStreams,
-                                  ...subStreams,
-                                ],
-                              ),
-                            },
-                          ],
-                        ),
-                      },
-                      AnimatedOpacity(
-                        opacity: info.loading ? 1 : 0,
-                        duration: const Duration(milliseconds: 250),
-                        child: const Center(child: CircularProgressIndicator(strokeCap: StrokeCap.round)),
-                      )
-                    ],
-                  ),
-                ],
               ),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.localized.close))
-              ],
-            )
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget tileRow(String title, String value) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      mainAxisAlignment: MainAxisAlignment.start,
-      children: [
-        Flexible(
-          child: ClickableText(
-            text: title,
-            onTap: () => context.copyToClipboard(value),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-          ),
-        ),
-        Text(
-          ":  ",
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        Flexible(
-          flex: 3,
-          child: SelectableText(
-            value,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Card streamModel(String title, Map<String, dynamic> map) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: ClickableText(
-                    text: title,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                IconButton(
-                    onPressed: () => context.copyToClipboard(InformationModel.mapToString(map)),
-                    icon: const Icon(Icons.copy_all_rounded))
-              ],
-            ),
-            const SizedBox(height: 6),
-            ...map.entries
-                .where((element) => element.value != null)
-                .map((mapEntry) => tileRow(mapEntry.key, mapEntry.value.toString()))
-          ],
-        ),
-      ),
-    );
-  }
+        ],
+      );
 }

@@ -169,8 +169,16 @@ class KinosCheckRow extends StatelessWidget {
     this.detail,
     this.loading = false,
     this.autofocus = false,
+    this.round = false,
+    this.mark,
     super.key,
   });
+
+  /// Choix unique : une pastille ronde au lieu d'une case.
+  final bool round;
+
+  /// Remplace la case (un interrupteur, par exemple).
+  final Widget? mark;
 
   final String label;
   final String? detail;
@@ -198,25 +206,29 @@ class KinosCheckRow extends StatelessWidget {
             Text(detail!, style: AppTypography.meta),
           ],
           const SizedBox(width: AppSpacing.sm),
-          SizedBox.square(
-            dimension: AppWindow.checkSize,
-            child: value == null && loading
-                ? const CircularProgressIndicator(strokeWidth: 2)
-                : DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: checked ? AppColors.textPrimary : null,
-                      borderRadius: AppWindow.checkRadius,
-                      border: Border.all(
-                          color: checked
-                              ? AppColors.textPrimary
-                              : AppColors.borderStrong),
+          if (mark != null)
+            ExcludeFocus(child: IgnorePointer(child: mark!))
+          else
+            SizedBox.square(
+              dimension: AppWindow.checkSize,
+              child: value == null && loading
+                  ? const CircularProgressIndicator(strokeWidth: 2)
+                  : DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: checked ? AppColors.textPrimary : null,
+                        borderRadius:
+                            round ? AppMaterial.pill : AppWindow.checkRadius,
+                        border: Border.all(
+                            color: checked
+                                ? AppColors.textPrimary
+                                : AppColors.borderStrong),
+                      ),
+                      child: checked
+                          ? const Icon(AppIcons.watched,
+                              size: AppSpacing.md, color: AppColors.background)
+                          : null,
                     ),
-                    child: checked
-                        ? const Icon(AppIcons.watched,
-                            size: AppSpacing.md, color: AppColors.background)
-                        : null,
-                  ),
-          ),
+            ),
         ],
       ),
     );
