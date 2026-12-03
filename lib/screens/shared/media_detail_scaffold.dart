@@ -138,6 +138,9 @@ class MediaDetailScaffold extends ConsumerStatefulWidget {
 class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
   ImageData? _lastPaletteImage;
   StateController<HeroPalette>? _palette;
+
+  /// Les couleurs d'appoint du fond maillé (cf. [PaletteService.accentsFor]).
+  List<Color> _accents = const [];
   late final HeroPalette _previousPalette;
   WindowTitleNotifier? _windowTitleNotifier;
 
@@ -235,6 +238,18 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
 
     if (!mounted || !identical(_lastPaletteImage, image)) return;
     _palette?.state = palette;
+    if (palette.isFallback) {
+      setState(() => _accents = const []);
+      return;
+    }
+    final accents = await ref.read(paletteServiceProvider).accentsFor(
+          itemId: itemId,
+          image: image.imageProvider,
+          tint: palette.tint,
+          vivid: ref.read(detailTintVividProvider),
+        );
+    if (!mounted || !identical(_lastPaletteImage, image)) return;
+    setState(() => _accents = accents);
   }
 
   void _showActions(BuildContext context) {
@@ -287,16 +302,11 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
                         // courbe vers le fond assombri.
                         SliverStack(children: [
                           SliverPositioned.fill(
-                              child: LayoutBuilder(
-                                  builder: (context, box) => DecoratedBox(
-                                      decoration: BoxDecoration(
-                                          gradient: _pageGradient(
-                                              context.tokens.heroTint,
-                                              context.tokens.heroDeep,
-                                              hold: _headerExtent ??
-                                                  MediaQuery.sizeOf(context)
-                                                      .height,
-                                              length: box.maxHeight))))),
+                              child: RepaintBoundary(
+                                  child: _MeshBackground(
+                                      accents: _accents,
+                                      hold: _headerExtent ??
+                                          MediaQuery.sizeOf(context).height))),
                           SliverMainAxisGroup(slivers: [
                             SliverToBoxAdapter(child:
                                 LayoutBuilder(builder: (context, constraints) {
@@ -568,6 +578,118 @@ class _PopoverActionState extends State<_PopoverAction> {
         popoverBuilder: widget.popoverBuilder,
         child: widget.builder(_popover.toggle),
       );
+}
+
+/// Le fond de la fiche, maillé : sous la descente de la teinte, les
+/// couleurs d'appoint de l'image en grandes taches qui s'y fondent. Elles
+/// arrivent en fondu quand l'image a été lue, et s'éteignent avec la
+/// descente vers le fond assombri.
+class _MeshBackground extends StatelessWidget {
+  const _MeshBackground({required this.accents, required this.hold});
+  final List<Color> accents;
+  final double hold;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = context.tokens.heroTint;
+    final deep = context.tokens.heroDeep;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(Object.hashAll(accents)),
+      tween: Tween(begin: AppMotion.enabled(context) ? 0 : 1, end: 1),
+      duration: AppDurations.heroTint,
+      curve: AppMotion.easeOut,
+      builder: (context, t, _) => CustomPaint(
+          painter: DetailMeshPainter(
+              tint: tint, deep: deep, accents: accents, hold: hold, t: t)),
+    );
+  }
+}
+
+@visibleForTesting
+class DetailMeshPainter extends CustomPainter {
+  DetailMeshPainter(
+      {required this.tint,
+      required this.deep,
+      required this.accents,
+      required this.hold,
+      required this.t});
+  final Color tint;
+  final Color deep;
+  final List<Color> accents;
+  final double hold;
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final page = Offset.zero & size;
+    canvas.drawRect(
+        page,
+        Paint()
+          ..shader = _pageGradient(tint, deep, hold: hold, length: size.height)
+              .createShader(page));
+    if (accents.isEmpty || t == 0) return;
+
+    const fade = AppDetailLayout.pageFadeLength;
+    final zone = Rect.fromLTWH(0, 0, size.width, hold + fade);
+    canvas.saveLayer(zone, Paint());
+    for (var i = 0; i < accents.length; i++) {
+      final (x, y, r) =
+          AppDetailLayout.meshSpots[i % AppDetailLayout.meshSpots.length];
+      final center = Offset(size.width * x, hold + fade * y);
+      final radius = size.width * r;
+      const n = AppHeroLayout.fadeSteps;
+      final core =
+          accents[i].withValues(alpha: AppDetailLayout.meshStrength * t);
+      canvas.drawCircle(
+          center,
+          radius,
+          Paint()
+            ..shader = RadialGradient(
+              stops: [for (var k = 0; k <= n; k++) k / n],
+              colors: [
+                for (var k = 0; k <= n; k++)
+                  core.withValues(
+                      alpha: core.a *
+                          (1 - Curves.easeInOutCubic.transform(k / n))),
+              ],
+            ).createShader(Rect.fromCircle(center: center, radius: radius)));
+    }
+    // Les taches s'éteignent avec la descente : rien ne déborde sur le
+    // fond assombri.
+    final end = (hold + fade * AppDetailLayout.meshFadeShare) / zone.height;
+    canvas.drawRect(
+        zone,
+        Paint()
+          ..blendMode = BlendMode.dstIn
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: [0, hold / zone.height, (hold / zone.height + end) / 2, end],
+            colors: [
+              Colors.white,
+              Colors.white,
+              Colors.white.withValues(alpha: .5),
+              Colors.white.withValues(alpha: 0),
+            ],
+          ).createShader(zone));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(DetailMeshPainter old) =>
+      old.tint != tint ||
+      old.deep != deep ||
+      old.hold != hold ||
+      old.t != t ||
+      !_sameColors(old.accents, accents);
+
+  static bool _sameColors(List<Color> a, List<Color> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }
 
 /// Le fond de toute la fiche : la teinte pleine sur les [hold] premiers

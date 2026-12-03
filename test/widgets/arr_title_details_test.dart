@@ -42,6 +42,7 @@ void main() {
       addTearDown(router.dispose);
       final cache = InMemoryPaletteCache();
       await cache.write('arr-radarr-7', const Color(0xFF245E61).toARGB32());
+      await cache.write(PaletteService.meshKey('arr-radarr-7'), 0);
       final origin = MediaNavigationOrigin()..image = homeArtwork;
       await tester.pumpWidget(ProviderScope(
           overrides: [

@@ -68,6 +68,7 @@ Widget homeVisualFixture(
   final cache = InMemoryPaletteCache();
   for (final movie in movies) {
     cache.write(movie.id, const Color(0xFF245E61).toARGB32());
+    cache.write(PaletteService.meshKey(movie.id), 0);
   }
   return ProviderScope(
       overrides: [

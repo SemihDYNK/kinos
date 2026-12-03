@@ -489,6 +489,19 @@ abstract final class AppDetailLayout {
   /// La hauteur sur laquelle la teinte descend vers le fond assombri,
   /// sous le bandeau.
   static const pageFadeLength = 1100.0;
+
+  /// Le fond maillé : les couleurs d'appoint de l'image, en grandes taches
+  /// fondues dans la teinte, comme une pochette d'Apple Music. Chaque
+  /// tache : son centre (x en part de la largeur, y en part de la descente
+  /// sous le bandeau) et son rayon en part de la largeur.
+  static const meshSpots = [(.88, -.05, .70), (.08, .30, .65), (.62, .70, .60)];
+
+  /// Opacité au cœur d'une tache.
+  static const meshStrength = .95;
+
+  /// Les taches s'éteignent avec la descente vers le fond assombri (part
+  /// de [pageFadeLength]).
+  static const meshFadeShare = 1.0;
   static const movieViewportFraction = .86;
   static const movieMinHeight = 760.0;
   static const movieBottomPadding = 48.0;

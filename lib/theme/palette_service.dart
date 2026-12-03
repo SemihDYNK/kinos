@@ -113,6 +113,67 @@ abstract final class TintLimits {
 
   /// Peu de couleurs suffit pour une dominante, et c'est bien plus rapide.
   static const maxColorCount = 12;
+
+  /// Le fond maillé d'une fiche : au plus tant de couleurs d'appoint en
+  /// plus de la teinte, chacune bridée comme elle.
+  static const meshAccents = 3;
+
+  /// Écart de teinte minimal (degrés HSL) entre deux couleurs du maillage :
+  /// en dessous, elles se confondent et la tache ne se lit pas.
+  static const meshMinHueGap = 24.0;
+
+  /// Une couleur d'appoint pèse au moins cette part des pixels de l'image :
+  /// un détail minuscule de l'affiche ne colore pas toute la page.
+  static const meshMinShare = .02;
+}
+
+/// Les couleurs d'appoint du maillage, tirées des nuances d'une image
+/// (couleur, nombre de pixels) : les plus présentes d'abord, bridées
+/// comme la teinte, assez éloignées d'elle et entre elles. Vide si
+/// l'image n'a qu'une couleur.
+List<Color> meshAccents(List<(Color, int)> swatches, Color tint,
+    {bool vivid = false}) {
+  final total = swatches.fold(0, (sum, s) => sum + s.$2);
+  if (total == 0) return const [];
+  final sorted = [...swatches]..sort((a, b) => b.$2.compareTo(a.$2));
+  double gap(Color a, Color b) {
+    final d = (HSLColor.fromColor(a).hue - HSLColor.fromColor(b).hue).abs();
+    return math.min(d, 360 - d);
+  }
+
+  final picked = <Color>[];
+  for (final (raw, population) in sorted) {
+    if (picked.length == TintLimits.meshAccents) break;
+    if (population / total < TintLimits.meshMinShare) continue;
+    final clamped = clampTint(raw, vivid: vivid);
+    if (clamped == null) continue;
+    if ([tint, ...picked]
+        .any((c) => gap(c, clamped) < TintLimits.meshMinHueGap)) {
+      continue;
+    }
+    picked.add(clamped);
+  }
+  return picked;
+}
+
+/// Une couleur ramenée dans les bornes d'un fond (clarté, saturation,
+/// contraste avec le texte principal) ; null si elle ne peut pas l'être.
+Color? clampTint(Color raw, {bool vivid = false}) {
+  final hsl = HSLColor.fromColor(raw);
+  if (hsl.saturation < TintLimits.minUsableSaturation) return null;
+  final hue = vivid ? PaletteService._amber(hsl.hue) : hsl.hue;
+  final tint = hsl
+      .withHue(hue)
+      .withSaturation(hsl.saturation.clamp(0.0,
+          vivid ? TintLimits.vividMaxSaturation : TintLimits.maxSaturation))
+      .withLightness(
+        hsl.lightness.clamp(TintLimits.minLightness, TintLimits.maxLightness),
+      )
+      .toColor();
+  if (contrastRatio(AppColors.textPrimary, tint) < TintLimits.minContrast) {
+    return null;
+  }
+  return tint;
 }
 
 // ---------------------------------------------------------------------------
@@ -147,6 +208,48 @@ class PaletteService {
   /// Anti-doublon : plusieurs widgets peuvent demander le même item en même
   /// temps pendant le défilement.
   final _inFlight = <String, Future<HeroPalette>>{};
+
+  /// Les couleurs d'appoint déjà demandées, le temps de la session.
+  final _accents = <String, Future<List<Color>>>{};
+
+  /// La clé du cache où vit le nombre de couleurs d'appoint de [itemId] ;
+  /// chacune vit ensuite sous `clé:rang`.
+  static String meshKey(String itemId, {bool vivid = false}) =>
+      'mesh:${vivid ? 'vivid:' : ''}$itemId';
+
+  /// Les couleurs d'appoint du fond maillé d'une fiche (cf. [meshAccents]),
+  /// autour de [tint], la teinte déjà retenue. Gardées en cache comme elle ;
+  /// vide en cas d'échec.
+  Future<List<Color>> accentsFor({
+    required String itemId,
+    required ImageProvider image,
+    required Color tint,
+    bool vivid = false,
+  }) {
+    final key = meshKey(itemId, vivid: vivid);
+    return _accents.putIfAbsent(key, () async {
+      try {
+        if (await _cache.read(key) case final count?) {
+          return [
+            for (var i = 0; i < count; i++)
+              if (await _cache.read('$key:$i') case final argb?) Color(argb),
+          ];
+        }
+        final generator = await _generate(image);
+        final accents = meshAccents([
+          for (final c in generator.paletteColors) (c.color, c.population)
+        ], tint, vivid: vivid);
+        for (var i = 0; i < accents.length; i++) {
+          await _cache.write('$key:$i', accents[i].toARGB32());
+        }
+        await _cache.write(key, accents.length);
+        return accents;
+      } catch (_) {
+        _accents.remove(key);
+        return const [];
+      }
+    });
+  }
 
   /// Renvoie la palette du bandeau pour [itemId].
   ///
@@ -188,14 +291,7 @@ class PaletteService {
   // -------------------------------------------------------------------------
 
   Future<Color?> _extract(ImageProvider image, {bool vivid = false}) async {
-    final generator = await PaletteGenerator.fromImageProvider(
-      // ImageConfiguration.size is only a hint; enforce the decode dimensions.
-      ResizeImage(image,
-          width: TintLimits.thumbSize.width.toInt(),
-          height: TintLimits.thumbSize.height.toInt(),
-          policy: ResizeImagePolicy.fit),
-      maximumColorCount: TintLimits.maxColorCount,
-    );
+    final generator = await _generate(image);
 
     // Vive : la couleur signature de l'image, saturée, comme une pochette ;
     // sa version sombre d'abord, qui reste riche une fois sous les bornes
@@ -212,6 +308,16 @@ class PaletteService {
         generator.dominantColor?.color;
   }
 
+  Future<PaletteGenerator> _generate(ImageProvider image) =>
+      PaletteGenerator.fromImageProvider(
+        // ImageConfiguration.size is only a hint; enforce the decode dimensions.
+        ResizeImage(image,
+            width: TintLimits.thumbSize.width.toInt(),
+            height: TintLimits.thumbSize.height.toInt(),
+            policy: ResizeImagePolicy.fit),
+        maximumColorCount: TintLimits.maxColorCount,
+      );
+
   HeroPalette _buildFrom(Color raw, {bool vivid = false}) {
     final hsl = HSLColor.fromColor(raw);
 
@@ -225,11 +331,8 @@ class PaletteService {
     final hue = vivid ? _amber(hsl.hue) : hsl.hue;
     final tint = hsl
         .withHue(hue)
-        .withSaturation(hsl.saturation.clamp(
-            0.0,
-            vivid
-                ? TintLimits.vividMaxSaturation
-                : TintLimits.maxSaturation))
+        .withSaturation(hsl.saturation.clamp(0.0,
+            vivid ? TintLimits.vividMaxSaturation : TintLimits.maxSaturation))
         .withLightness(
           hsl.lightness.clamp(TintLimits.minLightness, TintLimits.maxLightness),
         )
