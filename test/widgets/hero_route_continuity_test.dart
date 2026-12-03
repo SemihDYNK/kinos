@@ -69,6 +69,7 @@ void main() {
     for (final movie in router.movies) {
       await cache.write(movie.id, const Color(0xFF245E61).toARGB32());
       await cache.write(PaletteService.meshKey(movie.id), 0);
+      await cache.write(PaletteService.zonesKey(movie.id), 0);
     }
     await tester.pumpWidget(ProviderScope(
         overrides: [

@@ -35,6 +35,13 @@ class PendingPaletteService extends PaletteService {
           required Color tint,
           bool vivid = false}) async =>
       const [];
+
+  @override
+  Future<List<MeshZone>> zonesFor(
+          {required String itemId,
+          required ImageProvider image,
+          bool vivid = false}) async =>
+      const [];
 }
 
 void main() {

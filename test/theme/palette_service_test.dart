@@ -202,4 +202,43 @@ void main() {
       expect(accents, [const Color(0xFF301020)]);
     });
   });
+
+  group('meshZones', () {
+    // 10 × 4 : rouge à gauche, gris au milieu, bleu à droite.
+    Uint8List picture() {
+      final bytes = Uint8List(10 * 4 * 4);
+      for (var y = 0; y < 4; y++) {
+        for (var x = 0; x < 10; x++) {
+          final c = x < 4
+              ? [200, 30, 30]
+              : x < 6
+                  ? [90, 90, 90]
+                  : [30, 60, 200];
+          bytes.setAll((y * 10 + x) * 4, [...c, 255]);
+        }
+      }
+      return bytes;
+    }
+
+    test('colours stay where they are in the image', () {
+      final zones = meshZones(picture(), 10, 4);
+      expect(zones, hasLength(TintLimits.meshColumns));
+      expect(zones.first.color.r, greaterThan(zones.first.color.b));
+      expect(zones.last.color.b, greaterThan(zones.last.color.r));
+      expect(zones[2].color.a, 0);
+      expect(zones.first.x, lessThan(zones.last.x));
+    });
+
+    test('a grey image gives no zone', () {
+      final grey = Uint8List(10 * 4 * 4)..fillRange(0, 10 * 4 * 4, 90);
+      expect(meshZones(grey, 10, 4), isEmpty);
+    });
+
+    test('a zone survives the cache', () {
+      final zone = meshZones(picture(), 10, 4).first;
+      final back = MeshZone.unpack(zone.color.toARGB32(), zone.packed);
+      expect(back.x, closeTo(zone.x, .01));
+      expect(back.strength, closeTo(zone.strength, .01));
+    });
+  });
 }

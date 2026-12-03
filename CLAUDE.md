@@ -84,9 +84,11 @@ est découpé à ses contours, jamais appliqué au bandeau. La largeur
 pas celui de l'image ou du dégradé. Les grilles de jaquettes restent neutres.
 
 Depuis le 3 décembre, la zone teintée de l'accueil reçoit aussi un
-maillage discret : au plus deux couleurs d'appoint de la diapo
-(`HomeMeshPainter`), sous le bas du bandeau, fondues d'une diapo à
-l'autre et éteintes avant la fin de « Continuer à regarder ».
+maillage discret (`HomeMeshPainter`) : les couleurs de l'image de la
+diapo, là où elles s'y trouvent (`meshZones` : cinq colonnes lues sur la
+part basse), prolongées sous le bandeau en ovales de tailles inégales.
+Jamais de taches à positions fixes : elles sonnaient faux. Fondu d'une
+diapo à l'autre, éteint avant la fin de « Continuer à regarder ».
 
 Ne se teignent jamais non plus : anneau de focus, barres de progression.
 

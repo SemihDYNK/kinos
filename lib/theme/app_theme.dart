@@ -396,20 +396,20 @@ abstract final class AppHeroLayout {
   static const titleMax = 144.0;
   static const imageFadeStart = .55;
 
-  /// Le fond maillé de l'accueil, plus discret que celui des fiches : au
-  /// plus deux couleurs d'appoint de la diapo, sous le bas du bandeau,
-  /// semées en petites taches sur toute la largeur (elles alternent les
-  /// couleurs) pour un fond diffus. Chaque tache : centre (x en part de la
-  /// largeur, y en part de la zone teintée) et rayon en part de la largeur.
-  static const meshAccents = 2;
-  static const meshSpots = [
-    (.06, .72, .26),
-    (.28, .86, .24),
-    (.50, .70, .26),
-    (.72, .87, .24),
-    (.94, .73, .26),
-  ];
-  static const meshStrength = .75;
+  /// Le fond maillé de l'accueil, plus discret que celui des fiches : sous
+  /// le bas du bandeau, les couleurs de la diapo là où elles sont dans son
+  /// image, en ovales couchés. Leur hauteur va de [meshTop] à [meshBottom]
+  /// (parts de la zone teintée), leur rayon de [meshMinRadius] à
+  /// [meshMaxRadius] (parts de la largeur) selon la présence de la couleur.
+  static const meshTop = .66;
+  static const meshBottom = .90;
+  static const meshMinRadius = .16;
+  static const meshMaxRadius = .34;
+  static const meshSquash = .62;
+  static const meshStrength = .78;
+
+  /// Opacité d'une couleur à peine présente, en part de [meshStrength].
+  static const meshFaint = .5;
 
   /// Le masque des taches, en part de la zone teintée : pleines sous le
   /// bandeau, éteintes avant la fin de « Continuer à regarder ».

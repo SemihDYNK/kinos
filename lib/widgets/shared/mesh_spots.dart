@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/theme/palette_service.dart';
 
 /// Une tache du fond maillé : sa couleur au cœur (opacité comprise), son
-/// centre et son rayon, en pixels.
-typedef MeshSpot = ({Color color, Offset center, double radius});
+/// centre et son rayon en pixels, et son aplatissement (1 : ronde, moins :
+/// ovale couché).
+typedef MeshSpot = ({Color color, Offset center, double radius, double squash});
 
 /// Peint les taches de couleur d'un fond maillé dans [zone] (fiches,
 /// bandeau d'accueil) : chacune s'efface du cœur vers son bord en courbe,
@@ -25,8 +27,11 @@ void paintMeshSpots(Canvas canvas, Rect zone,
   const n = AppHeroLayout.fadeSteps;
   for (final spot in spots) {
     if (spot.color.a == 0) continue;
+    canvas.save();
+    canvas.translate(spot.center.dx, spot.center.dy);
+    canvas.scale(1, spot.squash);
     canvas.drawCircle(
-        spot.center,
+        Offset.zero,
         spot.radius,
         Paint()
           ..shader = RadialGradient(
@@ -38,7 +43,8 @@ void paintMeshSpots(Canvas canvas, Rect zone,
                         (1 - Curves.easeInOutCubic.transform(k / n))),
             ],
           ).createShader(
-              Rect.fromCircle(center: spot.center, radius: spot.radius)));
+              Rect.fromCircle(center: Offset.zero, radius: spot.radius)));
+    canvas.restore();
   }
   canvas.drawRect(
       zone,
@@ -56,21 +62,22 @@ void paintMeshSpots(Canvas canvas, Rect zone,
   canvas.restore();
 }
 
-/// Deux listes de couleurs d'appoint qui se fondent l'une dans l'autre au
-/// changement d'image : une couleur absente d'un côté apparaît ou s'éteint
-/// sur place, sans changer de teinte.
-class MeshAccentsTween extends Tween<List<Color>> {
-  MeshAccentsTween({super.begin, super.end});
+/// Deux maillages d'accueil qui se fondent l'un dans l'autre au changement
+/// de diapo : chaque zone glisse vers sa nouvelle couleur et sa nouvelle
+/// place.
+class MeshZonesTween extends Tween<List<MeshZone>> {
+  MeshZonesTween({super.begin, super.end});
 
   @override
-  List<Color> lerp(double t) {
+  List<MeshZone> lerp(double t) {
     final a = begin ?? const [];
     final b = end ?? const [];
     final n = a.length > b.length ? a.length : b.length;
+    MeshZone off(MeshZone z) => MeshZone(const Color(0x00000000), z.x, z.y, 0);
     return [
       for (var i = 0; i < n; i++)
-        Color.lerp(i < a.length ? a[i] : b[i].withValues(alpha: 0),
-            i < b.length ? b[i] : a[i].withValues(alpha: 0), t)!,
+        MeshZone.lerp(i < a.length ? a[i] : off(b[i]),
+            i < b.length ? b[i] : off(a[i]), t),
     ];
   }
 }

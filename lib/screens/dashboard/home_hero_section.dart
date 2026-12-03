@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/providers/theme/app_theme_provider.dart';
@@ -6,6 +7,7 @@ import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/screens/dashboard/continue_watching_section.dart';
 import 'package:kinos/screens/dashboard/hero_carousel.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/theme/palette_service.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/widgets/shared/mesh_spots.dart';
 
@@ -38,7 +40,7 @@ class HomeHeroSection extends ConsumerWidget {
     }
     final tint =
         ref.watch(heroPaletteProvider.select((palette) => palette.tint));
-    final accents = ref.watch(homeHeroAccentsProvider);
+    final zones = ref.watch(homeHeroZonesProvider);
     final motion = AppMotion.enabled(context);
     return SliverStack(children: [
       // Le fond teinté et ses taches changent avec la diapo, en fondu : la
@@ -49,15 +51,14 @@ class HomeHeroSection extends ConsumerWidget {
                   tween: ColorTween(end: tint),
                   duration: motion ? AppDurations.heroSlide : Duration.zero,
                   curve: AppMotion.easeOut,
-                  builder: (context, tint, _) =>
-                      TweenAnimationBuilder<List<Color>>(
-                          tween: MeshAccentsTween(end: accents),
-                          duration:
-                              motion ? AppDurations.heroSlide : Duration.zero,
-                          curve: AppMotion.easeOut,
-                          builder: (context, accents, _) => CustomPaint(
-                              painter: HomeMeshPainter(
-                                  tint: tint!, accents: accents)))))),
+                  builder: (context, tint, _) => TweenAnimationBuilder<
+                          List<MeshZone>>(
+                      tween: MeshZonesTween(end: zones),
+                      duration: motion ? AppDurations.heroSlide : Duration.zero,
+                      curve: AppMotion.easeOut,
+                      builder: (context, zones, _) => CustomPaint(
+                          painter:
+                              HomeMeshPainter(tint: tint!, zones: zones)))))),
       SliverMainAxisGroup(slivers: [
         SliverToBoxAdapter(
             child: HeroCarousel(
@@ -79,14 +80,14 @@ class HomeHeroSection extends ConsumerWidget {
 }
 
 /// Le fond de la zone teintée de l'accueil : la teinte de la diapo, pleine
-/// sous le bandeau puis résorbée dans le noir de l'app, et de petites
-/// taches de ses couleurs d'appoint semées sur la largeur, éteintes avant la fin de « Continuer
-/// à regarder ».
+/// sous le bandeau puis résorbée dans le noir de l'app, et les couleurs de
+/// son image prolongées sous l'endroit où elles s'y trouvent, éteintes avant
+/// la fin de « Continuer à regarder ».
 @visibleForTesting
 class HomeMeshPainter extends CustomPainter {
-  HomeMeshPainter({required this.tint, required this.accents});
+  HomeMeshPainter({required this.tint, required this.zones});
   final Color tint;
-  final List<Color> accents;
+  final List<MeshZone> zones;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -100,18 +101,25 @@ class HomeMeshPainter extends CustomPainter {
             colors: [tint, tint, AppColors.background],
             stops: const [0, AppHeroLayout.imageFadeStart, 1],
           ).createShader(zone));
+    const top = AppHeroLayout.meshTop;
+    const bottom = AppHeroLayout.meshBottom;
+    const minRadius = AppHeroLayout.meshMinRadius;
+    const maxRadius = AppHeroLayout.meshMaxRadius;
+    const faint = AppHeroLayout.meshFaint;
     paintMeshSpots(canvas, zone,
         spots: [
-          if (accents.isNotEmpty)
-            for (var i = 0; i < AppHeroLayout.meshSpots.length; i++)
-              if (AppHeroLayout.meshSpots[i] case (final x, final y, final r))
-                (
-                  color: accents[i % accents.length].withValues(
-                      alpha: accents[i % accents.length].a *
-                          AppHeroLayout.meshStrength),
-                  center: Offset(size.width * x, size.height * y),
-                  radius: size.width * r,
-                ),
+          for (final z in zones)
+            (
+              color: z.color.withValues(
+                  alpha: z.color.a *
+                      AppHeroLayout.meshStrength *
+                      (faint + (1 - faint) * z.strength)),
+              center: Offset(
+                  size.width * z.x, size.height * (top + (bottom - top) * z.y)),
+              radius: size.width *
+                  (minRadius + (maxRadius - minRadius) * z.strength),
+              squash: AppHeroLayout.meshSquash,
+            ),
         ],
         maskStops: AppHeroLayout.meshMaskStops,
         maskOpacities: AppHeroLayout.meshMaskOpacities);
@@ -119,5 +127,5 @@ class HomeMeshPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(HomeMeshPainter old) =>
-      old.tint != tint || !sameColors(old.accents, accents);
+      old.tint != tint || !listEquals(old.zones, zones);
 }

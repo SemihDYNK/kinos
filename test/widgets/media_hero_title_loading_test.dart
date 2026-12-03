@@ -56,6 +56,7 @@ void main() {
     for (var i = 0; i < movies.length; i++) {
       await palettes.write('$i', const Color(0xFF245E61).toARGB32());
       await palettes.write(PaletteService.meshKey('$i'), 0);
+      await palettes.write(PaletteService.zonesKey('$i'), 0);
     }
     await tester.pumpWidget(ProviderScope(overrides: [
       paletteServiceProvider.overrideWithValue(PaletteService(palettes))

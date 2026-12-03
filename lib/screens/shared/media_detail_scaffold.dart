@@ -650,6 +650,7 @@ class DetailMeshPainter extends CustomPainter {
                 accents[i].withValues(alpha: AppDetailLayout.meshStrength * t),
             center: Offset(size.width * x, hold + fade * y),
             radius: size.width * r,
+            squash: 1,
           ),
     ], maskStops: [
       0,
