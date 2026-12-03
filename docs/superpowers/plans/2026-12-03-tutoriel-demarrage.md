@@ -23,6 +23,7 @@
 - No `jellyApiProvider` call from a widget. No new Drift table. No secret outside the existing secure stores.
 - Never run build_runner. `fvm dart format` only on files we own. Each task: `fvm flutter test` green, then a local commit ending with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. No push.
 - Never `git add lib` blindly (`lib/graphify-out/` stays untracked).
+- A configured service shows its state through the extracted form itself. For Sonarr/Radarr that is the filled card (key masked), not the "Configuré" tile of the mock-up.
 
 ## Review Focus
 
