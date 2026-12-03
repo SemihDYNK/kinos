@@ -401,7 +401,7 @@ abstract final class AppHeroLayout {
   /// Chaque tache : centre (x en part de la largeur, y en part de la zone
   /// teintée) et rayon en part de la largeur.
   static const meshAccents = 2;
-  static const meshSpots = [(.84, .74, .42), (.14, .86, .40)];
+  static const meshSpots = [(.78, .74, .56), (.22, .84, .56)];
   static const meshStrength = .85;
 
   /// Le masque des taches, en part de la zone teintée : pleines sous le

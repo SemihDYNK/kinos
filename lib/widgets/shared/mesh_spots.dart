@@ -16,6 +16,11 @@ void paintMeshSpots(Canvas canvas, Rect zone,
     required List<double> maskStops,
     required List<double> maskOpacities}) {
   if (spots.every((s) => s.color.a == 0)) return;
+  // Les bornes d'un saveLayer ne découpent pas sous Impeller (macOS) : sans
+  // ce découpage, le bas des taches débordait de la zone, hors du masque,
+  // et faisait une marche de couleur à sa limite.
+  canvas.save();
+  canvas.clipRect(zone);
   canvas.saveLayer(zone, Paint());
   const n = AppHeroLayout.fadeSteps;
   for (final spot in spots) {
@@ -47,6 +52,7 @@ void paintMeshSpots(Canvas canvas, Rect zone,
             for (final o in maskOpacities) Colors.white.withValues(alpha: o)
           ],
         ).createShader(zone));
+  canvas.restore();
   canvas.restore();
 }
 

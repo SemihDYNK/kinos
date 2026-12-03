@@ -2,6 +2,7 @@ import 'package:kinos/screens/shared/media_navigation.dart';
 import 'package:kinos/widgets/shared/animated_media_icon.dart';
 import 'package:kinos/theme/app_icons.dart';
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:auto_route/auto_route.dart';
@@ -623,14 +624,18 @@ class DetailMeshPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final page = Offset.zero & size;
+    // Une fiche courte finit sa descente avant son bas : au rebond du
+    // défilement (macOS), le fond de la fenêtre est le même sombre.
+    final fade = math.min(AppDetailLayout.pageFadeLength,
+        math.max(size.height - hold, AppSpacing.lg));
     canvas.drawRect(
         page,
         Paint()
-          ..shader = _pageGradient(tint, deep, hold: hold, length: size.height)
+          ..shader = _pageGradient(tint, deep,
+                  hold: hold, fade: fade, length: size.height)
               .createShader(page));
     if (accents.isEmpty || t == 0) return;
 
-    const fade = AppDetailLayout.pageFadeLength;
     final zone = Rect.fromLTWH(0, 0, size.width, hold + fade);
     // Les taches s'éteignent avec la descente : rien ne déborde sur le
     // fond assombri.
@@ -673,12 +678,11 @@ class DetailMeshPainter extends CustomPainter {
 /// sur [AppDetailLayout.pageFadeLength] pixels, puis le sombre ; [length]
 /// est la hauteur de la page.
 LinearGradient _pageGradient(Color tint, Color deep,
-    {required double hold, required double length}) {
+    {required double hold, required double fade, required double length}) {
   const n = AppHeroLayout.fadeSteps;
   if (length <= 0) return LinearGradient(colors: [tint, tint]);
   final start = (hold / length).clamp(0.0, 1.0);
-  final end =
-      ((hold + AppDetailLayout.pageFadeLength) / length).clamp(start, 1.0);
+  final end = ((hold + fade) / length).clamp(start, 1.0);
   return LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
