@@ -112,6 +112,25 @@ class LetterboxdFriendsStore {
 
   Future<void> clearPause() => db.deleteSetting('pause', scope: scope);
 
+  /// Amis déjà lus par la passe en cours : après un arrêt, la suivante
+  /// reprend là. Oubliée après [maxAge].
+  Future<({DateTime startedAt, Set<String> done})?> pass(
+      {Duration maxAge = const Duration(days: 7)}) async {
+    final json = await _json('pass');
+    if (json is! Map || json['t'] is! int || json['d'] is! List) return null;
+    final startedAt = DateTime.fromMillisecondsSinceEpoch(json['t'] as int);
+    if (DateTime.now().difference(startedAt) > maxAge) return null;
+    return (
+      startedAt: startedAt,
+      done: {...(json['d'] as List).whereType<String>()}
+    );
+  }
+
+  Future<void> savePass(DateTime startedAt, Set<String> done) =>
+      _put('pass', {'t': startedAt.millisecondsSinceEpoch, 'd': done.toList()});
+
+  Future<void> clearPass() => db.deleteSetting('pass', scope: scope);
+
   /// Délie le compte et efface tout ce qui en venait.
   Future<void> clear() => db.transaction(() async {
         for (final row in await db.getSettingsForScope(scope).get()) {

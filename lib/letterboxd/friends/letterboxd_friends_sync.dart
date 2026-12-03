@@ -22,7 +22,8 @@ class LetterboxdFriendsSync {
   LetterboxdFriendsSync(this.client, this.store,
       {this.fullEvery = const Duration(days: 30),
       this.maxPages = 150,
-      this.reviewPagesPerPass = 10});
+      this.reviewPagesPerPass = 10,
+      this.backfillPagesPerRun = 30});
   final LetterboxdFriendsClient client;
   final LetterboxdFriendsStore store;
   final Duration fullEvery;
@@ -31,6 +32,10 @@ class LetterboxdFriendsSync {
   /// Pages de critiques lues par passage complet (~12 par page), puis
   /// pages anciennes reprises à chaque passe suivante, jusqu'à la dernière.
   final int reviewPagesPerPass;
+
+  /// Pages anciennes lues par synchronisation, tous amis confondus : le
+  /// rattrapage ne doit pas provoquer un refus de Letterboxd.
+  final int backfillPagesPerRun;
 
   /// [onFriend] est appelé après chaque ami enregistré (fait, total).
   Future<void> run(String username,
@@ -51,12 +56,23 @@ class LetterboxdFriendsSync {
     await syncFriend(LetterboxdFriend(username: username, name: username),
         cancelled: cancelled);
     onFriend?.call(0, friends.length);
+    // Une passe arrêtée (refus de Letterboxd, app fermée) reprend où elle
+    // en était : repartir du premier ami n'atteindrait jamais les derniers.
+    final pass = await store.pass();
+    final startedAt = pass?.startedAt ?? DateTime.now();
+    final done = {...?pass?.done};
     for (final (i, friend) in friends.indexed) {
       if (cancelled()) return;
-      await syncFriend(friend, cancelled: cancelled);
+      if (!done.contains(friend.username)) {
+        await syncFriend(friend, cancelled: cancelled);
+        if (cancelled()) return;
+        done.add(friend.username);
+        await store.savePass(startedAt, done);
+      }
       onFriend?.call(i + 1, friends.length);
     }
     if (cancelled()) return;
+    await store.clearPass();
     final known = await store.account();
     await store.saveAccount(LetterboxdFriendsAccount(
         username: username,
@@ -65,10 +81,14 @@ class LetterboxdFriendsSync {
         avatarUrl: known?.username == username ? known?.avatarUrl : null));
     // Les critiques anciennes en dernier : elles ne retardent ni les notes
     // ni les nouveautés.
+    var budget = backfillPagesPerRun;
     for (final name in [username, for (final f in friends) f.username]) {
-      if (cancelled()) return;
+      if (cancelled() || budget <= 0) return;
       try {
-        if (await backfillReviews(name, cancelled: cancelled)) {
+        final read =
+            await backfillReviews(name, cancelled: cancelled, maxPages: budget);
+        budget -= read;
+        if (read > 0) {
           onFriend?.call(friends.length, friends.length);
         }
       } on LetterboxdPaused {
@@ -80,17 +100,23 @@ class LetterboxdFriendsSync {
   }
 
   /// Lit la suite de l'historique des critiques de [username], au plus
-  /// [reviewPagesPerPass] pages. Vrai si le cache a changé.
-  Future<bool> backfillReviews(String username,
-      {required bool Function() cancelled}) async {
+  /// [reviewPagesPerPass] pages (et [maxPages]). Rend le nombre de pages
+  /// lues.
+  Future<int> backfillReviews(String username,
+      {required bool Function() cancelled, int? maxPages}) async {
     final cached = await store.reviews(username);
     var next = cached?.nextPage;
-    if (cached == null || cached.fullAt == null || next == null) return false;
+    if (cached == null || cached.fullAt == null || next == null) return 0;
     if (next == FriendReviews.unknownPage) next = reviewPagesPerPass + 1;
     final reviews = {...cached.reviews};
-    for (var i = 0; i < reviewPagesPerPass && next != null; i++) {
+    final limit = maxPages != null && maxPages < reviewPagesPerPass
+        ? maxPages
+        : reviewPagesPerPass;
+    var read = 0;
+    while (read < limit && next != null) {
       if (cancelled()) break;
       final result = await client.reviews(username, next);
+      read++;
       for (final review in result.items) {
         reviews.putIfAbsent(review.slug, () => review);
       }
@@ -99,7 +125,7 @@ class LetterboxdFriendsSync {
       await store.saveReviews(username,
           FriendReviews(reviews, fullAt: cached.fullAt, nextPage: next));
     }
-    return true;
+    return read;
   }
 
   Future<void> syncFriend(LetterboxdFriend friend,
