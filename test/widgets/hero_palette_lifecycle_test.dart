@@ -27,6 +27,14 @@ class PendingPaletteService extends PaletteService {
           required ImageProvider image,
           bool vivid = false}) =>
       (pending[itemId] ??= Completer<HeroPalette>()).future;
+
+  @override
+  Future<List<Color>> accentsFor(
+          {required String itemId,
+          required ImageProvider image,
+          required Color tint,
+          bool vivid = false}) async =>
+      const [];
 }
 
 void main() {

@@ -24,6 +24,10 @@ import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/refresh_state.dart';
 
 /// Carrousel manuel : l'image et la palette suivent la même diapo.
+/// Les couleurs d'appoint de la diapo courante, pour le fond maillé de
+/// l'accueil (cf. [HomeHeroSection]) ; vide sans image ou sans couleur.
+final homeHeroAccentsProvider = StateProvider<List<Color>>((ref) => const []);
+
 class HeroCarousel extends ConsumerStatefulWidget {
   const HeroCarousel(
       {required this.items,
@@ -73,6 +77,7 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
       AnimationController(vsync: this, duration: AppDurations.exit);
   final Set<String> _favouriteOverrides = {};
   late final StateController<HeroPalette> _palette;
+  late final StateController<List<Color>> _accents;
 
   ItemBaseModel get _current =>
       widget.items[_index.clamp(0, widget.items.length - 1)];
@@ -81,6 +86,7 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
   void initState() {
     super.initState();
     _palette = ref.read(heroPaletteProvider.notifier);
+    _accents = ref.read(homeHeroAccentsProvider.notifier);
     _schedulePalette();
     // Au lancement, le rideau de démarrage couvre l'accueil : le texte de
     // la première diapo attend, puis se pose pendant que le rideau s'ouvre.
@@ -140,9 +146,13 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
     _revealController.dispose();
     _exitController.dispose();
     final previous = _palette.state;
+    final previousAccents = _accents.state;
     scheduleMicrotask(() {
       if (_palette.mounted && identical(_palette.state, previous)) {
         _palette.state = HeroPalette.fallback;
+      }
+      if (_accents.mounted && identical(_accents.state, previousAccents)) {
+        _accents.state = const [];
       }
     });
     super.dispose();
@@ -158,6 +168,7 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
     if (widget.items.isEmpty) {
       _paletteItem = null;
       _palette.state = HeroPalette.fallback;
+      _accents.state = const [];
       return;
     }
     final item = _current;
@@ -168,6 +179,7 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
     _precacheNeighbourArtwork();
     if (image == null) {
       _palette.state = HeroPalette.fallback;
+      _accents.state = const [];
       return;
     }
     // Le même réglage que les fiches : un film garde sa couleur de
@@ -179,6 +191,18 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
         );
     if (!mounted || !identical(_paletteItem, item)) return;
     _palette.state = palette;
+    if (palette.isFallback) {
+      _accents.state = const [];
+      return;
+    }
+    final accents = await ref.read(paletteServiceProvider).accentsFor(
+          itemId: item.id,
+          image: image.imageProvider,
+          tint: palette.tint,
+          vivid: ref.read(detailTintVividProvider),
+        );
+    if (!mounted || !identical(_paletteItem, item)) return;
+    _accents.state = accents.take(AppHeroLayout.meshAccents).toList();
   }
 
   /// Un changement de diapo en cours de sortie : les clics suivants s'y

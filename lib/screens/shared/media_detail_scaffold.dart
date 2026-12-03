@@ -28,6 +28,7 @@ import 'package:kinos/widgets/shared/scroll_pinned_back_button.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
 import 'package:kinos/widgets/shared/appear_in.dart';
 import 'package:kinos/widgets/shared/glass_button.dart';
+import 'package:kinos/widgets/shared/mesh_spots.dart';
 import 'package:kinos/widgets/shared/page_motion.dart';
 
 /// Écran de détail film/série (et fiche Seerr, cf. `SeerrDetailsScreen`) —
@@ -631,48 +632,31 @@ class DetailMeshPainter extends CustomPainter {
 
     const fade = AppDetailLayout.pageFadeLength;
     final zone = Rect.fromLTWH(0, 0, size.width, hold + fade);
-    canvas.saveLayer(zone, Paint());
-    for (var i = 0; i < accents.length; i++) {
-      final (x, y, r) =
-          AppDetailLayout.meshSpots[i % AppDetailLayout.meshSpots.length];
-      final center = Offset(size.width * x, hold + fade * y);
-      final radius = size.width * r;
-      const n = AppHeroLayout.fadeSteps;
-      final core =
-          accents[i].withValues(alpha: AppDetailLayout.meshStrength * t);
-      canvas.drawCircle(
-          center,
-          radius,
-          Paint()
-            ..shader = RadialGradient(
-              stops: [for (var k = 0; k <= n; k++) k / n],
-              colors: [
-                for (var k = 0; k <= n; k++)
-                  core.withValues(
-                      alpha: core.a *
-                          (1 - Curves.easeInOutCubic.transform(k / n))),
-              ],
-            ).createShader(Rect.fromCircle(center: center, radius: radius)));
-    }
     // Les taches s'éteignent avec la descente : rien ne déborde sur le
     // fond assombri.
+    final top = hold / zone.height;
     final end = (hold + fade * AppDetailLayout.meshFadeShare) / zone.height;
-    canvas.drawRect(
-        zone,
-        Paint()
-          ..blendMode = BlendMode.dstIn
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: [0, hold / zone.height, (hold / zone.height + end) / 2, end],
-            colors: [
-              Colors.white,
-              Colors.white,
-              Colors.white.withValues(alpha: .5),
-              Colors.white.withValues(alpha: 0),
-            ],
-          ).createShader(zone));
-    canvas.restore();
+    paintMeshSpots(canvas, zone, spots: [
+      for (var i = 0; i < accents.length; i++)
+        if (AppDetailLayout.meshSpots[i % AppDetailLayout.meshSpots.length]
+            case (final x, final y, final r))
+          (
+            color:
+                accents[i].withValues(alpha: AppDetailLayout.meshStrength * t),
+            center: Offset(size.width * x, hold + fade * y),
+            radius: size.width * r,
+          ),
+    ], maskStops: [
+      0,
+      top,
+      (top + end) / 2,
+      end
+    ], maskOpacities: const [
+      1,
+      1,
+      .5,
+      0
+    ]);
   }
 
   @override
@@ -681,15 +665,7 @@ class DetailMeshPainter extends CustomPainter {
       old.deep != deep ||
       old.hold != hold ||
       old.t != t ||
-      !_sameColors(old.accents, accents);
-
-  static bool _sameColors(List<Color> a, List<Color> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
-  }
+      !sameColors(old.accents, accents);
 }
 
 /// Le fond de toute la fiche : la teinte pleine sur les [hold] premiers

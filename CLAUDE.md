@@ -83,6 +83,11 @@ est découpé à ses contours, jamais appliqué au bandeau. La largeur
 `AdaptiveLayout.of(context).sideBarWidth` réserve l'espace des textes et actions,
 pas celui de l'image ou du dégradé. Les grilles de jaquettes restent neutres.
 
+Depuis le 3 décembre, la zone teintée de l'accueil reçoit aussi un
+maillage discret : au plus deux couleurs d'appoint de la diapo
+(`HomeMeshPainter`), sous le bas du bandeau, fondues d'une diapo à
+l'autre et éteintes avant la fin de « Continuer à regarder ».
+
 Ne se teignent jamais non plus : anneau de focus, barres de progression.
 
 Fiches (film, série, épisode — `MediaDetailScaffold`), validé le

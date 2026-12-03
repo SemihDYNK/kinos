@@ -7,6 +7,7 @@ import 'package:kinos/screens/dashboard/continue_watching_section.dart';
 import 'package:kinos/screens/dashboard/hero_carousel.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
+import 'package:kinos/widgets/shared/mesh_spots.dart';
 
 /// Dégradé limité à la hauteur réelle bandeau + reprise, sans débordement.
 class HomeHeroSection extends ConsumerWidget {
@@ -37,21 +38,26 @@ class HomeHeroSection extends ConsumerWidget {
     }
     final tint =
         ref.watch(heroPaletteProvider.select((palette) => palette.tint));
-    final decoration = BoxDecoration(
-        gradient: LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [tint, tint, AppColors.background],
-      stops: const [0, AppHeroLayout.imageFadeStart, 1],
-    ));
+    final accents = ref.watch(homeHeroAccentsProvider);
+    final motion = AppMotion.enabled(context);
     return SliverStack(children: [
+      // Le fond teinté et ses taches changent avec la diapo, en fondu : la
+      // teinte et les couleurs d'appoint glissent vers celles de la suivante.
       SliverPositioned.fill(
-          child: AppMotion.enabled(context)
-              ? AnimatedContainer(
-                  duration: AppDurations.heroSlide,
+          child: RepaintBoundary(
+              child: TweenAnimationBuilder<Color?>(
+                  tween: ColorTween(end: tint),
+                  duration: motion ? AppDurations.heroSlide : Duration.zero,
                   curve: AppMotion.easeOut,
-                  decoration: decoration)
-              : DecoratedBox(decoration: decoration)),
+                  builder: (context, tint, _) =>
+                      TweenAnimationBuilder<List<Color>>(
+                          tween: MeshAccentsTween(end: accents),
+                          duration:
+                              motion ? AppDurations.heroSlide : Duration.zero,
+                          curve: AppMotion.easeOut,
+                          builder: (context, accents, _) => CustomPaint(
+                              painter: HomeMeshPainter(
+                                  tint: tint!, accents: accents)))))),
       SliverMainAxisGroup(slivers: [
         SliverToBoxAdapter(
             child: HeroCarousel(
@@ -70,4 +76,47 @@ class HomeHeroSection extends ConsumerWidget {
       ]),
     ]);
   }
+}
+
+/// Le fond de la zone teintée de l'accueil : la teinte de la diapo, pleine
+/// sous le bandeau puis résorbée dans le noir de l'app, et au plus deux
+/// taches de ses couleurs d'appoint, éteintes avant la fin de « Continuer
+/// à regarder ».
+@visibleForTesting
+class HomeMeshPainter extends CustomPainter {
+  HomeMeshPainter({required this.tint, required this.accents});
+  final Color tint;
+  final List<Color> accents;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final zone = Offset.zero & size;
+    canvas.drawRect(
+        zone,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [tint, tint, AppColors.background],
+            stops: const [0, AppHeroLayout.imageFadeStart, 1],
+          ).createShader(zone));
+    paintMeshSpots(canvas, zone,
+        spots: [
+          for (var i = 0; i < accents.length; i++)
+            if (AppHeroLayout.meshSpots[i % AppHeroLayout.meshSpots.length]
+                case (final x, final y, final r))
+              (
+                color: accents[i].withValues(
+                    alpha: accents[i].a * AppHeroLayout.meshStrength),
+                center: Offset(size.width * x, size.height * y),
+                radius: size.width * r,
+              ),
+        ],
+        maskStops: AppHeroLayout.meshMaskStops,
+        maskOpacities: AppHeroLayout.meshMaskOpacities);
+  }
+
+  @override
+  bool shouldRepaint(HomeMeshPainter old) =>
+      old.tint != tint || !sameColors(old.accents, accents);
 }

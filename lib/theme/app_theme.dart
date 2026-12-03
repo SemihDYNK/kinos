@@ -396,6 +396,19 @@ abstract final class AppHeroLayout {
   static const titleMax = 144.0;
   static const imageFadeStart = .55;
 
+  /// Le fond maillé de l'accueil, plus discret que celui des fiches : au
+  /// plus deux couleurs d'appoint de la diapo, sous le bas du bandeau.
+  /// Chaque tache : centre (x en part de la largeur, y en part de la zone
+  /// teintée) et rayon en part de la largeur.
+  static const meshAccents = 2;
+  static const meshSpots = [(.84, .74, .42), (.14, .86, .40)];
+  static const meshStrength = .85;
+
+  /// Le masque des taches, en part de la zone teintée : pleines sous le
+  /// bandeau, éteintes avant la fin de « Continuer à regarder ».
+  static const meshMaskStops = [0.0, .60, .82, .95];
+  static const meshMaskOpacities = [1.0, 1.0, .50, 0.0];
+
   /// Le flou de couleur sous l'image : l'image elle-même, décodée sur
   /// quelques pixels et étirée (aucun flou calculé, la zone défile). Il
   /// prend le relais de l'image qui s'efface et s'éteint plus bas, dans la
