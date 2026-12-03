@@ -42,7 +42,6 @@ class SeerrFilterChips extends ConsumerWidget {
               notifier.setGenres(value);
               context.refreshData();
             },
-            onCancel: () => notifier.setGenres(filters.genres),
             onClear: () {
               notifier.setGenres(filters.genres.setAll(false));
               context.refreshData();
@@ -106,7 +105,6 @@ class SeerrFilterChips extends ConsumerWidget {
               notifier.setWatchProviders(value);
               context.refreshData();
             },
-            onCancel: () => notifier.setWatchProviders(filters.watchProviders),
             onClear: () {
               notifier.setWatchProviders(filters.watchProviders.setAll(false));
               context.refreshData();
@@ -130,7 +128,6 @@ class SeerrFilterChips extends ConsumerWidget {
               notifier.setCertifications(value);
               context.refreshData();
             },
-            onCancel: () => notifier.setCertifications(filters.certifications),
             onClear: () {
               notifier.setCertifications(filters.certifications.setAll(false));
               context.refreshData();

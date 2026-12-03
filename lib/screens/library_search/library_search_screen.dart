@@ -24,7 +24,8 @@ import 'package:kinos/screens/collections/add_to_collection.dart';
 import 'package:kinos/screens/library_search/widgets/library_filter_chips.dart';
 import 'package:kinos/screens/library_search/widgets/library_play_options_.dart';
 import 'package:kinos/screens/library_search/widgets/library_saved_filters.dart';
-import 'package:kinos/screens/library_search/widgets/library_sort_dialogue.dart';
+import 'package:kinos/screens/shared/chips/filter_menu.dart';
+import 'package:kinos/widgets/shared/anchored_popover.dart';
 import 'package:kinos/screens/library_search/widgets/library_views.dart';
 import 'package:kinos/screens/library_search/widgets/suggestion_search_bar.dart';
 import 'package:kinos/screens/playlists/add_to_playlists.dart';
@@ -511,29 +512,6 @@ class _LibrarySearchScreenState extends ConsumerState<LibrarySearchScreen> {
             icon: const Icon(IconsaxPlusLinear.category_2),
           ),
           ItemActionDivider(),
-          ItemActionButton(
-            action: () async {
-              final newOptions = await openSortByDialogue(
-                context,
-                libraryProvider: libraryProvider,
-                uniqueKey: uniqueKey,
-                options: (
-                  librarySearchResults.filters.sortingOption,
-                  librarySearchResults.filters.sortOrder
-                ),
-              );
-              if (newOptions != null) {
-                if (newOptions.$1 != null) {
-                  libraryProvider.setSortBy(newOptions.$1!);
-                }
-                if (newOptions.$2 != null) {
-                  libraryProvider.setSortOrder(newOptions.$2!);
-                }
-              }
-            },
-            label: Text(context.localized.sortBy),
-            icon: const Icon(IconsaxPlusLinear.sort),
-          ),
           if (librarySearchResults.hasActiveFilters) ...{
             ItemActionButton(
               action: () {
@@ -735,18 +713,6 @@ class LibraryAppBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    Future<void> sort() async {
-      final options = await openSortByDialogue(context,
-          libraryProvider: libraryProvider,
-          uniqueKey: uniqueKey,
-          options: (
-            librarySearchResults.filters.sortingOption,
-            librarySearchResults.filters.sortOrder
-          ));
-      if (options?.$1 != null) libraryProvider.setSortBy(options!.$1!);
-      if (options?.$2 != null) libraryProvider.setSortOrder(options!.$2!);
-    }
-
     void filters() => showDialog<void>(
         context: context,
         builder: (dialogContext) => AdaptiveLayout(
@@ -816,10 +782,27 @@ class LibraryAppBar extends ConsumerWidget {
             )));
     final controls = LibraryFilterChips(key: uniqueKey, quickOnly: true);
     final trailing = Row(mainAxisSize: MainAxisSize.min, children: [
-      TextButton(
-          onPressed: sort,
-          child: Text(
-              'Trier : ${librarySearchResults.filters.sortingOption.label(context)}')),
+      FilterMenu(
+        label: const SizedBox.shrink(),
+        options: [
+          for (final option in SortingOptions.values)
+            PopoverOption(
+              content: Text(option.label(context)),
+              selected: option == librarySearchResults.filters.sortingOption,
+              onSelect: () => libraryProvider.setSortBy(option),
+            ),
+          for (final order in SortingOrder.values)
+            PopoverOption(
+              content: Text(order.label(context)),
+              selected: order == librarySearchResults.filters.sortOrder,
+              onSelect: () => libraryProvider.setSortOrder(order),
+            ),
+        ],
+        trigger: (toggle) => TextButton(
+            onPressed: toggle,
+            child: Text(
+                'Trier : ${librarySearchResults.filters.sortingOption.label(context)}')),
+      ),
       const SizedBox(width: AppSpacing.xs),
       TextButton.icon(
           onPressed: filters,

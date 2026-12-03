@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kinos/widgets/shared/anchored_popover.dart';
 import 'package:kinos/models/library_filter_model.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/providers/library_search_provider.dart';
@@ -119,6 +120,20 @@ void main() {
         find.byType(CustomScrollView).first, const Offset(0, -650));
     await tester.pumpAndSettle();
     expect(find.text('Trier : Nom').hitTestable(), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('sort and watched filters open drop-down menus, no window',
+      (tester) async {
+    await mount(tester);
+    for (final trigger in ['Trier : Nom', 'Vu / Non vu']) {
+      await tester.tap(find.text(trigger));
+      await tester.pumpAndSettle();
+      expect(find.byType(PopoverOptionList), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(PopoverOptionList), findsNothing);
+    }
     expect(tester.takeException(), isNull);
   });
   testWidgets('active genre can be removed and large text fits',
