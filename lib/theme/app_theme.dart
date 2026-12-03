@@ -948,6 +948,26 @@ abstract final class AppManagementLayout {
   static const statusDotSize = 8.0;
 }
 
+/// Fenêtres portées par un titre (cadre « bandeau d'image ») : largeurs,
+/// hauteur du bandeau et voile qui garde le titre lisible sur l'image.
+abstract final class AppWindow {
+  static const width = 560.0;
+  static const wideWidth = 800.0;
+  static const headerHeight = 200.0;
+  static const compactHeaderHeight = 150.0;
+
+  /// En dessous de cette hauteur d'écran, le bandeau reste compact.
+  static const shortScreen = 720.0;
+  static const veil = LinearGradient(
+    begin: Alignment.bottomCenter,
+    end: Alignment.topCenter,
+    stops: [0, .65, 1],
+    colors: [Color(0xD9000000), Color(0x00000000), Color(0x00000000)],
+  );
+  static const checkSize = 20.0;
+  static const checkRadius = BorderRadius.all(Radius.circular(6));
+}
+
 /// Largeur des menus contextuels : assez pour un titre, jamais une colonne.
 abstract final class AppMenu {
   static const minWidth = 240.0;

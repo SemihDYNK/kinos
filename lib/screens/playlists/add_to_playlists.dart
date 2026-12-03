@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
 
+import 'package:chopper/chopper.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
-import 'package:square_progress_indicator/square_progress_indicator.dart';
 
 import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/models/items/playlist_model.dart';
 import 'package:kinos/providers/playlist_provider.dart';
 import 'package:kinos/screens/shared/adaptive_dialog.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/screens/shared/outlined_text_field.dart';
-import 'package:kinos/util/focus_provider.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/alert_content.dart';
-import 'package:kinos/widgets/shared/modal_bottom_sheet.dart';
+import 'package:kinos/widgets/shared/glass_button.dart' show glassIconButtonStyle;
+import 'package:kinos/widgets/shared/kinos_window.dart';
 
 Future<void> addItemToPlaylist(BuildContext context, List<ItemBaseModel> item) {
   return showDialogAdaptive(context: context, builder: (context) => AddToPlaylist(items: item));
@@ -36,165 +38,118 @@ class _AddToPlaylistState extends ConsumerState<AddToPlaylist> {
     Future.microtask(() => ref.read(provider.notifier).setItems(widget.items));
   }
 
+  Future<void> _create() async {
+    final name = controller.text.trim();
+    if (name.isEmpty) return;
+    final response =
+        await ref.read(provider.notifier).addToNewPlaylist(name: name);
+    if (!mounted) return;
+    _report(response, context.localized.addedToPlaylist(name));
+    setState(() => controller.text = '');
+  }
+
   @override
   Widget build(BuildContext context) {
     final playListProvider = ref.watch(provider);
-    return ActionContent(
-      title: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              if (widget.items.length == 1)
-                Text(
-                  context.localized.addToPlaylist,
-                  style: Theme.of(context).textTheme.titleLarge,
-                )
-              else
-                Text(
-                  context.localized.addItemsToPlaylist(widget.items.length),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              IconButton(
-                onPressed: () => ref.read(provider.notifier).setItems(widget.items),
-                icon: const Icon(IconsaxPlusLinear.refresh),
-              )
-            ],
-          ),
-          if (widget.items.length == 1) ItemBottomSheetPreview(item: widget.items.first),
-        ],
+    final single = widget.items.length == 1 ? widget.items.first : null;
+    final entries = playListProvider.collections.entries.toList();
+    return KinosWindow(
+      kind: single != null
+          ? context.localized.addToPlaylist
+          : context.localized.addItemsToPlaylist(widget.items.length),
+      title: single?.title ?? '${widget.items.length} titres',
+      image: KinosWindow.imageOf(single),
+      headerAction: IconButton(
+        style: glassIconButtonStyle,
+        tooltip: context.localized.refresh,
+        onPressed: () => ref.read(provider.notifier).setItems(widget.items),
+        icon: const Icon(IconsaxPlusLinear.refresh),
       ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Flexible(
-                child: OutlinedTextField(
-                  label: context.localized.addToNewPlaylist,
-                  controller: controller,
-                  onChanged: (value) => setState(() {}),
-                ),
-              ),
-              const SizedBox(width: 32),
-              IconButton(
-                  onPressed: controller.text.isNotEmpty
-                      ? () async {
-                          final response = await ref.read(provider.notifier).addToNewPlaylist(
-                                name: controller.text,
-                              );
-                          if (context.mounted) {
-                            KinosSnack.show(
-                                response.isSuccessful
-                                    ? context.localized.addedToPlaylist(controller.text)
-                                    : '${context.localized.somethingWentWrong} - (${response.statusCode}) - ${response.base.reasonPhrase}',
-                                context: context);
-                          }
-                          setState(() => controller.text = '');
-                        }
-                      : null,
-                  icon: const Icon(Icons.add_rounded)),
-            ],
-          ),
-          if (playListProvider.isLoading && playListProvider.collections.isEmpty) const CircularProgressIndicator(),
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              children: [
-                ...playListProvider.collections.entries.map(
-                  (e) {
-                    final containsItem = e.value == true;
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: FocusButton(
-                        onTap: () async {
-                          if (containsItem) {
-                            final response = await ref.read(provider.notifier).removeFromPlaylist(playlist: e.key);
-                            if (context.mounted) {
-                              KinosSnack.show(
-                                  response.isSuccessful
-                                      ? context.localized.removedFromPlaylist(e.key.name)
-                                      : '${context.localized.somethingWentWrong} - (${response.statusCode}) - ${response.base.reasonPhrase}',
-                                  context: context);
-                            }
-                          } else {
-                            final response = await ref.read(provider.notifier).addToPlaylist(playlist: e.key);
-                            if (context.mounted) {
-                              KinosSnack.show(
-                                  response.isSuccessful
-                                      ? context.localized.addedToPlaylist(controller.text)
-                                      : '${context.localized.somethingWentWrong} - (${response.statusCode}) - ${response.base.reasonPhrase}',
-                                  context: context);
-                            }
-                          }
-                        },
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(8),
-                            color: containsItem
-                                ? Theme.of(context).colorScheme.primaryContainer
-                                : Theme.of(context).colorScheme.surfaceContainer,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Expanded(
-                                    child: Text(
-                                  e.key.name,
-                                  style: Theme.of(context).textTheme.bodyLarge,
-                                )),
-                                SquareProgressIndicator(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  value: e.value == null && playListProvider.isLoading ? null : 0,
-                                  child: Checkbox(
-                                    value: containsItem,
-                                    onChanged: (value) async {
-                                      if (value == null) return;
-                                      if (containsItem) {
-                                        final response =
-                                            await ref.read(provider.notifier).removeFromPlaylist(playlist: e.key);
-                                        if (context.mounted) {
-                                          KinosSnack.show(
-                                              response.isSuccessful
-                                                  ? context.localized.removedFromPlaylist(e.key.name)
-                                                  : '${context.localized.somethingWentWrong} - (${response.statusCode}) - ${response.base.reasonPhrase}',
-                                              context: context);
-                                        }
-                                      } else {
-                                        final response =
-                                            await ref.read(provider.notifier).addToPlaylist(playlist: e.key);
-                                        if (context.mounted) {
-                                          KinosSnack.show(
-                                              response.isSuccessful
-                                                  ? context.localized.addedToPlaylist(controller.text)
-                                                  : '${context.localized.somethingWentWrong} - (${response.statusCode}) - ${response.base.reasonPhrase}',
-                                              context: context);
-                                        }
-                                      }
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      hints: const [
+        KeyHint('↑ ↓', 'choisir'),
+        KeyHint('Entrée', 'cocher'),
+        KeyHint('Échap', 'fermer'),
+      ],
       actions: [
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(context.localized.close),
         )
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedTextField(
+                    label: context.localized.addToNewPlaylist,
+                    controller: controller,
+                    onChanged: (value) => setState(() {}),
+                    onSubmitted: (value) => _create(),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                OutlinedButton(
+                  onPressed: controller.text.trim().isEmpty ? null : _create,
+                  child: const Text('Créer'),
+                ),
+              ],
+            ),
+          ),
+          if (playListProvider.isLoading && entries.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(AppSpacing.lg),
+              child: CircularProgressIndicator(),
+            ),
+          Flexible(
+            child: ListView.builder(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md, AppSpacing.sm, AppSpacing.md, 0),
+              itemCount: entries.length,
+              itemBuilder: (context, index) {
+                final entry = entries[index];
+                final count = entry.key.childCount;
+                return KinosCheckRow(
+                  autofocus: index == 0,
+                  label: entry.key.name,
+                  detail: count == null || count == 0
+                      ? null
+                      : '$count ${count > 1 ? 'titres' : 'titre'}',
+                  value: entry.value,
+                  loading: playListProvider.isLoading,
+                  onTap: () => _toggle(entry.key, entry.value == true),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _report(Response response, String success) => KinosSnack.show(
+        response.isSuccessful
+            ? success
+            : '${context.localized.somethingWentWrong} - (${response.statusCode}) - ${response.base.reasonPhrase}',
+        context: context,
+      );
+
+  Future<void> _toggle(PlaylistModel playlist, bool contains) async {
+    final notifier = ref.read(provider.notifier);
+    final response = contains
+        ? await notifier.removeFromPlaylist(playlist: playlist)
+        : await notifier.addToPlaylist(playlist: playlist);
+    if (!mounted) return;
+    _report(
+      response,
+      contains
+          ? context.localized.removedFromPlaylist(playlist.name)
+          : context.localized.addedToPlaylist(playlist.name),
     );
   }
 }
