@@ -158,12 +158,20 @@ class LetterboxdFriendsStore {
         if (e.key is String)
           if (LetterboxdReview.fromJson(e.value) case final review?)
             e.key as String: review
-    }, fullAt: at is int ? DateTime.fromMillisecondsSinceEpoch(at) : null);
+    },
+        fullAt: at is int ? DateTime.fromMillisecondsSinceEpoch(at) : null,
+        nextPage: json['v'] != 2
+            ? FriendReviews.unknownPage
+            : json['p'] is int
+                ? json['p'] as int
+                : null);
   }
 
   Future<void> saveReviews(String username, FriendReviews reviews) =>
       _put('$_reviewsPrefix$username', {
+        'v': 2,
         'r': {for (final e in reviews.reviews.entries) e.key: e.value.toJson()},
+        if (reviews.nextPage != null) 'p': reviews.nextPage,
         if (reviews.fullAt != null) 'f': reviews.fullAt!.millisecondsSinceEpoch,
       });
 

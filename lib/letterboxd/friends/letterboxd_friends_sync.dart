@@ -28,8 +28,8 @@ class LetterboxdFriendsSync {
   final Duration fullEvery;
   final int maxPages;
 
-  /// Pages de critiques lues par passage complet (~12 par page) : les plus
-  /// récentes suffisent, les suivantes arrivent au fil des passes.
+  /// Pages de critiques lues par passage complet (~12 par page), puis
+  /// pages anciennes reprises à chaque passe suivante, jusqu'à la dernière.
   final int reviewPagesPerPass;
 
   /// [onFriend] est appelé après chaque ami enregistré (fait, total).
@@ -63,6 +63,43 @@ class LetterboxdFriendsSync {
         syncedAt: DateTime.now(),
         friendCount: friends.length,
         avatarUrl: known?.username == username ? known?.avatarUrl : null));
+    // Les critiques anciennes en dernier : elles ne retardent ni les notes
+    // ni les nouveautés.
+    for (final name in [username, for (final f in friends) f.username]) {
+      if (cancelled()) return;
+      try {
+        if (await backfillReviews(name, cancelled: cancelled)) {
+          onFriend?.call(friends.length, friends.length);
+        }
+      } on LetterboxdPaused {
+        rethrow;
+      } catch (error) {
+        _log.warning('Anciennes critiques de $name illisibles : $error');
+      }
+    }
+  }
+
+  /// Lit la suite de l'historique des critiques de [username], au plus
+  /// [reviewPagesPerPass] pages. Vrai si le cache a changé.
+  Future<bool> backfillReviews(String username,
+      {required bool Function() cancelled}) async {
+    final cached = await store.reviews(username);
+    var next = cached?.nextPage;
+    if (cached == null || cached.fullAt == null || next == null) return false;
+    if (next == FriendReviews.unknownPage) next = reviewPagesPerPass + 1;
+    final reviews = {...cached.reviews};
+    for (var i = 0; i < reviewPagesPerPass && next != null; i++) {
+      if (cancelled()) break;
+      final result = await client.reviews(username, next);
+      for (final review in result.items) {
+        reviews.putIfAbsent(review.slug, () => review);
+      }
+      next = result.hasNext ? next + 1 : null;
+      // Gardé page après page : une pause de Letterboxd ne perd rien.
+      await store.saveReviews(username,
+          FriendReviews(reviews, fullAt: cached.fullAt, nextPage: next));
+    }
+    return true;
   }
 
   Future<void> syncFriend(LetterboxdFriend friend,
@@ -96,6 +133,7 @@ class LetterboxdFriendsSync {
     };
     final fetched = <String, LetterboxdReview>{};
     var complete = false;
+    var capped = false;
     final pages = full ? reviewPagesPerPass : maxPages;
     for (var page = 1; page <= pages; page++) {
       if (cancelled()) return;
@@ -111,18 +149,38 @@ class LetterboxdFriendsSync {
       // anciennes sont laissées, le passage compte comme terminé.
       if (!result.hasNext || nothingNew || (full && page == pages)) {
         complete = true;
+        capped = full && result.hasNext;
         break;
       }
     }
-    if (full && complete) {
+    if (full && complete && !capped) {
       await store.saveReviews(
           friend.username, FriendReviews(fetched, fullAt: DateTime.now()));
-    } else {
-      await store.saveReviews(
-          friend.username,
-          FriendReviews({...?cached?.reviews, ...fetched},
-              fullAt: complete && full ? DateTime.now() : fullAt));
+      return;
     }
+    // Où en était la reprise de l'historique ; à défaut, après le plafond.
+    final resume = fullAt != null
+        ? cached?.nextPage
+        : capped
+            ? pages + 1
+            : null;
+    // Au plafond, les critiques plus anciennes déjà connues sont gardées ;
+    // les récentes disparues (retirées) ne le sont pas.
+    final dates = fetched.values.map((r) => r.date).nonNulls;
+    final oldest =
+        dates.isEmpty ? null : dates.reduce((a, b) => a.isBefore(b) ? a : b);
+    await store.saveReviews(
+        friend.username,
+        FriendReviews({
+          for (final e in (cached?.reviews ?? const {}).entries)
+            if (!capped ||
+                oldest == null ||
+                (e.value.date?.isBefore(oldest) ?? true))
+              e.key: e.value,
+          ...fetched,
+        },
+            fullAt: full && complete ? DateTime.now() : fullAt,
+            nextPage: resume));
   }
 
   Future<void> _syncRatings(LetterboxdFriend friend,

@@ -121,7 +121,12 @@ LetterboxdPage<List<LetterboxdReview>> parseReviewsPage(String html) {
 
 /// Critiques d'un ami, slug → critique (la plus récente par film).
 class FriendReviews {
-  const FriendReviews(this.reviews, {this.fullAt});
+  const FriendReviews(this.reviews, {this.fullAt, this.nextPage});
   final Map<String, LetterboxdReview> reviews;
   final DateTime? fullAt;
+
+  /// Prochaine page de critiques anciennes à lire, null quand tout
+  /// l'historique est là. [unknownPage] : cache d'avant ce suivi.
+  final int? nextPage;
+  static const unknownPage = 0;
 }
