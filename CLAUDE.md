@@ -207,6 +207,8 @@ des fidèles et du profil, huit stories, fenêtre d'export), ouvert dès le
 3 décembre.
 v0.20.1 (3 décembre) ajoute les fonds maillés aux couleurs de l'image sur
 les fiches et l'accueil.
+v0.20.2 (3 décembre) ajoute le tutoriel de premiers pas et l'aperçu de
+l'intro dans les réglages.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 
@@ -220,8 +222,8 @@ Feuille de route, priorité validée le 29 octobre 2026 :
       candidats recommandés
 - [ ] Mode salon (double densité, déjà porté par le thème — reste
       l'activation/bascule de bout en bout), après stabilisation
-- [ ] Tutoriel de premier démarrage (`lib/onboarding/`) : codé, à valider
-      sur une vraie build. Une fenêtre de verre, une fois par profil
+- [x] Tutoriel de premier démarrage (`lib/onboarding/`), livré en
+      v0.20.2. Une fenêtre de verre, une fois par profil
       (existants compris) : apparence, lecture, Seerr et Prochainement,
       Letterboxd, AniList, Sonarr/Radarr (administrateurs). Tout peut être
       passé ; relançable depuis les réglages du profil. Les formulaires

@@ -767,7 +767,7 @@ courante et son texte secondaire dérivé.
 
 ## Reste à faire
 
-**Tutoriel de premier démarrage** (3 décembre 2026, non publié) :
+**Tutoriel de premier démarrage** (3 décembre 2026, v0.20.2) :
 `lib/onboarding/`. `OnboardingGate` (dans `NavigationScaffold`) l'ouvre sur
 l'accueil, intro terminée, une fois par profil (drapeau
 `onboarding:v1:<serveur>:<utilisateur>` en SharedPreferences). Les étapes de
