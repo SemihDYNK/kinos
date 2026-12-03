@@ -36,7 +36,7 @@ class LetterboxdFriendsClient {
   LetterboxdFriendsClient(
       {http.Client? client,
       this.spacing = const Duration(seconds: 1),
-      this.backgroundSpacing = const Duration(seconds: 4),
+      this.backgroundSpacing = const Duration(seconds: 2),
       this.pause = const Duration(minutes: 30),
       this.challengePause = const Duration(hours: 24),
       this.timeout = const Duration(seconds: 20)})

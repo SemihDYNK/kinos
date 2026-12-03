@@ -402,5 +402,22 @@ void main() {
           ['me:1', 'cid:1']);
       expect(await store.pass(), isNull);
     });
+
+    test('a backfill batch stops at its page budget', () async {
+      final client = FakeClient([friend('ana')], {});
+      client.reviewPages['ana'] = [
+        for (var p = 0; p < 9; p++)
+          [LetterboxdReview(id: '$p', slug: 's$p', excerpt: 'x')]
+      ];
+      final store = LetterboxdFriendsStore(db, 'P');
+      final sync = LetterboxdFriendsSync(client, store,
+          reviewPagesPerPass: 3, backfillPagesPerRun: 2);
+      await store.saveFriends([friend('ana')]);
+      await sync.syncReviews(friend('ana'), cancelled: () => false);
+      client.requested.clear();
+      expect(await sync.backfill('me', cancelled: () => false), isTrue);
+      expect(client.requested, ['reviews:ana:4', 'reviews:ana:5']);
+      expect((await store.reviews('ana'))!.nextPage, 6);
+    });
   });
 }

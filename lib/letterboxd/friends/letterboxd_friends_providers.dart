@@ -211,6 +211,39 @@ class LetterboxdFriendsSyncController
   final Ref ref;
   int _generation = 0;
   bool _avatarTried = false;
+  bool _backfilled = false;
+
+  /// Au démarrage : la synchronisation si elle est due, puis, une fois par
+  /// lancement, un lot de critiques anciennes.
+  Future<void> startup() async {
+    if (ref.read(offlineStateProvider)) return;
+    await sync();
+    if (_backfilled || !mounted || state.running) return;
+    final store = ref.read(letterboxdFriendsStoreProvider);
+    final account = await store?.account();
+    // Rien avant une première synchronisation complète, ni pendant une
+    // pause.
+    if (store == null || account?.syncedAt == null || !mounted) return;
+    final client = ref.read(letterboxdFriendsClientProvider);
+    if (client.pausedUntil != null || await store.pausedUntil() != null) return;
+    if (await store.pass() != null || !mounted || state.running) return;
+    _backfilled = true;
+    final generation = _generation;
+    bool cancelled() => !mounted || generation != _generation;
+    try {
+      final changed = await LetterboxdFriendsSync(client, store)
+          .backfill(account!.username, cancelled: cancelled);
+      if (changed && !cancelled()) {
+        ref.invalidate(letterboxdReviewsIndexProvider);
+      }
+    } on LetterboxdPaused catch (pause) {
+      await store.savePause(pause.until);
+      _log.warning('Anciennes critiques : Letterboxd refuse ${pause.path}, '
+          'pause jusqu\'à ${pause.until}');
+    } catch (error) {
+      _log.warning('Anciennes critiques illisibles : $error');
+    }
+  }
 
   /// Lit ta photo de profil Letterboxd si on ne l'a pas, une fois par
   /// session (un compte sans photo ne la redemande pas sans cesse).

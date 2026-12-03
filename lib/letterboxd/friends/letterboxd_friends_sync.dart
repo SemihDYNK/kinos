@@ -23,17 +23,17 @@ class LetterboxdFriendsSync {
       {this.fullEvery = const Duration(days: 30),
       this.maxPages = 150,
       this.reviewPagesPerPass = 10,
-      this.backfillPagesPerRun = 30});
+      this.backfillPagesPerRun = 10});
   final LetterboxdFriendsClient client;
   final LetterboxdFriendsStore store;
   final Duration fullEvery;
   final int maxPages;
 
   /// Pages de critiques lues par passage complet (~12 par page), puis
-  /// pages anciennes reprises à chaque passe suivante, jusqu'à la dernière.
+  /// pages anciennes reprises peu à peu ([backfill]), jusqu'à la dernière.
   final int reviewPagesPerPass;
 
-  /// Pages anciennes lues par synchronisation, tous amis confondus : le
+  /// Pages anciennes lues par démarrage, tous amis confondus : le
   /// rattrapage ne doit pas provoquer un refus de Letterboxd.
   final int backfillPagesPerRun;
 
@@ -79,24 +79,27 @@ class LetterboxdFriendsSync {
         syncedAt: DateTime.now(),
         friendCount: friends.length,
         avatarUrl: known?.username == username ? known?.avatarUrl : null));
-    // Les critiques anciennes en dernier : elles ne retardent ni les notes
-    // ni les nouveautés.
+  }
+
+  /// Un lot de critiques anciennes, pour [username] puis ses amis, au plus
+  /// [backfillPagesPerRun] pages. Vrai si le cache a changé.
+  Future<bool> backfill(String username,
+      {required bool Function() cancelled}) async {
     var budget = backfillPagesPerRun;
+    final friends = await store.friends();
     for (final name in [username, for (final f in friends) f.username]) {
-      if (cancelled() || budget <= 0) return;
+      if (cancelled() || budget <= 0) break;
       try {
-        final read =
+        budget -=
             await backfillReviews(name, cancelled: cancelled, maxPages: budget);
-        budget -= read;
-        if (read > 0) {
-          onFriend?.call(friends.length, friends.length);
-        }
       } on LetterboxdPaused {
         rethrow;
       } catch (error) {
+        budget--;
         _log.warning('Anciennes critiques de $name illisibles : $error');
       }
     }
+    return budget < backfillPagesPerRun;
   }
 
   /// Lit la suite de l'historique des critiques de [username], au plus
@@ -116,6 +119,8 @@ class LetterboxdFriendsSync {
     while (read < limit && next != null) {
       if (cancelled()) break;
       final result = await client.reviews(username, next);
+      // Délié ou synchronisation lancée entre-temps : on n'écrase rien.
+      if (cancelled()) break;
       read++;
       for (final review in result.items) {
         reviews.putIfAbsent(review.slug, () => review);
