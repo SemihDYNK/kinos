@@ -58,6 +58,12 @@ abstract final class OnboardingStrings {
       "Demandez l'ajout d'un titre qui n'est pas dans la bibliothèque et "
       'suivez la demande.';
 
+  static const letterboxdHistory = 'Facultatif';
+  static const letterboxdImport = 'Importer votre historique';
+  static const letterboxdImportHint =
+      "L'archive ZIP exportée depuis Letterboxd";
+  static const letterboxdImportButton = 'Importer…';
+
   static String step(OnboardingStep step) => switch (step) {
         OnboardingStep.welcome => 'Bienvenue',
         OnboardingStep.appearance => 'Apparence',

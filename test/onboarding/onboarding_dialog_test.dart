@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kinos/anilist/anilist_runtime.dart';
 import 'package:kinos/l10n/generated/app_localizations.dart';
+import 'package:kinos/letterboxd/letterboxd_providers.dart';
 import 'package:kinos/models/account_model.dart';
 import 'package:kinos/onboarding/onboarding_dialog.dart';
 import 'package:kinos/onboarding/onboarding_status.dart';
 import 'package:kinos/onboarding/onboarding_steps.dart';
 import 'package:kinos/providers/dashboard/hero_items_provider.dart';
 import 'package:kinos/providers/cultures_provider.dart';
+import 'package:kinos/providers/incognito_mode_provider.dart';
 import 'package:kinos/providers/seerr_user_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/upcoming/upcoming_providers.dart';
@@ -44,6 +47,9 @@ void main() {
       seerrUserProvider.overrideWith(FakeSeerrUser.new),
       upcomingStoreProvider.overrideWith((ref) => null),
       culturesProvider.overrideWith(FakeCultures.new),
+      letterboxdScopeProvider.overrideWith((ref) => null),
+      anilistConnectionProvider.overrideWith((ref) async => null),
+      incognitoProvider.overrideWithValue(false),
       onboardingConfiguredProvider.overrideWith((ref) => configured),
       sharedPreferencesProvider
           .overrideWithValue(await SharedPreferences.getInstance()),
