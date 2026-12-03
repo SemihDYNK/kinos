@@ -965,6 +965,8 @@ abstract final class AppWindow {
     colors: [Color(0xD9000000), Color(0x00000000), Color(0x00000000)],
   );
   static const checkSize = 20.0;
+  static const avatarSize = 144.0;
+  static const cropSize = 320.0;
 
   /// Une affiche de la grille des résultats d'identification, avec son
   /// titre et son année.

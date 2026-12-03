@@ -21,6 +21,7 @@ import 'package:kinos/providers/home_preferences_provider.dart';
 import 'package:kinos/onboarding/onboarding_gate.dart';
 import 'package:kinos/onboarding/onboarding_strings.dart';
 import 'package:kinos/providers/seerr_user_provider.dart';
+import 'package:kinos/profiles/profile_photo_dialog.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/update_notifications_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -130,6 +131,11 @@ class _UserSettingsPageState extends ConsumerState<ProfileSettingsPage> with Wid
           context,
           SettingsLabelDivider(label: context.localized.settingsSecurity),
           [
+            SettingsListTile(
+              label: const Text('Photo de profil'),
+              subLabel: Text(user?.name ?? ""),
+              onTap: () => showProfilePhotoDialog(context),
+            ),
             SettingsListTile(
               label: Text(context.localized.settingSecurityApplockTitle),
               subLabel: Text(user?.authMethod.name(context) ?? ""),
