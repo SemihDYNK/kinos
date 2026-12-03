@@ -30,6 +30,9 @@ contenu, en bas Retour, Passer, Suivant. « Quitter le tutoriel » sous la
 liste. La liste est cliquable pour revenir à une étape.
 
 Tout est atteignable au clavier directionnel, avec un focus visible.
+Les raccourcis ne sont pas affichés dans la fenêtre (choix après la
+maquette). Dans la liste des étapes, un service n'est coché que s'il est
+réellement configuré ; une étape passée reste vide.
 Jetons du thème seulement. Changement d'étape : l'ancienne sort, puis la
 nouvelle entre (`AppMotion.swapOut` / `swapIn`).
 
