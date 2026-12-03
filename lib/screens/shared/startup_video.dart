@@ -160,6 +160,10 @@ class StartupVideo {
   /// l'intro calculée en direct la remplace.
   static Future<StartupVideo?> prepare() => _shared ??= _prepare();
 
+  /// Un lecteur à part, hors du lancement, pour rejouer l'intro en aperçu.
+  /// À libérer par [release] une fois retiré de l'écran.
+  static Future<StartupVideo?> fresh() => _prepare();
+
   static Future<StartupVideo?> _prepare() async {
     if (kIsWeb) return null;
     mpv.Player? player;

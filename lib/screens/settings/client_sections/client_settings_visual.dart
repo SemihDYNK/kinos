@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/l10n/generated/app_localizations.dart';
+import 'package:kinos/onboarding/intro_preview.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/theme/palette_service_provider.dart';
 import 'package:kinos/screens/settings/settings_list_tile.dart';
@@ -104,6 +105,13 @@ List<Widget> buildClientSettingsVisual(
               action: () => setStartupIntroStyle(ref, style),
             ),
         ],
+      ),
+      SettingsListTile(
+        label: const Text("Aperçu de l'intro"),
+        subLabel: const Text('Rejoue le style choisi en plein écran.'),
+        onTap: () => showIntroPreview(context,
+            style: ref.read(startupIntroStyleProvider),
+            sound: ref.read(startupSoundProvider)),
       ),
       SettingsListTileCheckbox(
         label: Text(context.localized.settingsStartupSoundTitle),

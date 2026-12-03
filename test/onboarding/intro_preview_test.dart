@@ -1,0 +1,84 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kinos/onboarding/intro_preview.dart';
+import 'package:kinos/screens/shared/classic/startup_curtain.dart' as classic;
+import 'package:kinos/screens/shared/startup_curtain.dart';
+import 'package:kinos/services/startup_session.dart';
+import 'package:kinos/theme/app_theme.dart';
+
+void main() {
+  // Le temps des tests avance par grands sauts : sans plafond par image.
+  setUp(() {
+    for (final set in [
+      () => StartupCurtain.frameCap = null,
+      () => StartupCurtain.settleMax = Duration.zero,
+      () => classic.StartupCurtain.frameCap = null,
+      () => classic.StartupCurtain.settleMax = Duration.zero,
+    ]) {
+      set();
+    }
+  });
+  tearDown(() {
+    StartupCurtain.frameCap = AppDurations.startupFrameCap;
+    StartupCurtain.settleMax = AppDurations.startupSettleMax;
+    classic.StartupCurtain.frameCap = AppDurations.startupFrameCap;
+    classic.StartupCurtain.settleMax = AppDurations.startupSettleMax;
+  });
+
+  late BuildContext context;
+  Future<void> mount(WidgetTester tester) =>
+      tester.pumpWidget(MaterialApp(home: Builder(builder: (c) {
+        context = c;
+        return const Scaffold(body: Text('dessous'));
+      })));
+
+  // Le trait d'attente et l'aurore tournent sans fin : pas de pumpAndSettle.
+  Future<void> playOut(WidgetTester tester) async {
+    bool playing() => find
+        .byWidgetPredicate(
+            (w) => w is StartupCurtain || w is classic.StartupCurtain)
+        .evaluate()
+        .isNotEmpty;
+    for (var i = 0; i < 40 && playing(); i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    // Les sons et le trait d'attente finissent leurs minuteries.
+    await tester.pump(AppDurations.startupLoadTimeout);
+  }
+
+  Future<void> show(StartupIntroStyle style, void Function() done) =>
+      showIntroPreview(context, style: style, sound: false).then((_) => done());
+
+  testWidgets('plays the intro then leaves the screen', (tester) async {
+    await mount(tester);
+    var done = false;
+    show(StartupIntroStyle.gallery, () => done = true);
+    await tester.pump();
+    expect(find.byType(StartupCurtain), findsOneWidget);
+    await playOut(tester);
+    expect(find.byType(StartupCurtain), findsNothing);
+    expect(done, isTrue);
+    expect(find.text('dessous'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a second call while playing does nothing', (tester) async {
+    await mount(tester);
+    show(StartupIntroStyle.gallery, () {});
+    show(StartupIntroStyle.gallery, () {});
+    await tester.pump();
+    expect(find.byType(StartupCurtain), findsOneWidget);
+    await playOut(tester);
+    expect(find.byType(StartupCurtain), findsNothing);
+  });
+
+  testWidgets('aurora uses the classic curtain', (tester) async {
+    await mount(tester);
+    show(StartupIntroStyle.aurora, () {});
+    await tester.pump();
+    expect(find.byType(classic.StartupCurtain), findsOneWidget);
+    await playOut(tester);
+    expect(find.byType(classic.StartupCurtain), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}
