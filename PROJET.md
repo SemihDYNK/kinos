@@ -767,6 +767,15 @@ courante et son texte secondaire dérivé.
 
 ## Reste à faire
 
+**Tutoriel de premier démarrage** (3 décembre 2026, non publié) :
+`lib/onboarding/`. `OnboardingGate` (dans `NavigationScaffold`) l'ouvre sur
+l'accueil, intro terminée, une fois par profil (drapeau
+`onboarding:v1:<serveur>:<utilisateur>` en SharedPreferences). Les étapes de
+services reprennent les corps des fenêtres de réglage
+(`SeerrConnectionForm`, `LetterboxdFriendsPanel`, `AnilistAccountPanel`,
+`ArrServiceSettingsCard`) : toute évolution d'un formulaire vaut pour les
+deux. Relance : réglages du profil, « Revoir le tutoriel ».
+
 Feuille de route produit (ordre, justification) : voir `CLAUDE.md` §
 Feuille de route. Priorités validées le 29 octobre 2026 : stabilisation
 de Kinos normal (y compris validation Seerr) → AniList → import

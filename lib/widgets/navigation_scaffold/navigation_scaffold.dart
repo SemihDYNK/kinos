@@ -11,11 +11,13 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/models/items/audio_model.dart';
+import 'package:kinos/onboarding/onboarding_gate.dart';
 import 'package:kinos/models/media_playback_model.dart';
 import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/providers/views_provider.dart';
 import 'package:kinos/providers/window_title_provider.dart';
 import 'package:kinos/routes/auto_router.dart';
+import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/home_screen.dart';
 import 'package:kinos/screens/shared/animated_fade_size.dart';
 import 'package:kinos/screens/shared/startup_home.dart';
@@ -198,7 +200,7 @@ class _NavigationScaffoldState extends ConsumerState<NavigationScaffold> {
           )
         : const SizedBox.shrink();
 
-    return PopScope(
+    final scaffold = PopScope(
       canPop: !showAudioOverlay && currentIndex == 0,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
@@ -260,6 +262,11 @@ class _NavigationScaffoldState extends ConsumerState<NavigationScaffold> {
           if (!AdaptiveLayout.of(context).isDesktop) const Align(alignment: Alignment.topCenter, child: StatusBanners())
         ],
       ),
+    );
+    // Le tutoriel de premier démarrage s'ouvre sur l'accueil.
+    return OnboardingGate(
+      onDashboard: widget.currentRouteName == DashboardRoute.name,
+      child: scaffold,
     );
   }
 }

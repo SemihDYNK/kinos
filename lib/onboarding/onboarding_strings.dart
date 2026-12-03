@@ -68,6 +68,9 @@ abstract final class OnboardingStrings {
       "Recherche interactive, file d'attente et calendrier. Réservé aux "
       'administrateurs.';
 
+  static const replay = 'Revoir le tutoriel';
+  static const replayHint = 'Les premiers pas : apparence, lecture et services';
+
   static String step(OnboardingStep step) => switch (step) {
         OnboardingStep.welcome => 'Bienvenue',
         OnboardingStep.appearance => 'Apparence',

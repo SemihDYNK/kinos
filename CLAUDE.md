@@ -220,11 +220,13 @@ Feuille de route, priorité validée le 29 octobre 2026 :
       candidats recommandés
 - [ ] Mode salon (double densité, déjà porté par le thème — reste
       l'activation/bascule de bout en bout), après stabilisation
-- [ ] Tutoriel de premier démarrage : une fois le serveur ajouté, une
-      fenêtre guide la configuration de Seerr (et des pages qui en
-      dépendent, dont Prochainement et sa région), Letterboxd, AniList et
-      Sonarr/Radarr. Chaque étape, et le tutoriel entier, peut être passée ;
-      tout reste réglable ensuite dans les paramètres
+- [ ] Tutoriel de premier démarrage (`lib/onboarding/`) : codé, à valider
+      sur une vraie build. Une fenêtre de verre, une fois par profil
+      (existants compris) : apparence, lecture, Seerr et Prochainement,
+      Letterboxd, AniList, Sonarr/Radarr (administrateurs). Tout peut être
+      passé ; relançable depuis les réglages du profil. Les formulaires
+      sont ceux des réglages, jamais des copies. Sans raccourcis affichés
+      (choix utilisateur) ; conception dans `docs/superpowers/specs/`
 - [ ] Version TV (après stabilisation et mode salon) : Android TV,
       Google TV et Fire TV en priorité ; Tizen possible mais projet à
       part (lecteur AVPlay, profil de codecs, dépendances à porter) ;

@@ -18,6 +18,8 @@ import 'package:kinos/models/seerr_credentials_model.dart';
 import 'package:kinos/providers/connectivity_provider.dart';
 import 'package:kinos/providers/cultures_provider.dart';
 import 'package:kinos/providers/home_preferences_provider.dart';
+import 'package:kinos/onboarding/onboarding_dialog.dart';
+import 'package:kinos/onboarding/onboarding_strings.dart';
 import 'package:kinos/providers/seerr_user_provider.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/update_notifications_provider.dart';
@@ -418,6 +420,11 @@ class _UserSettingsPageState extends ConsumerState<ProfileSettingsPage> with Wid
           onTap: () => showLetterboxdFriendsDialog(context),
         ),
         const LibraryOrderEditor(),
+        SettingsListTile(
+          label: const Text(OnboardingStrings.replay),
+          subLabel: const Text(OnboardingStrings.replayHint),
+          onTap: () => showOnboardingDialog(context),
+        ),
         ...settingsListGroup(
           context,
           SettingsLabelDivider(label: context.localized.advanced),
