@@ -46,9 +46,9 @@ class ArrSettingsScreen extends StatelessWidget {
                         ?.copyWith(color: AppColors.textSecondary),
                   ),
                   const SizedBox(height: AppSpacing.xl),
-                  const _ArrServiceSettingsCard(service: ArrService.radarr),
+                  const ArrServiceSettingsCard(service: ArrService.radarr),
                   const SizedBox(height: AppSpacing.lg),
-                  const _ArrServiceSettingsCard(service: ArrService.sonarr),
+                  const ArrServiceSettingsCard(service: ArrService.sonarr),
                   const SizedBox(height: AppSpacing.lg),
                   Text(
                     'Client de téléchargement',
@@ -77,18 +77,20 @@ class ArrSettingsScreen extends StatelessWidget {
   }
 }
 
-class _ArrServiceSettingsCard extends ConsumerStatefulWidget {
+/// La connexion à un service (adresse, clé, test), partagée par la page des
+/// réglages et le tutoriel de premier démarrage.
+class ArrServiceSettingsCard extends ConsumerStatefulWidget {
   final ArrService service;
 
-  const _ArrServiceSettingsCard({required this.service});
+  const ArrServiceSettingsCard({required this.service, super.key});
 
   @override
-  ConsumerState<_ArrServiceSettingsCard> createState() =>
+  ConsumerState<ArrServiceSettingsCard> createState() =>
       _ArrServiceSettingsCardState();
 }
 
 class _ArrServiceSettingsCardState
-    extends ConsumerState<_ArrServiceSettingsCard> {
+    extends ConsumerState<ArrServiceSettingsCard> {
   final _urlController = TextEditingController();
   final _apiKeyController = TextEditingController();
   bool _seeded = false;
@@ -188,7 +190,10 @@ class _ArrServiceSettingsCardState
             obscure: true,
           ),
           const SizedBox(height: AppSpacing.md),
-          Row(
+          // Les deux boutons passent à la ligne dans une carte étroite.
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
             children: [
               FocusRing(
                 borderRadius: AppMaterial.pill,
@@ -206,7 +211,6 @@ class _ArrServiceSettingsCardState
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
               FocusRing(
                 borderRadius: AppMaterial.pill,
                 onActivate: _saving ? null : _save,

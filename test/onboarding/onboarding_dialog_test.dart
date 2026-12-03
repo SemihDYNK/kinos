@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinos/anilist/anilist_runtime.dart';
+import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart' show UserPolicy;
+import 'package:kinos/arr/providers/arr_providers.dart';
 import 'package:kinos/l10n/generated/app_localizations.dart';
 import 'package:kinos/letterboxd/letterboxd_providers.dart';
 import 'package:kinos/models/account_model.dart';
@@ -21,12 +23,21 @@ import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widgets/seerr_discovery_section_test.dart' show account;
+import '../widgets/side_navigation_style_test.dart' show FakeArrStore;
 import 'step_harness.dart' show FakeCultures, FakeSeerrUser, desktopLayout;
 
 /// Un profil administrateur ou non, qui peut changer.
 class OnboardingUser extends User {
+  OnboardingUser({this.admin = false});
+  final bool admin;
   @override
-  AccountModel? build() => account('a');
+  AccountModel? build() => account('a').copyWith(
+      policy: admin
+          ? const UserPolicy(
+              isAdministrator: true,
+              authenticationProviderId: '',
+              passwordResetProviderId: '')
+          : null);
   void change(String id) => state = account(id);
 }
 
@@ -36,13 +47,14 @@ void main() {
 
   Future<void> mount(WidgetTester tester,
       {Set<OnboardingStep> configured = const {},
+      bool admin = false,
       Size size = const Size(1280, 800)}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
     container = ProviderContainer(overrides: [
-      userProvider.overrideWith(OnboardingUser.new),
+      userProvider.overrideWith(() => OnboardingUser(admin: admin)),
       heroItemsProvider.overrideWith((ref) async => []),
       seerrUserProvider.overrideWith(FakeSeerrUser.new),
       upcomingStoreProvider.overrideWith((ref) => null),
@@ -50,6 +62,8 @@ void main() {
       letterboxdScopeProvider.overrideWith((ref) => null),
       anilistConnectionProvider.overrideWith((ref) async => null),
       incognitoProvider.overrideWithValue(false),
+      arrCredentialsStoreProvider
+          .overrideWithValue(const FakeArrStore(configured: false)),
       onboardingConfiguredProvider.overrideWith((ref) => configured),
       sharedPreferencesProvider
           .overrideWithValue(await SharedPreferences.getInstance()),
@@ -169,8 +183,8 @@ void main() {
   });
 
   testWidgets('no overflow at 900×600', (tester) async {
-    await mount(tester, size: const Size(900, 600));
-    for (final step in onboardingSteps(isAdmin: false)) {
+    await mount(tester, admin: true, size: const Size(900, 600));
+    for (final step in onboardingSteps(isAdmin: true)) {
       await jump(tester, step);
       expect(tester.takeException(), isNull, reason: step.name);
     }

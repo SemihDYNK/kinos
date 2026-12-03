@@ -64,6 +64,10 @@ abstract final class OnboardingStrings {
       "L'archive ZIP exportée depuis Letterboxd";
   static const letterboxdImportButton = 'Importer…';
 
+  static const arrLead =
+      "Recherche interactive, file d'attente et calendrier. Réservé aux "
+      'administrateurs.';
+
   static String step(OnboardingStep step) => switch (step) {
         OnboardingStep.welcome => 'Bienvenue',
         OnboardingStep.appearance => 'Apparence',

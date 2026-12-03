@@ -969,6 +969,9 @@ abstract final class AppOnboardingLayout {
   /// Largeur d'un formulaire de service.
   static const formWidth = 520.0;
 
+  /// En dessous, les cartes Radarr et Sonarr s'empilent.
+  static const arrColumnsMinWidth = 620.0;
+
   /// Le texte secondaire sur le verre de la fenêtre.
   static const secondaryAlpha = .72;
 
