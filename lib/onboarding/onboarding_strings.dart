@@ -44,6 +44,16 @@ abstract final class OnboardingStrings {
   static const spoilersHint =
       'Floute les vignettes des épisodes pas encore vus';
 
+  static const playbackLead =
+      'Ce que Kinos choisit tout seul quand vous lancez un film ou un épisode.';
+  static const audioLanguage = 'Piste audio préférée';
+  static const subtitleLanguage = 'Langue des sous-titres';
+  static const subtitleMode = 'Mode des sous-titres';
+  static const autoNext = 'Épisode suivant automatique';
+  static const remoteQuality = 'Qualité hors de chez vous';
+  static const remoteQualityHint = 'Limite le débit quand vous êtes à distance';
+  static const unavailable = 'Indisponible';
+
   static String step(OnboardingStep step) => switch (step) {
         OnboardingStep.welcome => 'Bienvenue',
         OnboardingStep.appearance => 'Apparence',
