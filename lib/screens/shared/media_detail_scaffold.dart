@@ -609,7 +609,7 @@ class _MeshBackground extends StatelessWidget {
   }
 }
 
-@visibleForTesting
+/// Le fond d'une fiche ; le tutoriel en montre une réduction.
 class DetailMeshPainter extends CustomPainter {
   DetailMeshPainter(
       {required this.tint,

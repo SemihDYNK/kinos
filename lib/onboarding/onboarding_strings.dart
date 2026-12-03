@@ -32,6 +32,18 @@ abstract final class OnboardingStrings {
   static const active = 'Actif';
   static const configure = 'Configurer';
 
+  static const appearanceLead =
+      "La couleur tirée des affiches et l'animation d'ouverture.";
+  static const tintLabel = "Teinte de l'accueil et des fiches";
+  static const introLabel = 'Intro de démarrage';
+  static const introPreview = "Aperçu de l'intro";
+  static const introMode = 'Quand la jouer';
+  static const introSound = "Son de l'intro";
+  static const language = "Langue de l'application";
+  static const spoilers = 'Épisodes sans spoil';
+  static const spoilersHint =
+      'Floute les vignettes des épisodes pas encore vus';
+
   static String step(OnboardingStep step) => switch (step) {
         OnboardingStep.welcome => 'Bienvenue',
         OnboardingStep.appearance => 'Apparence',

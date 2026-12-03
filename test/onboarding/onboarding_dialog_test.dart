@@ -7,12 +7,15 @@ import 'package:kinos/models/account_model.dart';
 import 'package:kinos/onboarding/onboarding_dialog.dart';
 import 'package:kinos/onboarding/onboarding_status.dart';
 import 'package:kinos/onboarding/onboarding_steps.dart';
+import 'package:kinos/providers/dashboard/hero_items_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widgets/seerr_discovery_section_test.dart' show account;
+import 'step_harness.dart' show desktopLayout;
 
 /// Un profil administrateur ou non, qui peut changer.
 class OnboardingUser extends User {
@@ -34,6 +37,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     container = ProviderContainer(overrides: [
       userProvider.overrideWith(OnboardingUser.new),
+      heroItemsProvider.overrideWith((ref) async => []),
       onboardingConfiguredProvider.overrideWith((ref) => configured),
       sharedPreferencesProvider
           .overrideWithValue(await SharedPreferences.getInstance()),
@@ -44,6 +48,10 @@ void main() {
       container: container,
       child: MaterialApp(
         theme: buildAppTheme(),
+        // Comme dans l'app : la disposition adaptative couvre aussi les
+        // fenêtres.
+        builder: (context, child) => AdaptiveLayout(
+            data: desktopLayout, child: child ?? const SizedBox.shrink()),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(

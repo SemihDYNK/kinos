@@ -974,6 +974,33 @@ abstract final class AppOnboardingLayout {
 
   /// Le logo complet sur « Bienvenue ».
   static const wordmarkWidth = 320.0;
+
+  /// Les cartes de choix : aperçu de teinte, vignettes des intros.
+  static const choiceSpacing = AppSpacing.sm;
+  static const tintCardWidth = 260.0;
+  static const tintCardHeight = 150.0;
+  static const tintCardArtHeight = 70.0;
+  static const tintPillWidth = 54.0;
+  static const tintPillHeight = 16.0;
+  static const introCardWidth = 170.0;
+  static const introCardHeight = 64.0;
+
+  /// Une évocation de chaque intro, en trois couleurs.
+  static const introGalaxy = [
+    Color(0xFF140D2E),
+    Color(0xFF6D4BD1),
+    Color(0xFF050509),
+  ];
+  static const introGallery = [
+    Color(0xFF10151C),
+    Color(0xFF5D7F93),
+    Color(0xFF8D6A58),
+  ];
+  static const introAurora = [
+    Color(0xFF1F8F6F),
+    Color(0xFF07090C),
+    Color(0xFF8A3F8F),
+  ];
 }
 
 abstract final class AppPageLayout {

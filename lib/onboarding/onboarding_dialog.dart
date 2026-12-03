@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/onboarding/onboarding_status.dart';
 import 'package:kinos/onboarding/onboarding_steps.dart';
 import 'package:kinos/onboarding/onboarding_strings.dart';
+import 'package:kinos/onboarding/steps/appearance_step.dart';
 import 'package:kinos/onboarding/steps/done_step.dart';
 import 'package:kinos/onboarding/steps/onboarding_page.dart';
 import 'package:kinos/onboarding/steps/welcome_step.dart';
@@ -198,6 +199,7 @@ class _OnboardingDialogState extends ConsumerState<OnboardingDialog> {
       switch (step) {
         OnboardingStep.welcome => WelcomeStep(steps: steps),
         OnboardingStep.done => DoneStep(steps: steps, onGo: _go),
+        OnboardingStep.appearance => const AppearanceStep(),
         // Les étapes suivantes arrivent une à une.
         _ => OnboardingPage(title: OnboardingStrings.step(step)),
       };
