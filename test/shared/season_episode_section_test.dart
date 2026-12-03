@@ -13,6 +13,7 @@ import 'package:kinos/models/items/media_streams_model.dart';
 import 'package:kinos/models/items/overview_model.dart';
 import 'package:kinos/models/items/season_model.dart';
 import 'package:kinos/screens/shared/media/season_episode_section.dart';
+import 'package:kinos/screens/details_screens/series_detail_screen.dart';
 import 'package:kinos/theme/app_theme.dart';
 
 EpisodeModel _episode(int number, {Duration? runTime}) {
@@ -93,6 +94,14 @@ Widget _harness(
 }
 
 void main() {
+  test('une saison ouvre la fiche série, sur cette saison', () {
+    final screen = _season('s2', 2, episodeCount: 1).detailScreenWidget;
+    expect(screen, isA<SeriesDetailScreen>());
+    screen as SeriesDetailScreen;
+    expect(screen.item.id, 'series-1');
+    expect(screen.initialSeasonId, 's2');
+  });
+
   for (final width in [900.0, 1280.0, 1920.0]) {
     testWidgets(
         'une seule saison, largeur $width : aucun débordement de la grille '

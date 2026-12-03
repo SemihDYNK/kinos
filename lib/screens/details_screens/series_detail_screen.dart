@@ -33,7 +33,12 @@ import 'package:kinos/widgets/shared/item_actions.dart';
 
 class SeriesDetailScreen extends ConsumerStatefulWidget {
   final ItemBaseModel item;
-  const SeriesDetailScreen({required this.item, super.key});
+
+  /// Saison à montrer à l'ouverture, au lieu de celle de l'épisode à suivre.
+  final String? initialSeasonId;
+
+  const SeriesDetailScreen(
+      {required this.item, this.initialSeasonId, super.key});
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() =>
@@ -43,6 +48,9 @@ class SeriesDetailScreen extends ConsumerStatefulWidget {
 class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
   AutoDisposeStateNotifierProvider<SeriesDetailViewNotifier, SeriesModel?>
       get providerId => seriesDetailsProvider(widget.item.id);
+
+  /// Saison choisie dans la capsule, pour les actions qui la visent.
+  String? _shownSeasonId;
 
   /// Largeur de lecture confortable pour le résumé — ~80 caractères.
 
@@ -68,9 +76,17 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
         mediaStreams: applySeriesTracks(nextUp.mediaStreams, seriesTracks));
     // Saison de l'épisode "à suivre" : la section saisons/épisodes s'y
     // ouvre directement, plutôt que sur la première saison par défaut.
-    final initialSeasonId = details?.seasons
-        ?.firstWhereOrNull((season) => season.season == currentEpisode?.season)
-        ?.id;
+    final initialSeasonId = widget.initialSeasonId ??
+        details?.seasons
+            ?.firstWhereOrNull(
+                (season) => season.season == currentEpisode?.season)
+            ?.id;
+    // La même saison que la section : la choisie, sinon la première.
+    final shownSeasons =
+        details?.seasons?.where((season) => season.episodes.isNotEmpty);
+    final shownSeason = shownSeasons?.firstWhereOrNull(
+            (season) => season.id == (_shownSeasonId ?? initialSeasonId)) ??
+        shownSeasons?.firstOrNull;
     // Métadonnées de série, pas d'épisode : nombre de saisons et durée
     // moyenne d'un épisode remplacent durée totale et résolution (qui
     // n'ont pas de sens au niveau de la série entière).
@@ -200,7 +216,9 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
               item.id,
             );
         if (!mounted || response == null) return;
-        ref.read(providerId.notifier).updateUserData(item, response.bodyOrThrow);
+        ref
+            .read(providerId.notifier)
+            .updateUserData(item, response.bodyOrThrow);
       },
       isPlayed: item.userData.played,
       rating: KinosRatingButton(
@@ -229,6 +247,14 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                         context, 'Informations techniques', technicalInfo),
                   ),
                 anilistMappingAction(context, details),
+                if (shownSeason != null)
+                  ItemActionButton(
+                    icon: const Icon(Icons.link_rounded),
+                    label: Text(
+                        '${context.localized.anilistTitle} · ${shownSeason.name}'),
+                    action: () =>
+                        showAnilistMappingDialog(context, shownSeason),
+                  ),
                 ...upcomingFollowActions(
                     context, ref, 'tv', details.overview.tmdbId),
                 ...details.generateActions(
@@ -259,6 +285,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                       seasons: details.seasons!,
                       contentPadding: padding,
                       initialSeasonId: initialSeasonId,
+                      onSeasonSelected: (id) =>
+                          setState(() => _shownSeasonId = id),
                     ),
                   ),
                 ),
@@ -271,11 +299,11 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                         people: details.overview.people,
                         info: info,
                         links: {
-                          context.localized.director(
-                                  details.overview.directors.length):
+                          context.localized
+                                  .director(details.overview.directors.length):
                               details.overview.directors,
-                          context.localized.writer(
-                                  details.overview.writers.length):
+                          context.localized
+                                  .writer(details.overview.writers.length):
                               details.overview.writers,
                         },
                         contentPadding: padding),

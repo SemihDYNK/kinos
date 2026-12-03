@@ -38,7 +38,6 @@ import 'package:kinos/screens/details_screens/book_detail_screen.dart';
 import 'package:kinos/screens/details_screens/channel_detail_screen.dart';
 import 'package:kinos/screens/details_screens/details_screens.dart';
 import 'package:kinos/screens/details_screens/episode_detail_screen.dart';
-import 'package:kinos/screens/details_screens/season_detail_screen.dart';
 import 'package:kinos/screens/library_search/library_search_screen.dart';
 import 'package:kinos/screens/photo_viewer/photo_viewer_screen.dart';
 import 'package:kinos/src/video_player_helper.g.dart' show SimpleItemModel;
@@ -175,8 +174,12 @@ class ItemBaseModel with ItemBaseModelMappable {
     switch (this) {
       case PersonModel _:
         return PersonDetailScreen(person: Person(id: id, image: images?.primary));
-      case SeasonModel _:
-        return SeasonDetailScreen(item: this);
+      case SeasonModel season:
+        // Pas de page saison : la fiche série, ouverte sur cette saison.
+        return SeriesDetailScreen(
+          item: season.parentBaseModel.copyWith(id: season.seriesId, images: season.parentImages ?? season.images),
+          initialSeasonId: season.id,
+        );
       case FolderModel _:
       case BoxSetModel _:
       case PlaylistModel _:
