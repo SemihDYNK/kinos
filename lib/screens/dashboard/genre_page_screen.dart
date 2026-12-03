@@ -132,7 +132,9 @@ class GenrePageScreen extends ConsumerWidget {
               row('Pas encore vus', data.unvisited),
               row('Films', data.movies),
               row('Séries', data.series),
-              LetterboxdGenreSections(label: label, contentPadding: padding),
+              // Letterboxd ne parle que de films : rien sur un genre de séries.
+              if (kind != BaseItemKind.series)
+                LetterboxdGenreSections(label: label, contentPadding: padding),
               for (final MapEntry(key: decade, value: items)
                   in data.decades.entries)
                 row('Les ${decade}s', items),

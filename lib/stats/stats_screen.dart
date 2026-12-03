@@ -909,6 +909,8 @@ class _GenreTiles extends StatelessWidget {
                 onActivate: () => context.router.push(GenrePageRoute(
                     label: genre.name,
                     names: [genre.name],
+                    // Les statistiques comptent des films.
+                    kind: BaseItemKind.movie,
                     image: images[genre.name])),
                 builder: (context, reveal) => ClipRRect(
                   borderRadius: AppRadii.cardBorder,
