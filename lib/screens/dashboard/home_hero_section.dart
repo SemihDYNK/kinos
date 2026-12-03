@@ -79,8 +79,8 @@ class HomeHeroSection extends ConsumerWidget {
 }
 
 /// Le fond de la zone teintée de l'accueil : la teinte de la diapo, pleine
-/// sous le bandeau puis résorbée dans le noir de l'app, et au plus deux
-/// taches de ses couleurs d'appoint, éteintes avant la fin de « Continuer
+/// sous le bandeau puis résorbée dans le noir de l'app, et de petites
+/// taches de ses couleurs d'appoint semées sur la largeur, éteintes avant la fin de « Continuer
 /// à regarder ».
 @visibleForTesting
 class HomeMeshPainter extends CustomPainter {
@@ -102,15 +102,16 @@ class HomeMeshPainter extends CustomPainter {
           ).createShader(zone));
     paintMeshSpots(canvas, zone,
         spots: [
-          for (var i = 0; i < accents.length; i++)
-            if (AppHeroLayout.meshSpots[i % AppHeroLayout.meshSpots.length]
-                case (final x, final y, final r))
-              (
-                color: accents[i].withValues(
-                    alpha: accents[i].a * AppHeroLayout.meshStrength),
-                center: Offset(size.width * x, size.height * y),
-                radius: size.width * r,
-              ),
+          if (accents.isNotEmpty)
+            for (var i = 0; i < AppHeroLayout.meshSpots.length; i++)
+              if (AppHeroLayout.meshSpots[i] case (final x, final y, final r))
+                (
+                  color: accents[i % accents.length].withValues(
+                      alpha: accents[i % accents.length].a *
+                          AppHeroLayout.meshStrength),
+                  center: Offset(size.width * x, size.height * y),
+                  radius: size.width * r,
+                ),
         ],
         maskStops: AppHeroLayout.meshMaskStops,
         maskOpacities: AppHeroLayout.meshMaskOpacities);
