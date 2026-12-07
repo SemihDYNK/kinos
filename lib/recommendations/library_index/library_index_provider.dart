@@ -79,6 +79,32 @@ class _IndexMemory {
 
 final _indexMemoryProvider = Provider((ref) => _IndexMemory());
 
+/// Issue de la dernière synchro : `null` tant qu'elle court, sans liste si
+/// elle a échoué.
+final _librarySyncProvider =
+    StateProvider<({List<ItemBaseModel>? items})?>((ref) => null);
+
+/// La bibliothèque telle que le serveur vient de la confirmer, jamais
+/// l'index du disque seul : pour qui ne doit pas se fier à un état périmé
+/// (exclusions de « À découvrir »). Lève une [StateError] si la synchro a
+/// échoué.
+Future<List<ItemBaseModel>> syncedLibrary(Ref ref) {
+  final done = Completer<List<ItemBaseModel>>();
+  final alive = ref.listen(libraryIndexProvider, (_, __) {});
+  final result = ref.listen(_librarySyncProvider, (_, next) {
+    if (next == null || done.isCompleted) return;
+    if (next.items case final items?) {
+      done.complete(items);
+    } else {
+      done.completeError(StateError('Bibliothèque indisponible'));
+    }
+  }, fireImmediately: true);
+  return done.future.whenComplete(() {
+    result.close();
+    alive.close();
+  });
+}
+
 /// Films et séries du profil, vus et non vus.
 ///
 /// Publie d'abord l'index gardé sur disque, puis, seulement si quelque
@@ -93,6 +119,7 @@ final libraryIndexProvider =
   final preview = ref.read(unwatchedLibraryFirstPageProvider.notifier);
   final overrides = ref.read(libraryPlayedOverridesProvider.notifier);
   final memory = ref.read(_indexMemoryProvider);
+  final synced = ref.read(_librarySyncProvider.notifier);
   final controller = StreamController<List<ItemBaseModel>>();
   var active = true;
   ref.onDispose(() {
@@ -114,6 +141,7 @@ final libraryIndexProvider =
   Future<List<LibraryJson>> fetch(
       {bool lean = false, DateTime? since, List<String>? ids}) async {
     final full = !lean && since == null && ids == null;
+    int? total;
     Future<PageResult<LibraryJson>> page(
         {required int startIndex, required int limit}) async {
       final response = await api.usersUserIdItemsGet(
@@ -133,7 +161,8 @@ final libraryIndexProvider =
       }
       return (
         items: [for (final item in items) compactLibraryItem(item.toJson())],
-        totalRecordCount: response.body?.totalRecordCount ?? items.length,
+        totalRecordCount: total ??=
+            response.body?.totalRecordCount ?? items.length,
       );
     }
 
@@ -153,6 +182,10 @@ final libraryIndexProvider =
               }
             },
     );
+    // Une page tronquée ferait passer des titres pour supprimés.
+    if (result.items.length != total) {
+      throw StateError('Bibliothèque incomplète');
+    }
     return result.items;
   }
 
@@ -161,6 +194,7 @@ final libraryIndexProvider =
     await Future<void>.value();
     if (!active) return;
     preview.state = null;
+    synced.state = null;
 
     final scope = userId == null ? null : 'library:$serverId:$userId';
     final cache = scope == null
@@ -219,6 +253,7 @@ final libraryIndexProvider =
               since: savedAt!.subtract(_sinceMargin),
             );
     } catch (_) {
+      if (active && synced.mounted) synced.state = (items: null);
       // Serveur injoignable : l'index du disque reste affiché.
       if (saved == null) rethrow;
       return;
@@ -229,12 +264,14 @@ final libraryIndexProvider =
     if (raw == savedRaw) {
       memory.syncedAt = started;
       await cache?.touch(libraryIndexKey);
+      if (active && synced.mounted) synced.state = (items: savedModels);
     } else {
       await cache?.writeRaw(libraryIndexKey, raw);
       final items = await models(fresh);
       if (!active) return;
       remember(raw, fresh, items, started);
       controller.add(items);
+      if (synced.mounted) synced.state = (items: items);
     }
     // Le serveur a parlé : ses états vu remplacent ceux posés à la main.
     if (active && overrides.mounted && overrides.state.isNotEmpty) {

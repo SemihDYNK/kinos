@@ -26,6 +26,7 @@ class FakeLibrary implements JellyService {
   final modified = <String>{};
   final calls = <String>[];
   var fail = false;
+  var truncated = false;
 
   @override
   dynamic noSuchMethod(Invocation call) {
@@ -58,8 +59,11 @@ class FakeLibrary implements JellyService {
             (!since && ids == null))
           seen(f, lean: lean)
     ];
-    return Future.value(Response(http.Response('', 200),
-        BaseItemDtoQueryResult(items: items, totalRecordCount: items.length)));
+    return Future.value(Response(
+        http.Response('', 200),
+        BaseItemDtoQueryResult(
+            items: items,
+            totalRecordCount: items.length + (truncated ? 1 : 0))));
   }
 }
 
@@ -284,6 +288,33 @@ void main() {
       expect(
           identical(container.read(libraryIndexProvider).requireValue, first),
           isTrue);
+    });
+
+    test('synchro confirmée : la version du serveur, jamais l\'index seul',
+        () async {
+      final confirmed = FutureProvider.autoDispose(syncedLibrary);
+      await settle(1);
+      library.films = [film('b'), film('c')];
+      await relaunch();
+      await Future<void>.delayed(Duration.zero);
+      final items = await container.read(confirmed.future);
+      expect([for (final item in items) item.id], ['b', 'c']);
+
+      library.fail = true;
+      await relaunch();
+      await Future<void>.delayed(Duration.zero);
+      container.invalidate(confirmed);
+      await expectLater(container.read(confirmed.future), throwsStateError);
+    });
+
+    test('inventaire tronqué : refusé, l\'index précédent est gardé', () async {
+      await settle(1);
+      library.truncated = true;
+      await relaunch();
+      await settle(1);
+      expect(published, [
+        ['a', 'b']
+      ]);
     });
 
     test('serveur injoignable : l\'index du disque reste', () async {

@@ -22,7 +22,7 @@ import 'package:kinos/recommendations/models/watch_event.dart';
 import 'package:kinos/recommendations/models/trait.dart';
 import 'discovery_cache.dart';
 import 'discovery_debug.dart';
-import 'discovery_library.dart';
+import 'package:kinos/recommendations/library_index/library_index_provider.dart';
 import 'discovery_client.dart';
 import 'discovery_engine.dart';
 import 'discovery_models.dart';
@@ -111,10 +111,15 @@ final seerrDiscoveryProvider = FutureProvider.autoDispose
     }
     debug.step('bibliothèque Jellyfin');
     client.check();
-    final snapshot = await loadDiscoveryLibrary(api,
-        check: client.check, debug: debug, cache: cache);
-    final library =
-        snapshot.map((item) => ItemBaseModel.fromBaseDto(item, ref)).toList();
+    // L'index commun de l'accueil, une fois confirmé par le serveur : les
+    // exclusions ne reposent jamais sur un état périmé ou incomplet.
+    final List<ItemBaseModel> library;
+    try {
+      library = await syncedLibrary(ref);
+    } on StateError {
+      throw const DiscoveryUnavailable();
+    }
+    client.check();
     debug.step('bibliothèque reçue', counts: {'titres': library.length});
     final identities = <String>{
       for (final record in imported.records)

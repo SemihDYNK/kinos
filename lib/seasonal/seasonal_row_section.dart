@@ -34,22 +34,12 @@ class SeasonalRowSection extends ConsumerWidget {
     final requests = ref.watch(offlineStateProvider)
         ? const <SeasonRequest>[]
         : row.requests;
-    if (row.library.isEmpty && row.cached.isEmpty && requests.isEmpty) {
-      return empty;
-    }
+    if (row.library.isEmpty && requests.isEmpty) return empty;
 
     // Une seule catégorie, sur une ligne défilante : la bibliothèque d'abord,
     // puis les films à demander.
     final tiles = [
       for (final item in row.library) RecommendationTile.jellyfin(item: item),
-      for (final film in row.cached)
-        RecommendationTile.cachedJellyfin(
-          itemId: film.id,
-          title: film.title,
-          year: film.year,
-          image: film.image,
-          isMovie: true,
-        ),
       for (final film in requests.take(20))
         RecommendationTile.request(
           tmdbId: film.tmdbId,
