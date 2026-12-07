@@ -79,6 +79,20 @@ class _IndexMemory {
 
 final _indexMemoryProvider = Provider((ref) => _IndexMemory());
 
+/// Efface l'index du profil actif, sur disque et en mémoire : la
+/// bibliothèque est rechargée en entier (tout de suite si l'accueil est
+/// ouvert, sinon à son prochain affichage).
+Future<void> clearLibraryIndex(
+    T Function<T>(ProviderListenable<T> provider) read) async {
+  final user = read(userProvider);
+  if (user == null) return;
+  await DiscoveryCache(read(appDatabaseProvider),
+          'library:${user.credentials.serverId}:${user.id}', _indexMaxAge)
+      .delete(libraryIndexKey);
+  read(_indexMemoryProvider).scope = null;
+  read(libraryIndexRefreshProvider.notifier).state++;
+}
+
 /// Issue de la dernière synchro : `null` tant qu'elle court, sans liste si
 /// elle a échoué.
 final _librarySyncProvider =

@@ -317,6 +317,14 @@ void main() {
       ]);
     });
 
+    test('cache vidé : la bibliothèque est rechargée en entier', () async {
+      await settle(1);
+      library.calls.clear();
+      await clearLibraryIndex(container.read);
+      await settle(1);
+      expect(library.calls, ['complet']);
+    });
+
     test('serveur injoignable : l\'index du disque reste', () async {
       await settle(1);
       library.fail = true;

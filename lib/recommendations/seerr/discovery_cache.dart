@@ -62,6 +62,12 @@ class DiscoveryCache {
             capturedAt: Value(time), expiresAt: Value(time.add(maxAge))));
   }
 
+  Future<void> delete(String key) async {
+    await (db.delete(db.discoveryCacheEntries)
+          ..where((t) => t.scope.equals(scope) & t.cacheKey.equals(key)))
+        .go();
+  }
+
   Future<void> prune() async {
     await (db.delete(db.discoveryCacheEntries)
           ..where((t) =>

@@ -4,11 +4,13 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/providers/settings/client_settings_provider.dart';
+import 'package:kinos/recommendations/library_index/library_index_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/settings/settings_list_tile.dart';
 import 'package:kinos/screens/settings/widgets/settings_label_divider.dart';
 import 'package:kinos/screens/settings/widgets/settings_list_group.dart';
 import 'package:kinos/screens/shared/input_fields.dart';
+import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
 
@@ -63,6 +65,16 @@ List<Widget> buildClientSettingsDashboard(
         subLabel: const Text(
             'Force un nouveau calcul complet au prochain retour à l\'accueil — sinon, le cache existant est réutilisé jusqu\'à 24 h.'),
         onTap: recomputingRecommendations ? null : onRecomputeRecommendations,
+      ),
+      SettingsListTile(
+        label: const Text('Vider le cache de la bibliothèque'),
+        subLabel: const Text(
+            'Kinos garde la liste de vos films et séries pour ouvrir l\'accueil plus vite. À utiliser si une rangée affiche un contenu périmé : la liste est rechargée en entier.'),
+        onTap: () async {
+          await clearLibraryIndex(ref.read);
+          if (!context.mounted) return;
+          KinosSnack.show('Cache de la bibliothèque vidé', context: context);
+        },
       ),
     ],
   );
