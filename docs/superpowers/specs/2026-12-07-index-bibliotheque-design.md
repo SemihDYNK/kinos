@@ -106,6 +106,14 @@ l'accueil.
 `loadDiscoveryLibrary` lit le même index au lieu de tenir le sien : une
 seule synchro par lancement au lieu de deux.
 
+## État
+
+Les six étapes sont livrées le 7 décembre 2026 (commits `9d1c93e2` à
+`3d90f482`), pas encore publiées. Écarts par rapport au plan : la relance
+par « tirer pour rafraîchir » est venue avec l'étape 4, et l'ancien
+chargeur de « À découvrir » (`discovery_library.dart`) a été supprimé. Le
+retrait immédiat d'un titre demandé sur Seerr n'est pas fait.
+
 ## Étapes
 
 1. **Valider** : mesurer l'inventaire léger sur le vrai serveur (objectif :
