@@ -122,6 +122,26 @@ seule synchro par lancement au lieu de deux.
 
 Chaque étape : tests, commit, version du dock.
 
+## Validation de l'étape 1
+
+Sonde temporaire du 7 décembre sur le vrai serveur (1 348 titres, dont
+1 276 non vus), retirée ensuite :
+
+| Requête | Temps |
+|---|---|
+| Inventaire léger, sans images (3 pages de 500) | 1,5 à 2,0 s |
+| Inventaire léger, avec étiquettes d'images | 2,4 s |
+| Titres modifiés depuis 1 jour (2 titres) | 0,4 s |
+| Titres modifiés depuis 7 jours (40 titres) | 1,0 s |
+
+- « Non vu » calculé localement : **liste identique** à celle du filtre
+  serveur (1 276 des deux côtés, aucun écart), séries comprises.
+- Synchro complète attendue : environ 3 s, contre 26 s aujourd'hui.
+- Poids : 4 à 8 Ko par titre avant liste blanche, soit moins de 10 Mo au
+  pire ; à remesurer une fois la liste blanche appliquée.
+
+Les deux hypothèses tiennent : la conception est gardée telle quelle.
+
 ## Tests
 
 - Index absent, périmé, illisible, de version différente : chargement
