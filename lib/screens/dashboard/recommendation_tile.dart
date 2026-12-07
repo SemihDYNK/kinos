@@ -420,15 +420,11 @@ class RecommendationRowGrid extends StatelessWidget {
   /// Accès au surplus (« tout voir »), comme `SingleRowSection`.
   final VoidCallback? onSeeAll;
 
-  /// Nombre de lignes affichées, le reste étant tronqué.
-  final int lines;
-
   const RecommendationRowGrid({
     required this.title,
     required this.tiles,
     required this.contentPadding,
     this.onSeeAll,
-    this.lines = 1,
     super.key,
   });
 
@@ -437,7 +433,7 @@ class RecommendationRowGrid extends StatelessWidget {
     return CrossAxisSliverBuilder(builder: (context, crossAxisExtent) {
       final width = crossAxisExtent - contentPadding.horizontal;
       final columns = context.tokens.density.columnsFor(width);
-      final visible = tiles.take(columns * lines).toList();
+      final visible = tiles.take(columns).toList();
       final tileWidth =
           (width - (columns - 1) * AppSpacing.gridGap) / columns;
 
@@ -524,10 +520,25 @@ class RecommendationTileGrid extends StatelessWidget {
   }
 }
 
+/// La carte d'une [RecommendationTile], pour une rangée défilante qui gère
+/// elle-même le focus.
+class RecommendationTileCard extends StatelessWidget {
+  final RecommendationTile tile;
+  final FocusNode focusNode;
+
+  const RecommendationTileCard(
+      {required this.tile, required this.focusNode, super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      _RecommendationTileWidget(tile: tile, focusNode: focusNode);
+}
+
 class _RecommendationTileWidget extends StatefulWidget {
   final RecommendationTile tile;
+  final FocusNode? focusNode;
 
-  const _RecommendationTileWidget({required this.tile});
+  const _RecommendationTileWidget({required this.tile, this.focusNode});
 
   @override
   State<_RecommendationTileWidget> createState() =>
@@ -553,6 +564,7 @@ class _RecommendationTileWidgetState extends State<_RecommendationTileWidget> {
     return MediaNavigation(
         key: ValueKey(tile.identity),
         previewImage: tile.previewImage,
+        focusNode: widget.focusNode,
         builder: (context) => CallbackShortcuts(
             bindings: {
               for (final MapEntry(key: key, value: action)

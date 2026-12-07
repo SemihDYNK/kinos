@@ -12,7 +12,7 @@ import 'package:kinos/screens/dashboard/recommendation_tile.dart';
 import 'package:kinos/seasonal/season.dart';
 import 'package:kinos/seasonal/season_requests.dart';
 import 'package:kinos/theme/app_theme.dart';
-import 'package:kinos/widgets/shared/cross_axis_sliver_builder.dart';
+import 'package:kinos/widgets/shared/poster_scroll_row.dart';
 
 /// Films de la période à demander, cherchés une fois par session. Vide sans
 /// Seerr sur le profil, ou en cas d'échec.
@@ -78,33 +78,33 @@ class SeasonalRowSection extends ConsumerWidget {
 
     if (items.isEmpty && requests.isEmpty) return empty;
 
-    // Une seule catégorie : la bibliothèque d'abord, puis les films à
-    // demander. Avec ceux-ci, deux lignes, et la bibliothèque se limite à la
-    // première pour qu'ils restent visibles.
+    // Une seule catégorie, sur une ligne défilante : la bibliothèque d'abord,
+    // puis les films à demander.
+    final tiles = [
+      for (final item in items) RecommendationTile.jellyfin(item: item),
+      for (final film in requests.take(20))
+        RecommendationTile.request(
+          tmdbId: film.tmdbId,
+          title: film.title,
+          year: film.year,
+          posterUrl: film.posterPath == null
+              ? null
+              : 'https://image.tmdb.org/t/p/w500${film.posterPath}',
+        ),
+    ];
     return SliverPadding(
-      padding: const EdgeInsets.only(top: AppSpacing.xl),
-      sliver: CrossAxisSliverBuilder(builder: (context, crossAxisExtent) {
-        final columns = context.tokens.density
-            .columnsFor(crossAxisExtent - contentPadding.horizontal);
-        return RecommendationRowGrid(
+      padding: contentPadding.copyWith(top: AppSpacing.xl),
+      sliver: SliverToBoxAdapter(
+        child: PosterScrollRow(
+          key: ValueKey(season),
           title: season.title,
-          contentPadding: contentPadding,
-          lines: requests.isEmpty ? 1 : 2,
-          tiles: [
-            for (final item in items.take(columns))
-              RecommendationTile.jellyfin(item: item),
-            for (final film in requests)
-              RecommendationTile.request(
-                tmdbId: film.tmdbId,
-                title: film.title,
-                year: film.year,
-                posterUrl: film.posterPath == null
-                    ? null
-                    : 'https://image.tmdb.org/t/p/w500${film.posterPath}',
-              ),
-          ],
-        );
-      }),
+          itemCount: tiles.length,
+          itemBuilder: (index, focusNode) => RecommendationTileCard(
+              key: ValueKey(tiles[index].identity),
+              tile: tiles[index],
+              focusNode: focusNode),
+        ),
+      ),
     );
   }
 }

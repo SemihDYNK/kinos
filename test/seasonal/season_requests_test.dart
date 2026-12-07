@@ -20,13 +20,28 @@ void main() {
                 {'id': 7, 'name': 'christmas'}
               ]
             : [
-                {'id': 1, 'title': 'Possédé'},
+                {
+                  'id': 1,
+                  'title': 'Possédé',
+                  'genreIds': [35]
+                },
                 {
                   'id': 2,
                   'title': 'Demandé',
+                  'genreIds': [35],
                   'mediaInfo': {'status': 2}
                 },
-                {'id': 3, 'title': 'Absent', 'releaseDate': '2001-12-01'},
+                {
+                  'id': 3,
+                  'title': 'Absent',
+                  'releaseDate': '2001-12-01',
+                  'genreIds': [10751]
+                },
+                {
+                  'id': 4,
+                  'title': 'Horreur',
+                  'genreIds': [35, 27]
+                },
               ];
         return http.Response.bytes(
             utf8.encode(jsonEncode({'results': results})), 200,
