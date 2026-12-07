@@ -340,6 +340,7 @@ class _ParamPickerState extends ConsumerState<_ParamPicker> {
       case HomeRowType.catalogNarrowGenres:
       case HomeRowType.catalogDecades:
       case HomeRowType.seerrDiscovery:
+      case HomeRowType.seasonal:
       case HomeRowType.catalogLongFilms:
         return const [];
     }

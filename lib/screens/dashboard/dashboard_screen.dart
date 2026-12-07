@@ -1,5 +1,6 @@
 import 'package:kinos/update/update_dialog.dart';
 import 'package:kinos/letterboxd/home/letterboxd_home_sections.dart';
+import 'package:kinos/seasonal/seasonal_row_section.dart';
 import 'package:kinos/screens/dashboard/genre_browse_section.dart';
 import 'package:kinos/widgets/shared/page_motion.dart';
 import 'dart:async';
@@ -145,6 +146,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             row.type != HomeRowType.setAside &&
             row.type != HomeRowType.tasteSeeds &&
             row.type != HomeRowType.seerrDiscovery &&
+            row.type != HomeRowType.seasonal &&
             row.type != HomeRowType.catalogWellRated &&
             row.type != HomeRowType.catalogNarrowGenres &&
             row.type != HomeRowType.catalogDecades &&
@@ -204,6 +206,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             // occupaient le fil principal (le faisceau sautait des images).
             // Elles se construisent une fois le rideau retiré.
             if (!curtainUp) ...[
+              if (enabledCatalogTypes.contains(HomeRowType.seasonal))
+                SeasonalRowSection(contentPadding: padding),
               // Entre "Continuer à regarder" et "Ajouts récents" (cf. spec)
               // — en dehors du SliverStack/FadingHeroBackdrop ci-dessus,
               // donc sur AppColors.background pur comme tout ce qui suit,
