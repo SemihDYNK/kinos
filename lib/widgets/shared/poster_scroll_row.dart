@@ -35,11 +35,25 @@ class _PosterScrollRowState extends State<PosterScrollRow> {
     super.dispose();
   }
 
-  void _move(double delta) {
-    if (_scroll.hasClients) {
-      _scroll.jumpTo(
-          (_scroll.offset + delta).clamp(0, _scroll.position.maxScrollExtent));
+  /// La position visée : un second appui pendant le glissement part d'elle.
+  double? _target;
+
+  Duration get _duration => MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : AppDurations.rowScroll;
+
+  Future<void> _move(double delta) async {
+    if (!_scroll.hasClients) return;
+    final target = ((_target ?? _scroll.offset) + delta)
+        .clamp(0.0, _scroll.position.maxScrollExtent);
+    if (_duration == Duration.zero) {
+      _scroll.jumpTo(target);
+      return;
     }
+    _target = target;
+    await _scroll.animateTo(target,
+        duration: _duration, curve: AppMotion.easeOut);
+    if (_target == target) _target = null;
   }
 
   @override
@@ -118,7 +132,10 @@ class _PosterScrollRowState extends State<PosterScrollRow> {
                           _nodes[next].requestFocus();
                           final target = _nodes[next].context;
                           if (target != null) {
-                            Scrollable.ensureVisible(target, alignment: 0.5);
+                            Scrollable.ensureVisible(target,
+                                alignment: 0.5,
+                                duration: _duration,
+                                curve: AppMotion.easeOut);
                           }
                           return KeyEventResult.handled;
                         },

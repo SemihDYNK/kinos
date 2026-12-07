@@ -1090,6 +1090,8 @@ abstract final class AppDurations {
   static const hover = Duration(milliseconds: 120);
   static const selection = Duration(milliseconds: 240);
   static const favourite = Duration(milliseconds: 400);
+  /// Glissement d’une rangée de jaquettes à l’appui sur un chevron.
+  static const rowScroll = Duration(milliseconds: 360);
   static const posterHover = Duration(milliseconds: 260);
   static const navigationExpand = Duration(milliseconds: 320);
   static const navigationCollapse = Duration(milliseconds: 220);
