@@ -113,7 +113,7 @@ Les six étapes sont livrées le 7 décembre 2026 (commits `9d1c93e2` à
 par « tirer pour rafraîchir » est venue avec l'étape 4, et l'ancien
 chargeur de « À découvrir » (`discovery_library.dart`) a été supprimé. Le
 retrait immédiat d'un titre demandé sur Seerr est fait pour la rangée « Du
-moment » (`47bf6e29` et suivants).
+moment » (`990282ad`).
 
 ## Étapes
 
