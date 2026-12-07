@@ -250,6 +250,42 @@ void main() {
       expect((await container.read(playedItemsProvider.future)).single.id, 'b');
     });
 
+    test('titre marqué vu : appliqué tout de suite, puis confirmé', () async {
+      final unwatched = container.listen(unwatchedLibraryProvider, (_, __) {});
+      addTearDown(unwatched.close);
+      await settle(1);
+      library.calls.clear();
+      // Le serveur n'a pas encore répondu à la synchro : seul le marquage
+      // local fait foi.
+      container.read(libraryPlayedOverridesProvider.notifier).state = {
+        'a': true
+      };
+      await Future<void>.delayed(Duration.zero);
+      expect([for (final i in unwatched.read().requireValue) i.id], ['b']);
+      final played = await container.read(playedItemsProvider.future);
+      expect(played.single.id, 'a');
+      expect(played.single.userData.played, isTrue);
+
+      library.played.add('a');
+      container.read(libraryIndexRefreshProvider.notifier).state++;
+      await settle(2);
+      expect(container.read(libraryPlayedOverridesProvider), isEmpty);
+      expect([for (final i in unwatched.read().requireValue) i.id], ['b']);
+    });
+
+    test('relance sans changement : la même liste, rien à recalculer',
+        () async {
+      await settle(1);
+      final first = container.read(libraryIndexProvider).requireValue;
+      library.calls.clear();
+      container.read(libraryIndexRefreshProvider.notifier).state++;
+      await settle(2);
+      expect(library.calls, ['léger', 'modifiés']);
+      expect(
+          identical(container.read(libraryIndexProvider).requireValue, first),
+          isTrue);
+    });
+
     test('serveur injoignable : l\'index du disque reste', () async {
       await settle(1);
       library.fail = true;

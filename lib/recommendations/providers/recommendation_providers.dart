@@ -72,13 +72,21 @@ final playedItemsProvider =
 
 /// Une moitié de l'index, recalculée à chacune de ses publications.
 FutureOr<List<ItemBaseModel>> _libraryView(Ref ref, {required bool played}) {
+  final overrides = ref.watch(libraryPlayedOverridesProvider);
   List<ItemBaseModel> pick(List<ItemBaseModel> all) => [
         for (final item in all)
-          if (item.userData.played == played) item
+          if ((overrides[item.id] ?? item.userData.played) == played)
+            overrides[item.id] == null
+                ? item
+                : item.copyWith(
+                    userData: item.userData.copyWith(played: played))
       ];
-  final ready = ref.watch(libraryIndexProvider).valueOrNull;
+  // Sur la seule liste : une relance qui republie la même ne recalcule
+  // rien en aval.
+  final ready =
+      ref.watch(libraryIndexProvider.select((index) => index.valueOrNull));
   if (ready != null) return pick(ready);
-  return ref.watch(libraryIndexProvider.future).then(pick);
+  return ref.read(libraryIndexProvider.future).then(pick);
 }
 
 Future<List<ItemBaseModel>> _playedItems(Ref ref) async {

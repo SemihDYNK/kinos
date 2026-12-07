@@ -48,6 +48,37 @@ const _fullConcurrency = 4;
 final unwatchedLibraryFirstPageProvider =
     StateProvider<List<ItemBaseModel>?>((ref) => null);
 
+/// Augmenté pour relancer la synchro (tirer pour rafraîchir, lecture
+/// terminée, titre marqué vu).
+final libraryIndexRefreshProvider = StateProvider<int>((ref) => 0);
+
+/// États vu / pas vu que l'utilisateur vient de changer, appliqués tout de
+/// suite par-dessus l'index, jusqu'à la synchro suivante.
+final libraryPlayedOverridesProvider =
+    StateProvider<Map<String, bool>>((ref) => const {});
+
+/// À appeler quand le serveur a accepté un changement d'état vu.
+void noteLibraryPlayed(Ref ref, String? itemId, {required bool played}) {
+  if (!useLibraryIndex || itemId == null) return;
+  ref
+      .read(libraryPlayedOverridesProvider.notifier)
+      .update((state) => {...state, itemId: played});
+  ref.read(libraryIndexRefreshProvider.notifier).state++;
+}
+
+/// Le dernier index publié, gardé en mémoire : une relance de la synchro
+/// repart de lui sans relire le disque, et republie la même liste si rien
+/// n'a changé.
+class _IndexMemory {
+  String? scope;
+  String raw = '';
+  List<LibraryJson> items = const [];
+  List<ItemBaseModel> models = const [];
+  DateTime syncedAt = DateTime(0);
+}
+
+final _indexMemoryProvider = Provider((ref) => _IndexMemory());
+
 /// Films et séries du profil, vus et non vus.
 ///
 /// Publie d'abord l'index gardé sur disque, puis, seulement si quelque
@@ -57,8 +88,11 @@ final libraryIndexProvider =
     StreamProvider.autoDispose<List<ItemBaseModel>>((ref) {
   final (userId, serverId) =
       ref.watch(userProvider.select((u) => (u?.id, u?.credentials.serverId)));
+  ref.watch(libraryIndexRefreshProvider);
   final api = ref.read(jellyApiProvider);
   final preview = ref.read(unwatchedLibraryFirstPageProvider.notifier);
+  final overrides = ref.read(libraryPlayedOverridesProvider.notifier);
+  final memory = ref.read(_indexMemoryProvider);
   final controller = StreamController<List<ItemBaseModel>>();
   var active = true;
   ref.onDispose(() {
@@ -128,32 +162,53 @@ final libraryIndexProvider =
     if (!active) return;
     preview.state = null;
 
-    final cache = userId == null
+    final scope = userId == null ? null : 'library:$serverId:$userId';
+    final cache = scope == null
         ? null
-        : DiscoveryCache(ref.read(appDatabaseProvider),
-            'library:$serverId:$userId', _indexMaxAge);
+        : DiscoveryCache(ref.read(appDatabaseProvider), scope, _indexMaxAge);
 
     String? savedRaw;
     List<LibraryJson>? saved;
     DateTime? savedAt;
-    try {
-      final row = await cache?.readRaw(libraryIndexKey);
-      if (row != null) {
-        saved = await compute(decodeLibraryIndex, row.payload);
-        savedRaw = row.payload;
-        savedAt = row.capturedAt;
+    List<ItemBaseModel>? savedModels;
+    if (scope != null && memory.scope == scope) {
+      savedRaw = memory.raw;
+      saved = memory.items;
+      savedAt = memory.syncedAt;
+      savedModels = memory.models;
+    } else {
+      try {
+        final row = await cache?.readRaw(libraryIndexKey);
+        if (row != null) {
+          saved = await compute(decodeLibraryIndex, row.payload);
+          savedRaw = row.payload;
+          savedAt = row.capturedAt;
+        }
+      } catch (_) {
+        saved = null;
       }
-    } catch (_) {
-      saved = null;
+      if (!active) return;
     }
-    if (!active) return;
+
+    void remember(String raw, List<LibraryJson> items,
+        List<ItemBaseModel> models, DateTime syncedAt) {
+      if (scope == null) return;
+      memory
+        ..scope = scope
+        ..raw = raw
+        ..items = items
+        ..models = models
+        ..syncedAt = syncedAt;
+    }
 
     if (saved != null) {
-      final items = await models(saved);
+      savedModels ??= await models(saved);
       if (!active) return;
-      controller.add(items);
+      remember(savedRaw!, saved, savedModels, savedAt!);
+      controller.add(savedModels);
     }
 
+    final started = DateTime.now();
     final List<LibraryJson> fresh;
     try {
       fresh = saved == null
@@ -172,12 +227,19 @@ final libraryIndexProvider =
 
     final raw = encodeLibraryIndex(fresh);
     if (raw == savedRaw) {
+      memory.syncedAt = started;
       await cache?.touch(libraryIndexKey);
-      return;
+    } else {
+      await cache?.writeRaw(libraryIndexKey, raw);
+      final items = await models(fresh);
+      if (!active) return;
+      remember(raw, fresh, items, started);
+      controller.add(items);
     }
-    await cache?.writeRaw(libraryIndexKey, raw);
-    final items = await models(fresh);
-    if (active) controller.add(items);
+    // Le serveur a parlé : ses états vu remplacent ceux posés à la main.
+    if (active && overrides.mounted && overrides.state.isNotEmpty) {
+      overrides.state = const {};
+    }
   }
 
   run().catchError((Object error, StackTrace stack) {
