@@ -2,14 +2,50 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kinos/letterboxd/letterboxd_import_controller.dart';
+import 'package:kinos/providers/connectivity_provider.dart'
+    show offlineStateProvider;
 import 'package:kinos/providers/dashboard/home_row_random_seed_provider.dart';
+import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/recommendations/providers/recommendation_providers.dart';
+import 'package:kinos/screens/dashboard/recommendation_tile.dart';
 import 'package:kinos/screens/dashboard/single_row_section.dart';
 import 'package:kinos/seasonal/season.dart';
+import 'package:kinos/seasonal/season_requests.dart';
 import 'package:kinos/theme/app_theme.dart';
 
-/// La rangée « Du moment » : silencieuse hors période, pendant le chargement
-/// ou quand la bibliothèque n'a pas assez de titres.
+/// Films de la période à demander, cherchés une fois par session. Vide sans
+/// Seerr sur le profil, ou en cas d'échec.
+final seasonRequestsProvider = FutureProvider.family<List<SeasonRequest>,
+    ({Season season, String language})>((ref, key) async {
+  final credentials =
+      ref.watch(userProvider.select((user) => user?.seerrCredentials));
+  if (credentials?.isConfigured != true) return const [];
+  final unwatchedFuture = ref.read(unwatchedLibraryProvider.future);
+  final playedFuture = ref.read(playedItemsProvider.future);
+  final library = [...await unwatchedFuture, ...await playedFuture];
+  final client = letterboxdDiscoveryClient(credentials);
+  if (client == null) return const [];
+  try {
+    return await seasonRequests(
+      client,
+      key.season,
+      owned: {
+        for (final item in library)
+          if (int.tryParse(item.overview.tmdbId ?? '') case final id?) id
+      },
+      language: key.language,
+      now: DateTime.now(),
+    );
+  } catch (_) {
+    return const [];
+  } finally {
+    client.close();
+  }
+});
+
+/// La rangée « Du moment » : les films de la bibliothèque, puis une ligne de
+/// films à demander. Silencieuse hors période ou sans rien à montrer.
 class SeasonalRowSection extends ConsumerWidget {
   final EdgeInsets contentPadding;
 
@@ -30,15 +66,45 @@ class SeasonalRowSection extends ConsumerWidget {
       [...unwatched, ...played],
       seed: ref.watch(homeRowRandomSeedProvider),
     );
-    if (items.isEmpty) return empty;
+    final requests = ref.watch(offlineStateProvider)
+        ? const <SeasonRequest>[]
+        : ref
+                .watch(seasonRequestsProvider((
+                  season: season,
+                  language: Localizations.localeOf(context).languageCode,
+                )))
+                .valueOrNull ??
+            const <SeasonRequest>[];
 
-    return SliverPadding(
-      padding: const EdgeInsets.only(top: AppSpacing.xl),
-      sliver: SingleRowSection(
-        title: season.title,
-        items: items,
-        contentPadding: contentPadding,
-      ),
-    );
+    return SliverMainAxisGroup(slivers: [
+      if (items.isNotEmpty)
+        SliverPadding(
+          padding: const EdgeInsets.only(top: AppSpacing.xl),
+          sliver: SingleRowSection(
+            title: season.title,
+            items: items,
+            contentPadding: contentPadding,
+          ),
+        ),
+      if (requests.isNotEmpty)
+        SliverPadding(
+          padding: const EdgeInsets.only(top: AppSpacing.xl),
+          sliver: RecommendationRowGrid(
+            title: '${season.title} : à demander',
+            contentPadding: contentPadding,
+            tiles: [
+              for (final film in requests)
+                RecommendationTile.request(
+                  tmdbId: film.tmdbId,
+                  title: film.title,
+                  year: film.year,
+                  posterUrl: film.posterPath == null
+                      ? null
+                      : 'https://image.tmdb.org/t/p/w500${film.posterPath}',
+                ),
+            ],
+          ),
+        ),
+    ]);
   }
 }
