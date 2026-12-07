@@ -9,10 +9,10 @@ import 'package:kinos/providers/dashboard/home_row_random_seed_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/recommendations/providers/recommendation_providers.dart';
 import 'package:kinos/screens/dashboard/recommendation_tile.dart';
-import 'package:kinos/screens/dashboard/single_row_section.dart';
 import 'package:kinos/seasonal/season.dart';
 import 'package:kinos/seasonal/season_requests.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/cross_axis_sliver_builder.dart';
 
 /// Films de la période à demander, cherchés une fois par session. Vide sans
 /// Seerr sur le profil, ou en cas d'échec.
@@ -44,8 +44,8 @@ final seasonRequestsProvider = FutureProvider.family<List<SeasonRequest>,
   }
 });
 
-/// La rangée « Du moment » : les films de la bibliothèque, puis une ligne de
-/// films à demander. Silencieuse hors période ou sans rien à montrer.
+/// La rangée « Du moment » : les films de la bibliothèque, puis ceux à
+/// demander. Silencieuse hors période ou sans rien à montrer.
 class SeasonalRowSection extends ConsumerWidget {
   final EdgeInsets contentPadding;
 
@@ -76,35 +76,35 @@ class SeasonalRowSection extends ConsumerWidget {
                 .valueOrNull ??
             const <SeasonRequest>[];
 
-    return SliverMainAxisGroup(slivers: [
-      if (items.isNotEmpty)
-        SliverPadding(
-          padding: const EdgeInsets.only(top: AppSpacing.xl),
-          sliver: SingleRowSection(
-            title: season.title,
-            items: items,
-            contentPadding: contentPadding,
-          ),
-        ),
-      if (requests.isNotEmpty)
-        SliverPadding(
-          padding: const EdgeInsets.only(top: AppSpacing.xl),
-          sliver: RecommendationRowGrid(
-            title: '${season.title} : à demander',
-            contentPadding: contentPadding,
-            tiles: [
-              for (final film in requests)
-                RecommendationTile.request(
-                  tmdbId: film.tmdbId,
-                  title: film.title,
-                  year: film.year,
-                  posterUrl: film.posterPath == null
-                      ? null
-                      : 'https://image.tmdb.org/t/p/w500${film.posterPath}',
-                ),
-            ],
-          ),
-        ),
-    ]);
+    if (items.isEmpty && requests.isEmpty) return empty;
+
+    // Une seule catégorie : la bibliothèque d'abord, puis les films à
+    // demander. Avec ceux-ci, deux lignes, et la bibliothèque se limite à la
+    // première pour qu'ils restent visibles.
+    return SliverPadding(
+      padding: const EdgeInsets.only(top: AppSpacing.xl),
+      sliver: CrossAxisSliverBuilder(builder: (context, crossAxisExtent) {
+        final columns = context.tokens.density
+            .columnsFor(crossAxisExtent - contentPadding.horizontal);
+        return RecommendationRowGrid(
+          title: season.title,
+          contentPadding: contentPadding,
+          lines: requests.isEmpty ? 1 : 2,
+          tiles: [
+            for (final item in items.take(columns))
+              RecommendationTile.jellyfin(item: item),
+            for (final film in requests)
+              RecommendationTile.request(
+                tmdbId: film.tmdbId,
+                title: film.title,
+                year: film.year,
+                posterUrl: film.posterPath == null
+                    ? null
+                    : 'https://image.tmdb.org/t/p/w500${film.posterPath}',
+              ),
+          ],
+        );
+      }),
+    );
   }
 }

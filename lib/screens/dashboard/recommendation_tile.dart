@@ -420,11 +420,15 @@ class RecommendationRowGrid extends StatelessWidget {
   /// Accès au surplus (« tout voir »), comme `SingleRowSection`.
   final VoidCallback? onSeeAll;
 
+  /// Nombre de lignes affichées, le reste étant tronqué.
+  final int lines;
+
   const RecommendationRowGrid({
     required this.title,
     required this.tiles,
     required this.contentPadding,
     this.onSeeAll,
+    this.lines = 1,
     super.key,
   });
 
@@ -433,7 +437,7 @@ class RecommendationRowGrid extends StatelessWidget {
     return CrossAxisSliverBuilder(builder: (context, crossAxisExtent) {
       final width = crossAxisExtent - contentPadding.horizontal;
       final columns = context.tokens.density.columnsFor(width);
-      final visible = tiles.take(columns).toList();
+      final visible = tiles.take(columns * lines).toList();
       final tileWidth =
           (width - (columns - 1) * AppSpacing.gridGap) / columns;
 
