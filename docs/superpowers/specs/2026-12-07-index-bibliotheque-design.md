@@ -142,6 +142,20 @@ Sonde temporaire du 7 décembre sur le vrai serveur (1 348 titres, dont
 
 Les deux hypothèses tiennent : la conception est gardée telle quelle.
 
+## Mesure de contrôle (étapes 2 et 3)
+
+7 décembre, version du dock, deux lancements à la suite :
+
+| | Avant | Lancement qui construit l'index | Lancements suivants |
+|---|---|---|---|
+| Fin du chargement de la bibliothèque | 38,6 s | 36,2 s | index lu sur disque |
+| Affiches des rangées calculées | 38,9 s | après 36 s | 13,3 à 16 s |
+| Dernière réponse du serveur | 38,6 s | 36,2 s | 18,7 s |
+
+Index sur disque : 2,1 Mo pour 1 348 titres. Les rangées démarrent à
+12,4 s parce qu'elles attendent la levée du rideau de l'intro : c'est
+désormais elle, et non la bibliothèque, qui fixe le délai.
+
 ## Tests
 
 - Index absent, périmé, illisible, de version différente : chargement
