@@ -1,3 +1,4 @@
+import 'package:kinos/widgets/shared/glass_button.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -227,8 +228,7 @@ class _ArrDetailScreenState extends ConsumerState<ArrDetailScreen> {
       final episodes =
           await ref.read(arrSeriesEpisodesProvider(entry.id).future);
       if (!mounted) return;
-      final episode =
-          episodes.where((e) => e.id == episodeId).firstOrNull;
+      final episode = episodes.where((e) => e.id == episodeId).firstOrNull;
       if (episode != null) {
         _searchController.expandEpisode(episode);
       } else {
@@ -361,7 +361,9 @@ class _ArrDetailScreenState extends ConsumerState<ArrDetailScreen> {
       onSearchEpisode: (episode, interactive) => interactive
           ? _searchController.expandEpisode(episode)
           : _runAction(
-              () => ref.read(sonarrClientProvider)!.triggerEpisodeSearch(episode.id),
+              () => ref
+                  .read(sonarrClientProvider)!
+                  .triggerEpisodeSearch(episode.id),
               failureContext: 'Recherche',
               successMessage: 'Recherche automatique lancée.'),
     );
@@ -534,11 +536,8 @@ class _TitleBlock extends StatelessWidget {
       if (runtime != null) '$runtime min',
       if (entry.genres.isNotEmpty) entry.genres.join(', '),
     ];
-    final secondaryButtonStyle = IconButton.styleFrom(
-      side: const BorderSide(color: AppColors.textPrimary),
-      foregroundColor: AppColors.textPrimary,
-      overlayColor: AppColors.textPrimary,
-    );
+    // Le verre des boutons ronds des fiches.
+    const secondaryButtonStyle = glassIconButtonStyle;
 
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: minHeight, maxHeight: maxHeight),
@@ -605,7 +604,7 @@ class _TitleBlock extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       FocusRing(
-                        borderRadius: AppRadii.controlBorder,
+                        borderRadius: AppMaterial.pill,
                         onActivate: onToggleMonitored,
                         child: ExcludeFocus(
                           child: Tooltip(
@@ -624,9 +623,9 @@ class _TitleBlock extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.xxs),
+                      const SizedBox(width: AppSpacing.xs),
                       FocusRing(
-                        borderRadius: AppRadii.controlBorder,
+                        borderRadius: AppMaterial.pill,
                         onActivate: onSearch,
                         child: ExcludeFocus(
                           child: Tooltip(
@@ -640,9 +639,9 @@ class _TitleBlock extends StatelessWidget {
                         ),
                       ),
                       if (!entry.isMovie) ...[
-                        const SizedBox(width: AppSpacing.xxs),
+                        const SizedBox(width: AppSpacing.xs),
                         FocusRing(
-                          borderRadius: AppRadii.controlBorder,
+                          borderRadius: AppMaterial.pill,
                           onActivate: onInteractiveSearch,
                           child: ExcludeFocus(
                             child: Tooltip(
@@ -656,9 +655,9 @@ class _TitleBlock extends StatelessWidget {
                           ),
                         ),
                       ],
-                      const SizedBox(width: AppSpacing.xxs),
+                      const SizedBox(width: AppSpacing.xs),
                       FocusRing(
-                        borderRadius: AppRadii.controlBorder,
+                        borderRadius: AppMaterial.pill,
                         onActivate: onEdit,
                         child: ExcludeFocus(
                           child: Tooltip(
@@ -671,9 +670,9 @@ class _TitleBlock extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.xxs),
+                      const SizedBox(width: AppSpacing.xs),
                       FocusRing(
-                        borderRadius: AppRadii.controlBorder,
+                        borderRadius: AppMaterial.pill,
                         onActivate: onRemove,
                         child: ExcludeFocus(
                           child: Tooltip(
@@ -694,11 +693,6 @@ class _TitleBlock extends StatelessWidget {
                               .push(DetailsRoute(id: jellyfinMatch!.id)),
                           child: ExcludeFocus(
                             child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                side: const BorderSide(
-                                    color: AppColors.textPrimary),
-                                foregroundColor: AppColors.textPrimary,
-                              ),
                               onPressed: () => context.router
                                   .push(DetailsRoute(id: jellyfinMatch!.id)),
                               icon: const Icon(Icons.open_in_new_rounded,
