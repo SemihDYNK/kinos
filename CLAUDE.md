@@ -109,7 +109,21 @@ Matériau des boutons et panneaux (`AppMaterial`, `MaterialLight`) :
 liseré en haut, plus faible en bas, flancs éteints, lueur qui monte du
 bas. Discret — ne jamais le renforcer. Blanc hors des fiches ; sur une
 fiche, reflets, contour, lueur et remplissage prennent la teinte claire
-(intensités inchangées). Sous le bandeau d'une fiche : teinte pleine (le
+(intensités inchangées).
+
+Boutons de verre, validé le 8 décembre 2026 (maquette
+`docs/superpowers/specs/references/kinos-boutons-fiche-maquette.html`) :
+la lueur du bas suit le contour du bouton, en croissant glissé vers la
+droite, jamais en bande droite ; le liseré s'avive en un seul point de
+brillance vers 10 h, avec un reflet très léger en haut à gauche. Sur une
+fiche, ce point est dans la teinte du film en plus vif, jamais en blanc.
+Pas de second point en bas : ajouté à la lueur, il fait un menton. Les
+panneaux gardent la lueur en bande. Le bouton Lire reste plein, avec ses
+deux liserés, monté dans une bande de verre de 2 px bordée d'un trait fin
+et, sur une fiche, entouré d'un halo de la teinte. Forme : la gélule
+(les courbes continues ont été écartées). Sur une fiche, les icônes des
+boutons prennent la teinte claire (`GlassInk`), les libellés restent
+blancs ; le cercle du « vu » occupe près des deux tiers de son bouton. Sous le bandeau d'une fiche : teinte pleine (le
 bas de l'image s'y fond exactement), puis une descente en courbe vers
 `heroDeep` sur la hauteur du contenu. Barre du haut et capsule latérale
 en forme de gélule (bouts entièrement arrondis, pastille active qui

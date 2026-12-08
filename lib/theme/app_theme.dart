@@ -303,6 +303,50 @@ abstract final class AppMaterial {
   static const thumbGlow = Color(0x4DFAFAFA);
   static const thumbGlowBlur = 12.0;
 
+  /// Boutons de verre : la lueur du bas suit leur contour, en croissant
+  /// glissé vers la droite. Mesures pour un bouton de
+  /// [buttonReferenceHeight], mises à l'échelle des autres : décalage,
+  /// flou et agrandissement de la forme qui la découpe.
+  static const buttonReferenceHeight = 46.0;
+  static const buttonGlowOffset = Offset(-4, -9);
+  static const buttonGlowBlur = 9.0;
+  static const buttonGlowInset = 7.0;
+
+  /// Sa force : dans la teinte claire d'une fiche, puis en blanc ailleurs ;
+  /// ce qu'elle gagne au survol.
+  static const buttonGlowTint = .30;
+  static const buttonGlowNeutral = .10;
+  static const buttonGlowActive = .10;
+
+  /// Le point de brillance : le liseré s'avive vers 10 h (angle et
+  /// demi-largeur, en fraction de tour depuis 3 h), et un reflet très
+  /// léger se pose en haut à gauche. Dans la teinte vive d'une fiche,
+  /// jamais en blanc ; en blanc atténué ailleurs.
+  static const shineAngle = .617;
+  static const shineSpread = .106;
+  static const shineNeutral = .7;
+  static const shineSpot = .14;
+  static const shineSpotCenter = Alignment(-.44, -.76);
+  static const shineSpotSize = Size(.6, .46);
+  static const shineSpotFade = .7;
+
+  /// La teinte vive, tirée de la teinte claire : pleinement saturée, à
+  /// peine plus sombre. Une teinte presque grise le reste.
+  static const vividSaturationFloor = .08;
+  static const vividLightnessDrop = .03;
+
+  /// Bouton principal : liserés du haut et du bas, plus marqués que sur
+  /// le verre ; autour, une bande de verre bordée d'un trait fin, et sur
+  /// une fiche un halo de la teinte, avivé au survol.
+  static const primaryHighlight = Color(0x73FFFFFF);
+  static const primaryLowlight = Color(0x29FFFFFF);
+  static const primaryMountWidth = 2.0;
+  static const primaryMount = .38;
+  static const primaryMountEdge = .26;
+  static const primaryHalo = .26;
+  static const primaryHaloActive = .38;
+  static const primaryHaloBlur = 22.0;
+
   /// Formes rondes : boutons, puces, onglets, segments.
   static const pill = BorderRadius.all(Radius.circular(999));
   static const pillShape = StadiumBorder();
@@ -472,6 +516,10 @@ abstract final class AppDetailLayout {
   /// étoiles du bouton et de la saisie.
   static const ratingButtonHeight = 40.0;
   static const ratingStarSize = 16.0;
+
+  /// Le cercle du bouton « vu » : il occupe près des deux tiers du bouton,
+  /// sans en changer la taille.
+  static const watchedIconSize = 30.0;
   static const ratingDialogStarSize = 44.0;
 
   /// Marque d'une critique sous la note d'un ami.

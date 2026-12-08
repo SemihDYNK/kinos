@@ -444,7 +444,18 @@ class _TitleBlock extends StatelessWidget {
                     style: iconStyle,
                     tooltip: tooltip,
                     onPressed: callback,
-                    icon: icon)));
+                    // Les icônes prennent la teinte claire de la fiche.
+                    icon: GlassInk(child: icon))));
+    // Le cercle du « vu », agrandi sans grossir le bouton.
+    Widget watched() => Builder(
+        builder: (context) => SizedBox.square(
+            dimension: IconTheme.of(context).size ?? AppNavigation.iconSize,
+            child: OverflowBox(
+                maxWidth: AppDetailLayout.watchedIconSize,
+                maxHeight: AppDetailLayout.watchedIconSize,
+                child: AnimatedWatchedIcon(
+                    selected: widget.isPlayed,
+                    size: AppDetailLayout.watchedIconSize))));
     final parent = widget.parentLink;
     // Le bloc est ancré au bas du bandeau : ce qui arrive en différé en
     // dessous (pistes, amis Letterboxd…) le ferait sauter vers le haut. Sa
@@ -534,15 +545,14 @@ class _TitleBlock extends StatelessWidget {
                           _PopoverAction(
                               popoverBuilder: menu,
                               builder: (toggle) => action(
-                                  AnimatedWatchedIcon(
-                                      selected: widget.isPlayed),
+                                  watched(),
                                   widget.isPlayed
                                       ? 'Vu · modifier la date'
                                       : context.localized.markAsWatched,
                                   toggle))
                         else if (widget.onTogglePlayed != null)
                           action(
-                              AnimatedWatchedIcon(selected: widget.isPlayed),
+                              watched(),
                               widget.isPlayed
                                   ? context.localized.markAsUnwatched
                                   : context.localized.markAsWatched,

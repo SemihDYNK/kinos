@@ -64,12 +64,29 @@ class FrostedSurface extends m.StatelessWidget {
   }
 }
 
+/// Ce que [MaterialLight] éclaire.
+enum MaterialKind {
+  /// Panneau, puce, onglet : lueur du bas en bande.
+  panel,
+
+  /// Bouton de verre : la lueur suit son contour, et un point de brillance
+  /// avive son liseré.
+  button,
+
+  /// Bouton principal, plein : ses seuls liserés, plus marqués.
+  primary,
+}
+
 /// La lumière de la matière, peinte sous le contenu d'un panneau : voile
 /// vertical, lueur du bas et liseré du bord haut. [active] l'avive pour
 /// l'élément sélectionné (onglet, puce, segment).
 class MaterialLight extends m.CustomPainter {
   const MaterialLight(this.borderRadius,
-      {this.active = false, this.glow, this.rim});
+      {this.active = false,
+      this.glow,
+      this.rim,
+      this.kind = MaterialKind.panel,
+      this.shine});
   final m.BorderRadius borderRadius;
   final bool active;
 
@@ -80,21 +97,67 @@ class MaterialLight extends m.CustomPainter {
   /// d'une fiche ; blanche sinon. Leur intensité ne change pas.
   final m.Color? rim;
 
+  final MaterialKind kind;
+
+  /// La couleur du point de brillance d'un bouton : la teinte vive d'une
+  /// fiche ; un blanc atténué sinon.
+  final m.Color? shine;
+
   @override
   void paint(m.Canvas canvas, m.Size size) {
     if (size.isEmpty) return;
     final bounds = m.Offset.zero & size;
     final rrect = borderRadius.toRRect(bounds);
-    canvas.save();
-    canvas.clipRRect(rrect);
-    canvas.drawRect(
-        bounds,
+    if (kind != MaterialKind.primary) {
+      canvas.save();
+      canvas.clipRRect(rrect);
+      canvas.drawRect(
+          bounds,
+          m.Paint()
+            ..shader = const m.LinearGradient(
+              begin: m.Alignment.topCenter,
+              end: m.Alignment.bottomCenter,
+              colors: [AppMaterial.sheenTop, AppMaterial.sheenBottom],
+            ).createShader(bounds));
+      if (kind == MaterialKind.button) {
+        _paintButtonLight(canvas, bounds, rrect);
+      } else {
+        _paintGlowBand(canvas, size);
+      }
+      canvas.restore();
+    }
+    // Liseré : le contour, clair en haut, éteint après quelques pixels sur
+    // les flancs, puis qui revient, plus faible, sur le bord bas.
+    final primary = kind == MaterialKind.primary;
+    final top = (AppMaterial.highlightDepth / size.height).clamp(0.0, .5);
+    final bottom =
+        (1 - AppMaterial.lowlightDepth / size.height).clamp(top, 1.0);
+    canvas.drawRRect(
+        rrect.deflate(.5),
         m.Paint()
-          ..shader = const m.LinearGradient(
+          ..style = m.PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..shader = m.LinearGradient(
             begin: m.Alignment.topCenter,
             end: m.Alignment.bottomCenter,
-            colors: [AppMaterial.sheenTop, AppMaterial.sheenBottom],
+            stops: [0, top, bottom, 1],
+            colors: [
+              _tinted(primary
+                  ? AppMaterial.primaryHighlight
+                  : active
+                      ? AppMaterial.activeHighlight
+                      : AppMaterial.highlight),
+              _tinted(const m.Color(0x00FFFFFF)),
+              _tinted(const m.Color(0x00FFFFFF)),
+              _tinted(
+                  primary ? AppMaterial.primaryLowlight : AppMaterial.lowlight),
+            ],
           ).createShader(bounds));
+    if (kind == MaterialKind.button) _paintShineRim(canvas, bounds, rrect);
+  }
+
+  /// La lueur d'un panneau : une bande qui monte du bas.
+  void _paintGlowBand(m.Canvas canvas, m.Size size) {
     final glowHeight = (size.height * AppMaterial.glowFraction)
         .clamp(0.0, AppMaterial.glowMaxHeight);
     final glow =
@@ -110,30 +173,81 @@ class MaterialLight extends m.CustomPainter {
               (this.glow ?? AppMaterial.glow).withValues(alpha: 0),
             ],
           ).createShader(glow));
+  }
+
+  /// La lueur d'un bouton, qui épouse son contour : tout ce qui déborde
+  /// d'une copie de sa forme, agrandie puis remontée vers la gauche,
+  /// flouté. Il n'en reste qu'un croissant en bas, vers la droite.
+  /// Puis le reflet léger du haut à gauche. Peint sous le découpage du
+  /// bouton.
+  void _paintButtonLight(m.Canvas canvas, m.Rect bounds, m.RRect rrect) {
+    final scale = bounds.height / AppMaterial.buttonReferenceHeight;
+    final base = glow ??
+        const m.Color(0xFFFFFFFF)
+            .withValues(alpha: AppMaterial.buttonGlowNeutral);
+    final color = active
+        ? base.withValues(
+            alpha: (base.a + AppMaterial.buttonGlowActive).clamp(0.0, 1.0))
+        : base;
+    canvas.drawPath(
+        m.Path()
+          ..fillType = m.PathFillType.evenOdd
+          ..addRect(bounds.inflate(AppMaterial.buttonGlowBlur * 3))
+          ..addRRect(rrect
+              .inflate(AppMaterial.buttonGlowInset * scale)
+              .shift(AppMaterial.buttonGlowOffset * scale)),
+        m.Paint()
+          ..color = color
+          ..maskFilter = m.MaskFilter.blur(
+              m.BlurStyle.normal,
+              m.Shadow.convertRadiusToSigma(
+                  AppMaterial.buttonGlowBlur * scale)));
+    final shine = _shine;
+    final spot = m.Size(bounds.width * AppMaterial.shineSpotSize.width,
+        bounds.height * AppMaterial.shineSpotSize.height);
+    final center = AppMaterial.shineSpotCenter.withinRect(bounds);
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(1, spot.height / spot.width);
+    canvas.drawCircle(
+        m.Offset.zero,
+        spot.width,
+        m.Paint()
+          ..shader = m.RadialGradient(
+            colors: [
+              shine.withValues(alpha: shine.a * AppMaterial.shineSpot),
+              shine.withValues(alpha: 0),
+            ],
+            stops: const [0, AppMaterial.shineSpotFade],
+          ).createShader(
+              m.Rect.fromCircle(center: m.Offset.zero, radius: spot.width)));
     canvas.restore();
-    // Liseré : le contour, clair en haut, éteint après quelques pixels sur
-    // les flancs, puis qui revient, plus faible, sur le bord bas.
-    final top = (AppMaterial.highlightDepth / size.height).clamp(0.0, .5);
-    final bottom =
-        (1 - AppMaterial.lowlightDepth / size.height).clamp(top, 1.0);
+  }
+
+  /// Le point de brillance : le liseré s'avive autour de 10 h.
+  void _paintShineRim(m.Canvas canvas, m.Rect bounds, m.RRect rrect) {
+    final shine = _shine;
+    final clear = shine.withValues(alpha: 0);
     canvas.drawRRect(
         rrect.deflate(.5),
         m.Paint()
           ..style = m.PaintingStyle.stroke
           ..strokeWidth = 1
-          ..shader = m.LinearGradient(
-            begin: m.Alignment.topCenter,
-            end: m.Alignment.bottomCenter,
-            stops: [0, top, bottom, 1],
-            colors: [
-              _tinted(
-                  active ? AppMaterial.activeHighlight : AppMaterial.highlight),
-              _tinted(const m.Color(0x00FFFFFF)),
-              _tinted(const m.Color(0x00FFFFFF)),
-              _tinted(AppMaterial.lowlight),
+          ..shader = m.SweepGradient(
+            colors: [clear, clear, shine, clear, clear],
+            stops: const [
+              0,
+              AppMaterial.shineAngle - AppMaterial.shineSpread,
+              AppMaterial.shineAngle,
+              AppMaterial.shineAngle + AppMaterial.shineSpread,
+              1,
             ],
           ).createShader(bounds));
   }
+
+  m.Color get _shine =>
+      shine ??
+      const m.Color(0xFFFFFFFF).withValues(alpha: AppMaterial.shineNeutral);
 
   /// Un reflet blanc, dans la teinte [rim] à la même intensité.
   m.Color _tinted(m.Color white) =>
@@ -144,7 +258,62 @@ class MaterialLight extends m.CustomPainter {
       oldDelegate.borderRadius != borderRadius ||
       oldDelegate.active != active ||
       oldDelegate.glow != glow ||
-      oldDelegate.rim != rim;
+      oldDelegate.rim != rim ||
+      oldDelegate.kind != kind ||
+      oldDelegate.shine != shine;
+}
+
+/// La monture du bouton principal, peinte hors de lui seulement : une
+/// bande de verre bordée d'un trait fin et, avec [halo], un halo de sa
+/// couleur.
+class PrimaryMount extends m.CustomPainter {
+  const PrimaryMount(this.borderRadius, this.color, {this.halo = 0});
+  final m.BorderRadius borderRadius;
+  final m.Color color;
+
+  /// La force du halo ; 0 pour aucun.
+  final double halo;
+
+  @override
+  void paint(m.Canvas canvas, m.Size size) {
+    if (size.isEmpty) return;
+    final rrect = borderRadius.toRRect(m.Offset.zero & size);
+    const width = AppMaterial.primaryMountWidth;
+    canvas.save();
+    canvas.clipPath(m.Path()
+      ..fillType = m.PathFillType.evenOdd
+      ..addRect((m.Offset.zero & size).inflate(AppMaterial.primaryHaloBlur * 2))
+      ..addRRect(rrect));
+    if (halo > 0) {
+      canvas.drawRRect(
+          rrect,
+          m.Paint()
+            ..color = color.withValues(alpha: halo)
+            ..maskFilter = m.MaskFilter.blur(
+                m.BlurStyle.normal,
+                m.Shadow.convertRadiusToSigma(
+                    AppMaterial.primaryHaloBlur / 2)));
+    }
+    canvas.drawRRect(
+        rrect.inflate(width / 2),
+        m.Paint()
+          ..style = m.PaintingStyle.stroke
+          ..strokeWidth = width
+          ..color = color.withValues(alpha: AppMaterial.primaryMount));
+    canvas.drawRRect(
+        rrect.inflate(width + .5),
+        m.Paint()
+          ..style = m.PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = color.withValues(alpha: AppMaterial.primaryMountEdge));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(PrimaryMount oldDelegate) =>
+      oldDelegate.borderRadius != borderRadius ||
+      oldDelegate.color != color ||
+      oldDelegate.halo != halo;
 }
 
 /// Ombre portée d'un panneau translucide, peinte seulement hors de sa

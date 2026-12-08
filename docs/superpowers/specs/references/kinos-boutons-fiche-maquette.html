@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Kinos — boutons de la fiche, maquette</title>
+<style>
+  :root { --t: #f0a3a8; --v: #ff8a94; --deep: #2a0a0c; --bg1: #4a1216; --bg2: #160506; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px 48px 64px; min-height: 100vh;
+    font: 15px/1.5 Inter, "Segoe UI", system-ui, sans-serif; color: #fafafa;
+    background: linear-gradient(180deg, var(--bg1), var(--bg2) 70%) fixed;
+  }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+       color: color-mix(in srgb, var(--t) 70%, #fff 0%); opacity: .85; margin: 44px 0 14px; }
+  p.note { margin: 0; color: color-mix(in srgb, var(--t) 55%, #cfcfcf); max-width: 70ch; }
+  .tints { display: flex; gap: 8px; margin-top: 18px; }
+  .tints button { font: inherit; color: #fafafa; background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.14); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .tints button[aria-pressed=true] { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.4); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+  .card { border: 1px solid rgba(255,255,255,.08); border-radius: 16px; padding: 22px 22px 18px;
+          background: rgba(0,0,0,.14); }
+  .card.pick { border-color: color-mix(in srgb, var(--t) 55%, transparent); }
+  .label { font-weight: 600; margin: 0 0 2px; }
+  .sub { margin: 0 0 18px; font-size: 13px; color: color-mix(in srgb, var(--t) 55%, #cfcfcf); }
+  .row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .row > * { flex: none; }
+
+  /* Verre des boutons secondaires, repris de AppMaterial (teinte 10 %, liseré haut, lueur du bas). */
+  .glass {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 46px; border-radius: 999px; color: #fafafa; font-weight: 600; font-size: 15px;
+    background:
+      linear-gradient(0deg, color-mix(in srgb, var(--t) 14%, transparent), transparent 30%),
+      linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01)),
+      color-mix(in srgb, var(--t) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--t) 12%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--t) 14%, transparent),
+                inset 0 -1px 0 color-mix(in srgb, var(--t) 7%, transparent);
+    transition: transform .12s ease-out, box-shadow .12s ease-out, border-color .12s ease-out;
+    cursor: pointer; user-select: none;
+  }
+  .glass:hover { transform: scale(1.04); border-color: color-mix(in srgb, var(--t) 22%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--t) 18%, transparent), 0 4px 20px rgba(0,0,0,.15); }
+  .glass:active { transform: scale(.97); }
+  .round { width: 46px; padding: 0; }
+  .pill { padding: 0 18px 0 14px; }
+  .tinted { color: var(--t); }
+  .tinted.pill span { color: #fafafa; }
+  svg { width: 24px; height: 24px; display: block; }
+  svg.big { width: 30px; height: 30px; }
+
+  /* Lire — aujourd'hui : aplat. */
+  .play { height: 46px; padding: 0 26px 0 20px; border-radius: 999px; display: inline-flex; align-items: center;
+    gap: 10px; font-weight: 600; font-size: 15px; color: var(--deep); cursor: pointer; user-select: none;
+    transition: transform .12s ease-out, box-shadow .12s ease-out, filter .12s ease-out; }
+  .play:hover { transform: scale(1.03); }
+  .play:active { transform: scale(.97); }
+  .flat { background: var(--t); }
+
+  /* A — plein. Trois dosages de la matière, du plus discret au plus marqué. */
+  .a1 { background: var(--t);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(255,255,255,.16); }
+  .a2 { background:
+      linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,0) 52%),
+      var(--t);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -1px 0 rgba(255,255,255,.14); }
+  .a3 { background: var(--t);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(255,255,255,.16),
+                0 0 0 1px color-mix(in srgb, var(--t) 35%, transparent),
+                0 0 22px color-mix(in srgb, var(--t) 26%, transparent); }
+  .a1:hover, .a2:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(255,255,255,.2),
+                0 6px 22px rgba(0,0,0,.18); }
+  .a3:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(255,255,255,.2),
+                0 0 0 1px color-mix(in srgb, var(--t) 50%, transparent),
+                0 0 30px color-mix(in srgb, var(--t) 38%, transparent); }
+
+  /* C — une monture de verre, comme les voisins, autour d'une pastille pleine qui prend tout. */
+  .c { padding: 0; height: 46px; }
+  .c b { display: inline-flex; align-items: center; gap: 10px; height: 100%; border-radius: 999px;
+    padding: 0 22px 0 16px; font-weight: 600; color: var(--deep); background: var(--t); }
+  .c1 { padding: 4px; }
+  .c1 b { box-shadow: inset 0 1px 0 rgba(255,255,255,.45); }
+  .c2 { padding: 3px; }
+  .c2 b { box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 14px color-mix(in srgb, var(--t) 30%, transparent); }
+  .c3 { padding: 5px; background: color-mix(in srgb, var(--t) 18%, transparent);
+    border-color: color-mix(in srgb, var(--t) 26%, transparent); }
+  .c3 b { box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(255,255,255,.16); }
+  /* Entre A3 et C2 : le bouton plein et ses liserés, plus ou moins monté dans du verre. */
+  .m1, .m2, .m3 { background: var(--t); margin: 0 3px; }
+  .m1 { outline: 1px solid color-mix(in srgb, var(--t) 42%, transparent); outline-offset: 2px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(255,255,255,.16),
+                0 0 22px color-mix(in srgb, var(--t) 24%, transparent); }
+  .m2 { box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(255,255,255,.16),
+                0 0 0 2px color-mix(in srgb, var(--t) 20%, transparent),
+                0 0 0 3px color-mix(in srgb, var(--t) 26%, transparent),
+                0 0 22px color-mix(in srgb, var(--t) 26%, transparent); }
+  .m3 { box-shadow: inset 0 1px 0 rgba(255,255,255,.45),
+                0 0 10px color-mix(in srgb, var(--t) 34%, transparent),
+                0 0 0 2px color-mix(in srgb, var(--t) 11%, transparent),
+                0 0 0 3px color-mix(in srgb, var(--t) 16%, transparent); }
+  .m1:hover, .m2:hover, .m3:hover { filter: brightness(1.05); }
+  .grid.wide { grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); }
+  .zoom { zoom: 1.8; gap: 12px; padding: 4px 0 6px; }
+  /* La lueur du bas suit le contour : une ombre intérieure claire, décalée vers le bas. */
+  .g1 { --gx: 0px; --ga: 26%;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01)),
+      color-mix(in srgb, var(--t) 10%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--t) 14%, transparent),
+                inset 0 -1px 0 color-mix(in srgb, var(--t) 7%, transparent),
+                inset var(--gx) -9px 9px -7px color-mix(in srgb, var(--t) var(--ga), transparent); }
+  /* Au survol, la lueur reste et s'avive (la maquette précédente l'effaçait par erreur). */
+  .g1:hover { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--t) 18%, transparent),
+                inset 0 -1px 0 color-mix(in srgb, var(--t) 9%, transparent),
+                inset var(--gx) -9px 9px -7px color-mix(in srgb, var(--t) calc(var(--ga) + 10%), transparent),
+                0 4px 20px rgba(0,0,0,.15); }
+  /* Les points de brillance : le liseré s'avive par endroits, dans la teinte vive. */
+  .hl::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px;
+    pointer-events: none;
+    background: conic-gradient(from 0deg,
+      transparent 0deg, transparent calc(var(--at, 128deg) - var(--la, 38deg)),
+      color-mix(in srgb, var(--v) var(--lo), transparent) var(--at, 128deg),
+      transparent calc(var(--at, 128deg) + var(--la, 38deg)),
+      transparent 274deg,
+      color-mix(in srgb, var(--v) 100%, transparent) 312deg, transparent 350deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude; }
+  .hl::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(60% 46% at 28% 12%, color-mix(in srgb, var(--v) 14%, transparent), transparent 70%); }
+  .g3 { --lo: 60%; }
+  /* a — plus de point en bas : c'est le croissant qui glisse vers la droite. */
+  .g3a { --lo: 0%; --gx: -4px; --ga: 30%; }
+  /* b — le point du bas remonte sur le flanc droit, court et faible, hors de la lueur. */
+  .g3b { --lo: 34%; --at: 96deg; --la: 20deg; }
+</style>
+</head>
+<body>
+<h1>Boutons de la fiche</h1>
+<p class="note">Maquette à l'échelle 1,1. Survolez et cliquez les boutons pour voir leurs réactions. Changez la teinte pour vérifier que chaque piste tient sur plusieurs films.</p>
+<div class="tints" id="tints">
+  <button data-t="#f0a3a8" data-v="#ff8a94" data-d="#2a0a0c" data-a="#4a1216" data-b="#160506" aria-pressed="true">Rouge (capture)</button>
+  <button data-t="#9fc3f2" data-v="#7ab6ff" data-d="#081a30" data-a="#12304f" data-b="#050c16">Bleu</button>
+  <button data-t="#b9dca0" data-v="#a6ee78" data-d="#12240a" data-a="#23401a" data-b="#081106">Vert</button>
+  <button data-t="#f1d08a" data-v="#ffd060" data-d="#2b1d05" data-a="#4a3510" data-b="#151004">Ocre</button>
+  <button data-t="#fafafa" data-v="#ffffff" data-d="#0a0a0a" data-a="#1c1c1c" data-b="#0a0a0a">Sans teinte</button>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 20.5s-7.5-4.4-7.5-10A4.5 4.5 0 0 1 12 7.6a4.5 4.5 0 0 1 7.5 2.9c0 5.6-7.5 10-7.5 10z"/></symbol>
+  <symbol id="seen-s" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="currentColor"/><path d="M8.4 12.2l2.5 2.5 4.8-5" fill="none" stroke="var(--deep)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="unseen-s" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="seen-b" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7.2 12.3l3.3 3.3 6.3-6.6" fill="none" stroke="var(--deep)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="unseen-b" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></symbol>
+  <symbol id="dots" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="6" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18" cy="12" r="1.9"/></g></symbol>
+</svg>
+
+<h2>Rangée complète</h2>
+<div class="grid">
+  <div class="card">
+    <p class="label">Aujourd'hui</p>
+    <p class="sub">Lire en aplat, icônes blanches, petit cercle du « vu ».</p>
+    <div class="row">
+      <div class="play flat"><svg><use href="#play"/></svg>Lire</div>
+      <div class="glass round"><svg><use href="#heart"/></svg></div>
+      <div class="glass round"><svg style="color:#fafafa"><use href="#seen-s"/></svg></div>
+      <div class="glass pill"><svg><use href="#star"/></svg><span>Noter</span></div>
+      <div class="glass round"><svg><use href="#dots"/></svg></div>
+    </div>
+  </div>
+  <div class="card pick">
+    <p class="label">Proposition</p>
+    <p class="sub">Lire M2, verre 3a, icônes dans la teinte, grand cercle du « vu ».</p>
+    <div class="row">
+      <div class="play m2"><svg><use href="#play"/></svg>Lire</div>
+      <div class="glass round tinted g1 hl g3a"><svg><use href="#heart"/></svg></div>
+      <div class="glass round tinted g1 hl g3a"><svg class="big"><use href="#seen-b"/></svg></div>
+      <div class="glass pill tinted g1 hl g3a"><svg><use href="#star"/></svg><span>Noter</span></div>
+      <div class="glass round tinted g1 hl g3a"><svg><use href="#dots"/></svg></div>
+    </div>
+  </div>
+</div>
+
+<h2>Matériau des boutons — dosage 3, sans le menton</h2>
+<p class="note" style="margin-bottom:16px">Agrandi 1,8 fois. Dosage 3 retenu. Le point de brillance du bas à droite tombait sur la lueur du bas : les deux s'additionnaient en une bosse. Deux façons de l'éviter.</p>
+<div class="grid wide">
+  <div class="card">
+    <p class="label">Aujourd'hui</p>
+    <p class="sub">Lueur en bande droite, liseré uniforme.</p>
+    <div class="row zoom">
+      <div class="glass round tinted "><svg><use href="#heart"/></svg></div>
+      <div class="glass round tinted "><svg class="big"><use href="#seen-b"/></svg></div>
+      <div class="glass pill tinted "><svg><use href="#star"/></svg><span>Noter</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <p class="label">3 · tel que validé</p>
+    <p class="sub">Pour mémoire : le point de 4 h et la lueur du bas se cumulent, d'où le menton.</p>
+    <div class="row zoom">
+      <div class="glass round tinted g1 hl g3"><svg><use href="#heart"/></svg></div>
+      <div class="glass round tinted g1 hl g3"><svg class="big"><use href="#seen-b"/></svg></div>
+      <div class="glass pill tinted g1 hl g3"><svg><use href="#star"/></svg><span>Noter</span></div>
+    </div>
+  </div>
+  <div class="card pick">
+    <p class="label">3a · Un seul point, lueur décalée</p>
+    <p class="sub">Plus de point en bas. Le croissant de lueur glisse un peu vers la droite : une seule forme, qui répond au point de 10 h.</p>
+    <div class="row zoom">
+      <div class="glass round tinted g1 hl g3a"><svg><use href="#heart"/></svg></div>
+      <div class="glass round tinted g1 hl g3a"><svg class="big"><use href="#seen-b"/></svg></div>
+      <div class="glass pill tinted g1 hl g3a"><svg><use href="#star"/></svg><span>Noter</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <p class="label">3b · Point remonté sur le flanc</p>
+    <p class="sub">Le second point quitte le bas pour le flanc droit, vers 3 h, plus court et plus faible. La lueur reste centrée.</p>
+    <div class="row zoom">
+      <div class="glass round tinted g1 hl g3b"><svg><use href="#heart"/></svg></div>
+      <div class="glass round tinted g1 hl g3b"><svg class="big"><use href="#seen-b"/></svg></div>
+      <div class="glass pill tinted g1 hl g3b"><svg><use href="#star"/></svg><span>Noter</span></div>
+    </div>
+  </div>
+</div>
+
+<h2>Bouton « vu » — taille du cercle</h2>
+<div class="grid">
+  <div class="card">
+    <p class="label">Aujourd'hui</p>
+    <p class="sub">Le cercle occupe un tiers du bouton.</p>
+    <div class="row">
+      <div class="glass round"><svg style="color:#fafafa"><use href="#unseen-s"/></svg></div>
+      <div class="glass round"><svg style="color:#fafafa"><use href="#seen-s"/></svg></div>
+    </div>
+  </div>
+  <div class="card pick">
+    <p class="label">Agrandi</p>
+    <p class="sub">Le cercle occupe près des deux tiers. Non vu : contour. Vu : plein, coche découpée.</p>
+    <div class="row">
+      <div class="glass round tinted"><svg class="big"><use href="#unseen-b"/></svg></div>
+      <div class="glass round tinted"><svg class="big"><use href="#seen-b"/></svg></div>
+    </div>
+  </div>
+  <div class="card">
+    <p class="label">Agrandi, blanc</p>
+    <p class="sub">Même taille, sans la teinte, pour comparer.</p>
+    <div class="row">
+      <div class="glass round"><svg class="big"><use href="#unseen-b"/></svg></div>
+      <div class="glass round"><svg class="big"><use href="#seen-b"/></svg></div>
+    </div>
+  </div>
+</div>
+
+<h2>Icônes — blanc ou teinte</h2>
+<div class="grid">
+  <div class="card">
+    <p class="label">Blanches (aujourd'hui)</p>
+    <p class="sub">Identiques quel que soit le film.</p>
+    <div class="row">
+      <div class="glass round"><svg><use href="#heart"/></svg></div>
+      <div class="glass pill"><svg><use href="#star"/></svg><span>Noter</span></div>
+      <div class="glass round"><svg><use href="#dots"/></svg></div>
+    </div>
+  </div>
+  <div class="card pick">
+    <p class="label">Dans la teinte claire</p>
+    <p class="sub">Les icônes prennent la teinte ; le libellé « Noter » reste blanc pour la lecture.</p>
+    <div class="row">
+      <div class="glass round tinted"><svg><use href="#heart"/></svg></div>
+      <div class="glass pill tinted"><svg><use href="#star"/></svg><span>Noter</span></div>
+      <div class="glass round tinted"><svg><use href="#dots"/></svg></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const root = document.documentElement.style;
+  document.getElementById('tints').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    for (const o of b.parentNode.children) o.setAttribute('aria-pressed', o === b);
+    root.setProperty('--t', b.dataset.t); root.setProperty('--v', b.dataset.v); root.setProperty('--deep', b.dataset.d);
+    root.setProperty('--bg1', b.dataset.a); root.setProperty('--bg2', b.dataset.b);
+  });
+
+</script>
+</body>
+</html>

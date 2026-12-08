@@ -65,8 +65,9 @@ class _RatingButtonState extends ConsumerState<KinosRatingButton> {
                         const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       if (rating == null) ...[
-                        const Icon(Icons.star_outline_rounded,
-                            color: AppColors.textPrimary),
+                        // L'étoile dans la teinte de la fiche, le libellé en
+                        // blanc.
+                        const GlassInk(child: Icon(Icons.star_outline_rounded)),
                         const SizedBox(width: AppSpacing.xxs),
                         Text('Noter',
                             style: text.labelLarge
