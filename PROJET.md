@@ -1,7 +1,6 @@
 # État des lieux — Kinos
 
-Dernière mise à jour : 2026-12-08 (v0.20.2 publiée le 3 décembre, plus le
-travail local non poussé décrit dans « Travail local depuis v0.20.2 »). Les
+Dernière mise à jour : 2026-12-08 (v0.21.0). Les
 sections par module datent en partie du 2026-10-08 ; les sections de version
 qui suivent disent ce qui a changé depuis. Ce document est un instantané factuel
 pour reprendre le travail sans repartir de zéro. Il ne répète pas les
@@ -43,9 +42,8 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
   Dart 3.13.0, Riverpod 2.6.1, Drift 2.28.1, auto_route 10.1.2,
   dart_mappable 4.6.0, chopper 8.3.0 (clients API générés), media_kit
   1.2.2 (via mpv), flutter_secure_storage 10.3.1, Freezed 3.1.0.
-- *Au 3 décembre 2026 : **1267 tests** passent sur le `main` local (207
-  fichiers de test sur le `main` publié). Le détail ci-dessous date
-  d'octobre.*
+- *Au 3 décembre 2026 : **1267 tests** passaient (relevé de session,
+  avant la v0.21.0). Le détail ci-dessous date d'octobre.*
 - **640 tests** passaient en octobre (74 fichiers de tests, en forte hausse depuis le
   dernier instantané — 412 au 23 septembre, +99 pour Seerr, +quelques
   dizaines pour la migration/résilience des identifiants, puis +30 pour
@@ -75,52 +73,43 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
   depuis (`1c0d0942` / `35216f93`). `AGENTS.md` est une copie de
   `CLAUDE.md`.
 
-## Travail local depuis v0.20.2 (non poussé au 8 décembre)
+## v0.21.0 (8 décembre)
 
-Une trentaine de commits sur le `main` local du PC, absents de GitHub au
-8 décembre 2026 (le `main` distant s'arrête à `e43d0ac`, v0.20.2). Une
-v0.21.0 a été proposée pour les publier, pas encore préparée.
-
-- **Séries** : les saisons s'ouvrent sur la fiche série (l'ancienne page de
-  saison est retirée) ; flèches de la rangée d'épisodes gardées dans la
-  rangée ; image de la fiche série prolongée jusqu'à 86 %, comme les films
-  (8 décembre).
-- **Nouvelles fenêtres** à en-tête illustré : collections et listes,
-  rafraîchissement et informations de fichier, identification et édition
-  des métadonnées, détails de téléchargement, code Quick Connect et compte
-  enregistré.
-- **Profil** : changer ou retirer la photo du profil Jellyfin.
-- **Métadonnées** : chaque onglet d'images se charge, images à une taille
-  utilisable ; onglet « Vignette » pour l'image 16:9 des tuiles (validé à
-  l'écran par l'utilisateur le 3 décembre).
-- **Bibliothèque** : filtres, tri, regroupement et année en menus déroulants.
-- **Réglages** : page des rangées d'accueil avec l'en-tête commun ;
-  « Vider le cache de la bibliothèque ».
+- **Rangée « Du moment »** (`lib/seasonal/`) : une période de l'année à la
+  fois (`Season.at`), films de la bibliothèque puis à demander (Seerr),
+  silencieuse hors période ou sous six titres.
+- **Index local de la bibliothèque** : synchronisation incrémentale, lue
+  par les rangées de l'accueil — conception et mesures dans
+  `docs/superpowers/specs/2026-12-07-index-bibliotheque-design.md`.
+- **Fenêtres** (`lib/widgets/shared/kinos_window.dart`) : titre sur son
+  image, raccourcis en pied. Collections, playlists, métadonnées,
+  téléchargements, connexion rapide, profils.
+- **Photo de profil** (`lib/profiles/profile_photo*.dart`), enregistrée
+  sur Jellyfin ; **onglet Vignette** (image Thumb) dans l'éditeur.
+- **Bibliothèques** : `FilterMenu`, plus de panneau latéral ni de dialogue.
+- La page saison est supprimée : la fiche série s'ouvre sur la saison.
+- À noter : sur desktop, Favoris et Téléchargements n'ont pas d'entrée
+  dans la barre latérale.
 - **Genres** : un genre ouvert depuis « Séries » n'affiche plus les rangées
   Letterboxd (films seuls) ; depuis les Statistiques, films seulement. Le
   mélange films/séries signalé le 3 décembre n'a pas été reproduit ; ces
   deux incohérences en sont peut-être la cause (non confirmé).
 - **Letterboxd, amis** : la synchronisation s'arrêtait vers 30 amis sur 65
-  (vérification anti-robots). Elle reprend maintenant là où elle s'est
-  arrêtée, demande moins par passage, lit les critiques plus anciennes aux
-  passages suivants (30 pages au plus par synchro) et en rattrape un peu à
-  chaque lancement.
-- **Rangée de saison** (`feat(home): seasonal row…`, 7 décembre) : une
-  rangée qui suit la période de l'année, gardée sur disque entre deux
-  lancements ; les films de saison absents de la bibliothèque se demandent
-  par Seerr dans la même rangée (titres connus seulement), et un titre
-  demandé en sort aussitôt.
-- **Index local de la bibliothèque** (7 décembre,
-  `docs/superpowers/specs/2026-12-07-index-bibliotheque-design.md`) : les
-  rangées calculées depuis la bibliothèque s'affichent dès la fin de l'intro
-  au lieu d'attendre ~39 s de téléchargement. Index par profil dans
-  `DiscoveryCacheEntries` (aucune nouvelle table), synchro incrémentale en
-  arrière-plan, « vu » répercuté tout de suite ; « À découvrir » et la
-  rangée de saison lisent ce même index.
-- **Boutons de verre** (8 décembre, règle ajoutée dans le `CLAUDE.md` local) :
-  la lueur suit la courbe du bouton, point de brillance unique, bouton Lire
-  monté dans une bande de verre ; même lumière sur sélecteurs, onglets et
-  puces, sur le cœur du carrousel d'accueil et sur les fiches Sonarr/Radarr.
+  (vérification anti-robots). Elle reprend là où elle s'est arrêtée,
+  demande moins par passage, lit les critiques plus anciennes aux passages
+  suivants (30 pages au plus par synchro) et en rattrape un peu à chaque
+  lancement.
+- **Rangée « Du moment »** : gardée sur disque entre deux lancements ; un
+  titre demandé à Seerr en sort aussitôt.
+- **Index** : « vu » répercuté tout de suite, « Vider le cache de la
+  bibliothèque » dans les réglages ; « À découvrir » lit le même index
+  (`discovery_library.dart` supprimé). Relevé de départ dans § Mesures.
+- **Boutons de verre** (règle dans `CLAUDE.md`, validée le 8 décembre) :
+  lueur qui suit la courbe, point de brillance unique, bouton Lire monté
+  dans une bande de verre ; même lumière sur sélecteurs, onglets, puces,
+  cœur du carrousel et fiches Sonarr/Radarr. Image de la fiche série
+  prolongée jusqu'à 86 %, comme les films.
+- **Réglages** : page des rangées d'accueil avec l'en-tête commun.
 
 ## v0.20.2 (3 décembre)
 
@@ -147,24 +136,6 @@ v0.21.0 a été proposée pour les publier, pas encore préparée.
 - **Journal** : date de visionnage au choix, saison entière marquée d'un
   coup. Saisons en capsule, épisodes sans spoil.
 - **Mouvement** : jamais deux contenus superposés, menus en cascade.
-
-## v0.21.0 (8 décembre)
-
-- **Rangée « Du moment »** (`lib/seasonal/`) : une période de l'année à la
-  fois (`Season.at`), films de la bibliothèque puis à demander (Seerr),
-  silencieuse hors période ou sous six titres.
-- **Index local de la bibliothèque** : synchronisation incrémentale, lue
-  par les rangées de l'accueil — conception et mesures dans
-  `docs/superpowers/specs/2026-12-07-index-bibliotheque-design.md`.
-- **Fenêtres** (`lib/widgets/shared/kinos_window.dart`) : titre sur son
-  image, raccourcis en pied. Collections, playlists, métadonnées,
-  téléchargements, connexion rapide, profils.
-- **Photo de profil** (`lib/profiles/profile_photo*.dart`), enregistrée
-  sur Jellyfin ; **onglet Vignette** (image Thumb) dans l'éditeur.
-- **Bibliothèques** : `FilterMenu`, plus de panneau latéral ni de dialogue.
-- La page saison est supprimée : la fiche série s'ouvre sur la saison.
-- À noter : sur desktop, Favoris et Téléchargements n'ont pas d'entrée
-  dans la barre latérale.
 
 ## v0.19.0 (29 novembre)
 
@@ -633,7 +604,7 @@ section Bugs connus.
 **Validé en conditions réelles** (décembre 2026) : Seerr marche sur le
 vrai serveur de l'utilisateur (Jellyfin, Radarr, Sonarr et Seerr hébergés
 ensemble). Les demandes passent depuis Kinos, y compris depuis la rangée de
-saison du travail local. Restent seulement la présentation des erreurs HTTP
+« Du moment » (v0.21.0). Restent seulement la présentation des erreurs HTTP
 (Bugs connus 2) et les vraies fixtures de test (point d'hygiène, pas de
 validation).
 
@@ -698,9 +669,8 @@ Maj+F10, jetons du thème, libellés français/anglais (repli anglais ailleurs).
 Fonctionne sur les instances de l'utilisateur. Aucune mesure des temps de
 frame n'a été faite dans l'application. La garantie d'exclusion reste
 limitée par les identifiants et la fraîcheur des données exposées côté
-serveurs. Dans le travail local, la bibliothèque de ce lot vient de l'index
-local partagé (§ Travail local depuis v0.20.2) et `discovery_library.dart`
-est supprimé.
+serveurs. Depuis la v0.21.0, la bibliothèque de ce lot vient de l'index
+local partagé et `discovery_library.dart` est supprimé.
 
 ### AniList (`lib/anilist/`)
 
@@ -877,8 +847,8 @@ deux. Relance : réglages du profil, « Revoir le tutoriel ».
   dans cette fenêtre affiche directement le cache Drift.
 - **Accueil, relevé du 7 décembre** (`KINOS_TRACE_REQUESTS=1`) : accueil
   révélé à 9,6 s, rangées calculées depuis la bibliothèque à 38,9 s (7 pages
-  de 200 côté serveur ; calcul des rangées < 0,4 s). L'index local du
-  travail non poussé vise un affichage sans attente réseau dès le deuxième
+  de 200 côté serveur ; calcul des rangées < 0,4 s). L'index local de la
+  v0.21.0 vise un affichage sans attente réseau dès le deuxième
   lancement.
 - Aucun autre benchmark automatisé (démarrage à froid, première frame,
   mémoire) n'existe dans le dépôt à ce jour.
@@ -893,8 +863,6 @@ Seerr sur le vrai serveur sont faits.** Le Lab Plezy/Plex reste de côté.
 
 Ouverts côté code, dans un ordre de priorité suggéré :
 
-- **Publier le travail local** (une trentaine de commits depuis v0.20.2,
-  § Travail local) : pousser `main`, préparer la v0.21.0 et ses notes.
 - **Vérifier à l'écran** : changement d'utilisateur depuis l'écran de
   verrouillage (v0.20.2) ; rattrapage des amis Letterboxd jusqu'au bout de
   la liste (reprise au 34ᵉ ami prévue après le 4 décembre, résultat non
@@ -928,8 +896,7 @@ Ouverts côté code, dans un ordre de priorité suggéré :
   lancement à l'autre, et les rangées et notes en cache restent affichées.
   Voie propre : l'API officielle de Letterboxd, à demander plus tard.
   Les synchronisations d'amis longues avancent donc par morceaux d'un
-  lancement à l'autre (reprise là où elles se sont arrêtées, dans le
-  travail local).
+  lancement à l'autre (reprise là où elles se sont arrêtées, v0.21.0).
 - **Écrire une critique en fin de visionnage** — mis de côté, loin
   (21 novembre 2026). Pas d'API d'écriture publique chez Letterboxd ; piste
   retenue si on y revient : carte « Votre avis » en fin de film, texte
