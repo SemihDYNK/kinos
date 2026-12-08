@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:kinos/recommendations/library_index/library_index_provider.dart';
 import 'package:kinos/anilist/anilist_runtime.dart';
 import 'package:kinos/stats/viewing_recorder.dart' show viewingRecorderProvider;
 import 'dart:convert';
@@ -1696,6 +1697,7 @@ class JellyService {
     }
     await captureAnilistMarkedPlayed(ref, itemId,
         responseSuccessful: response.isSuccessful);
+    if (response.isSuccessful) noteLibraryPlayed(ref, itemId, played: true);
     return response;
   }
 
@@ -1715,6 +1717,7 @@ class JellyService {
             responseSuccessful: response?.isSuccessful ?? false,
           );
     }
+    if (response.isSuccessful) noteLibraryPlayed(ref, itemId, played: false);
 
     return response;
   }

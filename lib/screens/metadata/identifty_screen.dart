@@ -10,9 +10,13 @@ import 'package:kinos/screens/shared/adaptive_dialog.dart';
 import 'package:kinos/screens/shared/animated_fade_size.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/screens/shared/focused_outlined_text_field.dart';
+import 'package:kinos/theme/app_icons.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/custom_cache_manager.dart';
 import 'package:kinos/util/list_padding.dart';
 import 'package:kinos/util/localization_helper.dart';
+import 'package:kinos/widgets/shared/glass_button.dart' show glassIconButtonStyle;
+import 'package:kinos/widgets/shared/kinos_window.dart';
 
 Future<void> showIdentifyScreen(BuildContext context, ItemBaseModel item) async {
   return showDialogAdaptive(
@@ -109,111 +113,92 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
     super.dispose();
   }
 
+  /// Le résultat retenu dans la grille, avant de l'appliquer.
+  int _picked = 0;
+
+  Future<void> _search() async {
+    await ref.read(provider.notifier).remoteSearch();
+    if (!mounted) return;
+    setState(() {
+      _picked = 0;
+      selectedTab = IdentifyScreenTab.result;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(provider);
     final posters = state.results;
     final processing = state.processing;
+    final onSearch = selectedTab == IdentifyScreenTab.search;
+    final picked = _picked < posters.length ? posters[_picked] : null;
 
-    final contentWidgets = {
-      IdentifyScreenTab.search: inputFields(state),
-      IdentifyScreenTab.result: resultsContent(context, state, posters, processing),
-    };
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 8,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(top: 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  widget.item.detailedName(context.localized) ?? widget.item.name,
-                  style: Theme.of(context).textTheme.titleLarge,
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 2,
-                ),
-              ),
-              IconButton(
-                onPressed: () async => await ref.read(provider.notifier).fetchInformation(),
-                icon: const Icon(IconsaxPlusLinear.refresh),
-              ),
-            ],
-          ),
+    return KinosWindow(
+      kind: context.localized.identify,
+      title: widget.item.detailedName(context.localized) ?? widget.item.name,
+      image: KinosWindow.imageOf(widget.item),
+      width: AppWindow.wideWidth,
+      headerAction: IconButton(
+        style: glassIconButtonStyle,
+        tooltip: context.localized.refresh,
+        onPressed: () => ref.read(provider.notifier).fetchInformation(),
+        icon: const Icon(IconsaxPlusLinear.refresh),
+      ),
+      hints: const [KeyHint('Échap', 'fermer')],
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.localized.cancel),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: SegmentedButton<IdentifyScreenTab>(
-            style: SegmentedButton.styleFrom(
-              selectedBackgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-              selectedForegroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
-            ),
-            segments: IdentifyScreenTab.values
-                .map(
-                  (tab) => ButtonSegment(
-                    value: tab,
-                    label: Text(tab.label(context)),
-                  ),
+        FilledButton(
+          onPressed: processing || (!onSearch && picked == null)
+              ? null
+              : onSearch
+                  ? _search
+                  : () async {
+                      await KinosSnack.showResponse(
+                        ref.read(provider.notifier).setIdentity(picked!),
+                        successTitle: context.localized
+                            .setIdentityTo(picked.name ?? ""),
+                      );
+                      if (context.mounted) Navigator.of(context).pop();
+                    },
+          child: processing
+              ? const SizedBox.square(
+                  dimension: AppWindow.checkSize,
+                  child: CircularProgressIndicator(strokeWidth: 2),
                 )
-                .toList(),
-            selected: {selectedTab},
-            showSelectedIcon: false,
-            onSelectionChanged: (newSelection) {
-              setState(() {
-                selectedTab = newSelection.first;
-              });
-            },
-          ),
-        ),
-        Flexible(
-          child: AnimatedFadeSize(
-            child: contentWidgets[selectedTab]!,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(bottom: 16),
-          child: Row(
-            mainAxisSize: MainAxisSize.max,
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(context.localized.cancel),
-              ),
-              const SizedBox(width: 16),
-              FilledButton(
-                onPressed: !processing
-                    ? () async {
-                        await ref.read(provider.notifier).remoteSearch();
-                        setState(() {
-                          selectedTab = IdentifyScreenTab.result;
-                        });
-                      }
-                    : null,
-                child: processing
-                    ? SizedBox(
-                        width: 21,
-                        height: 21,
-                        child: CircularProgressIndicator(
-                          backgroundColor: Theme.of(context).colorScheme.onPrimary,
-                          strokeCap: StrokeCap.round,
-                        ),
-                      )
-                    : Text(context.localized.search),
-              ),
-            ],
-          ),
+              : Text(onSearch ? context.localized.search : 'Choisir ce titre'),
         ),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          KinosWindowTabs(
+            labels: [
+              for (final tab in IdentifyScreenTab.values) tab.label(context)
+            ],
+            active: selectedTab.index,
+            onSelected: (index) => setState(
+                () => selectedTab = IdentifyScreenTab.values[index]),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Flexible(
+            child: AnimatedFadeSize(
+              child: onSearch ? inputFields(state) : resultsContent(state),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget resultsContent(BuildContext context, IdentifyModel state, List<dynamic> posters, bool processing) {
-    if (posters.isEmpty) {
-      return Center(
-        child: processing
+  Widget resultsContent(IdentifyModel state) {
+    final results = state.results;
+    if (results.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: state.processing
             ? const CircularProgressIndicator(strokeCap: StrokeCap.round)
             : Text(context.localized.noResults),
       );
@@ -222,79 +207,83 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Text(context.localized.replaceAllImages),
-              const SizedBox(width: 16),
-              Switch(
-                value: state.replaceAllImages,
-                onChanged: (value) {
-                  ref.read(provider.notifier).update((state) => state.copyWith(replaceAllImages: value));
-                },
-              ),
-            ],
+        Flexible(
+          child: GridView.builder(
+            shrinkWrap: true,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: AppWindow.resultWidth,
+              crossAxisSpacing: AppSpacing.sm,
+              mainAxisSpacing: AppSpacing.sm,
+              mainAxisExtent: AppWindow.resultHeight,
+            ),
+            itemCount: results.length,
+            itemBuilder: (context, index) {
+              final result = results[index];
+              final year = result.productionYear;
+              return FocusRing(
+                autofocus: index == 0,
+                borderRadius: AppRadii.cardBorder,
+                onActivate: () => setState(() => _picked = index),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: AppRadii.cardBorder,
+                        child: CachedNetworkImage(
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          imageUrl: result.imageUrl ?? "",
+                          cacheManager: CustomCacheManager.instance,
+                          errorWidget: (context, url, error) => ColoredBox(
+                            color: AppColors.surfaceHigh,
+                            child: Center(
+                                child: Text(result.name ?? "",
+                                    textAlign: TextAlign.center,
+                                    style: AppTypography.meta)),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Row(
+                      children: [
+                        if (index == _picked) ...[
+                          const Icon(AppIcons.watched, size: AppSpacing.md),
+                          const SizedBox(width: AppSpacing.xxs),
+                        ],
+                        Expanded(
+                          child: Text(result.name ?? "",
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.cardTitle),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      [
+                        if (year != null) '$year',
+                        ...?result.providerIds?.keys,
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.meta,
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ),
-        Flexible(
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            children: posters
-                .map((result) => ListTile(
-                      title: Row(
-                        children: [
-                          SizedBox(
-                            width: 75,
-                            child: Card(
-                              child: CachedNetworkImage(
-                                imageUrl: result.imageUrl ?? "",
-                                cacheManager: CustomCacheManager.instance,
-                                errorWidget: (context, url, error) => SizedBox(
-                                  height: 75,
-                                  child: Card(
-                                    child: Center(
-                                      child: Text(result.name?.getInitials() ?? ""),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                    "${result.name ?? ""}${result.productionYear != null ? " (${result.productionYear})" : ""}"),
-                                Opacity(opacity: 0.65, child: Text(result.providerIds?.keys.join(', ') ?? ""))
-                              ],
-                            ),
-                          ),
-                          Tooltip(
-                            message: context.localized.set,
-                            child: IconButton(
-                              onPressed: !processing
-                                  ? () async {
-                                      await KinosSnack.showResponse(
-                                        ref.read(provider.notifier).setIdentity(result),
-                                        successTitle: context.localized.setIdentityTo(result.name ?? ""),
-                                      );
-                                      if (context.mounted) {
-                                        Navigator.of(context).pop();
-                                      }
-                                    }
-                                  : null,
-                              icon: const Icon(IconsaxPlusBold.tag_2),
-                            ),
-                          )
-                        ],
-                      ),
-                    ))
-                .toList(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: KinosCheckRow(
+            label: context.localized.replaceAllImages,
+            value: state.replaceAllImages,
+            mark: Switch(value: state.replaceAllImages, onChanged: (_) {}),
+            onTap: () => ref.read(provider.notifier).update((state) =>
+                state.copyWith(replaceAllImages: !state.replaceAllImages)),
           ),
         ),
       ],
@@ -304,13 +293,13 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
   Widget inputFields(IdentifyModel state) {
     return ListView(
       shrinkWrap: true,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
-            FilledButton(
+            OutlinedButton(
                 onPressed: () {
                   ref.read(provider.notifier).clearFields();
                 },

@@ -54,6 +54,12 @@ class EditItemNotifier extends StateNotifier<ItemEditingModel> {
             .map((e) => EditingImageModel.fromImage(e, itemModel.id, ref))
             .toList(),
       ),
+      thumb: state.thumb.copyWith(
+        serverImages: images.body
+            ?.where((element) => element.imageType == ImageType.thumb)
+            .map((e) => EditingImageModel.fromImage(e, itemModel.id, ref))
+            .toList(),
+      ),
     );
     final response = await api.itemsItemIdMetadataEditorGet(itemId: id);
     state = state.copyWith(
@@ -75,6 +81,8 @@ class EditItemNotifier extends StateNotifier<ItemEditingModel> {
         state = state.copyWith(backdrop: state.backdrop.copyWith(images: newImages));
       case ImageType.logo:
         state = state.copyWith(logo: state.logo.copyWith(images: newImages));
+      case ImageType.thumb:
+        state = state.copyWith(thumb: state.thumb.copyWith(images: newImages));
       case ImageType.primary:
       default:
         state = state.copyWith(primary: state.primary.copyWith(images: newImages));
@@ -132,6 +140,14 @@ class EditItemNotifier extends StateNotifier<ItemEditingModel> {
       );
     }
 
+    if (options.contains(MetaEditOptions.thumb)) {
+      await state.thumb.setImage(
+        ImageType.thumb,
+        uploadData: uploadImage,
+        uploadUrl: _setImage,
+      );
+    }
+
     if (options.contains(MetaEditOptions.backdrops)) {
       await state.backdrop.setImage(
         ImageType.backdrop,
@@ -177,6 +193,9 @@ class EditItemNotifier extends StateNotifier<ItemEditingModel> {
             primary: state.primary.copyWith(selected: () => state.primary.selected == image ? null : image));
       case ImageType.logo:
         state = state.copyWith(logo: state.logo.copyWith(selected: () => state.logo.selected == image ? null : image));
+      case ImageType.thumb:
+        state =
+            state.copyWith(thumb: state.thumb.copyWith(selected: () => state.thumb.selected == image ? null : image));
       default:
         if (image == null) return;
         state = state.copyWith(
@@ -210,6 +229,14 @@ class EditItemNotifier extends StateNotifier<ItemEditingModel> {
           ),
         );
         return;
+      case ImageType.thumb:
+        state = state.copyWith(
+          thumb: state.thumb.copyWith(
+            customImages: [...state.thumb.customImages, ...list],
+            selected: () => list.firstOrNull,
+          ),
+        );
+        return;
       case ImageType.backdrop:
         state = state.copyWith(
           backdrop: state.backdrop.copyWith(
@@ -238,6 +265,11 @@ class EditItemNotifier extends StateNotifier<ItemEditingModel> {
       case ImageType.logo:
         state = state.copyWith(
           logo: state.logo.copyWith(serverImages: state.logo.serverImages..removeWhere((element) => element == image)),
+        );
+      case ImageType.thumb:
+        state = state.copyWith(
+          thumb:
+              state.thumb.copyWith(serverImages: state.thumb.serverImages..removeWhere((element) => element == image)),
         );
       case ImageType.backdrop:
         state = state.copyWith(

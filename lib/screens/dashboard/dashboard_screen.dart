@@ -1,5 +1,7 @@
+import 'package:kinos/recommendations/library_index/library_index_provider.dart';
 import 'package:kinos/update/update_dialog.dart';
 import 'package:kinos/letterboxd/home/letterboxd_home_sections.dart';
+import 'package:kinos/seasonal/seasonal_row_section.dart';
 import 'package:kinos/screens/dashboard/genre_browse_section.dart';
 import 'package:kinos/widgets/shared/page_motion.dart';
 import 'dart:async';
@@ -7,6 +9,7 @@ import 'package:kinos/providers/dashboard/catalog_navigation_provider.dart';
 import 'package:kinos/screens/dashboard/catalog_home_screen.dart';
 import 'package:kinos/stats/wrapped/wrapped_home_card.dart';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:auto_route/auto_route.dart';
@@ -68,6 +71,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 120), (timer) {
+      _automatic = true;
       _refreshIndicatorKey.currentState?.show();
     });
   }
@@ -78,11 +82,36 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     super.dispose();
   }
 
+  bool _automatic = false;
+  DateTime _librarySynced = DateTime.now();
+
+  /// Reprises et « à suivre » : ils bougent dès qu'une lecture se termine.
+  List<String> _watching() {
+    final dashboard = ref.read(dashboardProvider);
+    return [
+      for (final item in [...dashboard.resumeVideo, ...dashboard.nextUp])
+        item.id
+    ];
+  }
+
   Future<void> _refreshHome() async {
+    final automatic = _automatic;
+    _automatic = false;
     if (mounted) {
+      final before = _watching();
       await ref.read(userProvider.notifier).updateInformation();
       await ref.read(viewsProvider.notifier).fetchViews();
       await ref.read(dashboardProvider.notifier).fetchNextUpAndResume();
+      if (!mounted) return;
+      // La bibliothèque : toujours quand on tire pour rafraîchir ; d'elle-
+      // même seulement après une lecture, ou toutes les dix minutes.
+      final now = DateTime.now();
+      if (!automatic ||
+          !listEquals(before, _watching()) ||
+          now.difference(_librarySynced) > const Duration(minutes: 10)) {
+        _librarySynced = now;
+        ref.read(libraryIndexRefreshProvider.notifier).state++;
+      }
     }
   }
 
@@ -145,6 +174,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             row.type != HomeRowType.setAside &&
             row.type != HomeRowType.tasteSeeds &&
             row.type != HomeRowType.seerrDiscovery &&
+            row.type != HomeRowType.seasonal &&
             row.type != HomeRowType.catalogWellRated &&
             row.type != HomeRowType.catalogNarrowGenres &&
             row.type != HomeRowType.catalogDecades &&
@@ -204,6 +234,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             // occupaient le fil principal (le faisceau sautait des images).
             // Elles se construisent une fois le rideau retiré.
             if (!curtainUp) ...[
+              if (enabledCatalogTypes.contains(HomeRowType.seasonal))
+                SeasonalRowSection(contentPadding: padding),
               // Entre "Continuer à regarder" et "Ajouts récents" (cf. spec)
               // — en dehors du SliverStack/FadingHeroBackdrop ci-dessus,
               // donc sur AppColors.background pur comme tout ce qui suit,

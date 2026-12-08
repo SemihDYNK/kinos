@@ -23,7 +23,7 @@ import 'package:kinos/widgets/shared/poster_caption.dart';
 import 'package:kinos/screens/dashboard/recommendation_tile.dart' show RequestPoster;
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/poster_lift_room.dart';
+import 'package:kinos/widgets/shared/poster_scroll_row.dart';
 
 class SeerrDiscoverySection extends ConsumerWidget {
   final HomeRowModel row;
@@ -202,165 +202,27 @@ class DiscoveryRowGrid extends StatelessWidget {
           SliverPadding(
             padding: padding.copyWith(top: AppSpacing.xl),
             sliver: SliverToBoxAdapter(
-                child: _HorizontalDiscoveryRow(
-              key: ValueKey(type),
-              title: type == 'movie'
-                  ? context.localized.discoveryMoviesTitle
-                  : context.localized.discoverySeriesTitle,
-              items: items
+                child: Builder(builder: (context) {
+              final shown = items
                   .where((item) => item.key.type == type)
                   .take(15)
-                  .toList(),
-              onOpen: onOpen,
-            )),
+                  .toList();
+              return PosterScrollRow(
+                key: ValueKey(type),
+                title: type == 'movie'
+                    ? context.localized.discoveryMoviesTitle
+                    : context.localized.discoverySeriesTitle,
+                titleTooltip: context.localized.discoveryShortcuts,
+                itemCount: shown.length,
+                itemBuilder: (index, focusNode) => _DiscoveryCard(
+                    item: shown[index],
+                    focusNode: focusNode,
+                    onOpen: (origin) => onOpen(origin, shown[index])),
+              );
+            })),
           ),
     ]);
   }
-}
-
-class _HorizontalDiscoveryRow extends StatefulWidget {
-  final List<DiscoveryItem> items;
-  final String title;
-  final void Function(BuildContext, DiscoveryItem) onOpen;
-  const _HorizontalDiscoveryRow(
-      {super.key,
-      required this.title,
-      required this.items,
-      required this.onOpen});
-  @override
-  State<_HorizontalDiscoveryRow> createState() =>
-      _HorizontalDiscoveryRowState();
-}
-
-class _HorizontalDiscoveryRowState extends State<_HorizontalDiscoveryRow> {
-  final _scroll = ScrollController();
-  final _nodes = List.generate(15, (_) => FocusNode());
-  @override
-  void dispose() {
-    _scroll.dispose();
-    for (final node in _nodes) {
-      node.dispose();
-    }
-    super.dispose();
-  }
-
-  void _move(double delta) {
-    if (_scroll.hasClients) {
-      _scroll.jumpTo(
-          (_scroll.offset + delta).clamp(0, _scroll.position.maxScrollExtent));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      LayoutBuilder(builder: (context, constraints) {
-        final columns = context.tokens.density.columnsFor(constraints.maxWidth);
-        final width =
-            (constraints.maxWidth - AppSpacing.gridGap * (columns - 1)) /
-                columns;
-        final height = (width - FocusRing.contentInset(context)) *
-                AppMedia.posterHeightRatio +
-            posterCaptionHeight(context) +
-            FocusRing.contentInset(context);
-        return FocusTraversalGroup(
-            policy: OrderedTraversalPolicy(),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(
-                    child: Tooltip(
-                        message: context.localized.discoveryShortcuts,
-                        child: Text(widget.title,
-                            style:
-                                Theme.of(context).textTheme.headlineMedium))),
-                for (final direction in [-1, 1])
-                  FocusTraversalOrder(
-                    order: NumericFocusOrder(direction < 0 ? 2 : 3),
-                    child: FocusRing(
-                      onActivate: () => _move(direction * constraints.maxWidth),
-                      child: ExcludeFocus(
-                          child: IconButton(
-                        onPressed: () =>
-                            _move(direction * constraints.maxWidth),
-                        tooltip: direction < 0
-                            ? context.localized.discoveryScrollPrevious
-                            : context.localized.discoveryScrollNext,
-                        icon: Icon(direction < 0
-                            ? Icons.chevron_left
-                            : Icons.chevron_right),
-                      )),
-                    ),
-                  ),
-              ]),
-              const SizedBox(height: AppSpacing.sm),
-              FocusTraversalOrder(
-                  order: const NumericFocusOrder(1),
-                  child: FocusTraversalGroup(
-                    policy: WidgetOrderTraversalPolicy(),
-                    child: Focus(
-                        canRequestFocus: false,
-                        onKeyEvent: (node, event) {
-                          if (event is! KeyDownEvent &&
-                              event is! KeyRepeatEvent) {
-                            return KeyEventResult.ignored;
-                          }
-                          final current =
-                              _nodes.indexWhere((node) => node.hasFocus);
-                          if (current < 0) return KeyEventResult.ignored;
-                          final rtl =
-                              Directionality.of(context) == TextDirection.rtl;
-                          final delta = event.logicalKey ==
-                                  LogicalKeyboardKey.arrowRight
-                              ? (rtl ? -1 : 1)
-                              : event.logicalKey == LogicalKeyboardKey.arrowLeft
-                                  ? (rtl ? 1 : -1)
-                                  : 0;
-                          final next = current + delta;
-                          if (delta == 0 ||
-                              next < 0 ||
-                              next >= widget.items.length) {
-                            return KeyEventResult.ignored;
-                          }
-                          _nodes[next].requestFocus();
-                          final target = _nodes[next].context;
-                          if (target != null) {
-                            Scrollable.ensureVisible(target, alignment: 0.5);
-                          }
-                          return KeyEventResult.handled;
-                        },
-                        child: ScrollConfiguration(
-                          behavior: ScrollConfiguration.of(context)
-                              .copyWith(scrollbars: false),
-                          child: PosterLiftRoom(
-                            height: height,
-                            builder: (context, room) => SingleChildScrollView(
-                            controller: _scroll,
-                            padding: room,
-                            physics: const NeverScrollableScrollPhysics(),
-                            scrollDirection: Axis.horizontal,
-                            child: Row(children: [
-                              for (var index = 0;
-                                  index < widget.items.length;
-                                  index++)
-                                Padding(
-                                    padding: EdgeInsetsDirectional.only(
-                                        end: index == widget.items.length - 1
-                                            ? 0
-                                            : AppSpacing.gridGap),
-                                    child: SizedBox(
-                                        width: width,
-                                        height: height,
-                                        child: _DiscoveryCard(
-                                            item: widget.items[index],
-                                            focusNode: _nodes[index],
-                                            onOpen: (origin) => widget.onOpen(
-                                                origin, widget.items[index])))),
-                            ]),
-                          )),
-                        )),
-                  )),
-            ]));
-      });
 }
 
 class _DiscoveryCard extends StatelessWidget {

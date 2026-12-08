@@ -43,11 +43,15 @@ class SeasonEpisodeSection extends ConsumerStatefulWidget {
   /// sur la première saison si absente ou introuvable.
   final String? initialSeasonId;
 
+  /// Prévient la fiche de la saison choisie dans la capsule.
+  final ValueChanged<String>? onSeasonSelected;
+
   const SeasonEpisodeSection({
     required this.seasons,
     this.seriesPresentation = false,
     required this.contentPadding,
     this.initialSeasonId,
+    this.onSeasonSelected,
     super.key,
   });
 
@@ -147,13 +151,16 @@ class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
                                 compact: true,
                                 label: _seasonLabel(context, season),
                                 active: season.id == selected.id,
-                                onTap: () => setState(() {
-                                  _direction =
-                                      withEpisodes.indexOf(season) >= index
-                                          ? 1
-                                          : -1;
-                                  _selectedSeasonId = season.id;
-                                }),
+                                onTap: () {
+                                  setState(() {
+                                    _direction =
+                                        withEpisodes.indexOf(season) >= index
+                                            ? 1
+                                            : -1;
+                                    _selectedSeasonId = season.id;
+                                  });
+                                  widget.onSeasonSelected?.call(season.id);
+                                },
                               ),
                             ),
                         ]),

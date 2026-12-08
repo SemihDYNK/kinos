@@ -6,25 +6,22 @@ import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/syncing/sync_item.dart';
-import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/sync/sync_provider_helpers.dart';
 import 'package:kinos/providers/sync_provider.dart';
 import 'package:kinos/screens/shared/adaptive_dialog.dart';
 import 'package:kinos/screens/shared/default_alert_dialog.dart';
-import 'package:kinos/screens/shared/media/poster_widget.dart';
 import 'package:kinos/screens/syncing/sync_child_item.dart';
 import 'package:kinos/screens/syncing/sync_widgets.dart';
 import 'package:kinos/screens/syncing/widgets/sync_file_button.dart';
-import 'package:kinos/screens/syncing/widgets/sync_item_poster.dart';
 import 'package:kinos/screens/syncing/widgets/sync_options_button.dart';
 import 'package:kinos/screens/syncing/widgets/sync_progress_builder.dart';
 import 'package:kinos/screens/syncing/widgets/sync_status_overlay.dart';
-import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/refresh_state.dart';
 import 'package:kinos/util/size_formatting.dart';
-import 'package:kinos/widgets/shared/alert_content.dart';
 import 'package:kinos/widgets/shared/icon_button_await.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:kinos/widgets/shared/pull_to_refresh.dart';
 
 Future<void> showSyncItemDetails(
@@ -70,55 +67,28 @@ class _SyncItemDetailsState extends ConsumerState<SyncItemDetails> {
           syncedItem = newItem;
         });
       },
-      child: (context) => Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: SyncStatusOverlay(
-          syncedItem: syncedItem,
-          child: switch (syncedChildren) {
-            AsyncValue<List<SyncedItem>>(value: final children) => ActionContent(
-                padding: EdgeInsets.zero,
-                title: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Card(
-                        elevation: 1,
-                        child: Padding(
-                          padding: const EdgeInsets.all(12.0),
-                          child: Text(baseItem?.type.label(context.localized) ?? ""),
-                        )),
-                    Text(
-                      context.localized.navigationSync,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(IconsaxPlusBold.close_circle),
-                    )
-                  ],
-                ),
+      child: (context) => SyncStatusOverlay(
+        syncedItem: syncedItem,
+        child: switch (syncedChildren) {
+          AsyncValue<List<SyncedItem>>(value: final children) => KinosWindow(
+                kind: [
+                  baseItem?.type.label(context.localized),
+                  context.localized.navigationSync,
+                ].nonNulls.join(' · '),
+                title: baseItem?.detailedName(context.localized) ?? "",
+                image: KinosWindow.imageOf(baseItem),
+                width: AppWindow.wideWidth,
+                hints: const [KeyHint('Échap', 'fermer')],
                 child: ListView(
                   shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
                   children: [
                     if (baseItem != null) ...{
                       Row(
                         mainAxisSize: MainAxisSize.max,
                         spacing: 16,
                         children: [
-                          SyncItemPoster(
-                            item: syncedItem,
-                            child: SizedBox(
-                              height: (AdaptiveLayout.poster(context).size *
-                                      ref.watch(clientSettingsProvider.select((value) => value.posterSize))) *
-                                  0.6,
-                              child: IgnorePointer(
-                                child: PosterWidget(
-                                  aspectRatio: 0.70,
-                                  poster: baseItem,
-                                  underTitle: false,
-                                ),
-                              ),
-                            ),
-                          ),
                           Expanded(
                             child: switch (nestedChildren) {
                               AsyncValue<List<SyncedItem>>(:final value) => Builder(
@@ -133,14 +103,6 @@ class _SyncItemDetailsState extends ConsumerState<SyncItemDetails> {
                                           mainAxisSize: MainAxisSize.min,
                                           spacing: 4,
                                           children: [
-                                            Flexible(
-                                              child: Text(
-                                                baseItem.detailedName(context.localized) ?? "",
-                                                maxLines: 3,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: Theme.of(context).textTheme.titleMedium,
-                                              ),
-                                            ),
                                             Flexible(
                                               child: SyncSubtitle(
                                                 syncItem: syncedItem,
@@ -215,12 +177,10 @@ class _SyncItemDetailsState extends ConsumerState<SyncItemDetails> {
                 ),
                 actions: [
                   if (canDeleteSyncedItem)
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.errorContainer,
-                        foregroundColor: Theme.of(context).colorScheme.onErrorContainer,
-                        iconColor: Theme.of(context).colorScheme.onErrorContainer,
-                      ),
+                    OutlinedButton(
+                      style: const ButtonStyle(
+                          foregroundColor:
+                              WidgetStatePropertyAll(AppColors.error)),
                       onPressed: () {
                         showDefaultAlertDialog(
                           context,
@@ -239,7 +199,7 @@ class _SyncItemDetailsState extends ConsumerState<SyncItemDetails> {
                       child: Text(context.localized.delete),
                     ),
                   if (syncedItem.parentId != null && baseItem?.parentBaseModel != null)
-                    ElevatedButton(
+                    OutlinedButton(
                       onPressed: () async {
                         final parentItem =
                             await ref.read(syncProvider.notifier).getSyncedItem(baseItem!.parentBaseModel.id);
@@ -250,11 +210,15 @@ class _SyncItemDetailsState extends ConsumerState<SyncItemDetails> {
                         });
                       },
                       child: Text(context.localized.syncOpenParent),
-                    )
+                    ),
+                  FilledButton(
+                    autofocus: true,
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(context.localized.close),
+                  ),
                 ],
               ),
-          },
-        ),
+        },
       ),
     );
   }

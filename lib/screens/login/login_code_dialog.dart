@@ -7,11 +7,11 @@ import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/auth_provider.dart';
 import 'package:kinos/screens/shared/media/external_urls.dart' as ext;
 import 'package:kinos/util/clipboard_helper.dart';
-import 'package:kinos/util/list_padding.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:flutter/material.dart';
+import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:iconsax_plus/iconsax_plus.dart';
 
 Future<void> openLoginCodeDialog(
   BuildContext context, {
@@ -77,87 +77,76 @@ class _LoginCodeDialogState extends ConsumerState<LoginCodeDialog> {
     final code = quickConnectInfo.code;
     final serverName = ref.watch(authProvider.select((value) => value.serverLoginModel?.tempCredentials.serverName));
     return GlassDialog(
-      constraints: const BoxConstraints(
-        maxWidth: 500,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 16,
-          children: [
-            Text(
-              serverName?.isNotEmpty == true
-                  ? "${context.localized.quickConnectTitle} - $serverName"
-                  : context.localized.quickConnectTitle,
-              style: Theme.of(context).textTheme.titleLarge,
-              textAlign: TextAlign.center,
-            ),
-            const Divider(),
-            ListView(
-              shrinkWrap: true,
-              children: [
-                if (code != null) ...[
-                  Text(
-                    context.localized.quickConnectEnterCodeDescription,
-                    style: Theme.of(context).textTheme.bodyLarge,
-                    textAlign: TextAlign.center,
+      child: KinosWindow(
+        kind: serverName?.isNotEmpty == true
+            ? "${context.localized.quickConnectTitle} · $serverName"
+            : context.localized.quickConnectTitle,
+        title: 'Saisissez ce code',
+        hints: const [KeyHint('Échap', 'annuler')],
+        actions: [
+          OutlinedButton(
+            onPressed: () async {
+              final response = await ref.read(jellyApiProvider).quickConnectInitiate();
+              if (response.isSuccessful && response.body != null) {
+                setState(() {
+                  quickConnectInfo = response.body!;
+                });
+                createTimer();
+              }
+            },
+            child: const Text('Nouveau code'),
+          ),
+        ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.md,
+            children: [
+              if (code != null) ...[
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                    child: Text(code, style: AppTypography.heroEditorial, semanticsLabel: code),
                   ),
-                  GestureDetector(
-                    onTap: () => context.copyToClipboard(code),
-                    child: IntrinsicWidth(
-                      child: Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12.0),
-                          child: Text(
-                            code,
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  wordSpacing: 8,
-                                  letterSpacing: 8,
-                                ),
-                            textAlign: TextAlign.center,
-                            semanticsLabel: code,
-                          ),
-                        ),
-                      ),
+                ),
+                Text(
+                  context.localized.quickConnectEnterCodeDescription,
+                  style: AppTypography.meta,
+                  textAlign: TextAlign.center,
+                ),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => context.copyToClipboard(code),
+                      child: const Text('Copier le code'),
                     ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () async {
-                      final baseUrl = ref.read(serverUrlProvider);
-                      if (baseUrl == null || baseUrl.isEmpty) return;
-                      final url = buildServerUriFromBase(
-                        baseUrl,
-                        pathSegments: ['web'],
-                        relativeUrl: '#/quickconnect',
-                      )?.toString();
-                      if (url != null && url.isNotEmpty) {
-                        await ext.launchUrl(context, url);
-                        timer?.reset();
-                      }
-                    },
-                    icon: const Icon(IconsaxPlusLinear.export_1),
-                    label: Text(context.localized.openJellyfinQuickConnect),
-                  ),
-                ],
-                FilledButton(
-                  onPressed: () async {
-                    final response = await ref.read(jellyApiProvider).quickConnectInitiate();
-                    if (response.isSuccessful && response.body != null) {
-                      setState(() {
-                        quickConnectInfo = response.body!;
-                      });
-                      createTimer();
-                    }
-                  },
-                  child: Text(
-                    context.localized.refresh,
-                  ),
-                )
-              ].addInBetween(const SizedBox(height: 16)),
-            )
-          ],
+                    FilledButton(
+                      autofocus: true,
+                      onPressed: () async {
+                        final baseUrl = ref.read(serverUrlProvider);
+                        if (baseUrl == null || baseUrl.isEmpty) return;
+                        final url = buildServerUriFromBase(
+                          baseUrl,
+                          pathSegments: ['web'],
+                          relativeUrl: '#/quickconnect',
+                        )?.toString();
+                        if (url != null && url.isNotEmpty) {
+                          await ext.launchUrl(context, url);
+                          timer?.reset();
+                        }
+                      },
+                      child: Text(context.localized.openJellyfinQuickConnect),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

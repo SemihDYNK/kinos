@@ -24,6 +24,34 @@ class GlassTint extends InheritedWidget {
   bool updateShouldNotify(GlassTint oldWidget) => false;
 }
 
+/// La teinte vive d'une fiche, pour les points de brillance : la teinte
+/// claire pleinement saturée, à peine plus sombre. Une teinte presque
+/// grise reste telle quelle.
+Color vividOf(Color light) {
+  final hsl = HSLColor.fromColor(light);
+  if (hsl.saturation < AppMaterial.vividSaturationFloor) return light;
+  return hsl
+      .withSaturation(1)
+      .withLightness(
+          (hsl.lightness - AppMaterial.vividLightnessDrop).clamp(0.0, 1.0))
+      .toColor();
+}
+
+/// Donne aux icônes d'un bouton de verre la teinte claire de la fiche
+/// ([GlassTint]) ; sans effet ailleurs. Les libellés restent blancs.
+class GlassInk extends StatelessWidget {
+  const GlassInk({required this.child, super.key});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final light = GlassTint.lightOf(context);
+    return light == null
+        ? child
+        : IconTheme.merge(data: IconThemeData(color: light), child: child);
+  }
+}
+
 /// Le texte secondaire : teinté sous une fiche ([GlassTint]), gris neutre
 /// ailleurs. Sa teinte garde son contraste contre le fond de la fiche.
 Color secondaryTextOf(BuildContext context) =>
@@ -36,16 +64,18 @@ bool _active(Set<WidgetState> states) =>
     states.contains(WidgetState.focused) ||
     states.contains(WidgetState.pressed);
 
-/// Le fond d'un bouton secondaire (contour, icône) : un verre discret,
-/// liseré blanc en haut et en bas, lueur qui monte du bas ; teinté sous
-/// [GlassTint]. Au survol, il grossit un peu, son contour et son liseré
+/// Le fond d'un bouton secondaire (contour, icône) : un verre, liseré en
+/// haut et en bas, lueur du bas qui suit le contour et point de brillance
+/// vers 10 h ; teinté sous [GlassTint]. Au survol, il grossit un peu, son contour et son liseré
 /// s'avivent et une ombre le détache ; il s'enfonce à l'appui.
 Widget glassButtonBackground(
         BuildContext context, Set<WidgetState> states, Widget? child) =>
     _GlassFace(states: states, primary: false, child: child);
 
 /// Le fond du bouton principal (Lire) : plein, blanc ou, sous [GlassTint],
-/// la teinte claire de l'image ; mêmes réactions au survol et à l'appui.
+/// la teinte claire de l'image, avec ses liserés, monté dans une bande de
+/// verre et, sur une fiche, entouré d'un halo ; mêmes réactions au survol
+/// et à l'appui.
 Widget glassPrimaryBackground(
         BuildContext context, Set<WidgetState> states, Widget? child) =>
     states.contains(WidgetState.disabled)
@@ -84,8 +114,18 @@ class _GlassFace extends StatelessWidget {
       duration: duration,
       curve: AppMotion.easeOut,
       child: CustomPaint(
-        // L'ombre, hors du bouton seulement, quand il se détache.
-        painter: active ? const MaterialShadow(AppMaterial.pill) : null,
+        // Hors du bouton seulement : l'ombre quand il se détache, ou la
+        // monture du bouton principal.
+        painter: primary
+            ? PrimaryMount(AppMaterial.pill, light ?? AppColors.textPrimary,
+                halo: light == null
+                    ? 0
+                    : active
+                        ? AppMaterial.primaryHaloActive
+                        : AppMaterial.primaryHalo)
+            : active
+                ? const MaterialShadow(AppMaterial.pill)
+                : null,
         child: AnimatedContainer(
           duration: duration,
           curve: AppMotion.easeOut,
@@ -103,10 +143,10 @@ class _GlassFace extends StatelessWidget {
           child: CustomPaint(
             painter: MaterialLight(AppMaterial.pill,
                 active: active,
-                glow: primary
-                    ? null
-                    : light?.withValues(alpha: AppMaterial.tintGlow),
-                // Les reflets des bords prennent la teinte de la fiche.
+                kind: primary ? MaterialKind.primary : MaterialKind.button,
+                glow: primary ? null : light,
+                // Les reflets des bords prennent la teinte de la fiche, et
+                // le point de brillance sa version vive.
                 rim: primary ? null : light),
             child: child,
           ),

@@ -19,7 +19,8 @@ void main() {
     for (final key in [
       'home_rows_initialized',
       'home_rows_recommendation_migration',
-      'home_rows_catalog_migration'
+      'home_rows_catalog_migration',
+      'home_rows_seasonal_migration'
     ]) {
       await db.setSetting(key, '1', scope: 'dashboard');
     }

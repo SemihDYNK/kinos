@@ -7,6 +7,7 @@ import 'package:kinos/models/items/audio_model.dart';
 import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/models/items/season_model.dart';
 import 'package:kinos/models/syncing/sync_item.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/screens/syncing/widgets/synced_album_item.dart';
 import 'package:kinos/screens/syncing/widgets/synced_audio_item.dart';
 import 'package:kinos/screens/syncing/widgets/synced_season_poster.dart';
@@ -35,7 +36,11 @@ class _ChildSyncWidgetState extends ConsumerState<ChildSyncWidget> {
     }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Card(
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppMaterial.idleFill,
+          borderRadius: AppRadii.controlBorder,
+        ),
         child: Padding(
           padding: const EdgeInsets.all(8.0),
           child: Row(

@@ -1,4 +1,3 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,10 +12,12 @@ import 'package:kinos/providers/library_search_provider.dart';
 import 'package:kinos/screens/seerr/widgets/seerr_filter_dialogs.dart';
 import 'package:kinos/screens/shared/chips/category_chip.dart';
 import 'package:kinos/screens/shared/chips/filter_button.dart';
+import 'package:kinos/screens/shared/chips/filter_menu.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/map_bool_helper.dart';
 import 'package:kinos/util/refresh_state.dart';
+import 'package:kinos/widgets/shared/anchored_popover.dart';
 
 class LibraryFilterChips extends ConsumerStatefulWidget {
   const LibraryFilterChips(
@@ -52,7 +53,6 @@ class _LibraryFilterChipsState extends ConsumerState<LibraryFilterChips> {
           items: librarySearchResults.views.sortByKey((value) => value.name),
           labelBuilder: (item) => Text(item.name),
           onSave: (value) => libraryProvider.setViews(value),
-          onCancel: () => libraryProvider.setViews(librarySearchResults.views),
           onClear: () => libraryProvider
               .setViews(librarySearchResults.views.setAll(false)),
         )
@@ -64,8 +64,6 @@ class _LibraryFilterChipsState extends ConsumerState<LibraryFilterChips> {
               .sortByKey((value) => value.name),
           labelBuilder: (item) => Text(item.name),
           onSave: (value) => libraryProvider.setFolderOverwrite(value),
-          onCancel: () => libraryProvider
-              .setFolderOverwrite(librarySearchResults.folderOverwrite),
           onClear: () => libraryProvider.setFolderOverwrite(
               librarySearchResults.folderOverwrite.setAll(false)),
         ),
@@ -128,26 +126,23 @@ class _LibraryFilterChipsState extends ConsumerState<LibraryFilterChips> {
           items: librarySearchResults.filters.genres,
           labelBuilder: (item) => Text(item),
           onSave: (value) => libraryProvider.setGenres(value),
-          onCancel: () =>
-              libraryProvider.setGenres(librarySearchResults.filters.genres),
           onClear: () => libraryProvider
               .setGenres(librarySearchResults.filters.genres.setAll(false)),
         ),
       if (librarySearchResults.filters.years.isNotEmpty)
-        FilterButton(
-          isSelected: librarySearchResults.yearRange.$1 != null ||
-              librarySearchResults.yearRange.$2 != null,
-          icon: IconsaxPlusBold.calendar_1,
-          label: Text(yearLabel(context, librarySearchResults.yearRange)),
-          onPressed: () => openYearDialog(
-            context,
-            (first, last) {
-              libraryProvider.setYearsRange(first, last);
-              context.refreshData();
-            },
-            librarySearchResults.yearRange,
-            fullYearRange: librarySearchResults.availableYearRange,
-          ),
+        CategoryChip<int>(
+          label: Text(librarySearchResults.yearRange.$1 == null &&
+                  librarySearchResults.yearRange.$2 == null
+              ? context.localized.year(1)
+              : yearLabel(context, librarySearchResults.yearRange)),
+          activeIcon: IconsaxPlusBold.calendar_1,
+          items: Map.fromEntries(
+              librarySearchResults.filters.years.entries.toList()
+                ..sort((a, b) => b.key.compareTo(a.key))),
+          labelBuilder: (item) => Text('$item'),
+          onSave: (value) => libraryProvider.setYears(value),
+          onClear: () => libraryProvider
+              .setYears(librarySearchResults.filters.years.setAll(false)),
         ),
       if (!widget.quickOnly && librarySearchResults.filters.studios.isNotEmpty)
         CategoryChip<Studio>(
@@ -157,8 +152,6 @@ class _LibraryFilterChipsState extends ConsumerState<LibraryFilterChips> {
           items: librarySearchResults.filters.studios,
           labelBuilder: (item) => Text(item.name),
           onSave: (value) => libraryProvider.setStudios(value),
-          onCancel: () =>
-              libraryProvider.setStudios(librarySearchResults.filters.studios),
           onClear: () => libraryProvider
               .setStudios(librarySearchResults.filters.studios.setAll(false)),
         ),
@@ -170,19 +163,22 @@ class _LibraryFilterChipsState extends ConsumerState<LibraryFilterChips> {
           items: librarySearchResults.filters.tags,
           labelBuilder: (item) => Text(item),
           onSave: (value) => libraryProvider.setTags(value),
-          onCancel: () =>
-              libraryProvider.setTags(librarySearchResults.filters.tags),
           onClear: () => libraryProvider
               .setTags(librarySearchResults.filters.tags.setAll(false)),
         ),
       if (!widget.quickOnly)
-        FilterButton(
+        FilterMenu(
           isSelected: groupBy != GroupBy.none,
           icon: groupBy != GroupBy.none ? IconsaxPlusBold.bag_tick : null,
           label: Text(context.localized.group),
-          onPressed: () {
-            _openGroupDialogue(context, ref, libraryProvider, uniqueKey);
-          },
+          options: [
+            for (final group in GroupBy.values)
+              PopoverOption(
+                content: Text(group.value(context)),
+                selected: group == groupBy,
+                onSelect: () => libraryProvider.setGroupBy(group),
+              ),
+          ],
         ),
       CategoryChip<ItemFilter>(
         label: Text(widget.quickOnly
@@ -229,8 +225,6 @@ class _LibraryFilterChipsState extends ConsumerState<LibraryFilterChips> {
           items: librarySearchResults.filters.officialRatings,
           labelBuilder: (item) => Text(item),
           onSave: (value) => libraryProvider.setRatings(value),
-          onCancel: () => libraryProvider
-              .setRatings(librarySearchResults.filters.officialRatings),
           onClear: () => libraryProvider.setRatings(
               librarySearchResults.filters.officialRatings.setAll(false)),
         ),
@@ -248,44 +242,6 @@ class _LibraryFilterChipsState extends ConsumerState<LibraryFilterChips> {
               spacing: AppSpacing.xxs,
               children: chips,
             ),
-    );
-  }
-
-  void _openGroupDialogue(
-    BuildContext context,
-    WidgetRef ref,
-    LibrarySearchNotifier provider,
-    Key uniqueKey,
-  ) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        final groupBy = ref.watch(
-            librarySearchProvider(uniqueKey).select((v) => v.filters.groupBy));
-        return GlassAlertDialog(
-          content: SizedBox(
-            width: MediaQuery.of(context).size.width * 0.65,
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                Text(context.localized.groupBy),
-                ...GroupBy.values.map(
-                  (group) => CheckboxListTile(
-                    value: groupBy == group,
-                    onChanged: (_) {
-                      if (group != groupBy) {
-                        provider.setGroupBy(group);
-                      }
-                      Navigator.pop(context);
-                    },
-                    title: Text(group.value(context)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:kinos/screens/shared/media_navigation.dart';
+import 'package:kinos/widgets/shared/glass_button.dart';
 import 'package:kinos/widgets/shared/animated_media_icon.dart';
 import 'package:kinos/theme/app_icons.dart';
 import 'dart:async';
@@ -471,6 +472,10 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
                                                   _toggleFavourite(item),
                                               child: ExcludeFocus(
                                                   child: IconButton.outlined(
+                                                      // Le verre des autres
+                                                      // boutons ronds.
+                                                      style:
+                                                          glassIconButtonStyle,
                                                       tooltip: context
                                                           .localized.favorite,
                                                       onPressed: () =>

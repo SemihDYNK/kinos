@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart';
 import 'package:kinos/models/item_editing_model.dart';
 import 'package:kinos/providers/edit_item_provider.dart';
-import 'package:kinos/providers/settings/client_settings_provider.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/screens/settings/settings_list_tile.dart';
 import 'package:kinos/screens/shared/file_picker.dart';
 import 'package:kinos/util/custom_cache_manager.dart';
@@ -27,10 +27,12 @@ class _EditImageContentState extends ConsumerState<EditImageContent> {
   bool loading = false;
 
   Future<void> loadAll() async {
+    if (!mounted) return;
     setState(() {
       loading = true;
     });
     await ref.read(editItemProvider.notifier).fetchRemoteImages(type: widget.type);
+    if (!mounted) return;
     setState(() {
       loading = false;
     });
@@ -44,31 +46,31 @@ class _EditImageContentState extends ConsumerState<EditImageContent> {
 
   @override
   Widget build(BuildContext context) {
-    final posterSize = MediaQuery.sizeOf(context).width /
-        (AdaptiveLayout.poster(context).gridRatio *
-            ref.watch(clientSettingsProvider.select((value) => value.posterSize)));
-    final decimal = posterSize - posterSize.toInt();
     final includeAllImages = ref.watch(editItemProvider.select((value) => value.includeAllImages));
     final images = ref.watch(editItemProvider.select((value) => switch (widget.type) {
           ImageType.backdrop => value.backdrop.images,
           ImageType.logo => value.logo.images,
+          ImageType.thumb => value.thumb.images,
           ImageType.primary || _ => value.primary.images,
         }));
 
     final customImages = ref.watch(editItemProvider.select((value) => switch (widget.type) {
           ImageType.backdrop => value.backdrop.customImages,
           ImageType.logo => value.logo.customImages,
+          ImageType.thumb => value.thumb.customImages,
           ImageType.primary || _ => value.primary.customImages,
         }));
 
     final selectedImage = ref.watch(editItemProvider.select((value) => switch (widget.type) {
           ImageType.logo => value.logo.selected,
+          ImageType.thumb => value.thumb.selected,
           ImageType.primary => value.primary.selected,
           _ => null,
         }));
 
     final serverImages = ref.watch(editItemProvider.select((value) => switch (widget.type) {
           ImageType.logo => value.logo.serverImages,
+          ImageType.thumb => value.thumb.serverImages,
           ImageType.primary => value.primary.serverImages,
           ImageType.backdrop => value.backdrop.serverImages,
           _ => null,
@@ -79,24 +81,28 @@ class _EditImageContentState extends ConsumerState<EditImageContent> {
           _ => [],
         }));
 
+    final fit = widget.type == ImageType.logo ? BoxFit.contain : BoxFit.cover;
+    final (tileWidth, ratio) = switch (widget.type) {
+      ImageType.logo => (AppWindow.logoTileWidth, AppWindow.logoRatio),
+      ImageType.backdrop || ImageType.thumb => (AppWindow.backdropTileWidth, AppMedia.resumeAspectRatio),
+      _ => (AppWindow.posterTileWidth, AppMedia.posterAspectRatio),
+    };
+
     Widget buildImageCard(dynamic image, {required bool isServerImage, required bool isSelected}) {
       final tooltipMessage =
-          isServerImage ? "Server image" : "${image.providerName} - ${image.language} \n${image.width}x${image.height}";
+          isServerImage ? "Image du serveur" : "${image.providerName} - ${image.language} \n${image.width}x${image.height}";
 
       Future<void> showDeleteDialog() async {
         await showDialog(
           context: context,
           builder: (context) => GlassAlertDialog(
-            title: const Text("Delete image"),
-            content: const Text("Deleting is permanent are you sure?"),
+            title: const Text("Supprimer l'image"),
+            content: const Text("La suppression est définitive. Continuer ?"),
             actions: [
-              ElevatedButton(onPressed: () => Navigator.of(context).pop(), child: const Text("Cancel")),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.error,
-                  foregroundColor: Theme.of(context).colorScheme.onError,
-                  iconColor: Theme.of(context).colorScheme.onError,
-                ),
+              OutlinedButton(
+                  autofocus: true, onPressed: () => Navigator.of(context).pop(), child: Text(context.localized.cancel)),
+              OutlinedButton(
+                style: const ButtonStyle(foregroundColor: WidgetStatePropertyAll(AppColors.error)),
                 onPressed: () async {
                   // Le navigateur du dialogue, pris avant l'attente : son
                   // contexte peut ne plus exister après la suppression.
@@ -104,7 +110,7 @@ class _EditImageContentState extends ConsumerState<EditImageContent> {
                   await ref.read(editItemProvider.notifier).deleteImage(widget.type, image);
                   if (navigator.mounted) navigator.pop();
                 },
-                child: const Text("Delete"),
+                child: Text(context.localized.delete),
               )
             ],
           ),
@@ -125,41 +131,35 @@ class _EditImageContentState extends ConsumerState<EditImageContent> {
                   await showDeleteDialog();
                 }
               : null,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              AspectRatio(
-                aspectRatio: image.ratio,
-                child: Container(
-                  foregroundDecoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                        color: isServerImage
-                            ? Theme.of(context).colorScheme.primary
-                            : isSelected
-                                ? Colors.white
-                                : Colors.transparent,
-                        width: 4,
-                        strokeAlign: BorderSide.strokeAlignInside),
-                  ),
-                  child: Card(
-                    color: isSelected ? Theme.of(context).colorScheme.onPrimary : null,
-                    child: isServerImage
-                        ? CachedNetworkImage(
-                            cacheKey: image.hashCode.toString(),
-                            imageUrl: image.url ?? "",
-                            cacheManager: CustomCacheManager.instance,
-                          )
-                        : (image.imageData != null
-                            ? Image(image: Image.memory(image.imageData!).image)
-                            : CachedNetworkImage(
-                                imageUrl: image.url ?? "",
-                                cacheManager: CustomCacheManager.instance,
-                              )),
-                  ),
-                ),
-              ),
-            ],
+          child: ClipRRect(
+            borderRadius: AppRadii.cardBorder,
+            child: Container(
+            // Les logos, souvent sans fond, sur un gris où le blanc comme
+            // le noir se voient.
+            color: widget.type == ImageType.logo ? AppColors.borderStrong : AppColors.surfaceHigh,
+            padding: widget.type == ImageType.logo ? const EdgeInsets.all(AppSpacing.sm) : EdgeInsets.zero,
+            foregroundDecoration: BoxDecoration(
+              borderRadius: AppRadii.cardBorder,
+              border: Border.all(
+                  color: isSelected ? AppColors.textPrimary : Colors.transparent,
+                  width: AppSpacing.xxs,
+                  strokeAlign: BorderSide.strokeAlignInside),
+            ),
+            child: isServerImage
+                ? CachedNetworkImage(
+                    cacheKey: image.hashCode.toString(),
+                    imageUrl: image.url ?? "",
+                    fit: fit,
+                    cacheManager: CustomCacheManager.instance,
+                  )
+                : (image.imageData != null
+                    ? Image.memory(image.imageData!, fit: fit)
+                    : CachedNetworkImage(
+                        imageUrl: image.url ?? "",
+                        fit: fit,
+                        cacheManager: CustomCacheManager.instance,
+                      )),
+          ),
           ),
         ),
       );
@@ -208,7 +208,7 @@ class _EditImageContentState extends ConsumerState<EditImageContent> {
           ),
         ),
         SettingsListTile(
-          label: const Text("Include all languages"),
+          label: const Text("Toutes les langues"),
           trailing: Switch(
             value: includeAllImages,
             onChanged: (value) {
@@ -217,28 +217,25 @@ class _EditImageContentState extends ConsumerState<EditImageContent> {
             },
           ),
         ),
-        Text(
-          hintLabel,
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
+        Text(hintLabel, style: AppTypography.meta),
+        const SizedBox(height: AppSpacing.sm),
         Flexible(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: Stack(
               children: [
                 GridView(
                   shrinkWrap: true,
-                  scrollDirection: Axis.vertical,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    mainAxisSpacing: (8 * decimal) + 8,
-                    crossAxisSpacing: (8 * decimal) + 8,
-                    childAspectRatio: 1.0,
-                    crossAxisCount: posterSize.toInt().clamp(1, double.maxFinite).toInt(),
+                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: tileWidth,
+                    childAspectRatio: ratio,
+                    mainAxisSpacing: AppSpacing.sm,
+                    crossAxisSpacing: AppSpacing.sm,
                   ),
                   children: allImageCards,
                 ),
                 if (loading) const Center(child: CircularProgressIndicator(strokeCap: StrokeCap.round)),
-                if (!loading && allImageCards.isEmpty) Center(child: Text("No ${widget.type.value}s found"))
+                if (!loading && allImageCards.isEmpty) const Center(child: Text("Aucune image trouvée"))
               ],
             ),
           ),

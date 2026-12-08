@@ -48,6 +48,7 @@ import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/refresh_state.dart';
 import 'package:kinos/widgets/pop_up/delete_file.dart';
 import 'package:kinos/widgets/shared/item_actions.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 
 extension ItemBaseModelsBooleans on List<ItemBaseModel> {
   Map<KinosItemType, List<ItemBaseModel>> get groupedItems {
@@ -378,7 +379,7 @@ extension ItemBaseModelExtensions on ItemBaseModel {
         ItemActionButton(
           icon: const Icon(IconsaxPlusLinear.global_refresh),
           action: () async {
-            showRefreshPopup(context, id, detailedName(context.localized) ?? name);
+            showRefreshPopup(context, id, detailedName(context.localized) ?? name, image: KinosWindow.imageOf(this));
           },
           label: Text(context.localized.refreshMetadata),
         ),

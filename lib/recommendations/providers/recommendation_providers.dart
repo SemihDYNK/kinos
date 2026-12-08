@@ -2,6 +2,8 @@ import 'package:kinos/letterboxd/letterboxd_model.dart';
 import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/letterboxd/letterboxd_matching.dart';
 import 'package:kinos/letterboxd/letterboxd_providers.dart';
+export 'package:kinos/recommendations/library_index/library_index_provider.dart'
+    show unwatchedLibraryFirstPageProvider;
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +29,7 @@ import 'package:kinos/recommendations/adapters/recommendation_cache_adapter.dart
 import 'package:kinos/recommendations/engine/arr_added_date_ranking.dart';
 import 'package:kinos/recommendations/engine/arr_jellyfin_dedup.dart';
 import 'package:kinos/recommendations/engine/paginated_fetch.dart';
+import 'package:kinos/recommendations/library_index/library_index_provider.dart';
 import 'package:kinos/recommendations/engine/recommendation_scorer.dart';
 import 'package:kinos/recommendations/engine/taste_profile_builder.dart';
 import 'package:kinos/recommendations/models/scored_candidate.dart';
@@ -58,8 +61,35 @@ const _itemTypes = [BaseItemKind.movie, BaseItemKind.series];
 /// `enableUserData: true` explicite — Jellyfin le suppose par défaut sur
 /// ces routes, mais ne pas dépendre d'un défaut implicite pour la seule
 /// donnée qui détermine si un signal se déclenche.
+///
+/// Vue de [libraryIndexProvider] ; la requête ci-dessous ne sert plus que
+/// si [useLibraryIndex] est coupé.
 final playedItemsProvider =
-    FutureProvider.autoDispose<List<ItemBaseModel>>((ref) async {
+    FutureProvider.autoDispose<List<ItemBaseModel>>((ref) {
+  if (useLibraryIndex) return _libraryView(ref, played: true);
+  return _playedItems(ref);
+});
+
+/// Une moitié de l'index, recalculée à chacune de ses publications.
+FutureOr<List<ItemBaseModel>> _libraryView(Ref ref, {required bool played}) {
+  final overrides = ref.watch(libraryPlayedOverridesProvider);
+  List<ItemBaseModel> pick(List<ItemBaseModel> all) => [
+        for (final item in all)
+          if ((overrides[item.id] ?? item.userData.played) == played)
+            overrides[item.id] == null
+                ? item
+                : item.copyWith(
+                    userData: item.userData.copyWith(played: played))
+      ];
+  // Sur la seule liste : une relance qui republie la même ne recalcule
+  // rien en aval.
+  final ready =
+      ref.watch(libraryIndexProvider.select((index) => index.valueOrNull));
+  if (ready != null) return pick(ready);
+  return ref.read(libraryIndexProvider.future).then(pick);
+}
+
+Future<List<ItemBaseModel>> _playedItems(Ref ref) async {
   final api = ref.read(jellyApiProvider);
   final response = await api.usersUserIdItemsGet(
     isPlayed: true,
@@ -71,7 +101,7 @@ final playedItemsProvider =
           ?.map((e) => ItemBaseModel.fromBaseDto(e, ref))
           .toList() ??
       const [];
-});
+}
 
 /// Films/séries repris ou abandonnés — alimente `buildJellyfinWatchEvents`
 /// (abandon précoce/tardif) et sert aussi à exclure ce qui est "en
@@ -115,33 +145,21 @@ const useConcurrentUnwatchedFetch = true;
 const unwatchedFetchPageSize = 200;
 const unwatchedFetchConcurrency = 4;
 
-/// Premier sous-ensemble "suffisant" de la bibliothèque "non vus" — la
-/// première page seule, publiée dès qu'elle répond, bien avant que
-/// [unwatchedLibraryProvider] lui-même n'aboutisse avec l'ensemble
-/// complet. `null` avant que cette première page ne réponde, et remis à
-/// `null` au tout début de chaque nouveau calcul de
-/// [unwatchedLibraryProvider] — jamais un résidu d'un calcul précédent
-/// affiché comme s'il était frais.
-///
-/// Consommé uniquement par `homeCatalogInventoryResultProvider`
-/// (`home_catalog_providers.dart`), pour les catégories dont l'identité
-/// ne dépend pas de la représentativité de l'échantillon (bien notés
-/// films/séries, longs métrages — un simple filtre, jamais une
-/// sélection parmi plusieurs). Délibérément pas utilisé pour "genres
-/// étroits"/"décennies" (l'ensemble des rangées elles-mêmes pourrait
-/// changer entre l'aperçu et la version complète) ni pour les rangées
-/// par graine (un sous-ensemble biaisé pourrait faire remonter un trait
-/// différent, donc un titre de rangée différent).
-final unwatchedLibraryFirstPageProvider =
-    StateProvider<List<ItemBaseModel>?>((ref) => null);
-
 /// Bibliothèque Jellyfin non vue — source de candidats "normale" (cf.
 /// spec § Sources). `isPlayed: false` exclut déjà ce qui est terminé ;
 /// l'exclusion "en cours" (resumable) se fait via `excludedIds` au
 /// moment du score, pas ici, pour ne dépendre que d'un seul filtre côté
 /// serveur par requête.
+///
+/// Vue de [libraryIndexProvider] ; le téléchargement ci-dessous ne sert
+/// plus que si [useLibraryIndex] est coupé.
 final unwatchedLibraryProvider =
-    FutureProvider.autoDispose<List<ItemBaseModel>>((ref) async {
+    FutureProvider.autoDispose<List<ItemBaseModel>>((ref) {
+  if (useLibraryIndex) return _libraryView(ref, played: false);
+  return _unwatchedLibrary(ref);
+});
+
+Future<List<ItemBaseModel>> _unwatchedLibrary(Ref ref) async {
   final api = ref.read(jellyApiProvider);
   final preview = ref.read(unwatchedLibraryFirstPageProvider.notifier);
   var active = true;
@@ -193,7 +211,7 @@ final unwatchedLibraryProvider =
   );
 
   return result.items;
-});
+}
 
 /// Bibliothèque Radarr/Sonarr, toutes instances configurées — source des
 /// candidats "intention pure" (cf. spec).

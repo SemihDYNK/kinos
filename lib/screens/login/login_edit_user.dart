@@ -2,102 +2,80 @@ import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:iconsax_plus/iconsax_plus.dart';
 import 'package:intl/intl.dart';
 
 import 'package:kinos/models/account_model.dart';
 import 'package:kinos/providers/auth_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
-import 'package:kinos/util/list_padding.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 
 class LoginEditUser extends ConsumerWidget {
   final AccountModel user;
   final ValueChanged<String>? onTapServer;
   const LoginEditUser({required this.user, this.onTapServer, super.key});
 
+  Widget _line(String label, String value, {VoidCallback? onTap}) {
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+      child: Row(
+        children: [
+          Text(label, style: AppTypography.meta),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(value, textAlign: TextAlign.end, style: AppTypography.cardTitle),
+          ),
+        ],
+      ),
+    );
+    if (onTap == null) return row;
+    return FocusRing(borderRadius: AppRadii.controlBorder, onActivate: onTap, child: row);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return GlassAlertDialog(
-      title: Center(child: Text(user.name)),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Divider(),
-          if (user.credentials.serverName.isNotEmpty)
-            Row(
-              children: [
-                const Icon(Icons.dns_rounded),
-                const SizedBox(width: 8),
-                Text(user.credentials.serverName),
-              ],
-            ),
-          if (user.credentials.url.isNotEmpty)
-            Row(
-              children: [
-                const Icon(Icons.http_rounded),
-                const SizedBox(width: 8),
-                Text(user.credentials.url),
-                if (onTapServer != null) ...{
-                  const SizedBox(width: 8),
-                  IconButton.filledTonal(
-                    onPressed: () {
-                      onTapServer?.call(user.credentials.url);
-                    },
-                    icon: const Icon(
-                      Icons.send_rounded,
-                    ),
-                  )
-                }
-              ],
-            ),
-          Row(
-            children: [
-              Icon(user.authMethod.icon),
-              const SizedBox(width: 8),
-              Text(user.authMethod.name(context)),
-            ],
+    final locale = context.localized.localeName;
+    final url = user.credentials.url;
+    return GlassDialog(
+      child: KinosWindow(
+        kind: 'Profil',
+        title: user.name,
+        hints: const [KeyHint('Échap', 'fermer')],
+        actions: [
+          OutlinedButton(
+            style: const ButtonStyle(foregroundColor: WidgetStatePropertyAll(AppColors.error)),
+            onPressed: () async {
+              await ref.read(sharedUtilityProvider).removeAccount(user);
+              await ref.read(authProvider.notifier).getSavedAccounts();
+              if (context.mounted) {
+                Navigator.of(context).pop();
+              }
+            },
+            child: const Text('Retirer ce profil'),
           ),
-          Row(
+          FilledButton(
+            autofocus: true,
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(context.localized.close),
+          ),
+        ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(IconsaxPlusBold.clock),
-              const SizedBox(width: 8),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.start,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(DateFormat.yMMMEd(context.localized.localeName).format(user.lastUsed)),
-                  Text(DateFormat.Hms(context.localized.localeName).format(user.lastUsed)),
-                ],
+              if (user.credentials.serverName.isNotEmpty) _line('Serveur', user.credentials.serverName),
+              if (url.isNotEmpty)
+                _line('Adresse', url, onTap: onTapServer == null ? null : () => onTapServer!(url)),
+              _line('Connexion', user.authMethod.name(context)),
+              _line(
+                'Dernière utilisation',
+                '${DateFormat.yMMMEd(locale).format(user.lastUsed)}, ${DateFormat.Hm(locale).format(user.lastUsed)}',
               ),
             ],
           ),
-          const Divider(),
-          Tooltip(
-            message: "Removes the user and forces a logout",
-            waitDuration: const Duration(milliseconds: 500),
-            child: SizedBox(
-              height: 50,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  iconColor: Colors.white,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () async {
-                  await ref.read(sharedUtilityProvider).removeAccount(user);
-                  await ref.read(authProvider.notifier).getSavedAccounts();
-                  if (context.mounted) {
-                    Navigator.of(context).pop();
-                  }
-                },
-                icon: const Icon(Icons.remove_rounded),
-                label: const Text("Remove user"),
-              ),
-            ),
-          ),
-        ].addPadding(const EdgeInsets.symmetric(vertical: 8)),
+        ),
       ),
     );
   }

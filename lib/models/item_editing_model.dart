@@ -33,6 +33,7 @@ class EditItemsProvider {
     switch (type) {
       case jelly.ImageType.primary:
       case jelly.ImageType.logo:
+      case jelly.ImageType.thumb:
         {
           if (selected == null) return;
           if (selected?.imageData != null) {
@@ -82,6 +83,9 @@ class ItemEditingModel {
   final EditItemsProvider primary;
   final EditItemsProvider logo;
   final EditItemsProvider backdrop;
+
+  /// La vignette 16:9 (« Continuer à regarder »).
+  final EditItemsProvider thumb;
   final bool saving;
   ItemEditingModel({
     this.item,
@@ -92,6 +96,7 @@ class ItemEditingModel {
     this.primary = const EditItemsProvider(),
     this.logo = const EditItemsProvider(),
     this.backdrop = const EditItemsProvider(),
+    this.thumb = const EditItemsProvider(),
     this.saving = false,
   });
 
@@ -170,6 +175,7 @@ class ItemEditingModel {
     EditItemsProvider? primary,
     EditItemsProvider? logo,
     EditItemsProvider? backdrop,
+    EditItemsProvider? thumb,
     bool? saving,
   }) {
     return ItemEditingModel(
@@ -181,6 +187,7 @@ class ItemEditingModel {
       primary: primary ?? this.primary,
       logo: logo ?? this.logo,
       backdrop: backdrop ?? this.backdrop,
+      thumb: thumb ?? this.thumb,
       saving: saving ?? this.saving,
     );
   }

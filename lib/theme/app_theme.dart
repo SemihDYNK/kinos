@@ -303,6 +303,64 @@ abstract final class AppMaterial {
   static const thumbGlow = Color(0x4DFAFAFA);
   static const thumbGlowBlur = 12.0;
 
+  /// Boutons de verre : la lueur du bas suit leur contour, en croissant
+  /// glissé vers la droite. Mesures pour un bouton de
+  /// [buttonReferenceHeight], mises à l'échelle des autres : décalage,
+  /// flou et agrandissement de la forme qui la découpe.
+  static const buttonReferenceHeight = 46.0;
+  static const buttonGlowOffset = Offset(-4, -9);
+  static const buttonGlowBlur = 9.0;
+  static const buttonGlowInset = 7.0;
+
+  /// Les panneaux de la taille d'une commande (sélecteur de pistes,
+  /// onglets, puces) reçoivent la même lumière que les boutons ; les
+  /// badges, plus petits, et les grands panneaux gardent la lueur en bande.
+  static const controlMinHeight = 30.0;
+  static const controlMaxHeight = 72.0;
+  static const controlScaleMin = .6;
+  static const controlScaleMax = 1.25;
+
+  /// Sa force : dans la teinte claire d'une fiche, puis en blanc ailleurs ;
+  /// ce qu'elle gagne au survol ; en blanc sur le bouton principal.
+  static const buttonGlowTint = .30;
+  static const buttonGlowNeutral = .10;
+  static const buttonGlowActive = .10;
+  static const primaryGlow = .34;
+
+  /// Le point de brillance : le liseré s'avive vers 10 h (angle et
+  /// demi-largeur, en fraction de tour depuis 3 h), et un reflet très
+  /// léger se pose en haut à gauche. Dans la teinte vive d'une fiche,
+  /// jamais en blanc ; en blanc atténué ailleurs.
+  static const shineAngle = .617;
+  static const shineSpread = .106;
+  static const shineNeutral = .7;
+  static const shineSpot = .14;
+  static const shineSpotCenter = Alignment(-.44, -.76);
+  static const shineSpotSize = Size(.6, .46);
+  static const shineSpotFade = .7;
+
+  /// Le reflet se mesure sur le bout gauche d'une forme large : au plus
+  /// cette part de sa hauteur.
+  static const shineSpotReach = 3.0;
+
+  /// La teinte vive, tirée de la teinte claire : pleinement saturée, à
+  /// peine plus sombre. Une teinte presque grise le reste.
+  static const vividSaturationFloor = .08;
+  static const vividLightnessDrop = .03;
+
+  /// Bouton principal : liserés du haut et du bas, plus marqués que sur
+  /// le verre, et la même lumière que lui (croissant du bas, point de
+  /// brillance), en blanc sur son aplat ; autour, une bande de verre bordée d'un trait fin, et sur
+  /// une fiche un halo de la teinte, avivé au survol.
+  static const primaryHighlight = Color(0x73FFFFFF);
+  static const primaryLowlight = Color(0x29FFFFFF);
+  static const primaryMountWidth = 2.0;
+  static const primaryMount = .38;
+  static const primaryMountEdge = .26;
+  static const primaryHalo = .26;
+  static const primaryHaloActive = .38;
+  static const primaryHaloBlur = 22.0;
+
   /// Formes rondes : boutons, puces, onglets, segments.
   static const pill = BorderRadius.all(Radius.circular(999));
   static const pillShape = StadiumBorder();
@@ -472,6 +530,10 @@ abstract final class AppDetailLayout {
   /// étoiles du bouton et de la saisie.
   static const ratingButtonHeight = 40.0;
   static const ratingStarSize = 16.0;
+
+  /// Le cercle du bouton « vu » : il occupe près des deux tiers du bouton,
+  /// sans en changer la taille.
+  static const watchedIconSize = 30.0;
   static const ratingDialogStarSize = 44.0;
 
   /// Marque d'une critique sous la note d'un ami.
@@ -948,6 +1010,39 @@ abstract final class AppManagementLayout {
   static const statusDotSize = 8.0;
 }
 
+/// Fenêtres portées par un titre (cadre « bandeau d'image ») : largeurs,
+/// hauteur du bandeau et voile qui garde le titre lisible sur l'image.
+abstract final class AppWindow {
+  static const width = 560.0;
+  static const wideWidth = 800.0;
+  static const headerHeight = 200.0;
+  static const compactHeaderHeight = 150.0;
+
+  /// En dessous de cette hauteur d'écran, le bandeau reste compact.
+  static const shortScreen = 720.0;
+  static const veil = LinearGradient(
+    begin: Alignment.bottomCenter,
+    end: Alignment.topCenter,
+    stops: [0, .65, 1],
+    colors: [Color(0xD9000000), Color(0x00000000), Color(0x00000000)],
+  );
+  static const checkSize = 20.0;
+
+  /// Largeurs maximales des vignettes de l'éditeur d'images.
+  static const posterTileWidth = 160.0;
+  static const backdropTileWidth = 380.0;
+  static const logoTileWidth = 260.0;
+  static const logoRatio = 2.4;
+  static const avatarSize = 144.0;
+  static const cropSize = 320.0;
+
+  /// Une affiche de la grille des résultats d'identification, avec son
+  /// titre et son année.
+  static const resultWidth = 180.0;
+  static const resultHeight = 300.0;
+  static const checkRadius = BorderRadius.all(Radius.circular(6));
+}
+
 /// Largeur des menus contextuels : assez pour un titre, jamais une colonne.
 abstract final class AppMenu {
   static const minWidth = 240.0;
@@ -1057,6 +1152,8 @@ abstract final class AppDurations {
   static const hover = Duration(milliseconds: 120);
   static const selection = Duration(milliseconds: 240);
   static const favourite = Duration(milliseconds: 400);
+  /// Glissement d’une rangée de jaquettes à l’appui sur un chevron.
+  static const rowScroll = Duration(milliseconds: 360);
   static const posterHover = Duration(milliseconds: 260);
   static const navigationExpand = Duration(milliseconds: 320);
   static const navigationCollapse = Duration(milliseconds: 220);

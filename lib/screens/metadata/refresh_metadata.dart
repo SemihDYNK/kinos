@@ -1,23 +1,23 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/jellyfin/enum_models.dart';
+import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/providers/user_provider.dart';
-import 'package:kinos/screens/settings/settings_list_tile.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
-import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/enum_selection.dart';
-import 'package:kinos/widgets/shared/item_actions.dart';
+import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 
-Future<void> showRefreshPopup(BuildContext context, String itemId, String itemName) async {
+Future<void> showRefreshPopup(
+    BuildContext context, String itemId, String itemName,
+    {ImageData? image}) async {
   return showDialog(
     context: context,
-    builder: (context) => RefreshPopupDialog(
-      itemId: itemId,
-      name: itemName,
+    builder: (context) => GlassDialog(
+      child: RefreshPopupDialog(itemId: itemId, name: itemName, image: image),
     ),
   );
 }
@@ -25,11 +25,14 @@ Future<void> showRefreshPopup(BuildContext context, String itemId, String itemNa
 class RefreshPopupDialog extends ConsumerStatefulWidget {
   final String itemId;
   final String name;
+  final ImageData? image;
 
-  const RefreshPopupDialog({required this.itemId, required this.name, super.key});
+  const RefreshPopupDialog(
+      {required this.itemId, required this.name, this.image, super.key});
 
   @override
-  ConsumerState<ConsumerStatefulWidget> createState() => _RefreshPopupDialogState();
+  ConsumerState<ConsumerStatefulWidget> createState() =>
+      _RefreshPopupDialogState();
 }
 
 class _RefreshPopupDialogState extends ConsumerState<RefreshPopupDialog> {
@@ -37,103 +40,78 @@ class _RefreshPopupDialogState extends ConsumerState<RefreshPopupDialog> {
   bool replaceAllMetadata = false;
   bool replaceTrickplayImages = false;
 
+  Future<void> _refresh() async {
+    await KinosSnack.showResponse(
+      ref.read(userProvider.notifier).refreshMetaData(
+            widget.itemId,
+            metadataRefreshMode: refreshMode,
+            replaceAllMetadata: replaceAllMetadata,
+          ),
+      successTitle: context.localized.scanningName(widget.name),
+    );
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Widget _toggle(String label, bool value, ValueChanged<bool> onChanged) =>
+      KinosCheckRow(
+        label: label,
+        value: value,
+        mark: Switch(value: value, onChanged: onChanged),
+        onTap: () => onChanged(!value),
+      );
+
   @override
   Widget build(BuildContext context) {
-    return GlassDialog(
-      child: Card(
-        color: Theme.of(context).colorScheme.surface,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-              maxWidth: AdaptiveLayout.inputDeviceOf(context) == InputDevice.pointer ? 700 : double.infinity),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                color: Theme.of(context).colorScheme.surface,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          context.localized.refreshPopup(widget.name),
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+    return KinosWindow(
+      kind: context.localized.refreshMetadata,
+      title: widget.name,
+      image: widget.image,
+      compact: true,
+      hints: const [KeyHint('Échap', 'fermer')],
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.localized.cancel),
+        ),
+        FilledButton(
+          onPressed: _refresh,
+          child: Text(context.localized.refresh),
+        ),
+      ],
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: AppSpacing.sm),
+            for (final mode in MetadataRefresh.values)
+              KinosCheckRow(
+                round: true,
+                autofocus: mode == refreshMode,
+                label: mode.label(context),
+                value: mode == refreshMode,
+                onTap: () => setState(() => refreshMode = mode),
               ),
-              const Divider(),
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: EnumBox(
-                  current: refreshMode.label(context),
-                  autoFocus: AdaptiveLayout.inputDeviceOf(context) == InputDevice.dPad,
-                  itemBuilder: (context) => MetadataRefresh.values
-                      .map((value) => ItemActionButton(
-                            label: Text(value.label(context)),
-                            action: () => setState(() {
-                              refreshMode = value;
-                            }),
-                          ))
-                      .toList(),
-                ),
+            if (refreshMode != MetadataRefresh.defaultRefresh) ...[
+              const SizedBox(height: AppSpacing.sm),
+              _toggle(
+                context.localized.replaceExistingImages,
+                replaceAllMetadata,
+                (value) => setState(() => replaceAllMetadata = value),
               ),
-              if (refreshMode != MetadataRefresh.defaultRefresh) ...[
-                SettingsListTile(
-                  label: Text(context.localized.replaceExistingImages),
-                  onTap: () => setState(() => replaceAllMetadata = !replaceAllMetadata),
-                  trailing: Switch(
-                    value: replaceAllMetadata,
-                    onChanged: (value) => setState(() => replaceAllMetadata = value),
-                  ),
-                ),
-                SettingsListTile(
-                  label: Text(context.localized.regenerateTrickplayImages),
-                  onTap: () => setState(() => replaceTrickplayImages = !replaceTrickplayImages),
-                  trailing: Switch(
-                    value: replaceTrickplayImages,
-                    onChanged: (value) => setState(() => replaceTrickplayImages = value),
-                  ),
-                ),
-              ],
-              SettingsListTile(
-                label: Text(
-                  context.localized.refreshPopupContentMetadata,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
+              _toggle(
+                context.localized.regenerateTrickplayImages,
+                replaceTrickplayImages,
+                (value) => setState(() => replaceTrickplayImages = value),
               ),
-              const Divider(),
-              Container(
-                color: Theme.of(context).colorScheme.surface,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      FilledButton(
-                          onPressed: () async {
-                            await KinosSnack.showResponse(
-                              ref.read(userProvider.notifier).refreshMetaData(
-                                    widget.itemId,
-                                    metadataRefreshMode: refreshMode,
-                                    replaceAllMetadata: replaceAllMetadata,
-                                  ),
-                              successTitle: context.localized.scanningName(widget.name),
-                            );
-
-                            Navigator.of(context).pop();
-                          },
-                          child: Text(context.localized.refresh)),
-                    ],
-                  ),
-                ),
-              )
             ],
-          ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Text(context.localized.refreshPopupContentMetadata,
+                  style: AppTypography.meta),
+            ),
+          ],
         ),
       ),
     );

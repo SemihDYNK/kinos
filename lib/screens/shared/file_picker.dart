@@ -2,6 +2,7 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/screens/shared/outlined_text_field.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:flutter/foundation.dart';
 // ignore: depend_on_referenced_packages
@@ -38,12 +39,10 @@ class FilePickerBar extends ConsumerStatefulWidget {
   final Function(String url)? urlPicked;
   final Set<String> extensions;
   final bool multipleFiles;
-  final double stripesAngle;
   const FilePickerBar({
     this.onFilesPicked,
     this.urlPicked,
     this.multipleFiles = false,
-    this.stripesAngle = -0.90,
     this.extensions = const {},
     super.key,
   });
@@ -59,9 +58,6 @@ class _FilePickerBarState extends ConsumerState<FilePickerBar> {
 
   @override
   Widget build(BuildContext context) {
-    final offColor = Theme.of(context).colorScheme.secondaryContainer;
-    final onColor = Theme.of(context).colorScheme.secondaryContainer.withValues(alpha: 0.7);
-    final contentColor = Theme.of(context).colorScheme.onSecondaryContainer;
     return DropTarget(
       enable: !inputField,
       onDragEntered: (details) => setState(() => dragStart = true),
@@ -96,15 +92,11 @@ class _FilePickerBarState extends ConsumerState<FilePickerBar> {
       onDragExited: (details) => setState(() => dragStart = false),
       child: Container(
         constraints: const BoxConstraints(minHeight: 50, minWidth: 50),
+        margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         decoration: BoxDecoration(
-          color: Colors.grey,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment(widget.stripesAngle, -0),
-            stops: [0.0, 0.5, 0.5, 1],
-            colors: [offColor, offColor, onColor, onColor],
-            tileMode: TileMode.repeated,
-          ),
+          color: dragStart ? AppMaterial.activeFill : AppMaterial.idleFill,
+          borderRadius: AppRadii.controlBorder,
+          border: Border.all(color: dragStart ? AppColors.focus : AppMaterial.idleEdge),
         ),
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 250),
@@ -126,25 +118,17 @@ class _FilePickerBarState extends ConsumerState<FilePickerBar> {
                     if (AdaptiveLayout.of(context).isDesktop || kIsWeb)
                       Row(
                         children: [
-                          Text(
-                            widget.multipleFiles ? "drop multiple file(s)" : "drop a file",
-                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: contentColor),
-                          ),
-                          const SizedBox(width: 12),
-                          Icon(
-                            IconsaxPlusBold.folder_add,
-                            color: contentColor,
-                          )
+                          const Icon(IconsaxPlusLinear.folder_add),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(widget.multipleFiles ? "Déposer des images ici" : "Déposer une image ici",
+                              style: AppTypography.meta),
                         ],
                       ),
                     TextButton(
                       onPressed: () => setState(() => inputField = true),
-                      child: Text(
-                        "enter a url",
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: contentColor),
-                      ),
+                      child: const Text("Coller une adresse"),
                     ),
-                    FilledButton(
+                    OutlinedButton(
                       onPressed: dragStart
                           ? null
                           : () async {
@@ -169,12 +153,7 @@ class _FilePickerBarState extends ConsumerState<FilePickerBar> {
                               }
                               FilePicker.platform.clearTemporaryFiles();
                             },
-                      child: Text(
-                        widget.multipleFiles ? "file(s) picker" : "file picker",
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              color: Theme.of(context).colorScheme.onPrimary,
-                            ),
-                      ),
+                      child: const Text("Choisir un fichier"),
                     ),
                   ],
                 ),

@@ -33,6 +33,7 @@ class _SectionsState extends ConsumerState<LetterboxdHomeSections> {
       ref.read(letterboxdHomeRefreshProvider.notifier).ensure();
       // Les films vus ailleurs depuis la dernière fois (au cinéma…).
       ref.read(letterboxdDiarySyncProvider.notifier).sync();
+      ref.read(letterboxdFriendsSyncProvider.notifier).startup();
     });
   }
 

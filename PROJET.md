@@ -148,6 +148,24 @@ v0.21.0 a été proposée pour les publier, pas encore préparée.
   coup. Saisons en capsule, épisodes sans spoil.
 - **Mouvement** : jamais deux contenus superposés, menus en cascade.
 
+## v0.21.0 (8 décembre)
+
+- **Rangée « Du moment »** (`lib/seasonal/`) : une période de l'année à la
+  fois (`Season.at`), films de la bibliothèque puis à demander (Seerr),
+  silencieuse hors période ou sous six titres.
+- **Index local de la bibliothèque** : synchronisation incrémentale, lue
+  par les rangées de l'accueil — conception et mesures dans
+  `docs/superpowers/specs/2026-12-07-index-bibliotheque-design.md`.
+- **Fenêtres** (`lib/widgets/shared/kinos_window.dart`) : titre sur son
+  image, raccourcis en pied. Collections, playlists, métadonnées,
+  téléchargements, connexion rapide, profils.
+- **Photo de profil** (`lib/profiles/profile_photo*.dart`), enregistrée
+  sur Jellyfin ; **onglet Vignette** (image Thumb) dans l'éditeur.
+- **Bibliothèques** : `FilterMenu`, plus de panneau latéral ni de dialogue.
+- La page saison est supprimée : la fiche série s'ouvre sur la saison.
+- À noter : sur desktop, Favoris et Téléchargements n'ont pas d'entrée
+  dans la barre latérale.
+
 ## v0.19.0 (29 novembre)
 
 - **Intro Galaxie** (style par défaut sous Linux ; ailleurs la galerie, la

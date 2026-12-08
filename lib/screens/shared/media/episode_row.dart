@@ -132,13 +132,15 @@ class _EpisodeRowState extends ConsumerState<EpisodeRow> {
               );
             },
           ),
+          // Les flèches restent dans la rangée : hors de ses limites, un
+          // bouton ne reçoit pas la souris, et la survoler l'efface.
           Positioned(
-              left: -AppSpacing.lg,
+              left: AppSpacing.xs,
               top: _width * 9 / 32 - AppSpacing.md,
               child:
                   arrow(Icons.chevron_left_rounded, 'Épisodes précédents', -1)),
           Positioned(
-              right: -AppSpacing.lg,
+              right: AppSpacing.xs,
               top: _width * 9 / 32 - AppSpacing.md,
               child:
                   arrow(Icons.chevron_right_rounded, 'Épisodes suivants', 1)),

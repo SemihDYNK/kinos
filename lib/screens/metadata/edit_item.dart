@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
@@ -11,14 +12,18 @@ import 'package:kinos/screens/metadata/edit_screens/edit_image_content.dart';
 import 'package:kinos/screens/shared/adaptive_dialog.dart';
 import 'package:kinos/screens/shared/animated_fade_size.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/refresh_state.dart';
+import 'package:kinos/widgets/shared/glass_button.dart' show glassIconButtonStyle;
+import 'package:kinos/widgets/shared/kinos_window.dart';
 
 enum MetaEditOptions {
   general,
   primary,
   logo,
+  thumb,
   backdrops,
   advanced;
 
@@ -28,6 +33,7 @@ enum MetaEditOptions {
         MetaEditOptions.general => context.localized.general,
         MetaEditOptions.primary => context.localized.primary,
         MetaEditOptions.logo => context.localized.logo(1),
+        MetaEditOptions.thumb => 'Vignette',
         MetaEditOptions.backdrops => context.localized.backdrop(1),
         MetaEditOptions.advanced => context.localized.advanced
       };
@@ -40,6 +46,7 @@ Future<ItemBaseModel?> showEditItemPopup(
     MetaEditOptions.general,
     MetaEditOptions.primary,
     MetaEditOptions.logo,
+    MetaEditOptions.thumb,
     MetaEditOptions.backdrops,
     MetaEditOptions.advanced,
   },
@@ -104,101 +111,94 @@ class _EditDialogSwitcherState extends ConsumerState<EditDialogSwitcher> with Ti
 
     Map<MetaEditOptions, Widget> widgets = Map.fromEntries(
       {
-        MetaEditOptions.general: EditFields(fields: generalFields, json: state),
-        MetaEditOptions.primary: const EditImageContent(type: ImageType.primary),
-        MetaEditOptions.logo: const EditImageContent(type: ImageType.logo),
-        MetaEditOptions.backdrops: const EditImageContent(type: ImageType.backdrop),
-        MetaEditOptions.advanced: EditFields(fields: advancedFields, json: state),
+        MetaEditOptions.general: EditFields(
+            key: const ValueKey(MetaEditOptions.general),
+            fields: generalFields,
+            json: state),
+        MetaEditOptions.primary: const EditImageContent(
+            key: ValueKey(ImageType.primary), type: ImageType.primary),
+        MetaEditOptions.logo: const EditImageContent(
+            key: ValueKey(ImageType.logo), type: ImageType.logo),
+        MetaEditOptions.thumb: const EditImageContent(
+            key: ValueKey(ImageType.thumb), type: ImageType.thumb),
+        MetaEditOptions.backdrops: const EditImageContent(
+            key: ValueKey(ImageType.backdrop), type: ImageType.backdrop),
+        MetaEditOptions.advanced: EditFields(
+            key: const ValueKey(MetaEditOptions.advanced),
+            fields: advancedFields,
+            json: state),
       }.entries.where((entry) => widget.options.contains(entry.key)),
     );
 
-    return Column(
-      spacing: 8,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(top: 16),
-          child: Row(
-            mainAxisSize: MainAxisSize.max,
-            children: [
-              Expanded(
-                child: Text(
-                  currentItem?.detailedName(context.localized) ?? currentItem?.name ?? "",
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 2,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
+    final title = currentItem?.detailedName(context.localized) ??
+        currentItem?.name ??
+        "";
+
+    Future<void> save() async {
+      if (saving) return;
+      final response = await KinosSnack.showResponse(
+        ref.read(editItemProvider.notifier).saveInformation(widgets.keys.toSet()),
+        successTitle: context.localized.metaDataSavedFor(title),
+      );
+      if (response.isSuccess) {
+        widget.refreshOnClose(true);
+      }
+      if (context.mounted) Navigator.of(context).pop();
+    }
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.enter, control: true): save,
+      },
+      child: KinosWindow(
+        kind: context.localized.editMetadata,
+        title: title,
+        image: KinosWindow.imageOf(currentItem),
+        width: AppWindow.wideWidth,
+        compact: true,
+        headerAction: IconButton(
+          style: glassIconButtonStyle,
+          tooltip: context.localized.refresh,
+          autofocus: AdaptiveLayout.inputDeviceOf(context) == InputDevice.dPad,
+          onPressed: () => refreshEditor(),
+          icon: const Icon(IconsaxPlusLinear.refresh),
+        ),
+        hints: const [
+          KeyHint('Ctrl Entrée', 'enregistrer'),
+          KeyHint('Échap', 'fermer'),
+        ],
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(context.localized.close),
+          ),
+          FilledButton(
+            onPressed: saving ? null : save,
+            child: saving
+                ? const SizedBox.square(
+                    dimension: AppWindow.checkSize,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(context.localized.save),
+          ),
+        ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            KinosWindowTabs(
+              labels: [for (final value in widgets.keys) value.label(context)],
+              active: selectedTabIndex,
+              onSelected: (index) => setState(() => selectedTabIndex = index),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Flexible(
+              child: AnimatedFadeSize(
+                child: widgets.values.elementAt(selectedTabIndex),
               ),
-              IconButton(
-                  autofocus: AdaptiveLayout.inputDeviceOf(context) == InputDevice.dPad,
-                  onPressed: () => refreshEditor(),
-                  icon: const Icon(
-                    IconsaxPlusLinear.refresh,
-                  ))
-            ],
-          ),
+            ),
+          ],
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: SegmentedButton(
-            segments: widgets.keys
-                .map(
-                  (value) => ButtonSegment(
-                    value: value,
-                    label: Text(value.label(context)),
-                  ),
-                )
-                .toList(),
-            selected: {widgets.keys.elementAt(selectedTabIndex)},
-            showSelectedIcon: false,
-            onSelectionChanged: (newSelection) {
-              setState(() {
-                selectedTabIndex = widgets.keys.toList().indexOf(newSelection.first);
-              });
-            },
-          ),
-        ),
-        Flexible(
-          child: AnimatedFadeSize(
-            child: widgets.values.elementAt(selectedTabIndex),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(bottom: 16),
-          child: Row(
-            mainAxisSize: MainAxisSize.max,
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              ElevatedButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.localized.close)),
-              const SizedBox(width: 16),
-              FilledButton(
-                onPressed: saving
-                    ? null
-                    : () async {
-                        final response = await KinosSnack.showResponse(
-                          ref.read(editItemProvider.notifier).saveInformation(widgets.keys.toSet()),
-                          successTitle: context.localized.metaDataSavedFor(
-                            currentItem?.detailedName(context.localized) ?? currentItem?.name ?? "",
-                          ),
-                        );
-                        if (response.isSuccess) {
-                          widget.refreshOnClose(true);
-                        }
-                        Navigator.of(context).pop();
-                      },
-                child: saving
-                    ? SizedBox(
-                        width: 21,
-                        height: 21,
-                        child: CircularProgressIndicator(
-                            backgroundColor: Theme.of(context).colorScheme.onPrimary, strokeCap: StrokeCap.round),
-                      )
-                    : Text(context.localized.save),
-              ),
-            ],
-          ),
-        )
-      ],
+      ),
     );
   }
 }

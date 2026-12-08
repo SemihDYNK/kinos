@@ -355,5 +355,69 @@ void main() {
       expect(saved.reviews.length, 3);
       expect(saved.fullAt, isNotNull);
     });
+
+    test('later passes read the older reviews left behind the cap', () async {
+      final client = FakeClient([friend('ana')], {});
+      client.reviewPages['ana'] = [
+        for (var p = 0; p < 6; p++)
+          [LetterboxdReview(id: '$p', slug: 's$p', excerpt: 'x')]
+      ];
+      final store = LetterboxdFriendsStore(db, 'P');
+      final sync = LetterboxdFriendsSync(client, store, reviewPagesPerPass: 4);
+      Future<int> backfill() =>
+          sync.backfillReviews('ana', cancelled: () => false);
+      await sync.syncReviews(friend('ana'), cancelled: () => false);
+      expect((await store.reviews('ana'))!.nextPage, 5);
+      client.requested.clear();
+      expect(await backfill(), 2);
+      expect(client.requested, ['reviews:ana:5', 'reviews:ana:6']);
+      final saved = (await store.reviews('ana'))!;
+      expect(saved.reviews.length, 6);
+      expect(saved.nextPage, isNull);
+      expect(await backfill(), 0);
+    });
+
+    test('a cache saved before the history cursor is backfilled', () async {
+      final client = FakeClient([friend('ana')], {});
+      client.reviewPages['ana'] = [
+        for (var p = 0; p < 3; p++)
+          [LetterboxdReview(id: '$p', slug: 's$p', excerpt: 'x')]
+      ];
+      final store = LetterboxdFriendsStore(db, 'P');
+      await db.setSetting('reviews:ana', '{"r":{},"f":1}', scope: store.scope);
+      final sync = LetterboxdFriendsSync(client, store, reviewPagesPerPass: 2);
+      await sync.backfillReviews('ana', cancelled: () => false);
+      expect(client.requested, ['reviews:ana:3']);
+      expect((await store.reviews('ana'))!.reviews.keys, ['s2']);
+    });
+
+    test('a stopped pass resumes after the last friend read', () async {
+      final client =
+          FakeClient([friend('ana'), friend('bob'), friend('cid')], {});
+      final store = LetterboxdFriendsStore(db, 'P');
+      await store.savePass(DateTime.now(), {'ana', 'bob'});
+      await LetterboxdFriendsSync(client, store)
+          .run('me', cancelled: () => false);
+      expect(client.requested.where((r) => !r.startsWith('reviews:')),
+          ['me:1', 'cid:1']);
+      expect(await store.pass(), isNull);
+    });
+
+    test('a backfill batch stops at its page budget', () async {
+      final client = FakeClient([friend('ana')], {});
+      client.reviewPages['ana'] = [
+        for (var p = 0; p < 9; p++)
+          [LetterboxdReview(id: '$p', slug: 's$p', excerpt: 'x')]
+      ];
+      final store = LetterboxdFriendsStore(db, 'P');
+      final sync = LetterboxdFriendsSync(client, store,
+          reviewPagesPerPass: 3, backfillPagesPerRun: 2);
+      await store.saveFriends([friend('ana')]);
+      await sync.syncReviews(friend('ana'), cancelled: () => false);
+      client.requested.clear();
+      expect(await sync.backfill('me', cancelled: () => false), isTrue);
+      expect(client.requested, ['reviews:ana:4', 'reviews:ana:5']);
+      expect((await store.reviews('ana'))!.nextPage, 6);
+    });
   });
 }

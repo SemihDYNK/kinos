@@ -153,11 +153,17 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
   final _headerKey = GlobalKey();
   double? _headerExtent;
 
+  /// La hauteur du bandeau seul.
+  double? _headerHeight;
+
   void _measureHeader() {
     if (!mounted) return;
     final box = _headerKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
-    final extent = box.size.height +
+    _headerHeight = box.size.height;
+    // L'image d'une série descend plus bas que son bandeau : la teinte
+    // reste pleine jusqu'à son pied, où elle se fond.
+    final extent = math.max(box.size.height, _imageReach(context)) +
         (widget.cinematic
             ? (widget.seriesLayout
                 ? AppDetailLayout.seriesTintTailHeight
@@ -167,6 +173,24 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
       setState(() => _headerExtent = extent);
     }
   }
+
+  /// Jusqu'où descend l'image d'une série, depuis le haut de la fiche :
+  /// aussi bas que celle d'un film. Son bandeau, plus court, laisse les
+  /// saisons et les épisodes visibles à l'ouverture, posés sur le bas de
+  /// l'image en fondu. Zéro ailleurs : l'image s'arrête avec le bandeau.
+  double _imageReach(BuildContext context) => widget.seriesLayout
+      ? MediaQuery.sizeOf(context).height *
+          AppDetailLayout.movieViewportFraction
+      : 0;
+
+  Widget _backdrop(BuildContext context, ImageData? image) => MediaArtwork(
+      child: HomeHeroBackdrop(
+          image: image,
+          fallback: switch (MediaNavigationScope.tagOf(context)) {
+            MediaNavigationOrigin origin => origin.image,
+            _ => null,
+          },
+          cinematic: widget.cinematic));
 
   void _pushTitle() {
     final isCurrent = ModalRoute.of(context)?.isCurrent ?? false;
@@ -311,6 +335,16 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
                                       zones: _zones,
                                       hold: _headerExtent ??
                                           MediaQuery.sizeOf(context).height))),
+                          // Sous le bandeau et la suite, pour que les saisons
+                          // et les épisodes passent devant.
+                          if (widget.seriesLayout)
+                            SliverPositioned(
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                height: math.max(
+                                    _headerHeight ?? 0, _imageReach(context)),
+                                child: _backdrop(context, image)),
                           SliverMainAxisGroup(slivers: [
                             SliverToBoxAdapter(child:
                                 LayoutBuilder(builder: (context, constraints) {
@@ -346,20 +380,11 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
                                   child: Stack(
                                       alignment: Alignment.bottomLeft,
                                       children: [
-                                        Positioned.fill(
-                                            child: MediaArtwork(
-                                                child: HomeHeroBackdrop(
-                                                    image: image,
-                                                    fallback: switch (
-                                                        MediaNavigationScope
-                                                            .tagOf(context)) {
-                                                      MediaNavigationOrigin
-                                                        origin =>
-                                                        origin.image,
-                                                      _ => null,
-                                                    },
-                                                    cinematic:
-                                                        widget.cinematic))),
+                                        // L'image d'une série est dans le
+                                        // fond de la fiche, plus bas.
+                                        if (!widget.seriesLayout)
+                                          Positioned.fill(
+                                              child: _backdrop(context, image)),
                                         Padding(
                                             padding:
                                                 EdgeInsetsDirectional.fromSTEB(
@@ -444,7 +469,18 @@ class _TitleBlock extends StatelessWidget {
                     style: iconStyle,
                     tooltip: tooltip,
                     onPressed: callback,
-                    icon: icon)));
+                    // Les icônes prennent la teinte claire de la fiche.
+                    icon: GlassInk(child: icon))));
+    // Le cercle du « vu », agrandi sans grossir le bouton.
+    Widget watched() => Builder(
+        builder: (context) => SizedBox.square(
+            dimension: IconTheme.of(context).size ?? AppNavigation.iconSize,
+            child: OverflowBox(
+                maxWidth: AppDetailLayout.watchedIconSize,
+                maxHeight: AppDetailLayout.watchedIconSize,
+                child: AnimatedWatchedIcon(
+                    selected: widget.isPlayed,
+                    size: AppDetailLayout.watchedIconSize))));
     final parent = widget.parentLink;
     // Le bloc est ancré au bas du bandeau : ce qui arrive en différé en
     // dessous (pistes, amis Letterboxd…) le ferait sauter vers le haut. Sa
@@ -534,15 +570,14 @@ class _TitleBlock extends StatelessWidget {
                           _PopoverAction(
                               popoverBuilder: menu,
                               builder: (toggle) => action(
-                                  AnimatedWatchedIcon(
-                                      selected: widget.isPlayed),
+                                  watched(),
                                   widget.isPlayed
                                       ? 'Vu · modifier la date'
                                       : context.localized.markAsWatched,
                                   toggle))
                         else if (widget.onTogglePlayed != null)
                           action(
-                              AnimatedWatchedIcon(selected: widget.isPlayed),
+                              watched(),
                               widget.isPlayed
                                   ? context.localized.markAsUnwatched
                                   : context.localized.markAsWatched,
