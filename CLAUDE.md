@@ -227,6 +227,10 @@ v0.20.1 (3 décembre) ajoute les fonds maillés aux couleurs de l'image sur
 les fiches et l'accueil.
 v0.20.2 (3 décembre) ajoute le tutoriel de premiers pas et l'aperçu de
 l'intro dans les réglages.
+v0.21.0 (8 décembre) ajoute la rangée « Du moment », l'index local de la
+bibliothèque, les fenêtres à bandeau d'image (`KinosWindow`), la photo de
+profil, l'onglet Vignette et les filtres de bibliothèque en menus
+déroulants — détail dans `PROJET.md`.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 
