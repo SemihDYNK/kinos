@@ -312,11 +312,20 @@ abstract final class AppMaterial {
   static const buttonGlowBlur = 9.0;
   static const buttonGlowInset = 7.0;
 
+  /// Les panneaux de la taille d'une commande (sélecteur de pistes,
+  /// onglets, puces) reçoivent la même lumière que les boutons ; les
+  /// badges, plus petits, et les grands panneaux gardent la lueur en bande.
+  static const controlMinHeight = 30.0;
+  static const controlMaxHeight = 72.0;
+  static const controlScaleMin = .6;
+  static const controlScaleMax = 1.25;
+
   /// Sa force : dans la teinte claire d'une fiche, puis en blanc ailleurs ;
-  /// ce qu'elle gagne au survol.
+  /// ce qu'elle gagne au survol ; en blanc sur le bouton principal.
   static const buttonGlowTint = .30;
   static const buttonGlowNeutral = .10;
   static const buttonGlowActive = .10;
+  static const primaryGlow = .34;
 
   /// Le point de brillance : le liseré s'avive vers 10 h (angle et
   /// demi-largeur, en fraction de tour depuis 3 h), et un reflet très
@@ -330,13 +339,18 @@ abstract final class AppMaterial {
   static const shineSpotSize = Size(.6, .46);
   static const shineSpotFade = .7;
 
+  /// Le reflet se mesure sur le bout gauche d'une forme large : au plus
+  /// cette part de sa hauteur.
+  static const shineSpotReach = 3.0;
+
   /// La teinte vive, tirée de la teinte claire : pleinement saturée, à
   /// peine plus sombre. Une teinte presque grise le reste.
   static const vividSaturationFloor = .08;
   static const vividLightnessDrop = .03;
 
   /// Bouton principal : liserés du haut et du bas, plus marqués que sur
-  /// le verre ; autour, une bande de verre bordée d'un trait fin, et sur
+  /// le verre, et la même lumière que lui (croissant du bas, point de
+  /// brillance), en blanc sur son aplat ; autour, une bande de verre bordée d'un trait fin, et sur
   /// une fiche un halo de la teinte, avivé au survol.
   static const primaryHighlight = Color(0x73FFFFFF);
   static const primaryLowlight = Color(0x29FFFFFF);

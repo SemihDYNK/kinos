@@ -118,9 +118,13 @@ droite, jamais en bande droite ; le liseré s'avive en un seul point de
 brillance vers 10 h, avec un reflet très léger en haut à gauche. Sur une
 fiche, ce point est dans la teinte du film en plus vif, jamais en blanc.
 Pas de second point en bas : ajouté à la lueur, il fait un menton. Les
-panneaux gardent la lueur en bande. Le bouton Lire reste plein, avec ses
-deux liserés, monté dans une bande de verre de 2 px bordée d'un trait fin
-et, sur une fiche, entouré d'un halo de la teinte. Forme : la gélule
+panneaux de la taille d'une commande (sélecteur de pistes, onglets de
+saisons, puces) reçoivent la même lumière ; les badges et les grands
+panneaux (capsule latérale, menus, fenêtres) gardent la lueur en bande.
+Sur une forme large, le point de brillance reste sur l'arrondi du bout
+gauche. Le bouton Lire reste plein, avec ses deux liserés et cette même
+lumière en blanc, monté dans une bande de verre de 2 px bordée d'un trait
+fin et, sur une fiche, entouré d'un halo de la teinte. Forme : la gélule
 (les courbes continues ont été écartées). Sur une fiche, les icônes des
 boutons prennent la teinte claire (`GlassInk`), les libellés restent
 blancs ; le cercle du « vu » occupe près des deux tiers de son bouton. Sous le bandeau d'une fiche : teinte pleine (le

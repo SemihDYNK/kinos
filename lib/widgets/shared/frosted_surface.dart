@@ -66,14 +66,16 @@ class FrostedSurface extends m.StatelessWidget {
 
 /// Ce que [MaterialLight] éclaire.
 enum MaterialKind {
-  /// Panneau, puce, onglet : lueur du bas en bande.
+  /// Panneau : lueur du bas en bande ; de la taille d'une commande
+  /// (sélecteur, onglets, puce), la lumière d'un bouton.
   panel,
 
   /// Bouton de verre : la lueur suit son contour, et un point de brillance
   /// avive son liseré.
   button,
 
-  /// Bouton principal, plein : ses seuls liserés, plus marqués.
+  /// Bouton principal, plein : la lumière d'un bouton, en blanc, et des
+  /// liserés plus marqués.
   primary,
 }
 
@@ -108,9 +110,14 @@ class MaterialLight extends m.CustomPainter {
     if (size.isEmpty) return;
     final bounds = m.Offset.zero & size;
     final rrect = borderRadius.toRRect(bounds);
-    if (kind != MaterialKind.primary) {
-      canvas.save();
-      canvas.clipRRect(rrect);
+    final primary = kind == MaterialKind.primary;
+    // La lumière d'un bouton : pour lui, et pour un panneau de sa taille.
+    final lit = kind != MaterialKind.panel ||
+        (size.height >= AppMaterial.controlMinHeight &&
+            size.height <= AppMaterial.controlMaxHeight);
+    canvas.save();
+    canvas.clipRRect(rrect);
+    if (!primary) {
       canvas.drawRect(
           bounds,
           m.Paint()
@@ -119,16 +126,15 @@ class MaterialLight extends m.CustomPainter {
               end: m.Alignment.bottomCenter,
               colors: [AppMaterial.sheenTop, AppMaterial.sheenBottom],
             ).createShader(bounds));
-      if (kind == MaterialKind.button) {
-        _paintButtonLight(canvas, bounds, rrect);
-      } else {
-        _paintGlowBand(canvas, size);
-      }
-      canvas.restore();
     }
+    if (lit) {
+      _paintButtonLight(canvas, bounds, rrect);
+    } else {
+      _paintGlowBand(canvas, size);
+    }
+    canvas.restore();
     // Liseré : le contour, clair en haut, éteint après quelques pixels sur
     // les flancs, puis qui revient, plus faible, sur le bord bas.
-    final primary = kind == MaterialKind.primary;
     final top = (AppMaterial.highlightDepth / size.height).clamp(0.0, .5);
     final bottom =
         (1 - AppMaterial.lowlightDepth / size.height).clamp(top, 1.0);
@@ -153,7 +159,7 @@ class MaterialLight extends m.CustomPainter {
                   primary ? AppMaterial.primaryLowlight : AppMaterial.lowlight),
             ],
           ).createShader(bounds));
-    if (kind == MaterialKind.button) _paintShineRim(canvas, bounds, rrect);
+    if (lit) _paintShineRim(canvas, bounds, rrect);
   }
 
   /// La lueur d'un panneau : une bande qui monte du bas.
@@ -181,10 +187,13 @@ class MaterialLight extends m.CustomPainter {
   /// Puis le reflet léger du haut à gauche. Peint sous le découpage du
   /// bouton.
   void _paintButtonLight(m.Canvas canvas, m.Rect bounds, m.RRect rrect) {
-    final scale = bounds.height / AppMaterial.buttonReferenceHeight;
-    final base = glow ??
-        const m.Color(0xFFFFFFFF)
-            .withValues(alpha: AppMaterial.buttonGlowNeutral);
+    final scale = (bounds.height / AppMaterial.buttonReferenceHeight)
+        .clamp(AppMaterial.controlScaleMin, AppMaterial.controlScaleMax);
+    const white = m.Color(0xFFFFFFFF);
+    final base = kind == MaterialKind.primary
+        ? white.withValues(alpha: AppMaterial.primaryGlow)
+        : glow?.withValues(alpha: AppMaterial.buttonGlowTint) ??
+            white.withValues(alpha: AppMaterial.buttonGlowNeutral);
     final color = active
         ? base.withValues(
             alpha: (base.a + AppMaterial.buttonGlowActive).clamp(0.0, 1.0))
@@ -203,9 +212,15 @@ class MaterialLight extends m.CustomPainter {
               m.Shadow.convertRadiusToSigma(
                   AppMaterial.buttonGlowBlur * scale)));
     final shine = _shine;
-    final spot = m.Size(bounds.width * AppMaterial.shineSpotSize.width,
-        bounds.height * AppMaterial.shineSpotSize.height);
-    final center = AppMaterial.shineSpotCenter.withinRect(bounds);
+    // Le reflet reste près du bout gauche, même sur une forme très large.
+    final head = m.Rect.fromLTWH(
+        bounds.left,
+        bounds.top,
+        bounds.width.clamp(0.0, bounds.height * AppMaterial.shineSpotReach),
+        bounds.height);
+    final spot = m.Size(head.width * AppMaterial.shineSpotSize.width,
+        head.height * AppMaterial.shineSpotSize.height);
+    final center = AppMaterial.shineSpotCenter.withinRect(head);
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.scale(1, spot.height / spot.width);
@@ -224,16 +239,21 @@ class MaterialLight extends m.CustomPainter {
     canvas.restore();
   }
 
-  /// Le point de brillance : le liseré s'avive autour de 10 h.
+  /// Le point de brillance : le liseré s'avive autour de 10 h, vu depuis
+  /// le centre du bout gauche (le centre d'un bouton rond), pour qu'il
+  /// reste sur l'arrondi d'une forme large au lieu de glisser vers son
+  /// milieu.
   void _paintShineRim(m.Canvas canvas, m.Rect bounds, m.RRect rrect) {
     final shine = _shine;
     final clear = shine.withValues(alpha: 0);
+    final pivot = (bounds.height / bounds.width).clamp(0.0, 1.0) - 1;
     canvas.drawRRect(
         rrect.deflate(.5),
         m.Paint()
           ..style = m.PaintingStyle.stroke
           ..strokeWidth = 1
           ..shader = m.SweepGradient(
+            center: m.Alignment(pivot, 0),
             colors: [clear, clear, shine, clear, clear],
             stops: const [
               0,
@@ -245,9 +265,16 @@ class MaterialLight extends m.CustomPainter {
           ).createShader(bounds));
   }
 
+  /// La teinte vive sur une fiche ; blanc sur le bouton principal, blanc
+  /// atténué ailleurs.
   m.Color get _shine =>
       shine ??
-      const m.Color(0xFFFFFFFF).withValues(alpha: AppMaterial.shineNeutral);
+      (kind == MaterialKind.primary
+          ? const m.Color(0xFFFFFFFF)
+          : rim != null
+              ? vividOf(rim!)
+              : const m.Color(0xFFFFFFFF)
+                  .withValues(alpha: AppMaterial.shineNeutral));
 
   /// Un reflet blanc, dans la teinte [rim] à la même intensité.
   m.Color _tinted(m.Color white) =>

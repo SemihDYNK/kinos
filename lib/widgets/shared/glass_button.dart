@@ -144,13 +144,10 @@ class _GlassFace extends StatelessWidget {
             painter: MaterialLight(AppMaterial.pill,
                 active: active,
                 kind: primary ? MaterialKind.primary : MaterialKind.button,
-                glow: primary
-                    ? null
-                    : light?.withValues(alpha: AppMaterial.buttonGlowTint),
+                glow: primary ? null : light,
                 // Les reflets des bords prennent la teinte de la fiche, et
                 // le point de brillance sa version vive.
-                rim: primary ? null : light,
-                shine: primary || light == null ? null : vividOf(light)),
+                rim: primary ? null : light),
             child: child,
           ),
         ),
