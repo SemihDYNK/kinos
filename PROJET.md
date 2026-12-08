@@ -1,8 +1,9 @@
 # État des lieux — Kinos
 
-Dernière mise à jour : 2026-11-16 (v0.15.0). Les sections
-détaillées plus bas datent pour l'essentiel du 2026-10-08 ; ce qui a changé
-depuis est résumé dans « Travail depuis le 8 octobre ». Ce document est un instantané factuel
+Dernière mise à jour : 2026-12-08 (v0.20.2 publiée le 3 décembre, plus le
+travail local non poussé décrit dans « Travail local depuis v0.20.2 »). Les
+sections par module datent en partie du 2026-10-08 ; les sections de version
+qui suivent disent ce qui a changé depuis. Ce document est un instantané factuel
 pour reprendre le travail sans repartir de zéro. Il ne répète pas les
 règles et contraintes de `CLAUDE.md` (zones de fork, contraintes mpv/HDR,
 direction UI, conventions, feuille de route déclarée) — seulement l'état
@@ -42,7 +43,10 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
   Dart 3.13.0, Riverpod 2.6.1, Drift 2.28.1, auto_route 10.1.2,
   dart_mappable 4.6.0, chopper 8.3.0 (clients API générés), media_kit
   1.2.2 (via mpv), flutter_secure_storage 10.3.1, Freezed 3.1.0.
-- **640 tests** passent (74 fichiers de tests, en forte hausse depuis le
+- *Au 3 décembre 2026 : **1267 tests** passent sur le `main` local (207
+  fichiers de test sur le `main` publié). Le détail ci-dessous date
+  d'octobre.*
+- **640 tests** passaient en octobre (74 fichiers de tests, en forte hausse depuis le
   dernier instantané — 412 au 23 septembre, +99 pour Seerr, +quelques
   dizaines pour la migration/résilience des identifiants, puis +30 pour
   la découverte Seerr et sa migration Drift). Répartition
@@ -71,30 +75,78 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
   depuis (`1c0d0942` / `35216f93`). `AGENTS.md` est une copie de
   `CLAUDE.md`.
 
-## Travail depuis le 8 octobre (→ v0.12.4, 8 novembre)
+## Travail local depuis v0.20.2 (non poussé au 8 décembre)
 
-- `1c0d0942` (30 oct.) — refonte desktop, mouvement et stabilisation
-  intégrés.
-- `35216f93` (3 nov.) — consolidation des intégrations Kinos et premiers
-  builds de test desktop.
-- 4–5 nov. — **AniList** : correspondance d'identifiants (requête par
-  identifiant unique), plages manuelles d'épisodes enregistrées hors
-  ligne, liens conservés hors ligne, liens de série respectés à la
-  synchronisation, épisodes marqués à la main synchronisés, réutilisation
-  d'une correspondance périmée plutôt qu'une nouvelle demande.
-- **Letterboxd** : import livré (`lib/letterboxd/`).
-- 4–8 nov. — CI de release desktop, licences des polices embarquées,
-  série de correctifs macOS (entitlements, signature ad hoc, stockage des
-  identifiants — cf. Secrets).
-- `dfde798e` (6 nov.) — connexion en deux étapes (serveur puis compte,
-  états de découverte explicites), Quick Connect en secondaire, actions
-  de profil sous la grille, focus clavier et tests de widgets.
-- Releases : v0.12.0 (6 nov.), puis v0.12.1 → v0.12.4 (8 nov.). Attention : ces quatre
-  versions portent par erreur les tags git `v1.12.1` → `v1.12.4` ;
-  `pubspec.yaml` est revenu à la bonne numérotation avec 0.13.0.
-- `f0fe54be` (8 nov., v0.12.4) — téléchargement des sous-titres distants
-  amélioré, options du lecteur enrichies
-  (`video_player_options_sheet.dart`), ajustements de `lib_mpv.dart`.
+Une trentaine de commits sur le `main` local du PC, absents de GitHub au
+8 décembre 2026 (le `main` distant s'arrête à `e43d0ac`, v0.20.2). Une
+v0.21.0 a été proposée pour les publier, pas encore préparée.
+
+- **Séries** : les saisons s'ouvrent sur la fiche série (l'ancienne page de
+  saison est retirée) ; flèches de la rangée d'épisodes gardées dans la
+  rangée ; image de la fiche série prolongée jusqu'à 86 %, comme les films
+  (8 décembre).
+- **Nouvelles fenêtres** à en-tête illustré : collections et listes,
+  rafraîchissement et informations de fichier, identification et édition
+  des métadonnées, détails de téléchargement, code Quick Connect et compte
+  enregistré.
+- **Profil** : changer ou retirer la photo du profil Jellyfin.
+- **Métadonnées** : chaque onglet d'images se charge, images à une taille
+  utilisable ; onglet « Vignette » pour l'image 16:9 des tuiles (validé à
+  l'écran par l'utilisateur le 3 décembre).
+- **Bibliothèque** : filtres, tri, regroupement et année en menus déroulants.
+- **Réglages** : page des rangées d'accueil avec l'en-tête commun ;
+  « Vider le cache de la bibliothèque ».
+- **Genres** : un genre ouvert depuis « Séries » n'affiche plus les rangées
+  Letterboxd (films seuls) ; depuis les Statistiques, films seulement. Le
+  mélange films/séries signalé le 3 décembre n'a pas été reproduit ; ces
+  deux incohérences en sont peut-être la cause (non confirmé).
+- **Letterboxd, amis** : la synchronisation s'arrêtait vers 30 amis sur 65
+  (vérification anti-robots). Elle reprend maintenant là où elle s'est
+  arrêtée, demande moins par passage, lit les critiques plus anciennes aux
+  passages suivants (30 pages au plus par synchro) et en rattrape un peu à
+  chaque lancement.
+- **Rangée de saison** (`feat(home): seasonal row…`, 7 décembre) : une
+  rangée qui suit la période de l'année, gardée sur disque entre deux
+  lancements ; les films de saison absents de la bibliothèque se demandent
+  par Seerr dans la même rangée (titres connus seulement), et un titre
+  demandé en sort aussitôt.
+- **Index local de la bibliothèque** (7 décembre,
+  `docs/superpowers/specs/2026-12-07-index-bibliotheque-design.md`) : les
+  rangées calculées depuis la bibliothèque s'affichent dès la fin de l'intro
+  au lieu d'attendre ~39 s de téléchargement. Index par profil dans
+  `DiscoveryCacheEntries` (aucune nouvelle table), synchro incrémentale en
+  arrière-plan, « vu » répercuté tout de suite ; « À découvrir » et la
+  rangée de saison lisent ce même index.
+- **Boutons de verre** (8 décembre, règle ajoutée dans le `CLAUDE.md` local) :
+  la lueur suit la courbe du bouton, point de brillance unique, bouton Lire
+  monté dans une bande de verre ; même lumière sur sélecteurs, onglets et
+  puces, sur le cœur du carrousel d'accueil et sur les fiches Sonarr/Radarr.
+
+## v0.20.2 (3 décembre)
+
+- **Tutoriel de premiers pas** (`lib/onboarding/`) : voir § Tutoriel de
+  premier démarrage.
+- **Aperçu de l'intro** depuis les réglages.
+- Focus clavier gardé sur le bouton principal (« Commencer » / « Passer »).
+- Non vérifié à l'écran : le changement d'utilisateur depuis l'écran de
+  verrouillage.
+
+## v0.20.1 (3 décembre)
+
+- **Fonds maillés** aux couleurs de l'image sur les fiches et l'accueil
+  (`HomeMeshPainter`, `meshZones`, `pageMeshZones` ; règles dans
+  `CLAUDE.md`).
+
+## v0.20.0 (3 décembre)
+
+- **Wrapped redessiné**, ouvert dès le 3 décembre : tickets de verre des
+  réalisateurs et acteurs, profil de spectateur en ticket, huit stories,
+  fenêtre d'export (stories ou diapos, choix par acte).
+- **Fiches teintées** façon Apple Music, matériau de verre unifié, capsules
+  en gélule (`GlassTabs`).
+- **Journal** : date de visionnage au choix, saison entière marquée d'un
+  coup. Saisons en capsule, épisodes sans spoil.
+- **Mouvement** : jamais deux contenus superposés, menus en cascade.
 
 ## v0.19.0 (29 novembre)
 
@@ -340,6 +392,31 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
   ouverte) : un changement de HTML vide les blocs sans erreur ; à
   remplacer par l'API officielle si l'accès est accordé.
 
+## Travail depuis le 8 octobre (→ v0.12.4, 8 novembre)
+
+- `1c0d0942` (30 oct.) — refonte desktop, mouvement et stabilisation
+  intégrés.
+- `35216f93` (3 nov.) — consolidation des intégrations Kinos et premiers
+  builds de test desktop.
+- 4–5 nov. — **AniList** : correspondance d'identifiants (requête par
+  identifiant unique), plages manuelles d'épisodes enregistrées hors
+  ligne, liens conservés hors ligne, liens de série respectés à la
+  synchronisation, épisodes marqués à la main synchronisés, réutilisation
+  d'une correspondance périmée plutôt qu'une nouvelle demande.
+- **Letterboxd** : import livré (`lib/letterboxd/`).
+- 4–8 nov. — CI de release desktop, licences des polices embarquées,
+  série de correctifs macOS (entitlements, signature ad hoc, stockage des
+  identifiants — cf. Secrets).
+- `dfde798e` (6 nov.) — connexion en deux étapes (serveur puis compte,
+  états de découverte explicites), Quick Connect en secondaire, actions
+  de profil sous la grille, focus clavier et tests de widgets.
+- Releases : v0.12.0 (6 nov.), puis v0.12.1 → v0.12.4 (8 nov.). Attention : ces quatre
+  versions portent par erreur les tags git `v1.12.1` → `v1.12.4` ;
+  `pubspec.yaml` est revenu à la bonne numérotation avec 0.13.0.
+- `f0fe54be` (8 nov., v0.12.4) — téléchargement des sous-titres distants
+  amélioré, options du lecteur enrichies
+  (`video_player_options_sheet.dart`), ajustements de `lib_mpv.dart`.
+
 ## Travail committé depuis le dernier instantané (23 sept → 24 sept)
 
 Dans l'ordre chronologique :
@@ -535,7 +612,15 @@ mapping AniList), cas de champ inattendu par modèle principal.
 **Bug découvert en écrivant ces tests, documenté, non corrigé** — voir
 section Bugs connus.
 
-**Lot "découverte hors catalogue" : implémenté, tests automatisés passés.**
+**Validé en conditions réelles** (décembre 2026) : Seerr marche sur le
+vrai serveur de l'utilisateur (Jellyfin, Radarr, Sonarr et Seerr hébergés
+ensemble). Les demandes passent depuis Kinos, y compris depuis la rangée de
+saison du travail local. Restent seulement la présentation des erreurs HTTP
+(Bugs connus 2) et les vraies fixtures de test (point d'hygiène, pas de
+validation).
+
+**Lot "découverte hors catalogue" : implémenté, tests automatisés passés,
+utilisé sur le vrai serveur.**
 Module isolé sous `lib/recommendations/seerr/`, deux rangées « Films à découvrir »
 et « Séries à découvrir » après les graines et avant l'inventaire, jusqu’à
 15 titres chacune selon les candidats éligibles. Défilement horizontal au
@@ -592,12 +677,12 @@ le titre concerné. Carte « À demander » avec
 navigation exclusivement vers Seerr, focus directionnel, menu clic droit et
 Maj+F10, jetons du thème, libellés français/anglais (repli anglais ailleurs).
 
-**Validation réelle encore à faire** : pertinence des candidats et fraîcheur
-des exclusions contre les instances de l'utilisateur, inspection avec de
-vraies jaquettes et mesure des temps de frame dans l'application. Les tests
-vérifient l'absence d'attente du premier rendu et les débordements bureau/salon,
-pas une absence absolue de contention réseau/CPU. La garantie d'exclusion reste
-limitée par les identifiants et la fraîcheur des données exposées côté serveurs.
+Fonctionne sur les instances de l'utilisateur. Aucune mesure des temps de
+frame n'a été faite dans l'application. La garantie d'exclusion reste
+limitée par les identifiants et la fraîcheur des données exposées côté
+serveurs. Dans le travail local, la bibliothèque de ce lot vient de l'index
+local partagé (§ Travail local depuis v0.20.2) et `discovery_library.dart`
+est supprimé.
 
 ### AniList (`lib/anilist/`)
 
@@ -688,6 +773,16 @@ cibles tactiles/espacements en mode salon — thème prêt, bascule de bout en
 bout pas encore implémentée). `AppTokens` porte la teinte de bandeau
 courante et son texte secondaire dérivé.
 
+### Tutoriel de premier démarrage (`lib/onboarding/`, v0.20.2)
+
+Livré le 3 décembre 2026. `OnboardingGate` (dans `NavigationScaffold`) l'ouvre sur
+l'accueil, intro terminée, une fois par profil (drapeau
+`onboarding:v1:<serveur>:<utilisateur>` en SharedPreferences). Les étapes de
+services reprennent les corps des fenêtres de réglage
+(`SeerrConnectionForm`, `LetterboxdFriendsPanel`, `AnilistAccountPanel`,
+`ArrServiceSettingsCard`) : toute évolution d'un formulaire vaut pour les
+deux. Relance : réglages du profil, « Revoir le tutoriel ».
+
 ## Décisions d'architecture transversales
 
 - **Riverpod pour tout l'état, `lib/providers/` protégé** : aucun appel
@@ -762,41 +857,32 @@ courante et son texte secondaire dérivé.
   `recommendationResultProvider` et `homeCatalogResultProvider`.
 - **Seuil de recalcul des recommandations** : 24 h — un retour à l'accueil
   dans cette fenêtre affiche directement le cache Drift.
+- **Accueil, relevé du 7 décembre** (`KINOS_TRACE_REQUESTS=1`) : accueil
+  révélé à 9,6 s, rangées calculées depuis la bibliothèque à 38,9 s (7 pages
+  de 200 côté serveur ; calcul des rangées < 0,4 s). L'index local du
+  travail non poussé vise un affichage sans attente réseau dès le deuxième
+  lancement.
 - Aucun autre benchmark automatisé (démarrage à froid, première frame,
   mémoire) n'existe dans le dépôt à ce jour.
 
 ## Reste à faire
 
-**Tutoriel de premier démarrage** (3 décembre 2026, v0.20.2) :
-`lib/onboarding/`. `OnboardingGate` (dans `NavigationScaffold`) l'ouvre sur
-l'accueil, intro terminée, une fois par profil (drapeau
-`onboarding:v1:<serveur>:<utilisateur>` en SharedPreferences). Les étapes de
-services reprennent les corps des fenêtres de réglage
-(`SeerrConnectionForm`, `LetterboxdFriendsPanel`, `AnilistAccountPanel`,
-`ArrServiceSettingsCard`) : toute évolution d'un formulaire vaut pour les
-deux. Relance : réglages du profil, « Revoir le tutoriel ».
-
 Feuille de route produit (ordre, justification) : voir `CLAUDE.md` §
-Feuille de route. Priorités validées le 29 octobre 2026 : stabilisation
-de Kinos normal (y compris validation Seerr) → AniList → import
-Letterboxd → mode salon → tutoriel de premier démarrage (ajouté le 18
-novembre) → préparation de la version distribuable propre,
-en toute fin. **AniList et Letterboxd sont livrés** (novembre 2026). Le Lab
-Plezy/Plex reste de côté.
+Feuille de route. Ordre au 8 décembre 2026 : stabilisation de Kinos normal
+→ mode salon → version TV → version distribuable propre, en toute fin.
+**AniList, Letterboxd, tutoriel de premier démarrage et validation de
+Seerr sur le vrai serveur sont faits.** Le Lab Plezy/Plex reste de côté.
 
 Ouverts côté code, dans un ordre de priorité suggéré :
 
-- **Page « Prochainement »** — livrée le 18 novembre 2026 (`lib/upcoming/`),
-  complète : page, réglages, suivis, frise (avec Radarr/Sonarr), carrousel de
-  l'accueil, pages personne/studio/chaîne/saga, raccourcis `D`/`S` sur les
-  tuiles. Libellés réunis dans `upcoming_strings.dart` pour la traduction.
-  Voir § Page « Prochainement » ci-dessous.
-- **Lot Seerr "découverte hors catalogue"** — committé et publié ; reste à
-  valider contre les vrais serveurs et à mesurer le rendu. Ce lot conserve son délai propre ; le client Seerr historique
-  est désormais borné à 30 secondes. La présentation des erreurs HTTP reste
-  à améliorer.
-- **Fixtures Seerr réelles** à capturer (`discover/trending`,
-  `movie/<id>`, `tv/<id>`, `requests`) pour remplacer les 3 fixtures
+- **Publier le travail local** (une trentaine de commits depuis v0.20.2,
+  § Travail local) : pousser `main`, préparer la v0.21.0 et ses notes.
+- **Vérifier à l'écran** : changement d'utilisateur depuis l'écran de
+  verrouillage (v0.20.2) ; rattrapage des amis Letterboxd jusqu'au bout de
+  la liste (reprise au 34ᵉ ami prévue après le 4 décembre, résultat non
+  noté).
+- **Fixtures Seerr réelles** (hygiène des tests, Seerr lui-même est
+  validé) à capturer (`discover/trending`, `movie/<id>`, `tv/<id>`, `requests`) pour remplacer les 3 fixtures
   synthétiques identifiées dans `test/fixtures/seerr/README.md`, avec
   nettoyage des champs personnels avant capture.
 - **Présentation des erreurs HTTP Seerr** — simplifier les messages JSON/HTML
@@ -823,15 +909,9 @@ Ouverts côté code, dans un ordre de priorité suggéré :
   s'arrête 24 h (30 min sur une limite simple), garde la pause d'un
   lancement à l'autre, et les rangées et notes en cache restent affichées.
   Voie propre : l'API officielle de Letterboxd, à demander plus tard.
-- **Critiques Letterboxd des amis** — livré le 21 novembre 2026 (lecture,
-  carte, spoilers) ; conçu ainsi : La synchronisation des amis lit aussi `<pseudo>/films/reviews/`
-  (extrait, note, date, j'aime, spoilers ; incrémental comme les notes) ;
-  texte complet lu à l'ouverture puis gardé. Sur la fiche, la cellule d'un
-  ami qui a écrit porte un signe discret (trait de guillemet), extrait au
-  survol, compteur « 8 amis · 3 critiques ». Lecture : la cellule
-  s'agrandit en carte (container transform), texte en typographie
-  éditoriale, spoilers voilés, ← → d'un ami à l'autre, Échap la referme ;
-  sa propre critique en tête.
+  Les synchronisations d'amis longues avancent donc par morceaux d'un
+  lancement à l'autre (reprise là où elles se sont arrêtées, dans le
+  travail local).
 - **Écrire une critique en fin de visionnage** — mis de côté, loin
   (21 novembre 2026). Pas d'API d'écriture publique chez Letterboxd ; piste
   retenue si on y revient : carte « Votre avis » en fin de film, texte
@@ -842,6 +922,12 @@ Ouverts côté code, dans un ordre de priorité suggéré :
 - **Trousseau macOS** (Bugs connus 7) — dès qu'un Developer ID existe.
 - **9 messages non traduits** et **relecture du `NOTICE`** avant
   publication (déjà notés dans `CLAUDE.md` § En attente).
+
+Livrés et sortis de cette liste : page « Prochainement » (18 novembre,
+détail ci-dessous), critiques Letterboxd des amis (21 novembre : cellule
+marquée d'un trait de guillemet, extrait au survol, carte de lecture,
+spoilers voilés, ← → d'un ami à l'autre), tutoriel de premier démarrage
+(v0.20.2).
 
 ### Page « Prochainement » (conception validée le 18 novembre 2026)
 

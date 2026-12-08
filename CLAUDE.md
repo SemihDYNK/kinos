@@ -214,8 +214,8 @@ Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 
 Feuille de route, priorité validée le 29 octobre 2026 :
 
-- [ ] Stabilisation de Kinos normal : fluidité, navigation, lecteur et
-      validation Seerr sur les vrais serveurs
+- [ ] Stabilisation de Kinos normal : fluidité, navigation, lecteur.
+      Seerr est validé sur le vrai serveur (décembre 2026)
 - [x] AniList : mapping d'identifiants, plages manuelles, liens conservés
       hors ligne, synchronisation des épisodes marqués à la main
 - [x] Import Letterboxd : alimente le profil de goût, jamais les
