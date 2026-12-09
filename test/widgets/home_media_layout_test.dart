@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
+import 'package:kinos/models/items/item_shared_models.dart';
 import 'package:kinos/models/items/movie_model.dart';
+import 'package:kinos/models/items/overview_model.dart';
 import 'package:kinos/screens/dashboard/continue_watching_section.dart';
 import 'package:kinos/screens/dashboard/single_row_section.dart';
 import 'package:kinos/util/kinos_image.dart';
@@ -47,6 +49,27 @@ void main() {
     expect(last.focusNode!.hasFocus, isTrue);
     expect(
         tester.getRect(find.text('Reprise 11')).right, lessThanOrEqualTo(1440));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a started title shows time left, an unstarted one its length',
+      (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    MovieModel movie(String id, double played) => MovieModel.fromBaseDto(
+            BaseItemDto(id: id, name: 'Film $id'), null)
+        .copyWith(
+            overview: const OverviewModel(runTime: Duration(minutes: 40)),
+            userData: UserData(progress: played));
+    await tester.pumpWidget(ProviderScope(
+        child: shell(ContinueWatchingSection(
+            items: [movie('a', 50), movie('b', 0)],
+            contentPadding: const EdgeInsets.all(32)))));
+    await tester.pumpAndSettle();
+    expect(find.text('20 min restantes'), findsOneWidget);
+    expect(find.text('40 min'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

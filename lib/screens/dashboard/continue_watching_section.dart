@@ -191,22 +191,32 @@ class _ContinueWatchingCard extends StatelessWidget {
   const _ContinueWatchingCard({required this.item, required this.focusNode});
   final FocusNode focusNode;
 
+  /// Un épisode commencé se reprend ; sinon c'est le prochain à voir.
+  bool get _started => item.userData.progress > 0;
+
   String _subtitle(AppLocalizations l10n) {
     final runTime = item.overview.runTime;
-    final remaining =
-        runTime != null ? runTime * (1 - item.userData.progress / 100) : null;
-    final remainingLabel = remaining == null
+    String duration(Duration time, {required bool left}) {
+      final suffix = left ? ' restantes' : '';
+      return time.inHours > 0
+          ? '${time.inHours}h ${time.inMinutes % 60}$suffix'
+          : '${time.inMinutes} min$suffix';
+    }
+
+    final remaining = runTime == null
         ? null
-        : remaining.inHours > 0
-            ? '${remaining.inHours}h ${remaining.inMinutes % 60} restantes'
-            : '${remaining.inMinutes} min restantes';
+        : _started
+            ? duration(runTime * (1 - item.userData.progress / 100), left: true)
+            : duration(runTime, left: false);
 
     if (item case EpisodeModel episode) {
-      return [episode.seasonEpisodeLabel(l10n), remainingLabel]
-          .nonNulls
-          .join(' · ');
+      return [
+        if (!_started) 'À suivre',
+        episode.seasonEpisodeLabel(l10n),
+        remaining,
+      ].nonNulls.join(' · ');
     }
-    return remainingLabel ?? '';
+    return remaining ?? '';
   }
 
   /// Thumb en priorité (déjà en 16:9), repli sur un backdrop, Primary
