@@ -46,6 +46,11 @@ more muted look is one setting away.
 * A built-in **Sonarr/Radarr** module: library, download queue, calendar
   and interactive release search.
 
+<p align="center">
+  <img src="docs/screenshots/upcoming.webp" alt="The Upcoming page: a banner for the next release and the people being followed" width="435">
+  <img src="docs/screenshots/person.webp" alt="A person page: upcoming titles to request and what is already in the library" width="435">
+</p>
+
 ### Your viewing, remembered
 
 * A watch diary fed by Kinos, Jellyfin and **Letterboxd**, with the date
