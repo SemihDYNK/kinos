@@ -51,6 +51,11 @@ more muted look is one setting away.
 * A watch diary fed by Kinos, Jellyfin and **Letterboxd**, with the date
   you actually watched something and your own half-star ratings.
 * Your Letterboxd friends' ratings and reviews on each film.
+
+<p align="center">
+  <img src="docs/screenshots/film-friends.webp" alt="A movie page showing the ratings of the viewer's Letterboxd friends under the synopsis (profile pictures blurred)" width="880">
+</p>
+
 * Statistics for the year or for all time, and a **Wrapped** at the end of
   the year: slides, music and shareable images.
 * **AniList** progress sync for anime.
