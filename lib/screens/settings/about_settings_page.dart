@@ -46,33 +46,37 @@ class AboutSettingsPage extends ConsumerWidget {
     return SettingsScaffold(
       label: "",
       items: [
-        const KinosLogo(),
+        const Align(alignment: Alignment.centerLeft, child: KinosLogo()),
         Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(context.localized.aboutVersion(applicationInfo.versionAndPlatform)),
-            Text(context.localized.aboutBuild(applicationInfo.buildNumber)),
-            const SizedBox(height: 16),
-            Text(context.localized.aboutCreatedBy),
+            Text(
+              '${applicationInfo.versionAndPlatform} · build ${applicationInfo.buildNumber}',
+              style: AppTypography.body,
+            ),
+            const SizedBox(height: AppSpacing.xxs),
+            const Text(
+              'Fork de Fladder, par DonutWare · licence GPL-3.0',
+              style: AppTypography.meta,
+            ),
           ],
         ),
-        const FractionallySizedBox(
-          widthFactor: 0.25,
-          child: Divider(
-            indent: 16,
-            endIndent: 16,
-          ),
-        ),
-        const _SocialsSection(),
         // Pas de section sponsors ici : les liens de funding_model.dart
         // mènent aux comptes personnels des mainteneurs de Fladder —
         // les afficher sous "Kinos" laisserait croire qu'ils financent
         // ce fork. Le modèle reste disponible si tu veux y mettre les
         // tiens et rebrancher une section équivalente.
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
           children: [
-            FilledButton.tonal(
+            for (final social in socials)
+              OutlinedButton.icon(
+                onPressed: () => launchUrl(context, social.url),
+                icon: FaIcon(social.icon, size: AppSpacing.md),
+                label: Text(social.label),
+              ),
+            OutlinedButton(
               onPressed: () => showLicensePage(
                 context: context,
                 applicationIcon: const KinosIcon(size: 55),
@@ -81,57 +85,18 @@ class AboutSettingsPage extends ConsumerWidget {
                 useRootNavigator: true,
               ),
               child: Text(context.localized.aboutLicenses),
-            )
-          ],
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            FilledButton.tonal(
+            ),
+            OutlinedButton(
               onPressed: () => showDialog(
                 context: context,
                 builder: (context) => const CrashScreen(),
               ),
               child: Text(context.localized.errorLogs),
-            )
+            ),
           ],
         ),
         const SettingsUpdateInformation(),
-      ].addInBetween(const SizedBox(height: 16)),
-    );
-  }
-}
-
-class _SocialsSection extends StatelessWidget {
-  const _SocialsSection();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          context.localized.aboutSocials,
-          style: AppTypography.sectionTitleSmall,
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: socials
-              .map(
-                (e) => IconButton.filledTonal(
-                  onPressed: () => launchUrl(context, e.url),
-                  icon: Column(
-                    children: [
-                      FaIcon(e.icon),
-                      Text(e.label),
-                    ],
-                  ),
-                ),
-              )
-              .toList()
-              .addInBetween(const SizedBox(width: 16)),
-        )
-      ],
+      ].addInBetween(const SizedBox(height: AppSpacing.lg)),
     );
   }
 }

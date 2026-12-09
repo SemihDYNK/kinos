@@ -8,7 +8,6 @@ import 'package:kinos/providers/update_provider.dart';
 import 'package:kinos/screens/settings/settings_list_tile.dart';
 import 'package:kinos/screens/shared/media/external_urls.dart';
 import 'package:kinos/util/list_padding.dart';
-import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/update_checker.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/update/kinos_updater.dart';
@@ -44,6 +43,7 @@ class _SettingsUpdateInformationState extends ConsumerState<SettingsUpdateInform
     final otherReleases = updates.lastRelease;
     final checkForUpdate = ref.watch(clientSettingsProvider.select((value) => value.checkForUpdates));
 
+    final upToDate = latestRelease == null || !latestRelease.isNewerThanCurrent;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: ListView(
@@ -51,9 +51,15 @@ class _SettingsUpdateInformationState extends ConsumerState<SettingsUpdateInform
         physics: const NeverScrollableScrollPhysics(),
         children: [
           const Divider(color: AppColors.border),
+          const SizedBox(height: AppSpacing.sm),
+          const Text('Mises à jour', style: AppTypography.sectionTitle),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            upToDate ? 'Vous avez la dernière version.' : 'Une nouvelle version est disponible.',
+            style: AppTypography.meta,
+          ),
           SettingsListTile(
-            label: Text(context.localized.latestReleases),
-            subLabel: Text(context.localized.autoCheckForUpdates),
+            label: const Text('Vérifier automatiquement'),
             onTap: () => ref
                 .read(clientSettingsProvider.notifier)
                 .update((value) => value.copyWith(checkForUpdates: !checkForUpdate)),
