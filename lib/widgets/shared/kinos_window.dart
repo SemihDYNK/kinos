@@ -156,7 +156,11 @@ class KeyHint extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.xs),
-          Text(label, style: AppTypography.meta),
+          Flexible(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.meta)),
         ],
       );
 }

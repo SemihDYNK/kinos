@@ -1043,6 +1043,12 @@ abstract final class AppWindow {
   static const checkRadius = BorderRadius.all(Radius.circular(6));
 }
 
+/// La tuile « épisode suivant » du lecteur.
+abstract final class AppPlayerLayout {
+  static const nextTileWidth = 420.0;
+  static const nextThumbWidth = 168.0;
+}
+
 /// Largeur des menus contextuels : assez pour un titre, jamais une colonne.
 abstract final class AppMenu {
   static const minWidth = 240.0;
