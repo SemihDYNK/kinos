@@ -4,146 +4,118 @@
   <br>
 </h1>
 
-<h4 align="center">A desktop Jellyfin client for movies and TV shows, with Seerr, Sonarr/Radarr, Letterboxd and AniList built in.</h4>
+<h4 align="center">A Jellyfin client for the desktop, built around the artwork of your movies and TV shows.</h4>
 
 <p align="center">
-  <a href="#about-this-fork">About this fork</a> •
-  <a href="#features">Features</a> •
+  <a href="#what-makes-it-different">What makes it different</a> •
   <a href="#download">Download</a> •
-  <a href="#building--running">Building &amp; Running</a> •
-  <a href="#license">License</a>
+  <a href="#good-to-know">Good to know</a> •
+  <a href="#building--running">Building</a> •
+  <a href="#about-this-fork">About this fork</a>
 </p>
 
-## About this fork
+<p align="center">
+  <img src="docs/screenshots/home.webp" alt="Kinos home screen: a full-bleed hero banner and the Continue watching row" width="880">
+</p>
 
-Kinos is a fork of [Fladder](https://github.com/DonutWare/Fladder), a
-cross-platform Jellyfin client built with Flutter. It keeps Fladder's
-playback engine and data layer, and replaces the interface with its own,
-narrowed to a single, opinionated target rather than trying to cover every
-platform:
+Kinos plays the library you already have on a [Jellyfin](https://jellyfin.org)
+server, with an interface designed for a big screen, a mouse and a keyboard:
+large artwork, dense poster grids, right-click menus, and every control
+reachable with the arrow keys.
 
-* **Desktop only.** Releases are published for Windows (x64, portable) and
-  macOS (universal). Development happens on Linux, where the app is also
-  built and tested. Mobile, TV and web builds are not maintained in this
-  fork.
-* **Movies and TV shows only.** Music, Live TV, e-books, photos,
-  SyncPlay and remote control are out of scope here.
-* **One server, several user profiles.**
-* **A desktop-first interface.** No bottom navigation or floating buttons,
-  hover states and right-click menus everywhere, dense poster grids,
-  keyboard shortcuts shown in the interface, and every control reachable
-  with the arrow keys.
+## What makes it different
 
-See [NOTICE](NOTICE) for the full attribution to the upstream project,
-and [LICENSE](LICENSE) for the license text (GPL-3.0-only, unchanged
-from upstream — the license covers the code, not the project name,
-which is exactly why this fork can be redistributed under its own
-identity).
+### Pages that take on the mood of their artwork
 
-If you're looking for the full cross-platform experience (mobile, TV,
-music, Live TV, and more), use [Fladder](https://github.com/DonutWare/Fladder)
-directly — this fork intentionally does less.
+Open a movie or a series and the whole page picks up the colors of its
+image, from the banner down to the buttons. Nothing to configure, and a
+more muted look is one setting away.
 
-## Features
+<p align="center">
+  <img src="docs/screenshots/series.webp" alt="A series page tinted by its artwork, with the seasons and episodes below" width="880">
+</p>
 
-The interface is in French first; other languages are inherited from
-upstream and may lag behind.
+### Find it, request it, follow it
 
-### Home and browsing
+* One search box for your library, for people and studios, and for what
+  you don't have yet.
+* Request a missing title through **Seerr** (Overseerr or Jellyseerr)
+  without leaving the app, and follow the status of your requests.
+* An **Upcoming** page gathers the releases you follow: titles, people,
+  studios and sagas, next to what Sonarr and Radarr are monitoring.
+* A built-in **Sonarr/Radarr** module: library, download queue, calendar
+  and interactive release search.
 
-* Full-bleed hero carousel whose colors tint the page behind it, with
-  "Continue watching", personal recommendations ("For you", rows built
-  around a director, actor or theme), a Genres row with dedicated genre
-  pages, and a seasonal row that follows the year (Christmas, the Oscars,
-  Halloween…)
-* Local library index, synced incrementally, so the home screen opens fast
-* Movie, series and episode pages that take on the mood of their artwork
-* Person, studio, network and collection pages showing what's in the
-  library, what's coming and what can still be requested
-* Search built into the top bar, grouped into "In the library" and
-  "To request", including people and studios
-* Right-click menus on posters (play, mark watched, favorites,
-  collections…)
-* Libraries with filter, sort and grouping menus
-* Metadata and image editor, including the thumbnail used by "Continue
-  watching"
+### Your viewing, remembered
 
-### Playback
+* A watch diary fed by Kinos, Jellyfin and **Letterboxd**, with the date
+  you actually watched something and your own half-star ratings.
+* Your Letterboxd friends' ratings and reviews on each film.
+* Statistics for the year or for all time, and a **Wrapped** at the end of
+  the year: slides, music and shareable images.
+* **AniList** progress sync for anime.
 
-* mpv engine with `gpu-next` (MDK remains selectable on Windows and macOS)
-* Direct play, transcoding and offline downloads
-* Intro and credits skipping from Jellyfin media segments, falling back on
-  named chapters when segments are missing
-* Chapter navigation, hover preview on the seek bar (trickplay, or frames
-  pulled from the file when the server has none)
-* Audio and subtitle choices remembered per series and per profile
-* Full-screen loading screen with the title's artwork and logo
+### Made for the evening, not for the catalog
 
-### Integrations
-
-* **Seerr (Overseerr/Jellyseerr):** request missing titles, follow their
-  status, manage requests as an admin
-* **Sonarr/Radarr:** library, download queue, calendar and interactive
-  release search, without leaving the app
-* **Upcoming:** a single timeline of followed titles, major releases in
-  your region and what Sonarr/Radarr are monitoring
-* **Letterboxd:** diary import and sync, your friends' ratings and
-  reviews, home rows from your watchlist, friends' picks and the Top 500,
-  manual matching of unrecognized titles
-* **AniList:** episode progress sync, with ID mapping and manual episode
-  ranges
-
-### Your viewing
-
-* Watch diary fed by Kinos, Letterboxd and Jellyfin, with the date you
-  watched something
-* Personal half-star rating on movies and series
-* Statistics page, by year or all time
-* Wrapped: a year-in-review in slides, with music, shareable stories and
-  PNG export
-
-### App
-
-* Startup intro with a choice of styles and sounds
-* Profile photos, stored on the Jellyfin server
-* First-run walkthrough for each profile, which can be replayed from the
-  settings
-* In-app updates on Windows and macOS
+* A home screen that opens quickly: the library is kept on your computer
+  and updated as it changes.
+* Rows that follow you: *Continue watching*, recommendations built from
+  what you watch, a Genres row, and a seasonal row that follows the year
+  (Christmas, the Oscars, Halloween…).
+* The audio and subtitle choices you make are remembered for each series.
+* Intro and credits skipping, scrubbing previews on the seek bar, and
+  chapters.
 
 ## Download
 
-Builds are published in
-[Releases](https://github.com/SemihDYNK/kinos/releases):
-`kinos-windows-x64-portable.zip`, `kinos-macos-universal.zip` and
-`SHA256SUMS.txt`, with short release notes (in French) taken from
-[`docs/releases/`](docs/releases). Once installed, Kinos offers new
-versions at launch and updates itself.
+Builds for **Windows** (x64, portable) and **macOS** (universal) are
+published in [Releases](https://github.com/SemihDYNK/kinos/releases), with
+short release notes in French. Once installed, Kinos offers new versions at
+launch and updates itself.
 
-The builds are not signed or notarized. The macOS build stores account
-secrets in a local file readable by applications running as that macOS
-user, because its ad hoc signature cannot use the Keychain safely.
+The builds are not signed or notarized, so Windows and macOS may warn you the
+first time. On macOS, account secrets are stored in a local file readable by
+applications running as your user, because an ad hoc signature cannot use
+the Keychain safely.
 
-The Linux AppImage and tarball are built and tested by CI but not
-published; build from source on Linux.
+On Linux, build from source (the CI builds and tests an AppImage, but it is
+not published).
+
+## Good to know
+
+* **Desktop only.** No mobile, TV or web build.
+* **Movies and TV shows only.** Music, Live TV, books, photos, SyncPlay and
+  remote control are out of scope.
+* **No HDR output.** Playback uses mpv and tone-maps HDR to SDR, because the
+  interface layer composes in SDR.
+* **The interface is in French first.** Other languages are inherited from
+  upstream and may lag behind.
+* **One server, several user profiles.**
 
 ## Building & Running
 
 Kinos is built with [Flutter](https://flutter.dev/) via
-[FVM](https://fvm.app/). See `CLAUDE.md` for the project's technical
-constraints and conventions, and `PROJET.md` for the detailed state of
-the code.
+[FVM](https://fvm.app/).
 
 ```sh
 fvm flutter pub get
 fvm flutter run -d linux   # or -d windows, -d macos
 ```
 
-For installation, checksums and platform notes, see
-[Desktop testing](docs/desktop-testing.md).
+See [Desktop testing](docs/desktop-testing.md) for checksums and platform
+notes, `CLAUDE.md` for the technical constraints and conventions, and
+`PROJET.md` for the detailed state of the code.
+
+## About this fork
+
+Kinos is a fork of [Fladder](https://github.com/DonutWare/Fladder), the
+cross-platform Jellyfin client built with Flutter by DonutWare. It keeps
+Fladder's playback engine and data layer, and replaces the interface with
+its own. If you want the full cross-platform experience (mobile, TV, music,
+Live TV), use Fladder: this fork deliberately does less.
 
 ## License
 
-This project is licensed under the GNU General Public License v3.0
-only (GPL-3.0-only) — see [LICENSE](LICENSE) for the full text, and
-[NOTICE](NOTICE) for the attribution to the upstream Fladder project
-this is forked from.
+GPL-3.0-only, unchanged from upstream — see [LICENSE](LICENSE) for the text
+and [NOTICE](NOTICE) for the full attribution to Fladder. The license covers
+the code, not the project name.
