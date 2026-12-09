@@ -14,14 +14,41 @@
   <a href="#about-this-fork">About this fork</a>
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/home.webp" alt="Kinos home screen: a full-bleed hero banner and the Continue watching row" width="880">
-</p>
-
 Kinos plays the library you already have on a [Jellyfin](https://jellyfin.org)
 server, with an interface designed for a big screen, a mouse and a keyboard:
 large artwork, dense poster grids, right-click menus, and every control
 reachable with the arrow keys.
+
+<details>
+<summary><b>Screenshots</b> — click to show</summary>
+<br>
+
+<p align="center">
+  <img src="docs/screenshots/home.webp" alt="Kinos home screen: a full-bleed hero banner and the Continue watching row" width="880">
+  <br><sub>Home: the hero banner and "Continue watching"</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/series.webp" alt="A series page tinted by its artwork, with the seasons and episodes below" width="880">
+  <br><sub>A series page, tinted by its artwork</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/film-friends.webp" alt="A movie page showing the ratings of the viewer's Letterboxd friends under the synopsis (profile pictures blurred)" width="880">
+  <br><sub>A movie page with your Letterboxd friends' ratings (pictures blurred)</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/upcoming.webp" alt="The Upcoming page: a banner for the next release and the people being followed" width="880">
+  <br><sub>Upcoming: the releases and people you follow</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/person.webp" alt="A person page: upcoming titles to request and what is already in the library" width="880">
+  <br><sub>A person page: what is coming, and what is already in your library</sub>
+</p>
+
+</details>
 
 ## What makes it different
 
@@ -30,10 +57,6 @@ reachable with the arrow keys.
 Open a movie or a series and the whole page picks up the colors of its
 image, from the banner down to the buttons. Nothing to configure, and a
 more muted look is one setting away.
-
-<p align="center">
-  <img src="docs/screenshots/series.webp" alt="A series page tinted by its artwork, with the seasons and episodes below" width="880">
-</p>
 
 ### Find it, request it, follow it
 
@@ -46,20 +69,11 @@ more muted look is one setting away.
 * A built-in **Sonarr/Radarr** module: library, download queue, calendar
   and interactive release search.
 
-<p align="center">
-  <img src="docs/screenshots/upcoming.webp" alt="The Upcoming page: a banner for the next release and the people being followed" width="435">
-  <img src="docs/screenshots/person.webp" alt="A person page: upcoming titles to request and what is already in the library" width="435">
-</p>
-
 ### Your viewing, remembered
 
 * A watch diary fed by Kinos, Jellyfin and **Letterboxd**, with the date
   you actually watched something and your own half-star ratings.
 * Your Letterboxd friends' ratings and reviews on each film.
-
-<p align="center">
-  <img src="docs/screenshots/film-friends.webp" alt="A movie page showing the ratings of the viewer's Letterboxd friends under the synopsis (profile pictures blurred)" width="880">
-</p>
 
 * Statistics for the year or for all time, and a **Wrapped** at the end of
   the year: slides, music and shareable images.
