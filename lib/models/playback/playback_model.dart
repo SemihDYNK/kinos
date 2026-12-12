@@ -155,6 +155,17 @@ final playbackModelHelper = Provider<PlaybackModelHelper>((ref) {
   return PlaybackModelHelper(ref: ref);
 });
 
+/// La version [sourceId] du média, ou la première.
+MediaSourceInfo? playbackSource(PlaybackInfoResponse? info, String? sourceId) =>
+    info?.mediaSources?.firstWhereOrNull((source) => source.id == sourceId) ?? info?.mediaSources?.firstOrNull;
+
+/// Les fichiers de sous-titres externes de la version [sourceId].
+Set<String> externalSubtitlePaths(PlaybackInfoResponse? info, String? sourceId) => {
+      for (final stream in playbackSource(info, sourceId)?.mediaStreams ?? const <MediaStream>[])
+        if (stream.type == MediaStreamType.subtitle && stream.isExternal == true)
+          if (stream.path case final path?) path,
+    };
+
 class PlaybackModelHelper {
   const PlaybackModelHelper({required this.ref});
 
@@ -548,6 +559,65 @@ class PlaybackModelHelper {
       ],
     );
     return Response(response.base, (response.body?.items?.map((e) => EpisodeModel.fromBaseDto(e, ref)).toList() ?? []));
+  }
+
+  /// Kinos : ajoute au film en cours le sous-titre que Jellyfin vient de
+  /// télécharger, et l'affiche. Le serveur ne le voit qu'après avoir relu le
+  /// dossier du film : on redemande quelques fois. Faux s'il n'est pas apparu.
+  Future<bool> showDownloadedSubtitle(
+    String itemId, {
+    int attempts = 8,
+    Duration interval = const Duration(seconds: 2),
+  }) async {
+    final started = ref.read(playBackModel);
+    if (started == null || started.item.id != itemId) return false;
+    final sourceId = started.mediaStreams?.currentVersionStream?.id;
+    final known = externalSubtitlePaths(started.playbackInfo, sourceId);
+
+    for (var attempt = 0; attempt < attempts; attempt++) {
+      await Future.delayed(interval);
+      final response = await api.itemsItemIdPlaybackInfoPost(
+        itemId: itemId,
+        body: PlaybackInfoDto(
+          enableDirectPlay: true,
+          enableDirectStream: true,
+          enableTranscoding: true,
+          deviceProfile: ref.read(videoProfileProvider),
+          userId: ref.read(userProvider)?.id,
+          mediaSourceId: sourceId,
+        ),
+      );
+      final info = response.body;
+      final added = externalSubtitlePaths(info, sourceId).difference(known).firstOrNull;
+      if (info == null || added == null) continue;
+
+      final current = ref.read(playBackModel);
+      if (current == null || current.item.id != itemId) return false;
+      final source = playbackSource(info, sourceId);
+      final index = source?.mediaStreams?.firstWhereOrNull((stream) => stream.path == added)?.index;
+      final version = MediaStreamsModel.fromMediaStreamsList([source!], ref).versionStreams.first;
+      final oldStreams = current.mediaStreams;
+      final currentId = oldStreams?.currentVersionStream?.id;
+      final streams = oldStreams?.copyWith(
+        versionStreams: [
+          for (final old in oldStreams.versionStreams) old.id == currentId ? version : old,
+        ],
+      );
+      final updated = switch (current) {
+        DirectPlaybackModel model => model.copyWith(mediaStreams: () => streams, playbackInfo: info),
+        TranscodePlaybackModel model => model.copyWith(mediaStreams: () => streams),
+        _ => null,
+      };
+      final subtitle = version.subStreams.firstWhereOrNull((stream) => stream.index == index);
+      if (updated == null || subtitle == null) return false;
+
+      final selected = await updated.setSubtitle(subtitle, ref.read(videoPlayerProvider));
+      if (selected == null || ref.read(playBackModel)?.item.id != itemId) return false;
+      ref.read(playBackModel.notifier).update((_) => selected);
+      await shouldReload(selected);
+      return true;
+    }
+    return false;
   }
 
   Future<void> shouldReload(PlaybackModel playbackModel) async {

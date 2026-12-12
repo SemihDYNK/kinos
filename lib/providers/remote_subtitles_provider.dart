@@ -9,6 +9,21 @@ final remoteSubtitleServiceProvider =
 bool isRemoteSubtitleDownloadStatus(int statusCode) =>
     statusCode >= 200 && statusCode < 300;
 
+class RemoteSubtitleException implements Exception {
+  const RemoteSubtitleException(this.statusCode);
+
+  final int statusCode;
+
+  String get message => switch (statusCode) {
+        401 || 403 =>
+          'Ton compte n’a pas le droit de gérer les sous-titres sur ce serveur.',
+        _ => 'Le serveur a refusé la recherche (erreur $statusCode).',
+      };
+
+  @override
+  String toString() => message;
+}
+
 class RemoteSubtitleService {
   const RemoteSubtitleService(this._api);
 
@@ -20,6 +35,11 @@ class RemoteSubtitleService {
       itemId: itemId,
       language: language,
     );
+    // Un refus n'est pas une liste vide : le dire, au lieu d'annoncer
+    // qu'aucun sous-titre n'existe.
+    if (!response.isSuccessful) {
+      throw RemoteSubtitleException(response.statusCode);
+    }
     return response.body ?? const [];
   }
 
@@ -29,7 +49,7 @@ class RemoteSubtitleService {
       subtitleId: subtitleId,
     );
     if (!isRemoteSubtitleDownloadStatus(statusCode)) {
-      throw StateError('Le serveur a refusé le téléchargement du sous-titre.');
+      throw RemoteSubtitleException(statusCode);
     }
   }
 }

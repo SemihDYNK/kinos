@@ -21,6 +21,7 @@ import 'package:kinos/models/settings/video_player_settings.dart';
 import 'package:kinos/providers/settings/subtitle_settings_provider.dart';
 import 'package:kinos/screens/video_player/video_player.dart' as video_screen;
 import 'package:kinos/util/subtitle_position_calculator.dart';
+import 'package:kinos/wrappers/players/mpv_subtitle_style.dart';
 import 'package:kinos/wrappers/players/base_player.dart';
 import 'package:kinos/wrappers/players/player_log.dart';
 import 'package:kinos/wrappers/players/player_states.dart';
@@ -530,6 +531,17 @@ class LibMPV extends BasePlayer {
     }
   }
 
+  /// Kinos : mpv dessine lui-même les sous-titres sur ordinateur, il doit
+  /// donc recevoir leurs réglages.
+  @override
+  Future<void> applySubtitleSettings(SubtitleSettingsModel settings) async {
+    final native = _player?.platform;
+    if (native is! mpv.NativePlayer) return;
+    for (final MapEntry(:key, :value) in mpvSubtitleProperties(settings).entries) {
+      await (native as dynamic).setProperty(key, value);
+    }
+  }
+
   @override
   Future<int> setSubtitleTrack(SubStreamModel? model, PlaybackModel playbackModel) async {
     if (_player == null) return -1;
@@ -543,7 +555,9 @@ class LibMPV extends BasePlayer {
     if (!wantedSubtitle.isExternal) await _awaitTrack(index, (tracks) => tracks.subtitle.length);
     final internalTrack = subTracks.getRange(2, subTracks.length).toList();
     final subTrack = internalTrack.elementAtOrNull(index);
-    if (wantedSubtitle.isExternal && wantedSubtitle.url != null && subTrack == null) {
+    if (wantedSubtitle.isExternal && wantedSubtitle.url != null) {
+      // Toujours par son adresse : une piste externe déjà ajoutée décale les
+      // rangs, et un rang désignerait alors la mauvaise.
       await _player?.setSubtitleTrack(mpv.SubtitleTrack.uri(wantedSubtitle.url!));
     } else if (subTrack != null) {
       await _player?.setSubtitleTrack(subTrack);

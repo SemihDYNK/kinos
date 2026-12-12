@@ -18,6 +18,8 @@ import 'package:kinos/models/playback/transcode_playback_model.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/providers/settings/subtitle_settings_provider.dart';
+import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart'
+    show RemoteSubtitleInfo;
 import 'package:kinos/providers/remote_subtitles_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
@@ -572,7 +574,7 @@ class _SubtitleQuickControlsDialogState
                     style: Theme.of(context).textTheme.titleMedium),
                 const Spacer(),
                 IconButton.outlined(
-                  tooltip: 'Retarder de 50 ms',
+                  tooltip: 'Avancer de 50 ms',
                   onPressed: () =>
                       _setDelay(_delay - const Duration(milliseconds: 50)),
                   icon: const Icon(Icons.remove_rounded),
@@ -582,7 +584,7 @@ class _SubtitleQuickControlsDialogState
                   child: const Text('Réinitialiser'),
                 ),
                 IconButton.filledTonal(
-                  tooltip: 'Avancer de 50 ms',
+                  tooltip: 'Retarder de 50 ms',
                   onPressed: () =>
                       _setDelay(_delay + const Duration(milliseconds: 50)),
                   icon: const Icon(Icons.add_rounded),
@@ -651,6 +653,17 @@ Future<void> showRemoteSubtitleSearch(
   String? itemId,
   Future<void> Function()? onDownloaded,
 }) {
+  // Depuis le lecteur, le sous-titre téléchargé rejoint le film en cours. Lu
+  // ici : la fenêtre sera fermée quand le serveur l'annoncera.
+  if (itemId == null && onDownloaded == null) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final playing = container.read(playBackModel)?.item.id;
+    if (playing != null) {
+      onDownloaded = () async {
+        await container.read(playbackModelHelper).showDownloadedSubtitle(playing);
+      };
+    }
+  }
   return showDialog(
     context: context,
     builder: (context) => _RemoteSubtitleSearchDialog(
@@ -695,6 +708,21 @@ class _RemoteSubtitleSearchDialogState
     final preferred =
         ref.read(userProvider)?.userConfiguration?.subtitleLanguagePreference;
     return _languages.containsKey(preferred) ? preferred! : 'fre';
+  }
+
+  Future<List<RemoteSubtitleInfo>>? _search;
+  (String, String)? _searched;
+
+  /// Une seule recherche par film et par langue : reconstruire la fenêtre
+  /// (un clic sur Télécharger) ne la relance pas.
+  Future<List<RemoteSubtitleInfo>> _results(String itemId) {
+    final wanted = (itemId, _language);
+    if (_search == null || _searched != wanted) {
+      _searched = wanted;
+      _search =
+          ref.read(remoteSubtitleServiceProvider).search(itemId, _language);
+    }
+    return _search!;
   }
 
   Future<void> _refreshDownloadedSubtitles() async {
@@ -747,17 +775,20 @@ class _RemoteSubtitleSearchDialogState
             const SizedBox(height: 12),
             Expanded(
               child: FutureBuilder(
-                future: ref
-                    .read(remoteSubtitleServiceProvider)
-                    .search(itemId, _language),
+                future: _results(itemId),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(child: CircularProgressIndicator());
                   }
                   if (snapshot.hasError) {
-                    return const Center(
+                    return Center(
                         child: Text(
-                            'Recherche indisponible. Réessaie plus tard.'));
+                      switch (snapshot.error) {
+                        final RemoteSubtitleException error => error.message,
+                        _ => 'Recherche indisponible. Réessaie plus tard.',
+                      },
+                      textAlign: TextAlign.center,
+                    ));
                   }
                   final subtitles = snapshot.data ?? const [];
                   if (subtitles.isEmpty) {
@@ -826,14 +857,16 @@ class _RemoteSubtitleSearchDialogState
                                         await ref
                                             .read(remoteSubtitleServiceProvider)
                                             .download(itemId, subtitle.id!);
-                                      } catch (_) {
+                                      } catch (error) {
                                         if (mounted) {
                                           setState(() => _downloadingId = null);
                                         }
                                         messenger.showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                                'Le téléchargement a échoué.'),
+                                          SnackBar(
+                                            content: Text(error
+                                                    is RemoteSubtitleException
+                                                ? error.message
+                                                : 'Le téléchargement a échoué.'),
                                           ),
                                         );
                                         return;
@@ -842,7 +875,7 @@ class _RemoteSubtitleSearchDialogState
                                       navigator.pop();
                                       messenger.showSnackBar(const SnackBar(
                                         content: Text(
-                                            'Sous-titre téléchargé et liste actualisée.'),
+                                            'Sous-titre téléchargé. Il arrive dans la liste.'),
                                       ));
                                       unawaited(_refreshDownloadedSubtitles());
                                     },
