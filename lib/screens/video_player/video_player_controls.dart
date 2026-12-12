@@ -1,5 +1,8 @@
 import 'package:kinos/screens/video_player/components/active_skip_segment.dart';
+import 'package:kinos/screens/video_player/components/player_glyphs.dart';
 import 'package:kinos/screens/video_player/components/player_motion.dart';
+import 'package:kinos/screens/video_player/components/player_more_menu.dart';
+import 'package:kinos/screens/video_player/components/player_pause_details.dart';
 import 'package:kinos/theme/app_icons.dart';
 import 'dart:async';
 
@@ -15,11 +18,13 @@ import 'package:screen_brightness/screen_brightness.dart';
 import 'package:volume_controller/volume_controller.dart';
 
 import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/models/items/media_segments_model.dart';
 import 'package:kinos/models/items/media_streams_model.dart';
 import 'package:kinos/models/media_playback_model.dart';
 import 'package:kinos/models/playback/playback_model.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
+import 'package:kinos/providers/arguments_provider.dart';
 import 'package:kinos/providers/pip_provider.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
@@ -37,12 +42,12 @@ import 'package:kinos/screens/video_player/components/video_player_seek_indicato
 import 'package:kinos/screens/video_player/components/video_player_speed_indicator.dart';
 import 'package:kinos/screens/video_player/components/video_player_volume_indicator.dart';
 import 'package:kinos/screens/video_player/components/video_progress_bar.dart';
-import 'package:kinos/screens/video_player/components/video_quality_badge.dart';
 import 'package:kinos/screens/video_player/components/video_volume_slider.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/bitrate_helper.dart';
 import 'package:kinos/util/duration_extensions.dart';
+import 'package:kinos/util/humanize_duration.dart';
 import 'package:kinos/util/input_handler.dart';
 import 'package:kinos/util/list_padding.dart';
 import 'package:kinos/util/localization_helper.dart';
@@ -71,18 +76,19 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
     () => mounted ? toggleOverlay(value: false) : null,
   );
 
-  // Un popover ancré par section (audio/sous-titres/image/vitesse/
-  // qualité) — desktop uniquement. AnchoredPopover gère lui-même le
+  // Un popover ancré par section (audio, sous-titres, « Plus ») — desktop uniquement. AnchoredPopover gère lui-même le
   // positionnement, la fermeture (clic extérieur/Échap) et le retour du
   // focus au déclencheur ; ces contrôleurs ne servent qu'à ouvrir le bon
   // popover depuis un raccourci clavier (S, A) plutôt que depuis le clic
   // sur le bouton lui-même.
   final _audioPopover = AnchoredPopoverController();
   final _subtitlesPopover = AnchoredPopoverController();
-  final _imagePopover = AnchoredPopoverController();
-  final _speedPopover = AnchoredPopoverController();
-  final _qualityPopover = AnchoredPopoverController();
-  bool _qualityExpanded = false;
+  final _morePopover = AnchoredPopoverController();
+
+  // Le mouvement de chaque bouton, joué au clic comme au raccourci.
+  final _pulses = {
+    for (final glyph in PlayerGlyph.values) glyph: PlayerGlyphPulse()
+  };
 
   // Barre de progression desktop — ~3px au repos, ~5px au survol/focus ;
   // poignée invisible au repos, visible seulement au survol/glissement/
@@ -129,6 +135,9 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
     _deactivateSpeedBoost();
     timer.cancel();
     _progressFocusNode.dispose();
+    for (final pulse in _pulses.values) {
+      pulse.dispose();
+    }
     super.dispose();
   }
 
@@ -236,8 +245,8 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
                           .select((value) => value.playing));
                       final buffering = ref.watch(mediaPlaybackProvider
                           .select((value) => value.buffering));
-                      return Stack(children: [
-                        playButton(playing, buffering),
+                      return Stack(fit: StackFit.expand, children: [
+                        PlayerPauseDetails(paused: !playing && !buffering),
                         PlayerBufferingIndicator(buffering: buffering),
                       ]);
                     }),
@@ -259,7 +268,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
                       controller: _seekController, handleKeyboard: false),
                   const VideoPlayerVolumeIndicator(),
                   const VideoPlayerBrightnessIndicator(),
-                  const VideoPlayerSpeedIndicator(),
+                  VideoPlayerSpeedIndicator(boosting: () => _speedBoostActive),
                   const VideoPlayerScreenshotIndicator(),
                   Consumer(
                     builder: (context, ref, child) {
@@ -324,22 +333,6 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget playButton(bool playing, bool buffering) {
-    return Align(
-      alignment: Alignment.center,
-      child: PlayerControlsMotion(
-        visible: !playing && !buffering,
-        child: IconButton.outlined(
-          onPressed: () => ref.read(videoPlayerProvider).play(),
-          isSelected: true,
-          iconSize: 65,
-          tooltip: "Resume video",
-          icon: const Icon(AppIcons.play),
         ),
       ),
     );
@@ -427,24 +420,12 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
     );
   }
 
-  /// Voile haut desktop — titre/métadonnées en haut à gauche, garde
+  /// Voile haut desktop : le logo du film ou de la série (son titre, sans
+  /// logo), une ligne dessous, et à droite réduire et arrêter. Garde
   /// [DefaultTitleBar] (chrome de fenêtre Linux : réduire/agrandir/
   /// fermer, zone de déplacement — cf. window_manager, à ne pas perdre).
-  /// Pas de flèche de réduction isolée ici (retirée) : le bouton de
-  /// réduction, lisible, vit à droite du titre.
   Widget desktopTopBar(BuildContext context) {
     final currentItem = ref.watch(playBackModel.select((value) => value?.item));
-    final playbackModel = ref.watch(playBackModel);
-    final mediaStreams = playbackModel?.mediaStreams;
-    final badge = playerHdrBadgeLabel(
-      mediaStreams?.displayProfile,
-      mediaStreams?.resolution,
-    );
-    final metaParts = [
-      if (currentItem != null) currentItem.detailedName(context.localized),
-      playbackModel?.label(context),
-      if (badge.isNotEmpty) badge,
-    ].nonNulls.where((part) => part.isNotEmpty).join(' · ');
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -465,79 +446,49 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
           const DefaultTitleBar(),
           Padding(
             padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.xl),
+                AppSpacing.xxl, 0, AppSpacing.xl, AppSpacing.xl),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (currentItem != null)
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          currentItem.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
-                              ?.copyWith(color: AppColors.textPrimary),
-                        ),
-                        if (metaParts.isNotEmpty)
-                          // Reprend l'accès au détail technique de lecture
-                          // (codec, débit, raison d'un éventuel transcodage)
-                          // qu'ouvrait la carte "Direct"/"Transcode" dans
-                          // l'ancienne disposition — pas de raison de le
-                          // perdre, juste de ne plus l'afficher en carte.
-                          FocusRing(
-                            borderRadius: AppRadii.controlBorder,
-                            onActivate: () =>
-                                showVideoPlaybackInformation(context),
-                            child: ExcludeFocus(
-                              child: InkWell(
-                                borderRadius: AppRadii.controlBorder,
-                                onTap: () =>
-                                    showVideoPlaybackInformation(context),
-                                child: Padding(
-                                  padding: const EdgeInsets.only(
-                                      top: AppSpacing.xxs),
-                                  child: Text(
-                                    metaParts,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium
-                                        ?.copyWith(
-                                            color: AppColors.textPrimary
-                                                .withValues(alpha: 0.75)),
-                                  ),
+                Expanded(
+                  child: currentItem == null
+                      ? const SizedBox.shrink()
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              height: AppPlayerStyle.logoHeight,
+                              child: Align(
+                                alignment: Alignment.bottomLeft,
+                                child: ItemLogo(
+                                  item: currentItem,
+                                  imageAlignment: Alignment.bottomLeft,
+                                  textStyle: Theme.of(context)
+                                      .textTheme
+                                      .headlineLarge
+                                      ?.copyWith(
+                                          height: 1,
+                                          color: AppColors.textPrimary),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(width: AppSpacing.md),
-                FocusRing(
-                  borderRadius: AppRadii.controlBorder,
-                  onActivate: () => minimizePlayer(context),
-                  child: ExcludeFocus(
-                    child: Tooltip(
-                      message: 'Réduire',
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.textPrimary,
-                          side: const BorderSide(color: AppColors.borderStrong),
+                            const SizedBox(height: AppSpacing.sm),
+                            _PlayerMetaLine(item: currentItem),
+                          ],
                         ),
-                        onPressed: () => minimizePlayer(context),
-                        icon: const Icon(IconsaxPlusLinear.arrow_down_1),
-                        label: const Text('Réduire'),
-                      ),
-                    ),
-                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                _glyphButton(
+                  PlayerGlyph.minimize,
+                  tooltip: 'Réduire',
+                  onPressed: () => minimizePlayer(context),
+                ),
+                _glyphButton(
+                  PlayerGlyph.close,
+                  tooltip:
+                      _tooltipFor(context.localized.stop, VideoHotKeys.exit),
+                  onPressed: closePlayer,
                 ),
               ],
             ),
@@ -574,15 +525,18 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
         ),
         child: Padding(
           padding: EdgeInsets.fromLTRB(
-              AppSpacing.lg,
               AppSpacing.xl,
-              AppSpacing.lg,
+              AppSpacing.xl,
+              AppSpacing.xl,
               MediaQuery.paddingOf(context).bottom + AppSpacing.sm),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(
                 children: [
+                  // La barre s'aligne sur le logo ; les boutons portent déjà
+                  // leur propre marge.
+                  const SizedBox(width: AppSpacing.md),
                   _timeLabel(mediaPlayback.position.readAbleDuration),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
@@ -645,6 +599,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
                   const SizedBox(width: AppSpacing.md),
                   _timeLabel(
                       '-${(mediaPlayback.duration - mediaPlayback.position).readAbleDuration}'),
+                  const SizedBox(width: AppSpacing.md),
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -659,22 +614,29 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
                     children: [
                       _desktopEpisodeButton(previous: true),
                       _desktopChapterButton(next: false),
-                      _desktopSeekButton(
-                        icon: AppIcons.rewind10,
+                      _glyphButton(
+                        PlayerGlyph.back10,
                         tooltip:
                             _tooltipFor('Reculer de 10 s', VideoHotKeys.seekBack),
                         onPressed: () => seekBack(ref, seconds: 10),
                       ),
-                      _desktopPlayPauseButton(playing),
-                      _desktopSeekButton(
-                        icon: AppIcons.forward10,
+                      _glyphButton(
+                        PlayerGlyph.play,
+                        active: playing,
+                        size: AppPlayerStyle.playIconSize,
+                        tooltip: _tooltipFor(
+                            context.localized.playPause, VideoHotKeys.playPause),
+                        onPressed: () =>
+                            ref.read(videoPlayerProvider).playOrPause(),
+                      ),
+                      _glyphButton(
+                        PlayerGlyph.forward10,
                         tooltip: _tooltipFor(
                             'Avancer de 10 s', VideoHotKeys.seekForward),
                         onPressed: () => seekForward(ref, seconds: 10),
                       ),
                       _desktopChapterButton(next: true),
                       _desktopEpisodeButton(previous: false),
-                      _desktopStopButton(),
                     ],
                   ),
                   Expanded(
@@ -688,58 +650,30 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
                           spacing: AppSpacing.xxs,
                           children: [
                             _desktopPopoverButton(
-                              icon: AppIcons.subtitles,
+                              glyph: PlayerGlyph.subtitles,
+                              active: ref.watch(playBackModel.select((value) =>
+                                  (value?.mediaStreams?.defaultSubStreamIndex ??
+                                      -1) !=
+                                  -1)),
                               tooltip: _tooltipFor(
                                   'Sous-titres', VideoHotKeys.toggleSubtitles),
                               controller: _subtitlesPopover,
                               optionsBuilder: _subtitleOptions,
                             ),
                             _desktopPopoverButton(
-                              icon: AppIcons.audio,
+                              glyph: PlayerGlyph.audio,
                               tooltip: _tooltipFor(
                                   'Audio', VideoHotKeys.openAudioPanel),
                               controller: _audioPopover,
                               optionsBuilder: _audioOptions,
                             ),
-                            _desktopPopoverButton(
-                              icon: AppIcons.crop,
-                              tooltip: 'Image',
-                              controller: _imagePopover,
-                              optionsBuilder: _imageOptions,
-                            ),
-                            _desktopPopoverButton(
-                              icon: AppIcons.speed,
-                              tooltip: 'Vitesse',
-                              controller: _speedPopover,
-                              optionsBuilder: _speedOptions,
-                            ),
-                            _desktopPopoverButton(
-                              icon: AppIcons.quality,
-                              tooltip: 'Qualité',
-                              controller: _qualityPopover,
-                              optionsBuilder: _qualityOptions,
-                            ),
+                            _desktopMoreButton(),
                             const SizedBox(width: AppSpacing.md),
                             VideoVolumeSlider(
+                              compact: true,
                               onChanged: () => resetTimer(),
                             ),
-                            FocusRing(
-                              borderRadius: AppRadii.controlBorder,
-                              onActivate: () =>
-                                  fullScreenHelper.toggleFullScreen(ref),
-                              child: ExcludeFocus(
-                                child: Tooltip(
-                                  message: _tooltipFor(
-                                      context.localized.fullScreen,
-                                      VideoHotKeys.fullScreen),
-                                  child: const IconTheme(
-                                    data: IconThemeData(
-                                        size: AppPlayerStyle.iconSize),
-                                    child: FullScreenButton(),
-                                  ),
-                                ),
-                              ),
-                            ),
+                            _desktopFullScreenButton(mediaPlayback.fullScreen),
                           ],
                         ),
                       ),
@@ -774,8 +708,8 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
           ? loadPreviousVideo(ref, video: video)
           : loadNextVideo(ref, video: video);
       final label = previous ? 'Épisode précédent' : 'Épisode suivant';
-      return _desktopSeekButton(
-        icon: previous ? AppIcons.previous : AppIcons.next,
+      return _glyphButton(
+        previous ? PlayerGlyph.episodePrevious : PlayerGlyph.episodeNext,
         tooltip: _tooltipFor(
             '$label · ${video.detailedName(context.localized) ?? video.name}',
             previous ? VideoHotKeys.prevVideo : VideoHotKeys.nextVideo),
@@ -790,21 +724,22 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
       final count = ref.watch(
           playBackModel.select((value) => value?.chapters?.length ?? 0));
       if (count < 2) return const SizedBox.shrink();
-      final settings = ref.read(videoPlayerSettingsProvider.notifier);
-      return _desktopSeekButton(
-        icon: next ? AppIcons.chapterNext : AppIcons.chapterPrevious,
-        mirrored: next,
+      return _glyphButton(
+        next ? PlayerGlyph.chapterNext : PlayerGlyph.chapterPrevious,
         tooltip: next
             ? _tooltipFor(
                 context.localized.nextChapter, VideoHotKeys.nextChapter)
             : _tooltipFor(
                 context.localized.prevChapter, VideoHotKeys.prevChapter),
-        onPressed: () {
-          next ? settings.nextChapter() : settings.prevChapter();
-          resetTimer();
-        },
+        onPressed: () => _changeChapter(next: next),
       );
     });
+  }
+
+  void _changeChapter({required bool next}) {
+    final settings = ref.read(videoPlayerSettingsProvider.notifier);
+    next ? settings.nextChapter() : settings.prevChapter();
+    resetTimer();
   }
 
   String _tooltipFor(String label, VideoHotKeys key) {
@@ -815,120 +750,98 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
     return combo == null || combo.isEmpty ? label : '$label ($combo)';
   }
 
-  /// Seule icône de la barre en dehors de l'échelle commune (32) — le
-  /// repère de hiérarchie voulu (cf. spec : "une taille supérieure
-  /// uniquement pour lecture/pause") est purement une question
-  /// d'échelle, jamais un fond en disque : l'ancien
-  /// `IconButton.filledTonal` (le "disque gris translucide" rapporté)
-  /// venait des couleurs par défaut de Material, pas des jetons du
-  /// thème — contraire à CLAUDE.md ("aucune couleur codée en dur", et
-  /// "le caractère vient de l'échelle... jamais de l'ornement").
-  Widget _desktopPlayPauseButton(bool playing) {
-    return FocusRing(
-      borderRadius: AppRadii.controlBorder,
-      onActivate: () => ref.read(videoPlayerProvider).playOrPause(),
-      child: ExcludeFocus(
-        child: Tooltip(
-          message:
-              _tooltipFor(context.localized.playPause, VideoHotKeys.playPause),
-          child: IconButton(
-            iconSize: AppPlayerStyle.playIconSize,
-            onPressed: () => ref.read(videoPlayerProvider).playOrPause(),
-            icon: PlayerPlaybackIcon(playing: playing),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Retiré de `desktopTopBar` (à côté de "Réduire", cf. historique) :
-  /// réduire et quitter sont deux actions distinctes, mais quitter est un
-  /// contrôle de transport, pas un contrôle de fenêtre — sa place est
-  /// dans le groupe transport, après "suivant", juste avant le groupe
-  /// options. Taille alignée sur les icônes secondaires (32, ce n'est
-  /// pas l'action principale de la barre — lecture/pause l'est) mais
-  /// icône pleine, comme lecture/pause :
-  /// un arrêt est une action aussi définitive qu'une pause/lecture,
-  /// contrairement aux contrôles de navigation (Linear) qui l'entourent.
-  Widget _desktopStopButton() {
-    return FocusRing(
-      borderRadius: AppRadii.controlBorder,
-      onActivate: () => closePlayer(),
-      child: ExcludeFocus(
-        child: Tooltip(
-          message: context.localized.stop,
-          child: IconButton(
-            iconSize: AppPlayerStyle.iconSize,
-            onPressed: () => closePlayer(),
-            icon: const Icon(AppIcons.stop),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _desktopSeekButton({
-    required IconData icon,
+  /// Un bouton animé du lecteur. Les sauts jouent leur mouvement depuis
+  /// [_seek], que le clavier appelle aussi.
+  Widget _glyphButton(
+    PlayerGlyph glyph, {
     required String tooltip,
-    required VoidCallback onPressed,
-    bool mirrored = false,
+    required VoidCallback? onPressed,
+    bool active = false,
+    String? label,
+    double size = AppPlayerStyle.iconSize,
   }) {
-    return FocusRing(
-      borderRadius: AppRadii.controlBorder,
-      onActivate: onPressed,
-      child: ExcludeFocus(
-        child: Tooltip(
-          message: tooltip,
-          child: IconButton(
-            iconSize: AppPlayerStyle.iconSize,
-            onPressed: onPressed,
-            icon: mirrored
-                ? Transform.flip(flipX: true, child: Icon(icon))
-                : Icon(icon),
-          ),
-        ),
-      ),
+    final pulse = _pulses[glyph]!;
+    final seeks =
+        glyph == PlayerGlyph.back10 || glyph == PlayerGlyph.forward10;
+    // L'état lecture ou plein écran change de lui-même l'icône.
+    final stateful =
+        glyph == PlayerGlyph.play || glyph == PlayerGlyph.fullscreen;
+    return PlayerGlyphButton(
+      tooltip: tooltip,
+      onPressed: onPressed == null
+          ? null
+          : () {
+              if (!seeks && !stateful) pulse.fire();
+              onPressed();
+            },
+      icon: PlayerGlyphIcon(glyph,
+          active: active, label: label, pulse: pulse, size: size),
     );
   }
 
-  /// Bouton de barre ouvrant un [AnchoredPopover] ancré sur lui — Audio,
-  /// Sous-titres, Image, Vitesse, Qualité sont chacun ce motif, jamais
-  /// le panneau latéral qu'ils remplacent.
+  Widget _desktopFullScreenButton(bool fullScreen) {
+    if (ref.watch(argumentsStateProvider.select((value) => value.htpcMode))) {
+      return const SizedBox.shrink();
+    }
+    return _glyphButton(
+      PlayerGlyph.fullscreen,
+      active: fullScreen,
+      tooltip:
+          _tooltipFor(context.localized.fullScreen, VideoHotKeys.fullScreen),
+      onPressed: () => fullScreenHelper.toggleFullScreen(ref),
+    );
+  }
+
+  /// Image, vitesse et qualité, derrière les trois points ; une vitesse
+  /// autre que 1× s'affiche à leur place.
+  Widget _desktopMoreButton() {
+    return Consumer(builder: (context, ref, _) {
+      final speed = ref.watch(playbackRateProvider);
+      return AnchoredPopover(
+        controller: _morePopover,
+        alignEnd: true,
+        onOpenChanged: _onPopoverChanged,
+        popoverBuilder: (context, close) => PlayerMoreMenu(
+          close: close,
+          onQuality: _selectQuality,
+        ),
+        child: _glyphButton(
+          PlayerGlyph.more,
+          tooltip: 'Image, vitesse et qualité',
+          label: (speed - 1).abs() < .001 ? null : playerSpeedLabel(speed),
+          onPressed: _morePopover.toggle,
+        ),
+      );
+    });
+  }
+
+  // Le popover est un OverlayPortal posé au-dessus de tout, y compris le
+  // voile — sans ça, il resterait affiché flottant, sans plus rien pour
+  // l'ancrer visuellement, une fois le voile estompé par inactivité.
+  void _onPopoverChanged(bool open) =>
+      open ? toggleOverlay(value: true) : resetTimer();
+
+  /// Bouton de barre ouvrant un [AnchoredPopover] ancré sur lui : Audio et
+  /// Sous-titres, jamais le panneau latéral qu'ils remplacent.
   Widget _desktopPopoverButton({
-    required IconData icon,
+    required PlayerGlyph glyph,
     required String tooltip,
     required AnchoredPopoverController controller,
     required List<PopoverOption> Function() optionsBuilder,
+    bool active = false,
   }) {
     return AnchoredPopover(
       controller: controller,
-      // Le popover est un OverlayPortal posé au-dessus de tout, y
-      // compris le voile — sans ça, il resterait affiché flottant, sans
-      // plus rien pour l'ancrer visuellement, une fois le voile
-      // estompé par inactivité.
-      onOpenChanged: (open) => open ? toggleOverlay(value: true) : resetTimer(),
+      onOpenChanged: _onPopoverChanged,
       popoverBuilder: (context, close) => PopoverOptionList(
         options: optionsBuilder(),
         onSelected: close,
       ),
-      child: FocusRing(
-        borderRadius: AppRadii.controlBorder,
-        onActivate: controller.toggle,
-        child: ExcludeFocus(
-          child: Tooltip(
-            message: tooltip,
-            // Couleur pleine par défaut (héritée du thème,
-            // `AppColors.textPrimary`) — l'ancien `AppColors.textSecondary`
-            // fixe ici, quel que soit l'état, était justement le "gris
-            // au hasard" signalé : un jeton existe, mais appliqué sans
-            // notion d'état, il ne veut rien dire.
-            child: IconButton(
-              iconSize: AppPlayerStyle.iconSize,
-              onPressed: controller.toggle,
-              icon: Icon(icon),
-            ),
-          ),
-        ),
+      child: _glyphButton(
+        glyph,
+        active: active,
+        tooltip: tooltip,
+        onPressed: controller.toggle,
       ),
     );
   }
@@ -1020,102 +933,6 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
       );
 
   Future<void> _showRemoteSubtitleSearch() => showRemoteSubtitleSearch(context);
-
-  List<PopoverOption> _imageOptions() {
-    final settings = ref.watch(videoPlayerSettingsProvider);
-    final fitIndex = BoxFit.values.indexOf(settings.videoFit);
-    return [
-      PopoverOption(
-        content: _PopoverSettingRow(
-          label: context.localized.scale,
-          value: settings.videoFit.name.toUpperCaseSplit(),
-        ),
-        onSelect: () => ref
-            .read(videoPlayerSettingsProvider.notifier)
-            .setFitType(BoxFit.values[(fitIndex + 1) % BoxFit.values.length]),
-      ),
-      PopoverOption(
-        content: _PopoverSettingRow(
-          label: context.localized.playerSettingsAmbientBlurTitle,
-          // Coûteux en 4K sur RDNA2 (BackdropFilter par image) —
-          // désactivé par défaut, cf. CLAUDE.md.
-          value: settings.ambientBlur ? 'Activé' : 'Désactivé',
-        ),
-        selected: settings.ambientBlur,
-        onSelect: () => ref
-            .read(videoPlayerSettingsProvider.notifier)
-            .setAmbientBlur(!settings.ambientBlur),
-      ),
-    ];
-  }
-
-  List<PopoverOption> _speedOptions() {
-    final current = ref.watch(playbackRateProvider);
-    return _speedPresets
-        .map((speed) => PopoverOption(
-              content: Text('x${speed.toStringAsFixed(2)}'),
-              selected: (current - speed).abs() < 0.001,
-              onSelect: () {
-                ref.read(playbackRateProvider.notifier).state = speed;
-                ref.read(videoPlayerProvider).setSpeed(speed);
-              },
-            ))
-        .toList();
-  }
-
-  List<PopoverOption> _qualityOptions() {
-    final options =
-        ref.watch(playBackModel.select((value) => value?.bitRateOptions)) ?? {};
-    final visible = <MapEntry<Bitrate, bool>>[];
-    final collapsed = <MapEntry<Bitrate, bool>>[];
-    for (final entry in options.entries) {
-      if (entry.key == Bitrate.original || entry.key == Bitrate.auto) {
-        visible.add(entry);
-      } else {
-        collapsed.add(entry);
-      }
-    }
-    final result = visible
-        .map((entry) => PopoverOption(
-              content: Text(entry.key.label(context)),
-              selected: entry.value,
-              onSelect: () => _selectQuality(options, entry.key),
-            ))
-        .toList();
-    if (collapsed.isNotEmpty) {
-      result.add(PopoverOption(
-        content: Row(
-          children: [
-            Expanded(
-                child: Text('Débit limité',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(color: AppColors.textPrimary))),
-            Icon(
-              _qualityExpanded
-                  ? Icons.expand_less_rounded
-                  : Icons.expand_more_rounded,
-              size: 18,
-              color: AppColors.textSecondary,
-            ),
-          ],
-        ),
-        onSelect: () => setState(() => _qualityExpanded = !_qualityExpanded),
-      ));
-      if (_qualityExpanded) {
-        result.addAll(collapsed.map((entry) => PopoverOption(
-              content: Padding(
-                padding: const EdgeInsets.only(left: AppSpacing.md),
-                child: Text(entry.key.label(context)),
-              ),
-              selected: entry.value,
-              onSelect: () => _selectQuality(options, entry.key),
-            )));
-      }
-    }
-    return result;
-  }
 
   Widget bottomButtons(BuildContext context) {
     return Consumer(builder: (context, ref, child) {
@@ -1551,6 +1368,8 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
     final mediaPlayback = ref.read(mediaPlaybackProvider);
     resetTimer();
     _seekController.show(seconds);
+    _pulses[seconds < 0 ? PlayerGlyph.back10 : PlayerGlyph.forward10]!
+        .fire(seconds.abs());
     final newPosition = (mediaPlayback.position.inSeconds + seconds)
         .clamp(0, mediaPlayback.duration.inSeconds);
     ref.read(videoPlayerProvider).seek(Duration(seconds: newPosition));
@@ -1588,9 +1407,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
   bool get _anyPopoverOpen =>
       _audioPopover.isOpen ||
       _subtitlesPopover.isOpen ||
-      _imagePopover.isOpen ||
-      _speedPopover.isOpen ||
-      _qualityPopover.isOpen;
+      _morePopover.isOpen;
 
   // Reste affiché tant que la lecture est en pause, et tant qu'un
   // popover est ouvert — dans ces deux cas, il n'y a rien à masquer, et
@@ -1947,22 +1764,27 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
             .setVolume(volume == 0 ? (previousVolume ?? 100) : 0);
         return true;
       case VideoHotKeys.nextVideo:
+        _pulses[PlayerGlyph.episodeNext]!.fire();
         loadNextVideo(ref)?.call();
         return true;
       case VideoHotKeys.prevVideo:
+        _pulses[PlayerGlyph.episodePrevious]!.fire();
         loadPreviousVideo(ref)?.call();
         return true;
       case VideoHotKeys.nextChapter:
-        ref.read(videoPlayerSettingsProvider.notifier).nextChapter();
+        _pulses[PlayerGlyph.chapterNext]!.fire();
+        _changeChapter(next: true);
         return true;
       case VideoHotKeys.prevChapter:
-        ref.read(videoPlayerSettingsProvider.notifier).prevChapter();
+        _pulses[PlayerGlyph.chapterPrevious]!.fire();
+        _changeChapter(next: false);
         return true;
       case VideoHotKeys.toggleSubtitles:
         // Desktop : ouvre le popover Sous-titres, comme le bouton de la
         // barre. Ailleurs (pas de popover hors desktop) : bascule
         // rapide sans UI, comportement déjà en place.
         if (AdaptiveLayout.of(context).isDesktop || kIsWeb) {
+          _pulses[PlayerGlyph.subtitles]!.fire();
           _subtitlesPopover.toggle();
         } else {
           _toggleSubtitles();
@@ -1970,6 +1792,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
         return true;
       case VideoHotKeys.openAudioPanel:
         if (AdaptiveLayout.of(context).isDesktop || kIsWeb) {
+          _pulses[PlayerGlyph.audio]!.fire();
           _audioPopover.toggle();
           return true;
         }
@@ -2002,30 +1825,38 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
   }
 }
 
-const _speedPresets = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
-
-class _PopoverSettingRow extends StatelessWidget {
-  final String label;
-  final String value;
-  const _PopoverSettingRow({required this.label, required this.value});
+/// Sous le logo : l'épisode ou l'année et la durée, puis l'heure de fin.
+class _PlayerMetaLine extends ConsumerWidget {
+  const _PlayerMetaLine({required this.item});
+  final ItemBaseModel item;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(label,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: AppColors.textPrimary)),
-        ),
-        Text(value,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: AppColors.textSecondary)),
-      ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final speed = ref.watch(playbackRateProvider);
+    final localizations = MaterialLocalizations.of(context);
+    // Le texte de l'heure, pas la position : la ligne ne se reconstruit
+    // qu'une fois par minute.
+    final end = ref.watch(mediaPlaybackProvider.select((value) {
+      final left = value.duration - value.position;
+      if (value.duration <= Duration.zero || left <= Duration.zero) return null;
+      return localizations.formatTimeOfDay(TimeOfDay.fromDateTime(
+          DateTime.now().add(left * (1 / (speed <= 0 ? 1 : speed)))));
+    }));
+    final year = item.overview.yearAired ?? item.overview.productionYear;
+    final parts = [
+      if (item is EpisodeModel)
+        item.detailedName(context.localized)
+      else ...[year?.toString(), item.overview.runTime?.humanize],
+      if (end != null) 'Finit à $end',
+    ].nonNulls.where((part) => part.isNotEmpty);
+    return Text(
+      parts.join(' · '),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context)
+          .textTheme
+          .bodyMedium
+          ?.copyWith(color: AppColors.textPrimary.withValues(alpha: .75)),
     );
   }
 }

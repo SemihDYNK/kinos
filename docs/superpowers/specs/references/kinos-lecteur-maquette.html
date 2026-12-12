@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Kinos — refonte du lecteur</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0a0a0a;color:#f5f5f5;font:15px/1.45 Inter,system-ui,sans-serif;padding:20px}
+nav{display:flex;gap:24px;flex-wrap:wrap;align-items:center;max-width:1600px;margin:0 auto 14px}
+.grp{display:flex;gap:4px;padding:4px;border:1px solid #ffffff1c;border-radius:99px}
+nav button{all:unset;cursor:pointer;padding:7px 16px;border-radius:99px;color:#ffffffb0}
+nav button:hover{color:#fff}nav button:focus-visible{outline:2px solid #fff}
+nav button[aria-pressed=true]{background:#ffffff22;color:#fff}
+#note{max-width:1600px;margin:14px auto 0;color:#ffffffbf;max-width:80ch;margin-left:max(0px,calc((100vw - 1640px)/2))}
+#wrap{max-width:1600px;margin:auto;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:10px;container-type:inline-size}
+#s{width:1920px;height:1080px;position:absolute;transform-origin:0 0;background:#000;overflow:hidden}
+.film{position:absolute;inset:139px 0;background:
+ radial-gradient(330px 420px at 50% 42%,#a98f86 0 42%,#5f8288 60%,#2c5560 88%,transparent 100%) no-repeat,
+ radial-gradient(620px 420px at 50% 100%,#3d6272 0 60%,transparent 90%),
+ linear-gradient(90deg,#5d8fa8 0 9%,#0c1a26 11% 30%,#1a3242 42%,#36677a 62%,#7fa9b0 80%,#2f5565)}
+.film:after{content:"";position:absolute;inset:0;backdrop-filter:blur(26px)}
+.serie .film{inset:0;filter:hue-rotate(155deg) saturate(.7) brightness(.75)}
+.dim{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .3s}
+.veil{position:absolute;left:0;right:0}
+.vt{top:0;height:260px;background:linear-gradient(#000000d9,#0000)}
+.vb{bottom:0;height:420px;background:linear-gradient(#0000,#00000059 45%,#000000d9)}
+.abs{position:absolute}
+.logo{font-weight:200;letter-spacing:.62em;color:#fff;line-height:.9;white-space:nowrap;font-size:64px}
+.serie .logo{font-weight:800;letter-spacing:-.03em;text-transform:lowercase}
+.meta{color:#ffffffbf;font-size:17px}.meta b{color:#fff;font-weight:500}
+.row{display:flex;align-items:center;gap:10px}
+.sp{flex:1}
+i{display:grid;place-items:center;width:52px;height:52px;border-radius:99px;font-style:normal}
+i:hover{background:#ffffff1c}
+svg{width:32px;height:32px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+svg.f{fill:#fff}.big svg{width:46px;height:46px}.sm svg{width:25px;height:25px}.sm i{width:44px;height:44px}
+.bar{height:4px;border-radius:9px;background:#ffffff38;position:relative;flex:1}
+.bar:before{content:"";position:absolute;inset:0 88% 0 0;background:#ffffff59;border-radius:9px}
+.bar:after{content:"";position:absolute;inset:0 93.6% 0 0;background:#fff;border-radius:9px}
+.t{font-size:16px;color:#ffffffbf;font-variant-numeric:tabular-nums}
+.vol{width:96px;height:4px;border-radius:9px;background:linear-gradient(90deg,#fff 65%,#ffffff38 0)}
+.glass{background:#1c1e20b8;backdrop-filter:blur(28px);border:1px solid #ffffff1f;border-top-color:#ffffff4d;border-radius:99px;box-shadow:0 16px 50px #0009}
+.win{top:8px;right:20px;gap:22px;color:#fffa;font-size:18px}
+.syn{max-width:700px;font-size:21px;line-height:1.5;color:#ffffffd0}
+.pause .dim{opacity:.55}
+.ponly{opacity:0;transform:translateY(10px);transition:.3s}.pause .ponly{opacity:1;transform:none}
+</style></head><body>
+<nav>
+<div class="grp" data-k="v"><button data-v="N">Aujourd’hui</button><button data-v="A">A · Générique</button><button data-v="B">B · Console</button><button data-v="C">C · Affiche</button></div>
+<div class="grp" data-k="p"><button data-v="">En lecture</button><button data-v="pause">En pause</button></div>
+<div class="grp" data-k="k"><button data-v="">Film</button><button data-v="serie">Série</button></div>
+</nav>
+<div id="wrap"><div id="s"></div></div><p id="note"></p>
+<script>
+const st={v:'A',p:'',k:''};
+const P={rw:'<path d="M11 6 3 12l8 6zM21 6l-8 6 8 6z"/>',ff:'<path d="m13 6 8 6-8 6zM3 6l8 6-8 6z"/>',
+b10:'<path d="M12 5a8 8 0 1 1-7 4M12 5 9 2M12 5 9 8"/><text x="12" y="16.3" font-size="7.5" text-anchor="middle" fill="#fff" stroke="none" font-weight="600">10</text>',
+f10:'<path d="M12 5a8 8 0 1 0 7 4M12 5l3-3M12 5l3 3"/><text x="12" y="16.3" font-size="7.5" text-anchor="middle" fill="#fff" stroke="none" font-weight="600">10</text>',
+play:'<path d="M6 4l14 8-14 8z"/>',pau:'<path d="M7 4h3v16H7zM14 4h3v16h-3z"/>',stop:'<rect x="5" y="5" width="14" height="14" rx="2"/>',
+sub:'<rect x="3" y="4" width="18" height="14" rx="3"/><path d="M7 13h4M14 13h3M7 10h2M12 10h5"/>',aud:'<path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+crop:'<path d="M7 2v15h15M2 7h15v15"/>',spd:'<circle cx="12" cy="12" r="9"/><path d="m12 13 4-5"/>',q:'<path d="M3 7h10M17 7h4M3 17h4M11 17h10"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+vol:'<path d="M4 9v6h4l5 4V5L8 9zM17 9c1.5 2 1.5 4 0 6M19.500 6.500c3 3.500 3 7.500 0 11"/>',full:'<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>',down:'<path d="M12 4v15M6 13l6 6 6-6"/>',x:'<path d="M5 5l14 14M19 5 5 19"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',next:'<path d="M5 5l11 7-11 7zM20 5v14"/>'};
+const I=(n,f,c='')=>`<i class="${c}"><svg class="${f?'f':''}" viewBox="0 0 24 24">${P[n]}</svg></i>`;
+const row=(css,h)=>`<div class="row abs" style="${css}">${h}</div>`;
+const N={
+N:'L’écran actuel. Le titre est écrit deux fois, il y a deux boutons lecture en pause, et treize commandes de même poids.',
+A:'Ton idée, au plus près de l’écran actuel. Le logo remplace le titre ; une seule ligne dessous, sans répéter le nom, avec l’heure de fin. Image, vitesse et qualité passent dans « … ». Arrêter devient une croix en haut à droite, à côté de Réduire. Sans logo sur le serveur, le titre en grand.',
+B:'Toutes les commandes dans une capsule de verre, comme la navigation. Le logo reste en haut à gauche, l’image est dégagée. Coût : un flou recalculé à chaque image de la vidéo.',
+C:'Le logo descend, en grand, juste au-dessus de la barre, comme sur une affiche. Rien en haut sauf la fenêtre. Plus spectaculaire, mais il peut gêner les sous-titres quand les commandes sont affichées.'};
+function draw(){
+ const s=document.getElementById('s'),pz=st.p,se=st.k;s.className=pz+' '+se;
+ const pp=I(pz?'play':'pau',1,'big'),name=se?'severance':'DUNE',ti=se?'<b>S2 · É4</b> · Le gouffre des malheurs':'2021 · 2 h 35';
+ const end=' · Finit à 23:41',syn=se?'L’équipe part en séminaire, loin des couloirs de Lumon.':'Paul Atréides rejoint Arrakis, la seule planète où l’on trouve l’Épice.';
+ const tr=I('rw')+I('b10')+pp+I('f10')+I('ff')+(se?I('next'):'');
+ const vol=I('vol')+'<div class="vol"></div>'+I('full');
+ const bar='<span class="t">09:53</span><div class="bar"></div><span class="t">−2:25:33</span>';
+ const win=row('top:8px;right:20px;gap:22px;color:#ffffffa0;font-size:18px','<span>_</span><span>▭</span><span>✕</span>');
+ let h='<div class="film"></div><div class="dim"></div>';
+ if(st.v=='N'){h+='<div class="veil vt"></div><div class="veil vb"></div>'+win+
+  `<div class="abs" style="left:24px;top:46px"><div style="font-size:20px;font-weight:600">${se?'Severance':'Dune'}</div><div class="meta" style="font-size:15px;margin-top:6px">${se?'S2E4 - Le gouffre des malheurs':'Dune (2021)'} · Direct · DoVi → SDR · 4K</div></div>`+
+  row('right:28px;top:50px','<span class="glass" style="padding:8px 22px">↓ Réduire</span>')+(pz?row('left:925px;top:505px',I('play',1,'big')):'')+
+  row('left:24px;right:24px;bottom:114px;gap:16px',bar)+row('left:28px;right:24px;bottom:36px',tr+I('stop',1)+'<span class="sp"></span>'+I('sub')+I('aud')+I('crop')+I('spd')+I('q')+vol)}
+ const pauseBlock=(css)=>`<div class="abs ponly" style="${css}"><p class="syn">${syn}</p><p class="meta" style="margin-top:14px">Chapitre 2 · Direct · DoVi → SDR · 4K</p></div>`;
+ const top=`<div class="abs" style="left:48px;top:34px"><div class="logo">${name}</div><div class="meta" style="margin-top:12px">${ti}${end}</div></div>`+row('right:40px;top:44px',I('down')+I('x'));
+ if(st.v=='A'){h+='<div class="veil vt"></div><div class="veil vb"></div>'+win+top+pauseBlock('left:48px;bottom:178px')+
+  row('left:48px;right:48px;bottom:118px;gap:18px',bar)+row('left:38px;right:40px;bottom:38px',tr+'<span class="sp"></span>'+I('sub')+I('aud')+I('more')+'<span style="width:14px"></span>'+vol)}
+ if(st.v=='B'){h+='<div class="veil vt"></div>'+win+top+pauseBlock('left:48px;top:210px')+
+  `<div class="abs glass" style="left:360px;right:360px;bottom:44px;border-radius:34px;padding:20px 28px 12px"><div class="row" style="gap:16px">${bar}</div><div class="row sm" style="margin-top:6px">${I('sub')+I('aud')+I('more')}<span class="sp"></span>${tr}<span class="sp"></span>${vol}</div></div>`}
+ if(st.v=='C'){h+='<div class="veil vb" style="height:620px"></div>'+win+row('right:40px;top:44px',I('down')+I('x'))+
+  `<div class="abs" style="left:48px;bottom:${pz?290:176}px;transition:.3s"><div class="logo" style="font-size:132px">${name}</div><div class="meta" style="margin-top:26px">${ti}${end}</div></div>`+pauseBlock('left:48px;bottom:168px')+
+  row('left:48px;right:48px;bottom:118px;gap:18px',bar)+row('left:38px;right:40px;bottom:38px',tr+'<span class="sp"></span>'+I('sub')+I('aud')+I('more')+'<span style="width:14px"></span>'+vol)}
+ s.innerHTML=h;document.getElementById('note').textContent=N[st.v];
+ document.querySelectorAll('.grp').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==st[g.dataset.k])));
+ size()}
+function size(){const w=document.getElementById('wrap');document.getElementById('s').style.transform=`scale(${w.clientWidth/1920})`}
+document.querySelectorAll('.grp').forEach(g=>g.onclick=e=>{if(e.target.dataset.v!==undefined){st[g.dataset.k]=e.target.dataset.v;draw()}});
+new URLSearchParams(location.hash.slice(1)).forEach((v,k)=>st[k]=v);
+addEventListener('resize',size);draw();
+</script></body></html>

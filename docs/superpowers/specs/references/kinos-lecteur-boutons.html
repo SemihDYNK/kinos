@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Kinos — boutons du lecteur</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0a0a0a;color:#f5f5f5;font:15px/1.5 Inter,system-ui,sans-serif;padding:28px 28px 170px;max-width:1400px;margin:auto}
+h1{font-size:30px;font-weight:600;letter-spacing:-.02em}h1+p{color:#ffffffb0;margin:6px 0 20px;max-width:72ch}
+nav{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:26px;align-items:center}
+.grp{display:flex;gap:4px;padding:4px;border:1px solid #ffffff1c;border-radius:99px}
+.grp button{all:unset;cursor:pointer;padding:7px 16px;border-radius:99px;color:#ffffffb0}
+.grp button:hover{color:#fff}.grp button[aria-pressed=true]{background:#ffffff22;color:#fff}
+button:focus-visible{outline:2px solid #fff!important;outline-offset:2px}
+#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:0 48px}
+.c{display:grid;grid-template-columns:96px 1fr;gap:18px;padding:18px 0;border-top:1px solid #ffffff14;align-items:center}
+.c h2{font-size:16px;font-weight:600}.c h2 span{color:#ffffff80;font-weight:400;margin-right:8px;font-variant-numeric:tabular-nums}
+.c p{color:#ffffffb0;font-size:14px}
+.b{all:unset;cursor:pointer;position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:99px;flex:none}
+.c .b{width:88px;height:88px}.c .b svg{width:56px;height:56px}
+.b:before{content:"";position:absolute;inset:0;border-radius:99px;background:#ffffff1f;opacity:0;transition:opacity .12s}
+.b:hover:before{opacity:1}
+.b svg{width:30px;height:30px;overflow:visible;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;position:relative}
+.b.big svg{width:46px;height:46px}.b *{transform-origin:12px 12px}
+.b svg{transform-origin:50% 50%}
+.f{fill:#fff}.n{font:600 7.4px Inter,system-ui,sans-serif;fill:#fff;stroke:none;text-anchor:middle}
+.off{opacity:.5}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid #ffffff14;padding:14px 40px 18px}
+#bar .r{display:flex;align-items:center;gap:8px;max-width:1500px;margin:auto}.sp{flex:1}
+.tl{height:4px;border-radius:9px;background:linear-gradient(90deg,#fff 6%,#ffffff59 0 12%,#ffffff30 0);max-width:1500px;margin:0 auto 8px}
+.vol{width:96px;height:4px;border-radius:9px;background:#ffffff38;overflow:hidden}.vol b{display:block;height:100%;width:65%;background:#fff;border-radius:9px;transition:width .24s cubic-bezier(.16,1,.3,1)}
+h3{font-size:16px;margin:34px 0 8px}ul{padding-left:18px;color:#ffffffc0;max-width:90ch}li{margin:4px 0}
+</style></head><body>
+<h1>Boutons du lecteur</h1>
+<p>Clique sur chaque bouton. La barre du bas les montre à leur taille réelle. « Au ralenti » aide à juger le mouvement. Les icônes sont redessinées, proches des actuelles ; « Aujourd’hui » ne change que l’animation. Réduire et Arrêter iront en haut à droite, comme dans la piste A.</p>
+<nav><div class="grp" data-k="m"><button data-v="now">Aujourd’hui</button><button data-v="new">Proposé</button></div>
+<div class="grp" data-k="r"><button data-v="1">Vitesse réelle</button><button data-v="0.25">Au ralenti</button></div>
+<div class="grp" data-k="ch"><button data-v="1">Avec chapitres</button><button data-v="0">Sans chapitres</button></div></nav>
+<div id="g"></div>
+<h3>Ce qui vaut pour tous</h3>
+<ul><li>Survol : un voile rond, en 120 ms, sans grossir.</li><li>Clic : le bouton s’enfonce à 90 % en 80 ms et revient en 160 ms, sans rebond.</li>
+<li>L’action part au clic : l’animation ne retarde jamais rien.</li><li>Le raccourci clavier joue la même animation que le clic.</li><li>Animations réduites dans le système : changement d’icône immédiat.</li></ul>
+<div id="bar"><div class="tl"></div><div class="r" id="r"></div></div>
+<script>
+const st={m:'new',r:'1',ch:'1'},S={play:false,sub:true,mute:false,full:false,more:false};
+const out='cubic-bezier(.16,1,.3,1)',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const an=(e,f,d,o={})=>{if(!e||calm)return;const a=e.animate(f,{duration:d,easing:out,fill:'backwards',...o});a.playbackRate=+st.r;return a};
+const q=(b,s)=>b.querySelector(s),T=(x,y=0)=>({transform:`translate(${x}px,${y}px)`});
+const PL=[[6.5,4.5,13,8.2,13,15.8,6.5,19.5],[13,8.2,19.5,12,19.5,12,13,15.800]],PA=[[6.5,5,9.5,5,9.5,19,6.5,19],[14.5,5,17.5,5,17.5,19,14.5,19]];
+const poly=k=>[0,1].map(i=>PL[i].map((v,j)=>v+(PA[i][j]-v)*k).join(' '));
+const ring=d=>`<g class="ring" ${d<0?'':'data-f'}><path d="${d<0?'M8.2 5.200A8 8 0 1 1 4.200 10.400M8.200 5.200 8.900 2.200M8.200 5.200 11.200 6':'M15.800 5.200A8 8 0 1 0 19.800 10.400M15.800 5.200 15.100 2.200M15.800 5.200 12.800 6'}"/></g><text class="n" x="12" y="15">10</text>`;
+const D={
+play:{t:'Lecture / pause',d:'Le triangle se fend en deux barres, et l’inverse. Aujourd’hui : un simple fondu.',svg:()=>{const p=poly(S.play?1:0);return`<polygon class="f p" stroke-width="1" points="${p[0]}"/><polygon class="f p" stroke-width="1" points="${p[1]}"/>`},
+ go(b){S.play=!S.play;sync('play',(b)=>{const e=b.querySelectorAll('.p');if(st.m=='now'||calm){redraw(b);an(q(b,'svg'),[{opacity:0,transform:'scale(.8)'},{opacity:1,transform:'none'}],180);return}
+  const a=S.play?0:1,z=1-a,t0=performance.now(),dur=220/+st.r;(function f(t){let k=Math.max(0,Math.min(1,(t-t0)/dur));const o=1-Math.pow(1-k,3),p=poly(a+(z-a)*o);e[0].setAttribute('points',p[0]);e[1].setAttribute('points',p[1]);if(k<1)requestAnimationFrame(f)})(t0)})}},
+b10:{t:'Reculer de 10 s',d:'La flèche tourne d’un cran vers la gauche. Des clics rapprochés s’additionnent : 10, 20, 30…',svg:()=>ring(-1),go(b){seek(b,-1)}},
+f10:{t:'Avancer de 10 s',d:'La même chose vers la droite. Le total s’affiche dans le bouton, en plus du repère au centre de l’image.',svg:()=>ring(1),go(b){seek(b,1)}},
+cp:{t:'Chapitre précédent',d:'Les deux triangles filent vers la gauche, deux autres les remplacent.',ch:1,svg:()=>chap(-1),go(b){chg(b,-1)}},
+cn:{t:'Chapitre suivant',d:'La même chose vers la droite.',ch:1,svg:()=>chap(1),go(b){chg(b,1)}},
+next:{t:'Épisode suivant (séries)',d:'Le triangle vient buter contre la barre, qui recule à peine. En miroir pour l’épisode précédent.',svg:()=>'<path class="tri" d="M6 5.500 15.500 12 6 18.500z"/><path class="br" d="M19 5.500v13"/>',
+ go(b){an(q(b,'.tri'),[T(0),{...T(2.6),offset:.4},T(0)],280);an(q(b,'.br'),[T(0),{...T(0),offset:.3},{...T(1.4),offset:.5},T(0)],280)}},
+sub:{t:'Sous-titres',d:'Les lignes s’écrivent de gauche à droite. Coupés, la bulle est barrée : l’état se lit sans ouvrir le menu. Ici, le clic bascule l’état ; dans Kinos, il ouvre le menu.',svg:()=>`<g class="${S.sub?'':'off'}"><path d="M6 4.500h12a3 3 0 0 1 3 3v6.500a3 3 0 0 1-3 3h-6l-4 3.500V17H6a3 3 0 0 1-3-3V7.500a3 3 0 0 1 3-3z"/><path class="l" pathLength="1" d="M7 9.500h10"/><path class="l" pathLength="1" d="M7 13h6"/></g>${S.sub?'':'<path class="sl" pathLength="1" d="M4 3 20 21"/>'}`,
+ go(b){S.sub=!S.sub;sync('sub',b=>{redraw(b);if(S.sub)b.querySelectorAll('.l').forEach((e,i)=>draw(e,220,i*80));else draw(q(b,'.sl'),200)})}},
+aud:{t:'Audio',d:'Les notes se balancent une fois.',svg:()=>'<g class="no"><path d="M9 17.500V5.500l10-2v12"/><path d="M9 9l10-2"/><circle cx="6.600" cy="17.500" r="2.400"/><circle cx="16.600" cy="15.500" r="2.400"/></g>',
+ go(b){an(q(b,'.no'),[{transform:'rotate(0)'},{transform:'rotate(-9deg)',offset:.3},{transform:'rotate(5deg)',offset:.65},{transform:'rotate(0)'}],360)}},
+more:{t:'Plus : image, vitesse, qualité',d:'Les trois points se lèvent l’un après l’autre, et le menu se déroule. Une vitesse autre que 1× s’affiche à leur place.',svg:()=>[5.5,12,18.5].map(x=>`<circle class="f d" cx="${x}" cy="12" r="1.100"/>`).join(''),
+ go(b){b.querySelectorAll('.d').forEach((e,i)=>an(e,[T(0),{...T(0,-3.2),offset:.4},T(0)],260,{delay:i*45/+st.r}))}},
+vol:{t:'Son',d:'Couper : les ondes rentrent et la barre oblique se trace. Remettre : elles ressortent une à une. Le niveau glisse.',svg:()=>`<path d="M3.500 9.500v5h3.500l4.500 4V5.500L7 9.500z"/>${S.mute?'<path class="sl" pathLength="1" d="M15 9.500l5 5M20 9.500l-5 5"/>':'<path class="w" d="M14.500 9.500c1.300 1.500 1.300 3.500 0 5"/><path class="w" d="M17.200 7.200c2.700 2.800 2.700 6.800 0 9.600"/>'}`,
+ go(b){S.mute=!S.mute;document.querySelectorAll('.vol b').forEach(e=>e.style.width=S.mute?0:'65%');sync('vol',b=>{redraw(b);if(S.mute)draw(q(b,'.sl'),200);else b.querySelectorAll('.w').forEach((e,i)=>an(e,[{opacity:0,...T(-3)},{opacity:1,...T(0)}],200,{delay:i*60/+st.r}))})}},
+full:{t:'Plein écran',d:'Les deux flèches s’écartent pour agrandir, se rejoignent pour réduire.',svg:()=>S.full?'<path class="a" d="M5 5l5.500 5.500M10.500 6v4.500H6"/><path class="z" d="M19 19l-5.500-5.500M13.500 18v-4.500H18"/>':'<path class="a" d="M10.500 10.500 5 5M5 9.500V5h4.500"/><path class="z" d="M13.500 13.500 19 19M19 14.500V19h-4.500"/>',
+ go(b){S.full=!S.full;sync('full',b=>{redraw(b);const k=S.full?-3:3;an(q(b,'.a'),[T(k,k),T(0)],240);an(q(b,'.z'),[T(-k,-k),T(0)],240)})}},
+down:{t:'Réduire',d:'La flèche plonge, et le film descend dans la barre du bas.',svg:()=>'<g class="ar"><path d="M12 4.500v15M6 13.500l6 6 6-6"/></g>',go(b){an(q(b,'.ar'),[T(0),{...T(0,4),offset:.4},T(0)],260)}},
+x:{t:'Arrêter',d:'La croix fait un quart de tour et le lecteur se ferme. Elle remplace le carré.',svg:()=>'<g class="cr"><path d="M6 6l12 12M18 6 6 18"/></g>',go(b){an(q(b,'.cr'),[{transform:'rotate(0)'},{transform:'rotate(90deg)'}],240)}}};
+function chap(s){const t=x=>`<path class="t" d="${s<0?`M${x+7} 6.500 ${x} 12l7 5.500z`:`M${x} 6.500 ${x+7} 12l-7 5.500z`}"/>`;return t(4.2)+t(12.8)}
+function chg(b,s){an(q(b,'svg'),[{...T(0),opacity:1},{...T(7*s),opacity:0,offset:.4,easing:'steps(1,end)'},{...T(-7*s),opacity:0,offset:.41,easing:out},{...T(0),opacity:1}],280)}
+function draw(e,d,w=0){if(!e)return;e.style.strokeDasharray='1 1';an(e,[{strokeDashoffset:1},{strokeDashoffset:0}],d,{delay:w/+st.r});}
+function seek(b,s){if(st.m=='now')return;an(q(b,'.ring'),[{transform:'rotate(0)'},{transform:`rotate(${45*s}deg)`,offset:.4},{transform:'rotate(0)'}],300);
+ const n=q(b,'.n');b.sum=(b.sum||0)+10;n.textContent=b.sum;if(b.sum>10)an(n,[{opacity:.2,...T(3*s)},{opacity:1,...T(0)}],180);
+ clearTimeout(b.tm);b.tm=setTimeout(()=>{b.sum=0;n.textContent='10'},900/+st.r)}
+const redraw=b=>q(b,'svg').innerHTML=D[b.dataset.b].svg();
+const sync=(k,f)=>document.querySelectorAll(`[data-b=${k}]`).forEach(b=>f(b));
+const btn=(k,c='')=>`<button class="b ${c}" data-b="${k}" aria-label="${D[k].t}" title="${D[k].t}"><svg viewBox="0 0 24 24">${D[k].svg()}</svg></button>`;
+function render(){const ks=Object.keys(D).filter(k=>st.ch=='1'||!D[k].ch);
+ g.innerHTML=ks.map((k,i)=>`<div class="c">${btn(k)}<div><h2><span>${i+1}</span>${D[k].t}</h2><p>${D[k].d}</p></div></div>`).join('');
+ const c=st.ch=='1';r.innerHTML=(c?btn('cp'):'')+btn('b10')+btn('play','big')+btn('f10')+(c?btn('cn'):'')+btn('next')+'<span class="sp"></span>'+btn('sub')+btn('aud')+btn('more')+btn('vol')+`<div class="vol"><b style="width:${S.mute?0:65}%"></b></div>`+btn('full')+btn('down')+btn('x');
+ document.querySelectorAll('.grp').forEach(G=>G.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==st[G.dataset.k])))}
+document.addEventListener('click',e=>{const t=e.target.closest('.grp button');if(t){st[t.parentNode.dataset.k]=t.dataset.v;render();return}
+ const b=e.target.closest('.b');if(!b)return;const k=b.dataset.b,d=D[k];
+ if(st.m=='now'){if(k=='play')d.go(b);else if(['sub','vol','full'].includes(k)){const key={sub:'sub',vol:'mute',full:'full'}[k];if(k!='sub')S[key]=!S[key];sync(k,redraw);if(k=='vol')document.querySelectorAll('.vol b').forEach(e=>e.style.width=S.mute?0:'65%')}return}
+ an(b,[{transform:'scale(1)'},{transform:'scale(.9)',offset:.33},{transform:'scale(1)'}],240);d.go(b)});
+render();
+if(location.hash=='#test')setTimeout(()=>{st.r='0.25';document.querySelectorAll('#g .b').forEach(b=>b.click())},100);
+</script></body></html>

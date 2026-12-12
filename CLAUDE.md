@@ -133,6 +133,18 @@ bas de l'image s'y fond exactement), puis une descente en courbe vers
 en forme de gélule (bouts entièrement arrondis, pastille active qui
 glisse — `GlassTabs`).
 
+### Lecteur
+
+Validé le 12 décembre 2026 (maquettes `kinos-lecteur-maquette.html`, piste
+A, et `kinos-lecteur-boutons.html`) : le logo du titre en haut à gauche,
+une ligne dessous avec l'heure de fin ; réduire et arrêter en haut à
+droite. Image, vitesse et qualité sont derrière les trois points
+(`PlayerMoreMenu`). Pas de bouton lecture au centre. En pause, après une
+seconde, l'image s'assombrit et le synopsis apparaît. Les icônes sont
+dessinées (`PlayerGlyphIcon`) : chacune a son mouvement, joué au clic comme
+au raccourci, sans jamais retarder l'action. L'accélération (Espace tenu)
+se lit dans une petite pastille en haut au centre, jamais au milieu.
+
 ### Mouvement
 
 Validé le 2 décembre 2026 (planche « Mouvement ») : jamais deux contenus

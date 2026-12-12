@@ -1,17 +1,21 @@
-import 'dart:math';
-
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import 'package:async/async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
-import 'package:kinos/util/localization_helper.dart';
+import 'package:kinos/screens/video_player/components/player_more_menu.dart';
+import 'package:kinos/screens/video_player/components/player_motion.dart';
 import 'package:kinos/theme/app_theme.dart';
 
+/// La vitesse, dans une petite pastille en haut au centre : loin de
+/// l'image et des sous-titres. Elle reste là tant que l'accélération est
+/// tenue ([boosting], Espace maintenu) et s'en va dès qu'on relâche ;
+/// changée autrement, la vitesse s'affiche une seconde.
 class VideoPlayerSpeedIndicator extends ConsumerStatefulWidget {
-  const VideoPlayerSpeedIndicator({super.key});
+  const VideoPlayerSpeedIndicator({required this.boosting, super.key});
+  final ValueGetter<bool> boosting;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() =>
@@ -20,66 +24,67 @@ class VideoPlayerSpeedIndicator extends ConsumerStatefulWidget {
 
 class _VideoPlayerSpeedIndicatorState
     extends ConsumerState<VideoPlayerSpeedIndicator> {
-  late double currentSpeed = ref.read(playbackRateProvider);
-
-  bool showIndicator = false;
-  late final timer = RestartableTimer(const Duration(seconds: 1), () {
-    setState(() {
-      showIndicator = false;
-    });
+  late double _speed = ref.read(playbackRateProvider);
+  bool _visible = false;
+  bool _held = false;
+  late final _timer = RestartableTimer(const Duration(seconds: 1), () {
+    if (mounted && !_held) setState(() => _visible = false);
   });
 
   @override
   void dispose() {
-    showIndicator = false;
-    timer.cancel();
+    _timer.cancel();
     super.dispose();
+  }
+
+  void _onSpeed(double speed) {
+    final released = _held && !widget.boosting();
+    setState(() {
+      _held = widget.boosting();
+      _visible = !released;
+      // Relâchée, la pastille s'efface sur « 2× », sans passer par « 1× ».
+      if (!released) _speed = speed;
+    });
+    if (!_held && !released) _timer.reset();
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(
-      playbackRateProvider,
-      (previous, next) {
-        setState(() {
-          showIndicator = true;
-          currentSpeed = next;
-        });
-        timer.reset();
-      },
-    );
+    ref.listen(playbackRateProvider, (_, next) => _onSpeed(next));
     return IgnorePointer(
-      child: AnimatedOpacity(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : AppDurations.pageTransition,
-        opacity: showIndicator ? 1 : 0,
-        child: Center(
-          child: Container(
-            decoration: const BoxDecoration(
-              color: AppPlayerStyle.surface,
-              borderRadius: AppRadii.sheetBorder,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: AppSpacing.sm,
-                children: [
-                  Transform.rotate(
-                    angle: currentSpeed < 1 ? pi : 0,
-                    child: Icon(
-                      speedIcon(currentSpeed),
-                      color: AppColors.textPrimary,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: EdgeInsets.only(
+              top: MediaQuery.paddingOf(context).top + AppSpacing.xxl),
+          child: PlayerControlsMotion(
+            visible: _visible,
+            hiddenOffset: const Offset(0, -AppSpacing.xs),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                color: AppPlayerStyle.controlSurface,
+                borderRadius: AppMaterial.pill,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.xs,
+                  children: [
+                    Text(
+                      playerSpeedLabel(_speed),
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: AppColors.textPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
-                  ),
-                  Text(
-                    context.localized.speedIndicator(currentSpeed),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textPrimary,
-                        ),
-                  ),
-                ],
+                    if (_speed > 1)
+                      const Icon(CupertinoIcons.forward_fill,
+                          size: AppPlayerStyle.speedIconSize,
+                          color: AppColors.textPrimary),
+                  ],
+                ),
               ),
             ),
           ),
@@ -87,14 +92,4 @@ class _VideoPlayerSpeedIndicatorState
       ),
     );
   }
-}
-
-IconData speedIcon(double value) {
-  if (value < 1) {
-    return IconsaxPlusBroken.flash;
-  }
-  if (value == 1) {
-    return IconsaxPlusLinear.flash_slash;
-  }
-  return IconsaxPlusLinear.flash;
 }

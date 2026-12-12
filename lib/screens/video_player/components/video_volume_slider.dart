@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
+import 'package:kinos/screens/video_player/components/player_glyphs.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/widgets/shared/segmented_track.dart';
@@ -17,7 +18,11 @@ import 'package:kinos/widgets/shared/segmented_track.dart';
 /// retombe sur les couleurs Material par défaut, jamais les jetons).
 class VideoVolumeSlider extends ConsumerStatefulWidget {
   final Function()? onChanged;
-  const VideoVolumeSlider({this.onChanged, super.key});
+
+  /// Dans la barre du lecteur : l'icône animée, sans le chiffre (le repère
+  /// du volume l'affiche déjà quand il change).
+  final bool compact;
+  const VideoVolumeSlider({this.onChanged, this.compact = false, super.key});
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() =>
@@ -100,26 +105,34 @@ class _VideoVolumeSliderState extends ConsumerState<VideoVolumeSlider> {
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.xxs,
       children: [
-        FocusRing(
-          borderRadius: AppRadii.controlBorder,
-          onActivate: () => _toggleMute(volume),
-          child: ExcludeFocus(
-            child: Tooltip(
-              // Pas de clé `unmute` existante côté l10n (seule `mute`
-              // existe) — même convention que 'Réduire'/'Image'/
-              // 'Vitesse'/'Qualité' juste au-dessus dans
-              // `video_player_controls.dart` : chaîne française directe
-              // plutôt qu'une nouvelle clé à traduire dans chaque .arb
-              // pour ce seul libellé.
-              message:
-                  volume == 0 ? 'Rétablir le son' : context.localized.mute,
-              child: IconButton(
-                onPressed: () => _toggleMute(volume),
-                icon: Icon(volumeIcon(volume)),
+        if (widget.compact)
+          PlayerGlyphButton(
+            tooltip: volume == 0 ? 'Rétablir le son' : context.localized.mute,
+            onPressed: () => _toggleMute(volume),
+            icon: PlayerGlyphIcon(PlayerGlyph.volume,
+                active: volume <= 0, level: volume / 100),
+          )
+        else
+          FocusRing(
+            borderRadius: AppRadii.controlBorder,
+            onActivate: () => _toggleMute(volume),
+            child: ExcludeFocus(
+              child: Tooltip(
+                // Pas de clé `unmute` existante côté l10n (seule `mute`
+                // existe) — même convention que 'Réduire'/'Image'/
+                // 'Vitesse'/'Qualité' juste au-dessus dans
+                // `video_player_controls.dart` : chaîne française directe
+                // plutôt qu'une nouvelle clé à traduire dans chaque .arb
+                // pour ce seul libellé.
+                message:
+                    volume == 0 ? 'Rétablir le son' : context.localized.mute,
+                child: IconButton(
+                  onPressed: () => _toggleMute(volume),
+                  icon: Icon(volumeIcon(volume)),
+                ),
               ),
             ),
           ),
-        ),
         // `Focus` externe pour les flèches ±5 : `FocusRing` ne mappe en
         // interne qu'Entrée/Espace (bascule muet, sans action ici — la
         // piste n'a pas d'"activation" au sens de FocusRing) ; un
@@ -192,16 +205,17 @@ class _VideoVolumeSliderState extends ConsumerState<VideoVolumeSlider> {
             ),
           ),
         ),
-        SizedBox(
-          width: 32,
-          child: Text(
-            volume.toStringAsFixed(0),
-            textAlign: TextAlign.center,
-            style: AppTypography.meta.copyWith(
-              fontFeatures: const [FontFeature.tabularFigures()],
+        if (!widget.compact)
+          SizedBox(
+            width: 32,
+            child: Text(
+              volume.toStringAsFixed(0),
+              textAlign: TextAlign.center,
+              style: AppTypography.meta.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
-        ),
       ],
     );
   }

@@ -376,6 +376,27 @@ abstract final class AppPlayerStyle {
   /// Icônes de la barre du lecteur, et lecture/pause, seule plus grande.
   static const iconSize = 30.0;
   static const playIconSize = 52.0;
+
+  /// Les icônes dessinées du lecteur (cf. `PlayerGlyphIcon`) : leur trait,
+  /// l'enfoncement du clic, et l'oubli de la somme des sauts de 10 s.
+  static const glyphStroke = 1.6;
+  static const pressScale = .9;
+  static const pressMs = 240;
+  static const pressPeak = .33;
+  static const seekSumReset = Duration(milliseconds: 900);
+
+  static const speedIconSize = 14.0;
+
+  /// Le logo du titre, en haut à gauche.
+  static const logoHeight = 64.0;
+
+  /// En pause : ce qui précède le synopsis et le voile, sa largeur, sa place
+  /// au-dessus de la barre et la taille de fenêtre qu'il lui faut.
+  static const pauseDelay = Duration(seconds: 1);
+  static const pauseDim = .55;
+  static const pauseWidth = 560.0;
+  static const pauseBottomInset = 150.0;
+  static const pauseMinWindow = Size(1000, 640);
 }
 
 /// La fenêtre de demande Seerr (« fenêtre cinéma »).

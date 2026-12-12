@@ -40,10 +40,13 @@ class _FakeService implements RemoteSubtitleService {
   Object? error;
 
   @override
-  Future<List<RemoteSubtitleInfo>> search(String itemId, String language) async {
+  Future<List<RemoteSubtitleInfo>> search(
+      String itemId, String language) async {
     searches++;
     if (error case final error?) throw error;
-    return const [RemoteSubtitleInfo(id: 'a', name: 'Film.FR.srt', format: 'srt')];
+    return const [
+      RemoteSubtitleInfo(id: 'a', name: 'Film.FR.srt', format: 'srt')
+    ];
   }
 
   @override
@@ -61,7 +64,8 @@ void main() {
     service = _FakeService();
   });
 
-  Future<void> open(WidgetTester tester, void Function(BuildContext) onOpen) async {
+  Future<void> open(
+      WidgetTester tester, void Function(BuildContext) onOpen) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -92,7 +96,8 @@ void main() {
   }
 
   testWidgets('la recherche affiche ses résultats', (tester) async {
-    await open(tester, (context) => showRemoteSubtitleSearch(context, itemId: 'film'));
+    await open(
+        tester, (context) => showRemoteSubtitleSearch(context, itemId: 'film'));
     expect(tester.takeException(), isNull);
     expect(find.text('Film.FR.srt').hitTestable(), findsOneWidget);
     expect(service.searches, 1);
@@ -107,7 +112,8 @@ void main() {
     expect(find.text('Taille').hitTestable(), findsOneWidget);
   });
 
-  testWidgets('les réglages avancés s’ouvrent depuis la personnalisation', (tester) async {
+  testWidgets('les réglages avancés s’ouvrent depuis la personnalisation',
+      (tester) async {
     await open(
         tester,
         (context) => showSubtitleQuickControls(context,
@@ -119,7 +125,8 @@ void main() {
   });
 
   testWidgets('un téléchargement ne relance pas la recherche', (tester) async {
-    await open(tester, (context) => showRemoteSubtitleSearch(context, itemId: 'film'));
+    await open(
+        tester, (context) => showRemoteSubtitleSearch(context, itemId: 'film'));
     await tester.tap(find.text('Télécharger'));
     await tester.pumpAndSettle();
     expect(service.searches, 1);
@@ -129,7 +136,8 @@ void main() {
 
   testWidgets('un refus du serveur n’est pas une liste vide', (tester) async {
     service.error = const RemoteSubtitleException(403);
-    await open(tester, (context) => showRemoteSubtitleSearch(context, itemId: 'film'));
+    await open(
+        tester, (context) => showRemoteSubtitleSearch(context, itemId: 'film'));
     expect(find.textContaining('pas le droit'), findsOneWidget);
   });
 
@@ -152,11 +160,14 @@ void main() {
   });
 
   test('un sous-titre ajouté se reconnaît à son fichier', () {
-    PlaybackInfoResponse info(List<String> paths) => PlaybackInfoResponse(mediaSources: [
+    PlaybackInfoResponse info(List<String> paths) =>
+        PlaybackInfoResponse(mediaSources: [
           MediaSourceInfo(id: 's', mediaStreams: [
-            const MediaStream(type: MediaStreamType.subtitle, isExternal: false, index: 2),
+            const MediaStream(
+                type: MediaStreamType.subtitle, isExternal: false, index: 2),
             for (final path in paths)
-              MediaStream(type: MediaStreamType.subtitle, isExternal: true, path: path),
+              MediaStream(
+                  type: MediaStreamType.subtitle, isExternal: true, path: path),
           ])
         ]);
     expect(
