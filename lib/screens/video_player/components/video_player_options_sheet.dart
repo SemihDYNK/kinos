@@ -653,30 +653,34 @@ Future<void> showRemoteSubtitleSearch(
   String? itemId,
   Future<void> Function()? onDownloaded,
 }) {
-  // Depuis le lecteur, le sous-titre téléchargé rejoint le film en cours. Lu
-  // ici : la fenêtre sera fermée quand le serveur l'annoncera.
-  if (itemId == null && onDownloaded == null) {
+  // Depuis le lecteur, le sous-titre téléchargé s'affiche sur le film en
+  // cours avant même d'être enregistré sur le serveur.
+  Future<bool> Function(RemoteSubtitleFile file)? onFetched;
+  if (itemId == null) {
     final container = ProviderScope.containerOf(context, listen: false);
     final playing = container.read(playBackModel)?.item.id;
     if (playing != null) {
-      onDownloaded = () async {
-        await container.read(playbackModelHelper).showDownloadedSubtitle(playing);
-      };
+      onFetched = (file) => container
+          .read(playbackModelHelper)
+          .showDownloadedSubtitle(playing, file);
     }
   }
   return showDialog(
     context: context,
     builder: (context) => _RemoteSubtitleSearchDialog(
       itemId: itemId,
+      onFetched: onFetched,
       onDownloaded: onDownloaded,
     ),
   );
 }
 
 class _RemoteSubtitleSearchDialog extends ConsumerStatefulWidget {
-  const _RemoteSubtitleSearchDialog({this.itemId, this.onDownloaded});
+  const _RemoteSubtitleSearchDialog(
+      {this.itemId, this.onFetched, this.onDownloaded});
 
   final String? itemId;
+  final Future<bool> Function(RemoteSubtitleFile file)? onFetched;
   final Future<void> Function()? onDownloaded;
 
   @override
@@ -697,6 +701,10 @@ class _RemoteSubtitleSearchDialogState
 
   late String _language;
   String? _downloadingId;
+
+  /// Dit dans la fenêtre : le lecteur n'a pas de quoi montrer un message
+  /// ailleurs, il resterait caché derrière le film.
+  String? _problem;
 
   @override
   void initState() {
@@ -725,12 +733,49 @@ class _RemoteSubtitleSearchDialogState
     return _search!;
   }
 
-  Future<void> _refreshDownloadedSubtitles() async {
+  Future<void> _download(String itemId, RemoteSubtitleInfo subtitle) async {
+    final service = ref.read(remoteSubtitleServiceProvider);
+    final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
+    setState(() {
+      _downloadingId = subtitle.id;
+      _problem = null;
+    });
+    var shown = false;
     try {
-      await widget.onDownloaded?.call();
-    } catch (_) {
-      // Le fichier est déjà enregistré par Jellyfin ; un rafraîchissement de
-      // fiche raté ne doit pas le nier.
+      final file = await service.fetch(subtitle, _language);
+      shown = await widget.onFetched?.call(file) ?? false;
+      await service.save(itemId, file);
+    } catch (error) {
+      if (!mounted) return;
+      final reason = error is RemoteSubtitleException
+          ? error.message
+          : 'Le téléchargement a échoué. Réessaie plus tard.';
+      setState(() {
+        _downloadingId = null;
+        _problem = shown
+            ? 'Le sous-titre est affiché pour cette lecture seulement. $reason'
+            : reason;
+      });
+      return;
+    }
+    unawaited(_refreshDownloadedSubtitles());
+    if (mounted && (route?.isCurrent ?? false)) navigator.pop();
+  }
+
+  Future<void> _refreshDownloadedSubtitles() async {
+    final refresh = widget.onDownloaded;
+    if (refresh == null) return;
+    // Le serveur relit d'abord le dossier du film : la fiche est relue
+    // aussitôt, puis quand il a eu le temps de finir.
+    for (final wait in const [Duration.zero, Duration(seconds: 6)]) {
+      try {
+        await Future.delayed(wait);
+        await refresh();
+      } catch (_) {
+        // Le fichier est déjà enregistré par Jellyfin ; un rafraîchissement
+        // de fiche raté ne doit pas le nier.
+      }
     }
   }
 
@@ -772,6 +817,17 @@ class _RemoteSubtitleSearchDialogState
                     .toList(),
               ),
             ),
+            if (_problem case final problem?) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Semantics(
+                liveRegion: true,
+                child: Text(problem,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(color: AppColors.textPrimary)),
+              ),
+            ],
             const SizedBox(height: 12),
             Expanded(
               child: FutureBuilder(
@@ -843,42 +899,10 @@ class _RemoteSubtitleSearchDialogState
                           child: FrostedSurface(
                             borderRadius: AppRadii.controlBorder,
                             child: TextButton(
-                              onPressed: subtitle.id == null ||
-                                      _downloadingId != null
-                                  ? null
-                                  : () async {
-                                      setState(
-                                          () => _downloadingId = subtitle.id);
-                                      final messenger =
-                                          ScaffoldMessenger.of(context);
-                                      final navigator = Navigator.of(context,
-                                          rootNavigator: true);
-                                      try {
-                                        await ref
-                                            .read(remoteSubtitleServiceProvider)
-                                            .download(itemId, subtitle.id!);
-                                      } catch (error) {
-                                        if (mounted) {
-                                          setState(() => _downloadingId = null);
-                                        }
-                                        messenger.showSnackBar(
-                                          SnackBar(
-                                            content: Text(error
-                                                    is RemoteSubtitleException
-                                                ? error.message
-                                                : 'Le téléchargement a échoué.'),
-                                          ),
-                                        );
-                                        return;
-                                      }
-                                      if (!mounted) return;
-                                      navigator.pop();
-                                      messenger.showSnackBar(const SnackBar(
-                                        content: Text(
-                                            'Sous-titre téléchargé. Il arrive dans la liste.'),
-                                      ));
-                                      unawaited(_refreshDownloadedSubtitles());
-                                    },
+                              onPressed:
+                                  subtitle.id == null || _downloadingId != null
+                                      ? null
+                                      : () => _download(itemId, subtitle),
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.textPrimary,
                                 padding: const EdgeInsets.symmetric(

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +9,7 @@ import 'package:kinos/providers/remote_subtitles_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/models/account_model.dart';
+import 'package:kinos/models/items/media_streams_model.dart';
 import 'package:kinos/models/playback/playback_model.dart';
 import 'package:kinos/models/settings/subtitle_settings_model.dart';
 import 'package:kinos/wrappers/players/mpv_subtitle_style.dart';
@@ -49,9 +52,27 @@ class _FakeService implements RemoteSubtitleService {
     ];
   }
 
+  Object? fetchError;
+  Object? saveError;
+  final saved = <RemoteSubtitleFile>[];
+
   @override
-  Future<void> download(String itemId, String subtitleId) async =>
-      throw const RemoteSubtitleException(500);
+  Future<RemoteSubtitleFile> fetch(
+      RemoteSubtitleInfo subtitle, String language) async {
+    if (fetchError case final error?) throw error;
+    return RemoteSubtitleFile(
+        id: subtitle.id!,
+        name: subtitle.name!,
+        language: language,
+        format: 'srt',
+        bytes: Uint8List.fromList([1]));
+  }
+
+  @override
+  Future<void> save(String itemId, RemoteSubtitleFile file) async {
+    if (saveError case final error?) throw error;
+    saved.add(file);
+  }
 }
 
 void main() {
@@ -124,14 +145,26 @@ void main() {
     expect(find.byType(VideoSubtitleControls).hitTestable(), findsOneWidget);
   });
 
-  testWidgets('un téléchargement ne relance pas la recherche', (tester) async {
+  testWidgets('un refus du fournisseur se lit dans la fenêtre', (tester) async {
+    service.fetchError =
+        const RemoteSubtitleException(500, RemoteSubtitleStep.fetch);
     await open(
         tester, (context) => showRemoteSubtitleSearch(context, itemId: 'film'));
     await tester.tap(find.text('Télécharger'));
     await tester.pumpAndSettle();
     expect(service.searches, 1);
+    expect(service.saved, isEmpty);
     expect(find.text('Film.FR.srt'), findsOneWidget);
-    expect(find.textContaining('erreur 500'), findsOneWidget);
+    expect(find.textContaining('n’a pas livré').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('un sous-titre enregistré ferme la fenêtre', (tester) async {
+    await open(
+        tester, (context) => showRemoteSubtitleSearch(context, itemId: 'film'));
+    await tester.tap(find.text('Télécharger'));
+    await tester.pumpAndSettle();
+    expect(service.saved.single.language, 'fre');
+    expect(find.text('Film.FR.srt'), findsNothing);
   });
 
   testWidgets('un refus du serveur n’est pas une liste vide', (tester) async {
@@ -159,20 +192,47 @@ void main() {
     expect(double.parse(style['sub-pos']!), closeTo(41.7, .1));
   });
 
-  test('un sous-titre ajouté se reconnaît à son fichier', () {
-    PlaybackInfoResponse info(List<String> paths) =>
-        PlaybackInfoResponse(mediaSources: [
-          MediaSourceInfo(id: 's', mediaStreams: [
-            const MediaStream(
-                type: MediaStreamType.subtitle, isExternal: false, index: 2),
-            for (final path in paths)
-              MediaStream(
-                  type: MediaStreamType.subtitle, isExternal: true, path: path),
-          ])
-        ]);
-    expect(
-        externalSubtitlePaths(info(['a.srt', 'b.srt']), 's')
-            .difference(externalSubtitlePaths(info(['b.srt']), 's')),
-        {'a.srt'});
+  test('un sous-titre téléchargé rejoint les pistes du film', () {
+    SubStreamModel sub(int index) => SubStreamModel(
+        name: '',
+        id: '$index',
+        title: '',
+        displayTitle: '',
+        language: 'eng',
+        codec: 'srt',
+        isDefault: false,
+        isExternal: false,
+        index: index);
+    final streams =
+        MediaStreamsModel(defaultSubStreamIndex: 2, versionStreams: [
+      VersionStreamModel(
+          name: '',
+          index: 0,
+          id: 's',
+          defaultAudioStreamIndex: null,
+          defaultSubStreamIndex: null,
+          videoStreams: [],
+          audioStreams: [],
+          subStreams: [sub(2), sub(3)])
+    ]);
+    final file = RemoteSubtitleFile(
+        id: 'a',
+        name: 'Film.FR',
+        language: 'fre',
+        format: 'srt',
+        bytes: Uint8List(1));
+    final (first, added) = withDownloadedSubtitle(streams, file, '/tmp/a.srt')!;
+    expect(first.subStreams.map((stream) => stream.index), [2, 3, 4]);
+    expect((added.url, added.isExternal, added.language),
+        ('/tmp/a.srt', true, 'fre'));
+    expect(first.currentVersionStream?.id, 's');
+    // Téléchargé deux fois, il n'apparaît qu'une.
+    final (second, _) = withDownloadedSubtitle(first, file, '/tmp/b.srt')!;
+    expect(second.subStreams, hasLength(3));
+  });
+
+  test('l’extension annoncée ne peut pas sortir du dossier', () {
+    expect(remoteSubtitleFormat('../SRT'), 'srt');
+    expect(remoteSubtitleFormat(null), 'srt');
   });
 }

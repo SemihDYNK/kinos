@@ -626,26 +626,36 @@ class JellyService {
       api.itemsItemIdRemoteSearchSubtitlesSubtitleIdPost(
           itemId: itemId, subtitleId: subtitleId);
 
-  Future<int> downloadRemoteSubtitle({
-    required String itemId,
-    required String subtitleId,
-  }) async {
+  /// Le contenu d'un sous-titre distant. Passer par là, et non par la
+  /// commande de téléchargement de Jellyfin : celle-ci répond 204 même quand
+  /// le fournisseur a refusé ou que l'enregistrement a échoué.
+  Future<http.Response> fetchRemoteSubtitle(String subtitleId) {
+    final (uri, headers) = _rawRequest(
+        'Providers/Subtitles/Subtitles/${Uri.encodeComponent(subtitleId)}');
+    return http.get(uri, headers: headers);
+  }
+
+  /// Enregistre un sous-titre à côté du film, ou dans les métadonnées.
+  Future<int> uploadSubtitle(String itemId, UploadSubtitleDto subtitle) async {
+    final (uri, headers) =
+        _rawRequest('Videos/${Uri.encodeComponent(itemId)}/Subtitles');
+    final response = await http.post(
+      uri,
+      headers: {...headers, 'content-type': 'application/json'},
+      body: jsonEncode(subtitle.toJson()),
+    );
+    return response.statusCode;
+  }
+
+  (Uri, Map<String, String>) _rawRequest(String path) {
     final serverUrl = ref.read(serverUrlProvider);
     final credentials = ref.read(userProvider)?.credentials ??
         ref.read(authProvider).serverLoginModel?.tempCredentials;
     if (serverUrl == null || serverUrl.isEmpty || credentials == null) {
       throw StateError('Connexion Jellyfin indisponible.');
     }
-
-    final baseUri =
-        Uri.parse(serverUrl.endsWith('/') ? serverUrl : '$serverUrl/');
-    final response = await http.post(
-      baseUri.resolve(
-        'Items/${Uri.encodeComponent(itemId)}/RemoteSearch/Subtitles/${Uri.encodeComponent(subtitleId)}',
-      ),
-      headers: credentials.header(ref),
-    );
-    return response.statusCode;
+    final base = Uri.parse(serverUrl.endsWith('/') ? serverUrl : '$serverUrl/');
+    return (base.resolve(path), credentials.header(ref));
   }
 
   Future<Response> itemsItemIdImagesImageTypeDelete({

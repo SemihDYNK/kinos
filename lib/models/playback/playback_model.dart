@@ -1,4 +1,6 @@
 import 'dart:developer';
+import 'dart:io';
+import 'dart:math' show max;
 
 import 'package:flutter/material.dart' hide ConnectionState;
 
@@ -6,6 +8,7 @@ import 'package:background_downloader/background_downloader.dart';
 import 'package:chopper/chopper.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
@@ -33,6 +36,7 @@ import 'package:kinos/models/video_stream_model.dart';
 import 'package:kinos/profiles/default_profile.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/connectivity_provider.dart';
+import 'package:kinos/providers/remote_subtitles_provider.dart';
 import 'package:kinos/providers/service_provider.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/providers/sync_provider.dart';
@@ -155,16 +159,56 @@ final playbackModelHelper = Provider<PlaybackModelHelper>((ref) {
   return PlaybackModelHelper(ref: ref);
 });
 
-/// La version [sourceId] du média, ou la première.
-MediaSourceInfo? playbackSource(PlaybackInfoResponse? info, String? sourceId) =>
-    info?.mediaSources?.firstWhereOrNull((source) => source.id == sourceId) ?? info?.mediaSources?.firstOrNull;
-
-/// Les fichiers de sous-titres externes de la version [sourceId].
-Set<String> externalSubtitlePaths(PlaybackInfoResponse? info, String? sourceId) => {
-      for (final stream in playbackSource(info, sourceId)?.mediaStreams ?? const <MediaStream>[])
-        if (stream.type == MediaStreamType.subtitle && stream.isExternal == true)
-          if (stream.path case final path?) path,
-    };
+/// [streams] avec [file] en piste externe de plus pour la version en cours,
+/// et cette piste. [path] est le fichier local que le lecteur ouvre.
+(MediaStreamsModel, SubStreamModel)? withDownloadedSubtitle(
+    MediaStreamsModel? streams, RemoteSubtitleFile file, String path) {
+  final version = streams?.currentVersionStream;
+  if (streams == null || version == null) return null;
+  final id = 'kinos-${file.id}';
+  final others = [...version.subStreams.where((stream) => stream.id != id)];
+  // Le rang qui suit les pistes connues : celui que Jellyfin donnera au
+  // fichier enregistré, en général.
+  final index = [
+        ...version.videoStreams.map((stream) => stream.index),
+        ...version.audioStreams.map((stream) => stream.index),
+        ...others.map((stream) => stream.index),
+      ].fold(-1, max) +
+      1;
+  final added = SubStreamModel(
+    name: file.name,
+    id: id,
+    title: file.name,
+    displayTitle: file.name,
+    language: file.language,
+    url: path,
+    codec: file.format,
+    isDefault: false,
+    isExternal: true,
+    index: index,
+    isForced: file.isForced,
+    isHearingImpaired: file.isHearingImpaired,
+  );
+  final updated = VersionStreamModel(
+    name: version.name,
+    index: version.index,
+    id: version.id,
+    defaultAudioStreamIndex: version.defaultAudioStreamIndex,
+    defaultSubStreamIndex: version.defaultSubStreamIndex,
+    videoStreams: version.videoStreams,
+    audioStreams: version.audioStreams,
+    subStreams: [...others, added],
+    container: version.container,
+    size: version.size,
+    bitrate: version.bitrate,
+  );
+  return (
+    streams.copyWith(versionStreams: [
+      for (final old in streams.versionStreams) identical(old, version) ? updated : old,
+    ]),
+    added,
+  );
+}
 
 class PlaybackModelHelper {
   const PlaybackModelHelper({required this.ref});
@@ -561,63 +605,31 @@ class PlaybackModelHelper {
     return Response(response.base, (response.body?.items?.map((e) => EpisodeModel.fromBaseDto(e, ref)).toList() ?? []));
   }
 
-  /// Kinos : ajoute au film en cours le sous-titre que Jellyfin vient de
-  /// télécharger, et l'affiche. Le serveur ne le voit qu'après avoir relu le
-  /// dossier du film : on redemande quelques fois. Faux s'il n'est pas apparu.
-  Future<bool> showDownloadedSubtitle(
-    String itemId, {
-    int attempts = 8,
-    Duration interval = const Duration(seconds: 2),
-  }) async {
-    final started = ref.read(playBackModel);
-    if (started == null || started.item.id != itemId) return false;
-    final sourceId = started.mediaStreams?.currentVersionStream?.id;
-    final known = externalSubtitlePaths(started.playbackInfo, sourceId);
+  /// Kinos : affiche tout de suite, sur le film en cours, un sous-titre
+  /// téléchargé. Le lecteur ouvre une copie locale : rien n'attend que le
+  /// serveur ait relu le dossier du film. Faux si le film n'est plus là.
+  Future<bool> showDownloadedSubtitle(String itemId, RemoteSubtitleFile file) async {
+    if (ref.read(playBackModel)?.item.id != itemId) return false;
+    final folder = await (await getTemporaryDirectory()).createTemp('kinos-subtitle-');
+    final path = '${folder.path}/subtitle.${file.format}';
+    await File(path).writeAsBytes(file.bytes);
 
-    for (var attempt = 0; attempt < attempts; attempt++) {
-      await Future.delayed(interval);
-      final response = await api.itemsItemIdPlaybackInfoPost(
-        itemId: itemId,
-        body: PlaybackInfoDto(
-          enableDirectPlay: true,
-          enableDirectStream: true,
-          enableTranscoding: true,
-          deviceProfile: ref.read(videoProfileProvider),
-          userId: ref.read(userProvider)?.id,
-          mediaSourceId: sourceId,
-        ),
-      );
-      final info = response.body;
-      final added = externalSubtitlePaths(info, sourceId).difference(known).firstOrNull;
-      if (info == null || added == null) continue;
-
-      final current = ref.read(playBackModel);
-      if (current == null || current.item.id != itemId) return false;
-      final source = playbackSource(info, sourceId);
-      final index = source?.mediaStreams?.firstWhereOrNull((stream) => stream.path == added)?.index;
-      final version = MediaStreamsModel.fromMediaStreamsList([source!], ref).versionStreams.first;
-      final oldStreams = current.mediaStreams;
-      final currentId = oldStreams?.currentVersionStream?.id;
-      final streams = oldStreams?.copyWith(
-        versionStreams: [
-          for (final old in oldStreams.versionStreams) old.id == currentId ? version : old,
-        ],
-      );
-      final updated = switch (current) {
-        DirectPlaybackModel model => model.copyWith(mediaStreams: () => streams, playbackInfo: info),
-        TranscodePlaybackModel model => model.copyWith(mediaStreams: () => streams),
-        _ => null,
-      };
-      final subtitle = version.subStreams.firstWhereOrNull((stream) => stream.index == index);
-      if (updated == null || subtitle == null) return false;
-
-      final selected = await updated.setSubtitle(subtitle, ref.read(videoPlayerProvider));
-      if (selected == null || ref.read(playBackModel)?.item.id != itemId) return false;
-      ref.read(playBackModel.notifier).update((_) => selected);
-      await shouldReload(selected);
-      return true;
-    }
-    return false;
+    final current = ref.read(playBackModel);
+    if (current == null || current.item.id != itemId) return false;
+    final added = withDownloadedSubtitle(current.mediaStreams, file, path);
+    if (added == null) return false;
+    final (streams, subtitle) = added;
+    final updated = switch (current) {
+      DirectPlaybackModel model => model.copyWith(mediaStreams: () => streams),
+      TranscodePlaybackModel model => model.copyWith(mediaStreams: () => streams),
+      OfflinePlaybackModel model => model.copyWith(mediaStreams: () => streams),
+      _ => null,
+    };
+    final selected = await updated?.setSubtitle(subtitle, ref.read(videoPlayerProvider));
+    if (selected == null || ref.read(playBackModel)?.item.id != itemId) return false;
+    ref.read(playBackModel.notifier).update((_) => selected);
+    await ref.read(seriesTracksProvider).remember(selected.item, selected.mediaStreams);
+    return true;
   }
 
   Future<void> shouldReload(PlaybackModel playbackModel) async {
