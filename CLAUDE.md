@@ -244,6 +244,10 @@ v0.21.0 (8 décembre) ajoute la rangée « Du moment », l'index local de la
 bibliothèque, les fenêtres à bandeau d'image (`KinosWindow`), la photo de
 profil, l'onglet Vignette et les filtres de bibliothèque en menus
 déroulants — détail dans `PROJET.md`.
+v0.22.0 (13 décembre) ajoute le lecteur redessiné (logo, boutons animés,
+menu des trois points, pastille de vitesse), la tuile de l'épisode suivant
+et répare les sous-titres (réglages, téléchargement) — détail dans
+`PROJET.md`.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 

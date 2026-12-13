@@ -1,6 +1,6 @@
 # État des lieux — Kinos
 
-Dernière mise à jour : 2026-12-08 (v0.21.0). Les
+Dernière mise à jour : 2026-12-13 (v0.22.0). Les
 sections par module datent en partie du 2026-10-08 ; les sections de version
 qui suivent disent ce qui a changé depuis. Ce document est un instantané factuel
 pour reprendre le travail sans repartir de zéro. Il ne répète pas les
@@ -72,6 +72,23 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
 - Le lot découverte Seerr, non committé au 2026-10-08, a été intégré
   depuis (`1c0d0942` / `35216f93`). `AGENTS.md` est une copie de
   `CLAUDE.md`.
+
+## v0.22.0 (13 décembre)
+
+- **Lecteur** (`video_player_controls.dart`) : logo et heure de fin en
+  haut, icônes dessinées et animées (`player_glyphs.dart`), menu des trois
+  points (`player_more_menu.dart`), écran de pause sans synopsis
+  (`player_pause_details.dart`), pastille de vitesse en haut au centre.
+  Maquettes : `docs/superpowers/specs/references/kinos-lecteur-*.html`.
+- **Épisode suivant** : tuile de verre sur la vidéo en plein cadre
+  (`video_player_next_wrapper.dart`). Entrée lance, Échap reste.
+- **Réglages des sous-titres** transmis à mpv
+  (`mpv_subtitle_style.dart`) : il les dessine lui-même sur ordinateur.
+- **Téléchargement des sous-titres** : Jellyfin répond 204 même en cas
+  d'échec. Kinos récupère donc le fichier, l'affiche depuis une copie
+  locale, puis l'envoie au serveur. Le lecteur n'a pas de `Scaffold` :
+  pas de `SnackBar` là, les messages vont dans la fenêtre.
+- **Accueil** : « À suivre » pour un épisode non commencé.
 
 ## v0.21.0 (8 décembre)
 
