@@ -140,7 +140,8 @@ A, et `kinos-lecteur-boutons.html`) : le logo du titre en haut à gauche,
 une ligne dessous avec l'heure de fin ; réduire et arrêter en haut à
 droite. Image, vitesse et qualité sont derrière les trois points
 (`PlayerMoreMenu`). Pas de bouton lecture au centre. En pause, après une
-seconde, l'image s'assombrit et le synopsis apparaît. Les icônes sont
+seconde, l'image s'assombrit et une ligne donne le chapitre et le détail
+technique, sans synopsis (retiré le 13 décembre). Les icônes sont
 dessinées (`PlayerGlyphIcon`) : chacune a son mouvement, joué au clic comme
 au raccourci, sans jamais retarder l'action. L'accélération (Espace tenu)
 se lit dans une petite pastille en haut au centre, jamais au milieu.

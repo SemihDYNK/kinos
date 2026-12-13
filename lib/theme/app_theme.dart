@@ -390,7 +390,7 @@ abstract final class AppPlayerStyle {
   /// Le logo du titre, en haut à gauche.
   static const logoHeight = 64.0;
 
-  /// En pause : ce qui précède le synopsis et le voile, sa largeur, sa place
+  /// En pause : ce qui précède le détail et le voile, sa largeur, sa place
   /// au-dessus de la barre et la taille de fenêtre qu'il lui faut.
   static const pauseDelay = Duration(seconds: 1);
   static const pauseDim = .55;

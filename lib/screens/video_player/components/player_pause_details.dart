@@ -11,9 +11,9 @@ import 'package:kinos/screens/video_player/components/player_motion.dart';
 import 'package:kinos/screens/video_player/components/video_quality_badge.dart';
 import 'package:kinos/theme/app_theme.dart';
 
-/// En pause : l'image s'assombrit, et le synopsis, le chapitre et le détail
-/// technique se posent au-dessus de la barre. Après un temps seulement, pour
-/// laisser relire un sous-titre ou regarder une image.
+/// En pause : l'image s'assombrit, et le chapitre et le détail technique se
+/// posent au-dessus de la barre. Après un temps seulement, pour laisser
+/// relire un sous-titre ou regarder une image.
 class PlayerPauseDetails extends ConsumerStatefulWidget {
   const PlayerPauseDetails({required this.paused, super.key});
   final bool paused;
@@ -65,7 +65,6 @@ class _PlayerPauseDetailsState extends ConsumerState<PlayerPauseDetails> {
         window.height < needed.height) {
       return const SizedBox.shrink();
     }
-    final summary = playback.item.overview.summary.trim();
     final chapter = ref.watch(mediaPlaybackProvider.select((value) =>
         playback.chapters?.getChapterFromDuration(value.position)?.name));
     final streams = playback.mediaStreams;
@@ -74,8 +73,6 @@ class _PlayerPauseDetailsState extends ConsumerState<PlayerPauseDetails> {
       playback.label(context),
       playerHdrBadgeLabel(streams?.displayProfile, streams?.resolution),
     ].nonNulls.where((part) => part.isNotEmpty).join(' · ');
-    final text = Theme.of(context).textTheme;
-    final ink = AppColors.textPrimary;
     return IgnorePointer(
       child: PlayerControlsMotion(
         visible: _visible,
@@ -91,24 +88,11 @@ class _PlayerPauseDetailsState extends ConsumerState<PlayerPauseDetails> {
               child: ConstrainedBox(
                 constraints:
                     const BoxConstraints(maxWidth: AppPlayerStyle.pauseWidth),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (summary.isNotEmpty) ...[
-                      Text(summary,
-                          maxLines: 5,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodyLarge?.copyWith(color: ink)),
-                      const SizedBox(height: AppSpacing.sm),
-                    ],
-                    Text(details,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodyMedium
-                            ?.copyWith(color: ink.withValues(alpha: .75))),
-                  ],
-                ),
+                child: Text(details,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.textPrimary.withValues(alpha: .75))),
               ),
             ),
           ),
