@@ -15,6 +15,7 @@ import 'package:kinos/util/humanize_duration.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/text_metrics.dart';
 import 'package:kinos/util/item_base_model/item_base_model_extensions.dart';
+import 'package:kinos/util/item_base_model/play_item_helpers.dart';
 import 'package:kinos/widgets/shared/item_actions.dart';
 import 'package:kinos/widgets/shared/labeled_selector.dart';
 import 'package:kinos/widgets/shared/media_progress_bar.dart';
@@ -379,10 +380,10 @@ class _EpisodeTile extends ConsumerWidget {
                 child: FocusRing(
                   focusNode: MediaNavigationScope.focusOf(context),
                   borderRadius: AppRadii.controlBorder,
-                  onActivate: () => openMediaDetails(context, episode),
+                  onActivate: () => episode.play(context, ref),
                   child: ExcludeFocus(
                     child: InkWell(
-                      onTap: () => openMediaDetails(context, episode),
+                      onTap: () => episode.play(context, ref),
                       onSecondaryTapDown: (details) =>
                           openMenu(details.globalPosition),
                       borderRadius: AppRadii.controlBorder,

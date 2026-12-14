@@ -12,6 +12,7 @@ import 'package:kinos/theme/app_icons.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/humanize_duration.dart';
 import 'package:kinos/util/item_base_model/item_base_model_extensions.dart';
+import 'package:kinos/util/item_base_model/play_item_helpers.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/text_metrics.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
@@ -224,10 +225,10 @@ class _RowEpisodeTileState extends ConsumerState<_RowEpisodeTile> {
           child: FocusRing(
             focusNode: MediaNavigationScope.focusOf(context),
             borderRadius: AppRadii.controlBorder,
-            onActivate: () => openMediaDetails(context, episode),
+            onActivate: () => episode.play(context, ref),
             child: ExcludeFocus(
               child: InkWell(
-                onTap: () => openMediaDetails(context, episode),
+                onTap: () => episode.play(context, ref),
                 onSecondaryTapDown: (details) =>
                     openMenu(details.globalPosition),
                 borderRadius: AppRadii.controlBorder,
@@ -289,6 +290,13 @@ class _RowEpisodeTileState extends ConsumerState<_RowEpisodeTile> {
                                         setState(() => _revealed = false),
                                     child: const Text('Masquer'),
                                   ),
+                                ),
+                              // Le clic lance l'épisode : on l'annonce.
+                              if (_hovered && !masked)
+                                const Positioned(
+                                  top: AppSpacing.xxs,
+                                  left: AppSpacing.xxs,
+                                  child: StatusCard(child: Icon(AppIcons.play)),
                                 ),
                               if (episode.userData.played)
                                 const Positioned(
