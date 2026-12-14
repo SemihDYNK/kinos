@@ -1,7 +1,7 @@
 # Recalage automatique des sous-titres
 
-14 décembre 2026. Livré : le recalage sur une autre piste du fichier.
-Étudiés, non faits : la dérive de vitesse et la détection de voix.
+14 décembre 2026. Livré : le recalage sur une autre piste du fichier, décalage
+et vitesse. Étudiée, non faite : la détection de voix.
 
 ## Ce qui est fait
 
@@ -13,14 +13,15 @@ sections du film. Calcul : `lib/playback/subtitle_align.dart`, en isolat ;
 enchaînement : `lib/playback/subtitle_auto_sync.dart`.
 
 Mesuré sur *À couteaux tirés* (1 659 répliques françaises, 2 616
-anglaises), environ 20 ms de calcul :
+anglaises), environ 80 ms de calcul pour les sept vitesses :
 
 | Cas | Confiance | Résultat |
 |---|---|---|
 | Français contre anglais, décalé de 2,5 s, 40 s ou 5 min | 0,70 | recalé |
 | Une réplique sur cinq seulement | 0,75 | recalé |
 | Sans rapport (même film glissé de 11 à 47 min, dix essais) | 0,04 au plus | refusé |
-| Autre vitesse (25, 24, 23,976) | 0,06 au plus | refusé |
+| Autre vitesse (six rapports entre 23,976, 24 et 25) | 0,70 | vitesse et décalage retrouvés |
+| Extrait de 25 minutes, aux sept vitesses | 0,74 | vitesse et décalage retrouvés |
 | Autre montage (20 s ajoutées en cours de film) | 0,36 à 0,59 | refusé par les sections |
 
 Seuil : 0,25.
@@ -52,19 +53,18 @@ la limite de 30 minutes. D'où : jamais d'appel automatique, jamais deux
 demandes à la fois, rien de relu pour un même titre. Avant la 10.10, chaque
 piste coûterait une lecture entière, trois repères au plus.
 
-## Étudié : la dérive de vitesse (23,976 / 24 / 25 im/s)
+## La vitesse (23,976 / 24 / 25 im/s)
 
-Faisable à peu de frais, et **conseillé comme suite**. Essai sur les mêmes
-pistes : reprendre le calcul avec les six rapports possibles désigne chaque
-fois le bon (0,70 contre 0,07 au plus), en environ 85 ms, sans rien demander
-de plus au serveur.
+Un sous-titre tiré d'une version à une autre vitesse dérive : juste au
+début, plusieurs minutes d'écart à la fin. Le calcul essaie la vitesse
+normale, puis les six rapports possibles ; une autre vitesse n'est choisie
+que si elle fait nettement mieux. Rien de plus n'est demandé au serveur.
 
-Le travail est ailleurs : mpv sait étirer (`sub-speed`), mais il faut
-l'exposer dans le lecteur, le retenir par piste à côté du décalage (la
-valeur enregistrée devient un couple), le remettre à 1 au changement de
-piste, revoir le recalage à l'oreille et dire la vitesse dans la fenêtre. À
-vérifier d'abord : l'ordre dans lequel mpv applique `sub-speed` et
-`sub-delay`. Environ une demi-journée, tests compris.
+mpv l'applique avec `sub-speed` : temps vidéo = temps du sous-titre ×
+vitesse + décalage, vérifié en cours de lecture sur mpv 0.42. Elle est
+retenue avec le décalage (`-1250@1.0427…`), remise à 1 pour chaque nouvelle
+piste, affichée à côté du décalage, et « Réinitialiser » l'enlève aussi. Il
+n'y a pas de réglage manuel de la vitesse.
 
 Un autre montage demanderait un décalage par section : mpv n'a pas de
 réglage pour cela, il faudrait réécrire le fichier de sous-titres.

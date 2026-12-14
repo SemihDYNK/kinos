@@ -612,14 +612,17 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
   Future<int> setSubtitleTrack(SubStreamModel? model, PlaybackModel playbackModel) async {
     final index = await _player?.setSubtitleTrack(model, playbackModel) ?? -1;
     // Kinos : chaque piste a son décalage (cf. subtitle_delay.dart).
-    final delay = await ref
+    final timing = await ref
         .read(subtitleDelayProvider.notifier)
         .restore(playbackModel.item, model ?? playbackModel.defaultSubStream);
-    await setSubtitleDelay(delay);
+    await setSubtitleTiming(timing);
     return index;
   }
 
-  Future<void> setSubtitleDelay(Duration delay) async => await _player?.setSubtitleDelay(delay);
+  Future<void> setSubtitleTiming(SubtitleTiming timing) async {
+    await _player?.setSubtitleSpeed(timing.speed);
+    await _player?.setSubtitleDelay(timing.delay);
+  }
 
   Future<void> setVolume(double volume) async {
     //Do not set volume on Android/iOS since we use the system volume for that.

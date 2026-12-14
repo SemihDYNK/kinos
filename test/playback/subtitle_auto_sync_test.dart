@@ -111,15 +111,30 @@ void main() {
     await delay.restore(model.item, shown);
 
     expect(await run(container), SubtitleAutoSyncStatus.applied);
-    expect(container.read(subtitleDelayProvider).inMilliseconds,
+    expect(container.read(subtitleDelayProvider).delay.inMilliseconds,
         closeTo(-2500, 60));
     expect(container.read(subtitleAutoSyncProvider).reference?.language, 'eng');
-    expect((await delay.restore(model.item, shown)).inMilliseconds,
+    expect((await delay.restore(model.item, shown)).delay.inMilliseconds,
         closeTo(-2500, 60));
 
     // Une seconde demande ne relit rien, et ne trouve plus rien à changer.
     expect(await run(container), SubtitleAutoSyncStatus.alreadyInSync);
     expect(asked, ['shown', 'english']);
+  });
+
+  test('une autre vitesse est corrigée et retenue', () async {
+    const speed = 25 / 24;
+    files['shown'] = srt(variant(speech, speed: 1 / speed, jitter: 100));
+    final model = _playing([english, shown]);
+    final container = open(model);
+    final delay = container.read(subtitleDelayProvider.notifier);
+    await delay.restore(model.item, shown);
+
+    expect(await run(container), SubtitleAutoSyncStatus.applied);
+    expect(container.read(subtitleAutoSyncProvider).speed, speed);
+    expect(container.read(subtitleDelayProvider).speed, speed);
+    expect((await delay.restore(model.item, shown)).speed, speed);
+    expect(await run(container), SubtitleAutoSyncStatus.alreadyInSync);
   });
 
   test('rien ne part au serveur avant la demande, ni en double', () async {
@@ -151,7 +166,7 @@ void main() {
         _playing([english, shown.copyWith(codec: 'pgssub')]);
     expect(await run(container), SubtitleAutoSyncStatus.unreadable);
     expect(asked, isEmpty);
-    expect(container.read(subtitleDelayProvider), Duration.zero);
+    expect(container.read(subtitleDelayProvider), subtitleTimingZero);
   });
 
   test('une piste forcée qui ne le dit pas laisse la place', () async {
@@ -179,7 +194,7 @@ void main() {
     expect(await run(container), SubtitleAutoSyncStatus.failed);
     // Un échec n'est pas retenu.
     files['english'] = srt(speech);
-    expect(container.read(subtitleDelayProvider), manual);
+    expect(container.read(subtitleDelayProvider).delay, manual);
     expect(await run(container), SubtitleAutoSyncStatus.applied);
   });
 
@@ -198,7 +213,8 @@ void main() {
     wait.complete(srt(speech));
     await Future.wait([first, second]);
 
-    expect(container.read(subtitleDelayProvider), const Duration(seconds: 1));
+    expect(container.read(subtitleDelayProvider).delay,
+        const Duration(seconds: 1));
     expect(container.read(subtitleAutoSyncProvider).status,
         SubtitleAutoSyncStatus.idle);
     // La lecture en cours a servi aux deux demandes.

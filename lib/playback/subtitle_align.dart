@@ -14,7 +14,7 @@ enum SubtitleAlignStatus {
   tooFewCues,
 
   /// Les deux pistes ne coïncident pas, ou seulement par endroits : autre
-  /// film, autre montage, autre vitesse.
+  /// film, autre montage.
   noMatch,
 }
 
@@ -23,6 +23,9 @@ typedef SubtitleAlignment = ({
 
   /// Le décalage à appliquer à la piste affichée. Zéro sans résultat sûr.
   Duration offset,
+
+  /// Le facteur qui étire ses horaires, avant le décalage.
+  double speed,
 
   /// De 0 (hasard) à 1 (chaque réplique retombe sur sa voisine).
   double confidence,
@@ -42,6 +45,23 @@ const _tolerance = 250;
 const _bin = 20;
 
 const _sections = 6;
+
+const _film = 24000 / 1001;
+
+/// Les vitesses d'un sous-titre tiré d'une autre version du film : cinéma
+/// (24), NTSC (23,976) et PAL (25 images par seconde).
+const subtitleSpeeds = [
+  25 / _film,
+  _film / 25,
+  24 / _film,
+  _film / 24,
+  25 / 24,
+  24 / 25,
+];
+
+/// Ce qu'une autre vitesse doit gagner en confiance pour être préférée : sur
+/// un épisode court, deux vitesses voisines se valent presque.
+const _speedGain = 0.05;
 
 final _clock = RegExp(
     r'(?:(\d+):)?(\d{1,2}):(\d{1,2})[,.](\d{1,3})\s*-->\s*(?:(\d+):)?(\d{1,2}):(\d{1,2})[,.](\d{1,3})');
@@ -96,6 +116,26 @@ int _nearest(List<int> starts, int time) {
   return after < -before ? after : before;
 }
 
+/// Le décalage, et au besoin la vitesse, qui posent [shown] sur [reference].
+SubtitleAlignment alignSubtitles(
+    {required List<SubtitleCue> shown,
+    required List<SubtitleCue> reference,
+    Duration limit = const Duration(minutes: 5)}) {
+  var best = _alignAt(1, shown, reference, limit);
+  if (best.status == SubtitleAlignStatus.tooFewCues) return best;
+  var needed = best.confidence + _speedGain;
+  for (final speed in subtitleSpeeds) {
+    final found = _alignAt(speed, shown, reference, limit);
+    if (found.status == SubtitleAlignStatus.aligned &&
+        (best.status != SubtitleAlignStatus.aligned ||
+            found.confidence > needed)) {
+      best = found;
+      needed = found.confidence;
+    }
+  }
+  return best;
+}
+
 /// Le décalage constant qui pose [shown] sur [reference], deux pistes du
 /// même film, même dans deux langues.
 ///
@@ -103,15 +143,14 @@ int _nearest(List<int> starts, int time) {
 /// langue : au bon décalage, les débuts des deux pistes tombent ensemble
 /// bien plus souvent que par hasard. Chaque paire de débuts vote pour son
 /// écart ; le plus voté l'emporte, s'il tient d'un bout à l'autre du film.
-SubtitleAlignment alignSubtitles(
-    {required List<SubtitleCue> shown,
-    required List<SubtitleCue> reference,
-    Duration limit = const Duration(minutes: 5)}) {
+SubtitleAlignment _alignAt(double speed, List<SubtitleCue> shown,
+    List<SubtitleCue> reference, Duration limit) {
   SubtitleAlignment refused(SubtitleAlignStatus status,
           [double confidence = 0]) =>
-      (status: status, offset: Duration.zero, confidence: confidence);
+      (status: status, offset: Duration.zero, speed: 1, confidence: confidence);
 
-  final a = _starts(shown), b = _starts(reference);
+  final a = [for (final start in _starts(shown)) (start * speed).round()];
+  final b = _starts(reference);
   if (min(a.length, b.length) < subtitleAlignMinCues) {
     return refused(SubtitleAlignStatus.tooFewCues);
   }
@@ -176,7 +215,7 @@ SubtitleAlignment alignSubtitles(
   if (confidence < subtitleAlignMinConfidence) {
     return refused(SubtitleAlignStatus.noMatch, confidence);
   }
-  // Un autre montage ou une autre vitesse n'est juste que par endroits.
+  // Un autre montage n'est juste que par endroits.
   for (var s = 0; s < _sections; s++) {
     final local = agreement(
         few.length * s ~/ _sections, few.length * (s + 1) ~/ _sections);
@@ -187,6 +226,7 @@ SubtitleAlignment alignSubtitles(
   return (
     status: SubtitleAlignStatus.aligned,
     offset: Duration(milliseconds: offset),
+    speed: speed,
     confidence: confidence,
   );
 }

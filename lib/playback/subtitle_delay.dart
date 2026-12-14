@@ -9,21 +9,27 @@ import 'package:kinos/providers/video_player_provider.dart';
 /// Au-delà, deux repères ne désignent plus la même réplique.
 const subtitleDelayLimit = Duration(minutes: 5);
 
-/// Le décalage des sous-titres affichés (négatif : en avance), retenu par
-/// titre et par piste, pour le profil actif.
+/// Où tombent les sous-titres affichés : leur temps fois [speed], plus
+/// [delay] (négatif : en avance). C'est aussi l'ordre de mpv.
+typedef SubtitleTiming = ({Duration delay, double speed});
+
+const SubtitleTiming subtitleTimingZero = (delay: Duration.zero, speed: 1.0);
+
+/// Le décalage et la vitesse des sous-titres affichés, retenus par titre et
+/// par piste, pour le profil actif.
 ///
 /// Il appartient à un fichier de sous-titres : une autre piste ou un autre
 /// épisode repart du sien, zéro par défaut. mpv, lui, garde sa valeur d'un
 /// fichier au suivant ; elle est donc reposée à chaque changement de piste.
 final subtitleDelayProvider =
-    NotifierProvider<SubtitleDelay, Duration>(SubtitleDelay.new);
+    NotifierProvider<SubtitleDelay, SubtitleTiming>(SubtitleDelay.new);
 
-class SubtitleDelay extends Notifier<Duration> {
+class SubtitleDelay extends Notifier<SubtitleTiming> {
   String? _key;
   int _turn = 0;
 
   @override
-  Duration build() => Duration.zero;
+  SubtitleTiming build() => subtitleTimingZero;
 
   String? get _scope {
     final user = ref.read(userProvider);
@@ -47,20 +53,32 @@ class SubtitleDelay extends Notifier<Duration> {
               stream.title,
             ].join('|');
 
+  /// « -1250 », ou « -1250@1.0427… » quand la vitesse change aussi.
+  static SubtitleTiming? _parse(String? value) {
+    final [delay, ...speed] = (value ?? '').split('@');
+    final milliseconds = int.tryParse(delay);
+    if (milliseconds == null) return null;
+    final factor = speed.isEmpty ? 1.0 : double.tryParse(speed.first);
+    return factor == null || factor <= 0
+        ? null
+        : (delay: Duration(milliseconds: milliseconds), speed: factor);
+  }
+
   /// Reprend le décalage retenu pour la piste qui vient d'être choisie.
-  Future<Duration> restore(ItemBaseModel item, SubStreamModel? stream) async {
+  Future<SubtitleTiming> restore(
+      ItemBaseModel item, SubStreamModel? stream) async {
     final turn = ++_turn;
     final key = _key = keyFor(item, stream);
-    state = Duration.zero;
+    state = subtitleTimingZero;
     final scope = _scope;
     if (key == null || scope == null) return state;
     try {
       final row =
           await ref.read(appDatabaseProvider).getSetting(key, scope: scope);
-      final saved = int.tryParse(row?.value ?? '');
+      final saved = _parse(row?.value);
       // Une autre piste, ou un réglage fait entre-temps, a le dernier mot.
       if (turn == _turn && saved != null) {
-        state = Duration(milliseconds: saved);
+        state = saved;
       }
     } catch (_) {
       // La lecture ne dépend jamais de ce souvenir.
@@ -68,12 +86,12 @@ class SubtitleDelay extends Notifier<Duration> {
     return state;
   }
 
-  /// Applique et retient [delay].
-  Future<void> set(Duration delay) async {
+  /// Applique et retient [delay], à la vitesse en cours ou à [speed].
+  Future<void> set(Duration delay, {double? speed}) async {
     _turn++;
     if (delay > subtitleDelayLimit) delay = subtitleDelayLimit;
     if (delay < -subtitleDelayLimit) delay = -subtitleDelayLimit;
-    state = delay;
+    final timing = state = (delay: delay, speed: speed ?? state.speed);
     final key = _key;
     final scope = _scope;
     // Par le conteneur, pas `videoPlayerProvider` : le lecteur lit déjà ce
@@ -81,14 +99,15 @@ class SubtitleDelay extends Notifier<Duration> {
     await ref
         .read(activeVideoPlayerHolderProvider)
         .wrapper
-        ?.setSubtitleDelay(delay);
+        ?.setSubtitleTiming(timing);
     if (key == null || scope == null) return;
     try {
       final database = ref.read(appDatabaseProvider);
-      delay == Duration.zero
+      final saved = '${delay.inMilliseconds}'
+          '${timing.speed == 1 ? '' : '@${timing.speed}'}';
+      timing == subtitleTimingZero
           ? await database.deleteSetting(key, scope: scope)
-          : await database.setSetting(key, '${delay.inMilliseconds}',
-              scope: scope);
+          : await database.setSetting(key, saved, scope: scope);
     } catch (_) {
       // Le décalage reste appliqué, seulement pas retenu.
     }

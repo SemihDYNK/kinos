@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/l10n/generated/app_localizations.dart';
+import 'package:kinos/playback/subtitle_delay.dart';
 import 'package:kinos/providers/remote_subtitles_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -154,6 +155,25 @@ void main() {
     await tester.tap(find.text('+250 ms'));
     await tester.pump();
     expect(applied, const Duration(milliseconds: -1750));
+  });
+
+  testWidgets('Réinitialiser remet aussi la vitesse', (tester) async {
+    await open(
+        tester,
+        (context) => showSubtitleQuickControls(context,
+            initialDelay: Duration.zero, onDelayChanged: (_) {}));
+    final container = ProviderScope.containerOf(
+        tester.element(find.text('Réinitialiser')),
+        listen: false);
+    await container
+        .read(subtitleDelayProvider.notifier)
+        .set(const Duration(seconds: 2), speed: 25 / 24);
+    await tester.pump();
+    expect(find.text('+2000 ms · vitesse ×1,042'), findsOneWidget);
+    await tester.tap(find.text('Réinitialiser'));
+    await tester.pump();
+    expect(container.read(subtitleDelayProvider), subtitleTimingZero);
+    expect(find.text('+0 ms'), findsOneWidget);
   });
 
   testWidgets('les réglages avancés s’ouvrent depuis la personnalisation',

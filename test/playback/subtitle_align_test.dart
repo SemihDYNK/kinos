@@ -66,14 +66,36 @@ void main() {
     }
   });
 
-  test('une autre vitesse ou un autre montage est refusé', () {
-    for (final speed in [25 / 23.976, 23.976 / 25, 24 / 23.976]) {
-      expect(
-          alignSubtitles(
-                  shown: variant(reference, speed: speed), reference: reference)
-              .status,
-          SubtitleAlignStatus.noMatch);
+  test('une autre vitesse est retrouvée, avec son décalage', () {
+    for (final speed in subtitleSpeeds) {
+      // Un film entier, puis un épisode de vingt minutes.
+      for (final count in [1400, 300]) {
+        final original = film(3, count: count);
+        final found = alignSubtitles(
+            shown: variant(original, speed: 1 / speed, jitter: 100)
+                .map((cue) => (start: cue.start + 4000, end: cue.end + 4000))
+                .toList(),
+            reference: original);
+        expect(found.status, SubtitleAlignStatus.aligned,
+            reason: '$speed, $count');
+        expect(found.speed, speed, reason: '$count');
+        expect(found.offset.inMilliseconds, closeTo(-4000 * speed, 60));
+      }
     }
+  });
+
+  test('à la bonne vitesse, elle ne change pas', () {
+    for (var seed = 1; seed < 12; seed++) {
+      final original = film(seed, count: 250);
+      final found = alignSubtitles(
+          shown: variant(original, offset: 1800, keep: 0.6, jitter: 200),
+          reference: original);
+      expect(found.status, SubtitleAlignStatus.aligned, reason: '$seed');
+      expect(found.speed, 1, reason: '$seed');
+    }
+  });
+
+  test('un autre montage est refusé', () {
     final recut = [
       ...reference.take(900),
       ...variant(reference.skip(900).toList(), offset: 20000),

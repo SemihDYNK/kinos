@@ -137,10 +137,12 @@ void main() {
     await loadRealMedia();
     expect(fakePlayer.setSubtitleDelayCalls, [Duration.zero]);
     const late = Duration(milliseconds: -800);
-    await container.read(subtitleDelayProvider.notifier).set(late);
+    await container.read(subtitleDelayProvider.notifier).set(late, speed: 25 / 24);
     expect(fakePlayer.setSubtitleDelayCalls.last, late);
+    expect(fakePlayer.setSubtitleSpeedCalls.last, 25 / 24);
     await loadRealMedia();
     expect(fakePlayer.setSubtitleDelayCalls.last, Duration.zero);
+    expect(fakePlayer.setSubtitleSpeedCalls.last, 1);
   });
 
   test(

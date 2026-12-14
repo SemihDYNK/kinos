@@ -39,6 +39,9 @@ abstract class BasePlayer {
   Future<Uint8List?> takeScreenshot();
   Future<int> setSubtitleTrack(SubStreamModel? model, PlaybackModel playbackModel);
   Future<void> setSubtitleDelay(Duration delay) async {}
+
+  /// Kinos : étire les horaires des sous-titres, avant leur décalage.
+  Future<void> setSubtitleSpeed(double speed) async {}
   Future<int> setAudioTrack(AudioStreamModel? model, PlaybackModel playbackModel);
   void applySubtitleSettings(SubtitleSettingsModel settings) {}
 

@@ -931,7 +931,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
 
   Future<void> _showSubtitleDelayDialog() => showSubtitleQuickControls(
         context,
-        initialDelay: ref.read(subtitleDelayProvider),
+        initialDelay: ref.read(subtitleDelayProvider).delay,
         onDelayChanged: ref.read(subtitleDelayProvider.notifier).set,
         position: () => ref.read(videoPlayerProvider).lastState?.position,
         supported:

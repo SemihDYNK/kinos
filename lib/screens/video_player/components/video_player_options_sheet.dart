@@ -575,6 +575,15 @@ class _SubtitleQuickControlsDialogState
     widget.onDelayChanged(delay);
   }
 
+  void _reset() {
+    // La vitesse ne vient que du recalage automatique : la remettre à un
+    // passe par le même chemin, et le décalage avec elle.
+    if (ref.read(subtitleDelayProvider).speed != 1) {
+      ref.read(subtitleDelayProvider.notifier).set(Duration.zero, speed: 1);
+    }
+    _setDelay(Duration.zero);
+  }
+
   void _mark({required bool heard}) {
     final at = widget.position?.call();
     if (at == null) return;
@@ -604,9 +613,12 @@ class _SubtitleQuickControlsDialogState
     final delayLabel =
         '${_delay.isNegative ? '' : '+'}${_delay.inMilliseconds} ms';
     // Le recalage automatique passe par ce réglage, pas par cette fenêtre.
-    ref.listen(subtitleDelayProvider, (_, delay) {
+    ref.listen(subtitleDelayProvider.select((timing) => timing.delay),
+        (_, delay) {
       if (delay != _delay) setState(() => _delay = delay);
     });
+    final speed =
+        ref.watch(subtitleDelayProvider.select((timing) => timing.speed));
 
     return GlassAlertDialog(
       title: const Text('Personnaliser les sous-titres'),
@@ -627,13 +639,13 @@ class _SubtitleQuickControlsDialogState
               else ...[
                 Row(
                   children: [
-                    Text(delayLabel,
+                    Text('$delayLabel${subtitleSpeedLabel(speed)}',
                         style: Theme.of(context).textTheme.titleMedium),
                     const Spacer(),
                     TextButton(
-                      onPressed: _delay == Duration.zero
+                      onPressed: _delay == Duration.zero && speed == 1
                           ? null
-                          : () => _setDelay(Duration.zero),
+                          : _reset,
                       child: const Text('Réinitialiser'),
                     ),
                   ],

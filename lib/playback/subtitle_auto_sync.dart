@@ -48,7 +48,7 @@ enum SubtitleAutoSyncStatus {
   /// Aucune autre piste texte complète dans le fichier.
   noReference,
 
-  /// Pas de décalage constant sûr entre les deux pistes.
+  /// Ni décalage ni vitesse sûrs entre les deux pistes.
   noMatch,
 
   /// Une piste n'a pas pu être lue.
@@ -59,7 +59,8 @@ class SubtitleAutoSyncState {
   const SubtitleAutoSyncState(
       [this.status = SubtitleAutoSyncStatus.idle,
       this.reference,
-      this.gap = Duration.zero]);
+      this.gap = Duration.zero,
+      this.speed = 1]);
 
   final SubtitleAutoSyncStatus status;
 
@@ -68,6 +69,9 @@ class SubtitleAutoSyncState {
 
   /// L'écart mesuré avec elle, décalage en cours compris.
   final Duration gap;
+
+  /// La vitesse appliquée, si elle vient d'être changée ; sinon 1.
+  final double speed;
 }
 
 bool _isText(SubStreamModel stream) => const {
@@ -132,7 +136,7 @@ class SubtitleAutoSync extends Notifier<SubtitleAutoSyncState> {
   static const _attempts = 3;
 
   String? _item;
-  Duration? _applied;
+  SubtitleTiming? _applied;
   final _cues = <String, Future<List<SubtitleCue>>>{};
 
   @override
@@ -142,8 +146,8 @@ class SubtitleAutoSync extends Notifier<SubtitleAutoSyncState> {
       state = const SubtitleAutoSyncState();
     });
     // Réglé à la main : le message ne dit plus vrai.
-    ref.listen(subtitleDelayProvider, (_, delay) {
-      if (delay != _applied) state = const SubtitleAutoSyncState();
+    ref.listen(subtitleDelayProvider, (_, timing) {
+      if (timing != _applied) state = const SubtitleAutoSyncState();
     });
     return const SubtitleAutoSyncState();
   }
@@ -195,9 +199,9 @@ class SubtitleAutoSync extends Notifier<SubtitleAutoSyncState> {
     final before = ref.read(subtitleDelayProvider);
     _applied = null;
     SubtitleAutoSyncState result;
-    Duration? offset;
+    SubtitleTiming? found;
     try {
-      (result, offset) = await _compare(shown, references, before);
+      (result, found) = await _compare(shown, references, before);
     } catch (_) {
       result = const SubtitleAutoSyncState(SubtitleAutoSyncStatus.failed);
     }
@@ -210,14 +214,18 @@ class SubtitleAutoSync extends Notifier<SubtitleAutoSyncState> {
       return;
     }
     state = result;
-    if (offset != null) {
-      _applied = offset;
-      await ref.read(subtitleDelayProvider.notifier).set(offset);
+    if (found != null) {
+      _applied = found;
+      await ref
+          .read(subtitleDelayProvider.notifier)
+          .set(found.delay, speed: found.speed);
     }
   }
 
-  Future<(SubtitleAutoSyncState, Duration?)> _compare(SubStreamModel shown,
-      List<SubStreamModel> references, Duration before) async {
+  Future<(SubtitleAutoSyncState, SubtitleTiming?)> _compare(
+      SubStreamModel shown,
+      List<SubStreamModel> references,
+      SubtitleTiming before) async {
     final cues = await _read(shown);
     if (cues.length < subtitleAlignMinCues) {
       return (
@@ -238,17 +246,18 @@ class SubtitleAutoSync extends Notifier<SubtitleAutoSyncState> {
           // Peut-être une piste de panneaux ou de chansons : voir la suivante.
           unmatched ??= reference;
         case SubtitleAlignStatus.aligned:
-          final gap = found.offset - before;
-          return gap.abs() < subtitleSyncPrecision
+          final gap = found.offset - before.delay;
+          final sameSpeed = found.speed == before.speed;
+          return sameSpeed && gap.abs() < subtitleSyncPrecision
               ? (
                   SubtitleAutoSyncState(
                       SubtitleAutoSyncStatus.alreadyInSync, reference, gap),
                   null
                 )
               : (
-                  SubtitleAutoSyncState(
-                      SubtitleAutoSyncStatus.applied, reference, gap),
-                  found.offset
+                  SubtitleAutoSyncState(SubtitleAutoSyncStatus.applied,
+                      reference, gap, sameSpeed ? 1 : found.speed),
+                  (delay: found.offset, speed: found.speed)
                 );
       }
     }

@@ -24,20 +24,32 @@ void main() {
     ]);
     addTearDown(container.dispose);
     final delay = container.read(subtitleDelayProvider.notifier);
-    const late = Duration(milliseconds: -1250);
+    const zero = subtitleTimingZero;
+    const late = (delay: Duration(milliseconds: -1250), speed: 1.0);
 
-    expect(await delay.restore(_movie('a'), sub(3, 'fre')), Duration.zero);
-    await delay.set(late);
+    expect(await delay.restore(_movie('a'), sub(3, 'fre')), zero);
+    await delay.set(late.delay);
     expect(container.read(subtitleDelayProvider), late);
 
     // Une autre piste et un autre titre ne sont pas décalés.
-    expect(await delay.restore(_movie('a'), sub(4, 'eng')), Duration.zero);
-    expect(await delay.restore(_movie('b'), sub(3, 'fre')), Duration.zero);
+    expect(await delay.restore(_movie('a'), sub(4, 'eng')), zero);
+    expect(await delay.restore(_movie('b'), sub(3, 'fre')), zero);
     // Le même titre, plus tard, même si le rang de la piste a changé.
     expect(await delay.restore(_movie('a'), sub(5, 'fre')), late);
 
     await delay.set(Duration.zero);
-    expect(await delay.restore(_movie('a'), sub(3, 'fre')), Duration.zero);
+    expect(await delay.restore(_movie('a'), sub(3, 'fre')), zero);
+
+    // La vitesse se retient avec le décalage, et survit à un réglage manuel.
+    await delay.set(Duration.zero, speed: 25 / 24);
+    expect(await delay.restore(_movie('b'), sub(3, 'fre')), zero);
+    expect(await delay.restore(_movie('a'), sub(3, 'fre')),
+        (delay: Duration.zero, speed: 25 / 24));
+    await delay.set(const Duration(milliseconds: 50));
+    expect(await delay.restore(_movie('a'), sub(3, 'fre')),
+        (delay: const Duration(milliseconds: 50), speed: 25 / 24));
+    await delay.set(Duration.zero, speed: 1);
+    expect(await delay.restore(_movie('a'), sub(3, 'fre')), zero);
   });
 
   test('the two marks line up in either order', () {

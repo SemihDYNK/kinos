@@ -33,6 +33,12 @@ class FakeBasePlayer extends BasePlayer {
   Future<void> setSubtitleDelay(Duration delay) async =>
       setSubtitleDelayCalls.add(delay);
 
+  final setSubtitleSpeedCalls = <double>[];
+
+  @override
+  Future<void> setSubtitleSpeed(double speed) async =>
+      setSubtitleSpeedCalls.add(speed);
+
   final _controller = StreamController<PlayerState>.broadcast();
   final List<double> setVolumeCalls = [];
   final List<double> setSpeedCalls = [];

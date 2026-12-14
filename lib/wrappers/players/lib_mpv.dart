@@ -531,6 +531,14 @@ class LibMPV extends BasePlayer {
     }
   }
 
+  @override
+  Future<void> setSubtitleSpeed(double speed) async {
+    final native = _player?.platform;
+    if (native is mpv.NativePlayer) {
+      await (native as dynamic).setProperty('sub-speed', '$speed');
+    }
+  }
+
   /// Kinos : mpv dessine lui-même les sous-titres sur ordinateur, il doit
   /// donc recevoir leurs réglages.
   @override

@@ -7,6 +7,11 @@ import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/track_label.dart';
 
+/// « · vitesse ×1,043 », ou rien à la vitesse normale.
+String subtitleSpeedLabel(double speed) => speed == 1
+    ? ''
+    : ' · vitesse ×${speed.toStringAsFixed(3).replaceAll('.', ',')}';
+
 /// « Recaler automatiquement », et ce qu'il en est sorti.
 class SubtitleAutoSyncButton extends ConsumerWidget {
   const SubtitleAutoSyncButton({super.key});
@@ -39,6 +44,9 @@ class SubtitleAutoSyncButton extends ConsumerWidget {
       SubtitleAutoSyncStatus.working =>
         'Comparaison en cours. Cela peut prendre quelques minutes ; vous '
             'pouvez fermer cette fenêtre.',
+      SubtitleAutoSyncStatus.applied when sync.speed != 1 =>
+        'Ces sous-titres viennent d’une version à une autre vitesse : elle est '
+            'corrigée, d’après $track. À affiner à la main si besoin.',
       SubtitleAutoSyncStatus.applied =>
         'Sous-titres déplacés de ${_seconds(sync.gap)}, d’après $track. '
             'À affiner à la main si besoin.',
@@ -52,7 +60,7 @@ class SubtitleAutoSyncButton extends ConsumerWidget {
             'comparer. Rien n’a changé.',
       SubtitleAutoSyncStatus.noMatch =>
         'Impossible : aucun décalage sûr. Ces sous-titres sont peut-être '
-            'ceux d’un autre montage ou d’une autre vitesse. Rien n’a changé.',
+            'ceux d’un autre montage. Rien n’a changé.',
       SubtitleAutoSyncStatus.failed =>
         'Les sous-titres n’ont pas pu être lus. Rien n’a changé. Le serveur '
             'lit peut-être encore le fichier : réessayez dans quelques minutes.',
