@@ -7,6 +7,7 @@ import 'package:kinos/models/views_model.dart';
 import 'package:kinos/providers/dashboard/catalog_navigation_provider.dart';
 import 'package:kinos/providers/dashboard/genre_browse_provider.dart';
 import 'package:kinos/providers/dashboard/hero_items_provider.dart';
+import 'package:kinos/providers/dashboard/home_freshness.dart';
 import 'package:kinos/providers/dashboard_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/views_provider.dart';
@@ -61,6 +62,11 @@ void main() {
     expect(
         (container.read(dashboardProvider.notifier) as InitialDashboard).calls,
         1);
+    // L'accueil ouvert juste après n'a pas à relire ses listes.
+    final freshness = container.read(homeFreshnessProvider);
+    expect(freshness.userId, container.read(userProvider)!.id);
+    expect(freshness.lists, isNotNull);
+    expect(freshness.full, isNull);
     (container.read(userProvider.notifier) as TestUser).change('b');
     await container.read(startupHomeProvider.future);
     expect((container.read(viewsProvider.notifier) as InitialViews).calls, 2);

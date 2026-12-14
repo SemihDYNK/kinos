@@ -12,6 +12,9 @@ class PullToRefresh extends ConsumerStatefulWidget {
   final bool autoFocus;
   final bool contextRefresh;
   final Future<void> Function()? onRefresh;
+
+  /// Cf. [RefreshState.onAction].
+  final Future<void> Function()? onAction;
   final Widget Function(BuildContext context) child;
   const PullToRefresh({
     required this.child,
@@ -20,6 +23,7 @@ class PullToRefresh extends ConsumerStatefulWidget {
     this.refreshOnStart = true,
     this.contextRefresh = true,
     required this.onRefresh,
+    this.onAction,
     this.refreshKey,
     super.key,
   });
@@ -51,6 +55,7 @@ class _PullToRefreshState extends ConsumerState<PullToRefresh> {
     return RefreshState(
       refreshKey: refreshKey,
       refreshAble: widget.contextRefresh,
+      onAction: widget.onAction,
       child: Focus(
         focusNode: focusNode,
         autofocus: true,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/providers/dashboard/catalog_navigation_provider.dart';
 import 'package:kinos/providers/dashboard/genre_browse_provider.dart';
 import 'package:kinos/providers/dashboard/hero_items_provider.dart';
+import 'package:kinos/providers/dashboard/home_freshness.dart';
 import 'package:kinos/providers/dashboard_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/views_provider.dart';
@@ -38,6 +39,10 @@ final startupHomeProvider = FutureProvider<void>((ref) async {
     () async {
       await ref.read(viewsProvider.notifier).fetchViews();
       await ref.read(dashboardProvider.notifier).fetchNextUpAndResume();
+      // L'accueil qui s'ouvre ensuite ne redemande pas la même chose.
+      ref
+          .read(homeFreshnessProvider)
+          .noteLists(connection.$1, DateTime.now());
     }(),
   ]);
 });

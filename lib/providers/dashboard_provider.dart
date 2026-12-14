@@ -11,6 +11,9 @@ import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/views_provider.dart';
 import 'package:kinos/util/list_extensions.dart';
 
+/// Sans limite, Jellyfin cherche l'épisode suivant de chaque série entamée.
+const _nextUpLimit = 24;
+
 final dashboardProvider = StateNotifierProvider<DashboardNotifier, HomeModel>((ref) {
   return DashboardNotifier(ref);
 });
@@ -25,6 +28,15 @@ class DashboardNotifier extends StateNotifier<HomeModel> {
   Future<void> fetchNextUpAndResume() async {
     if (state.loading) return;
     state = state.copyWith(loading: true);
+    try {
+      await _fetchNextUpAndResume();
+    } finally {
+      // Une requête en échec ne doit pas bloquer les actualisations suivantes.
+      if (mounted) state = state.copyWith(loading: false);
+    }
+  }
+
+  Future<void> _fetchNextUpAndResume() async {
     final viewTypes =
         ref.read(viewsProvider.select((value) => value.dashboardViews)).map((e) => e.collectionType).toSet().toList();
     final limit = 16;
@@ -115,6 +127,7 @@ class DashboardNotifier extends StateNotifier<HomeModel> {
     }
 
     final nextResponse = await api.showsNextUpGet(
+      limit: _nextUpLimit,
       nextUpDateCutoff: DateTime.now().subtract(
           ref.read(clientSettingsProvider.select((value) => value.nextUpDateCutoff ?? const Duration(days: 28)))),
       fields: fieldsToFetch.toList(),
@@ -129,7 +142,7 @@ class DashboardNotifier extends StateNotifier<HomeModel> {
             .toList() ??
         [];
 
-    state = state.copyWith(nextUp: next, loading: false);
+    state = state.copyWith(nextUp: next);
   }
 
   void clear() {

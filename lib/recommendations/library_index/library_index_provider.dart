@@ -88,8 +88,13 @@ void noteLibraryPlayed(Ref ref, String? itemId, {required bool played}) {
   ref
       .read(libraryPlayedOverridesProvider.notifier)
       .update((state) => {...state, itemId: played});
-  ref.read(_markedSyncProvider).schedule();
+  scheduleLibrarySync(ref.read);
 }
+
+/// Une synchro de la bibliothèque après [libraryMarkQuiet] de calme :
+/// plusieurs actions à la suite n'en lancent qu'une.
+void scheduleLibrarySync(T Function<T>(ProviderListenable<T> provider) read) =>
+    read(_markedSyncProvider).schedule();
 
 /// Le dernier index publié, gardé en mémoire : une relance de la synchro
 /// repart de lui sans relire le disque, et republie la même liste si rien

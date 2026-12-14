@@ -4,16 +4,22 @@ class RefreshState extends InheritedWidget {
   final GlobalKey<RefreshIndicatorState> refreshKey;
   final bool refreshAble;
 
+  /// Remplace l'actualisation complète après une action (vu, favori, fin de
+  /// lecture) : la page n'y relit que ce qui a pu changer.
+  final Future<void> Function()? onAction;
+
   const RefreshState({
     super.key,
     required this.refreshKey,
     this.refreshAble = true,
+    this.onAction,
     required super.child,
   });
 
   Future<void> refresh() async {
-    if (refreshAble) return await refreshKey.currentState?.show();
-    return;
+    if (!refreshAble) return;
+    if (onAction case final onAction?) return await onAction();
+    return await refreshKey.currentState?.show();
   }
 
   static RefreshState? maybeOf(BuildContext context) {

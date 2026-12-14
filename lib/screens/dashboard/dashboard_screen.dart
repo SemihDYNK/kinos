@@ -17,12 +17,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/models/media_playback_model.dart';
 import 'package:kinos/models/settings/home_row_model.dart';
 import 'package:kinos/providers/dashboard_mode_provider.dart';
 import 'package:kinos/providers/dashboard_provider.dart';
 import 'package:kinos/providers/dashboard/hero_items_provider.dart';
+import 'package:kinos/providers/dashboard/home_freshness.dart';
 import 'package:kinos/providers/settings/home_rows_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/providers/views_provider.dart';
 import 'package:kinos/screens/dashboard/home_hero_section.dart';
 import 'package:kinos/screens/dashboard/home_row_section.dart';
@@ -70,10 +73,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 120), (timer) {
-      _automatic = true;
-      _refreshIndicatorKey.currentState?.show();
-    });
+    // Un simple coup d'œil à l'horloge : les requêtes ne partent que si
+    // quelque chose est à relire (cf. [HomeFreshness.due]).
+    _timer =
+        Timer.periodic(const Duration(seconds: 15), (_) => _refreshIfDue());
+    Future.microtask(() => _enqueue(_open).ignore());
   }
 
   @override
@@ -82,8 +86,59 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     super.dispose();
   }
 
-  bool _automatic = false;
-  DateTime _librarySynced = DateTime.now();
+  /// Une relecture à la fois, dans l'ordre : deux en même temps
+  /// s'annuleraient l'une l'autre.
+  Future<void>? _running;
+  Future<void>? _afterAction;
+
+  Future<void> _enqueue(Future<void> Function() refresh) {
+    final previous = _running;
+    late final Future<void> next;
+    next = () async {
+      try {
+        await previous;
+      } catch (_) {
+        // Déjà signalé à qui l'attendait.
+      }
+      try {
+        if (mounted) await refresh();
+      } finally {
+        if (identical(_running, next)) _running = null;
+      }
+    }();
+    return _running = next;
+  }
+
+  String? get _userId => ref.read(userProvider)?.id;
+
+  /// Personne ne regarde l'accueil : lecture en cours, fenêtre réduite ou
+  /// accueil caché sous une autre page.
+  bool get _idle {
+    final playback = ref.read(mediaPlaybackProvider);
+    return playback.playing ||
+        playback.state == VideoPlayerState.fullScreen ||
+        !TickerMode.getValuesNotifier(context).value.enabled ||
+        const {
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+          AppLifecycleState.detached,
+        }.contains(WidgetsBinding.instance.lifecycleState);
+  }
+
+  void _refreshIfDue() {
+    if (!mounted || _running != null) return;
+    final due = ref
+        .read(homeFreshnessProvider)
+        .due(_userId, DateTime.now(), idle: _idle);
+    switch (due) {
+      case HomeRefresh.none:
+        return;
+      case HomeRefresh.lists:
+        _enqueue(_refreshLists).ignore();
+      case HomeRefresh.full:
+        _enqueue(_refreshAll).ignore();
+    }
+  }
 
   /// Reprises et « à suivre » : ils bougent dès qu'une lecture se termine.
   List<String> _watching() {
@@ -94,25 +149,95 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ];
   }
 
-  Future<void> _refreshHome() async {
-    final automatic = _automatic;
-    _automatic = false;
-    if (mounted) {
-      final before = _watching();
-      await ref.read(userProvider.notifier).updateInformation();
+  /// À l'ouverture : le démarrage a déjà lu les rangées, et la bibliothèque
+  /// se synchronise d'elle-même à sa première lecture. Ne reste que le
+  /// profil, et les médiathèques si leur réglage a changé entre-temps.
+  Future<void> _open() async {
+    try {
+      await ref.read(startupHomeProvider.future);
+    } catch (_) {
+      // Relu ci-dessous ou au prochain passage.
+    }
+    if (!mounted) return;
+    final freshness = ref.read(homeFreshnessProvider);
+    final user = _userId;
+    if (freshness.userId != user || freshness.lists == null) {
+      return _refreshAll();
+    }
+    if (freshness.full != null) return;
+    List<List<String>?> libraries() {
+      final account = ref.read(userProvider);
+      return [
+        account?.latestItemsExcludes,
+        account?.userConfiguration?.orderedViews,
+      ];
+    }
+
+    final before = libraries();
+    await ref.read(userProvider.notifier).updateInformation();
+    if (!mounted) return;
+    final after = libraries();
+    if (ref.read(viewsProvider).views.isEmpty ||
+        !listEquals(before[0], after[0]) ||
+        !listEquals(before[1] ?? const [], after[1] ?? const [])) {
       await ref.read(viewsProvider.notifier).fetchViews();
+      if (!mounted) return;
       await ref.read(dashboardProvider.notifier).fetchNextUpAndResume();
       if (!mounted) return;
-      // La bibliothèque : toujours quand on tire pour rafraîchir ; d'elle-
-      // même seulement après une lecture, ou toutes les dix minutes.
-      final now = DateTime.now();
-      if (!automatic ||
-          !listEquals(before, _watching()) ||
-          now.difference(_librarySynced) > const Duration(minutes: 10)) {
-        _librarySynced = now;
-        ref.read(libraryIndexRefreshProvider.notifier).state++;
+    }
+    _noteFull(user);
+  }
+
+  void _noteFull(String? user) => ref.read(homeFreshnessProvider).noteFull(
+      user, DateTime.now(),
+      complete: ref.read(viewsProvider).views.isNotEmpty);
+
+  /// Tirer pour rafraîchir, F5, et toutes les dix minutes.
+  Future<void> _refreshAll() async {
+    final user = _userId;
+    try {
+      await ref.read(userProvider.notifier).updateInformation();
+      if (!mounted) return;
+      await ref.read(viewsProvider.notifier).fetchViews();
+      if (!mounted) return;
+      await ref.read(dashboardProvider.notifier).fetchNextUpAndResume();
+    } finally {
+      // Même en échec : le prochain essai attend son tour.
+      if (mounted) _noteFull(user);
+    }
+    if (!mounted) return;
+    ref.read(libraryIndexRefreshProvider.notifier).state++;
+  }
+
+  Future<void> _refreshLists() async {
+    final user = _userId;
+    final before = _watching();
+    try {
+      await ref.read(dashboardProvider.notifier).fetchNextUpAndResume();
+    } finally {
+      if (mounted) {
+        ref.read(homeFreshnessProvider).noteLists(user, DateTime.now());
       }
     }
+    if (!mounted) return;
+    // Quelque chose a été regardé ailleurs : la bibliothèque suit.
+    if (!listEquals(before, _watching())) scheduleLibrarySync(ref.read);
+  }
+
+  /// Après un marquage, un favori ou une lecture. Des actions rapprochées
+  /// partagent la relecture qui attend son tour, et une seule synchro de la
+  /// bibliothèque.
+  Future<void> _refreshAfterAction() {
+    scheduleLibrarySync(ref.read);
+    return _afterAction ??= _enqueue(() async {
+      _afterAction = null;
+      final user = _userId;
+      await ref.read(viewsProvider.notifier).fetchViews();
+      if (!mounted) return;
+      await ref.read(dashboardProvider.notifier).fetchNextUpAndResume();
+      if (!mounted) return;
+      ref.read(homeFreshnessProvider).noteLists(user, DateTime.now());
+    });
   }
 
   @override
@@ -200,7 +325,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       body: PullToRefresh(
         refreshKey: _refreshIndicatorKey,
         displacement: 80 + MediaQuery.of(context).viewPadding.top,
-        onRefresh: () async => await _refreshHome(),
+        refreshOnStart: false,
+        onRefresh: () => _enqueue(_refreshAll),
+        onAction: _refreshAfterAction,
         child: (context) => CustomScrollView(
           controller: AdaptiveLayout.scrollOf(context, HomeTabs.dashboard),
           physics: const AlwaysScrollableScrollPhysics(),
