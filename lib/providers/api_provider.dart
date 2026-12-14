@@ -14,6 +14,7 @@ import 'package:kinos/providers/auth_provider.dart';
 import 'package:kinos/providers/connectivity_provider.dart';
 import 'package:kinos/providers/service_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/util/request_pacing.dart';
 import 'package:kinos/util/request_trace.dart';
 part 'api_provider.g.dart';
 
@@ -78,15 +79,12 @@ class _TempJellyRequest implements Interceptor {
   }
 }
 
-final int _maxRetries = 3;
+Future<bool>? _runningCheck;
 
-/// Au-delà, une requête sans réponse est abandonnée : sans délai, une
-/// connexion à demi morte laissait un chargement tourner indéfiniment.
-const _requestTimeout = Duration(seconds: 30);
-
-bool _isConnectionError(Object e) {
-  return e is IOException || e is TimeoutException;
-}
+/// Un seul test à la fois, partagé par toutes les requêtes en attente.
+Future<bool> _serverAnswers(String serverUrl) => _runningCheck ??= fetchSystemInfoDynamic(serverUrl)
+    .then((info) => info != null)
+    .whenComplete(() => _runningCheck = null);
 
 class JellyRequest implements Interceptor {
   JellyRequest(this.ref);
@@ -111,36 +109,36 @@ class JellyRequest implements Interceptor {
 
     final headers = loginModel.header(ref);
 
-    for (var attempt = 0; attempt <= _maxRetries; attempt++) {
-      try {
-        final response = await Future.value(chain.proceed(
-              applyHeaders(
-                chain.request.copyWith(baseUri: Uri.parse(serverUrl)),
-                headers,
-              ),
-            )).timeout(_requestTimeout);
-        // Une réponse prouve que le serveur répond : la sonde ne sert qu'à
-        // sortir du mode hors ligne. Relancée après chaque requête, une
-        // seule sonde lente (serveur distant chargé) faisait passer l'app
-        // hors ligne alors que tout fonctionnait.
-        if (ref.read(connectivityStatusProvider) == ConnectionState.offline) {
-          unawaited(connectivityNotifier.checkConnectivity(immediate: true));
-        }
-        return response;
-      } catch (e) {
-        // Seules les lectures sont rejouées : un POST (rapport de lecture,
-        // marquer vu) pourrait avoir été reçu avant la coupure.
-        if (!_isConnectionError(e) || attempt == _maxRetries || chain.request.method != 'GET') {
-          unawaited(connectivityNotifier.checkConnectivity(immediate: true));
-          rethrow;
-        }
+    final request = chain.request;
+    final isRead = request.method == 'GET';
+    final search = request.parameters.keys.any((key) => key.toLowerCase() == 'searchterm');
 
-        final delay = Duration(milliseconds: 200 * (attempt + 1));
-        log('Connection failed (attempt ${attempt + 1}/$_maxRetries), retrying in ${delay.inMilliseconds}ms: $e');
-        await Future.delayed(delay);
+    try {
+      final response = await sendPaced(
+        () => Future.value(chain.proceed(
+          applyHeaders(
+            request.copyWith(baseUri: Uri.parse(serverUrl)),
+            headers,
+          ),
+        )),
+        // Une recherche restée sans réponse est déjà remplacée par la suivante.
+        repeatable: isRead && !search,
+        gate: waitsItsTurn(request.method, request.url, search: search) ? jellyfinGate : null,
+        serverAnswers: () => _serverAnswers(serverUrl),
+        onStalled: () => unawaited(connectivityNotifier.checkConnectivity(immediate: true)),
+      );
+      // Une réponse prouve que le serveur répond : la sonde ne sert qu'à
+      // sortir du mode hors ligne. Relancée après chaque requête, une
+      // seule sonde lente (serveur distant chargé) faisait passer l'app
+      // hors ligne alors que tout fonctionnait.
+      if (ref.read(connectivityStatusProvider) == ConnectionState.offline) {
+        unawaited(connectivityNotifier.checkConnectivity(immediate: true));
       }
+      return response;
+    } catch (_) {
+      unawaited(connectivityNotifier.checkConnectivity(immediate: true));
+      rethrow;
     }
-    throw StateError('Unexpected state in JellyRequest.intercept');
   }
 }
 

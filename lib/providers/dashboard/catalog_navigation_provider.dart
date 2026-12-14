@@ -6,6 +6,7 @@ import 'package:kinos/providers/seerr_api_provider.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/models/seerr/seerr_dashboard_model.dart';
+import 'package:kinos/util/request_pacing.dart';
 
 /// Session-only destination: all, media type, or a server library.
 typedef CatalogScope = ({BaseItemKind? kind, String? libraryId});
@@ -62,7 +63,7 @@ final catalogHomeProvider =
             ItemFields.mediasources
           ],
         )
-        .timeout(const Duration(seconds: 30));
+        .timeout(homeRequestPatience);
     if (!response.isSuccessful) throw StateError('Catalogue indisponible');
     final items = response.body?.items ?? <ItemBaseModel>[];
     return resume
@@ -100,7 +101,7 @@ final catalogHomeProvider =
             ],
             imageTypeLimit: 1,
           )
-          .timeout(const Duration(seconds: 30));
+          .timeout(homeRequestPatience);
       return [
         for (final dto in response.body?.items ?? const <BaseItemDto>[])
           ItemBaseModel.fromBaseDto(dto, ref)

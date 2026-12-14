@@ -8,6 +8,7 @@ import 'package:kinos/providers/dashboard/catalog_navigation_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/recommendations/adapters/catalog_inventory.dart'
     show canonicalGenreLabel;
+import 'package:kinos/util/request_pacing.dart';
 
 /// Un genre de la bibliothèque, variantes de taxonomie fusionnées
 /// (« Action & Adventure », « Action et aventure »…) : libellé affiché,
@@ -74,7 +75,7 @@ final browseGenresProvider = FutureProvider.autoDispose
           fields: names == null ? [ItemFields.genres] : null,
           minCommunityRating: minRating,
         )
-        .timeout(const Duration(seconds: 30));
+        .timeout(homeRequestPatience);
     return result.body?.items ?? const <ItemBaseModel>[];
   }
 
@@ -85,7 +86,7 @@ final browseGenresProvider = FutureProvider.autoDispose
       .then<List<ItemBaseModel>>((items) => items, onError: (_) => const <ItemBaseModel>[]);
   final response = await api
       .genresGet(parentId: scope.libraryId, includeItemTypes: kinds)
-      .timeout(const Duration(seconds: 30));
+      .timeout(homeRequestPatience);
   final groups = groupGenreNames(
       (response.body?.items ?? const <BaseItemDto>[]).map((g) => g.name ?? ''));
   final entries = groups.entries.toList();
@@ -218,7 +219,7 @@ final genrePageProvider = FutureProvider.autoDispose
           enableUserData: true,
           fields: [ItemFields.overview],
         )
-        .timeout(const Duration(seconds: 30));
+        .timeout(homeRequestPatience);
     return result.body?.items ?? const <ItemBaseModel>[];
   }
 

@@ -3,6 +3,7 @@ import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/util/request_pacing.dart';
 
 /// One server-side random selection per session and active profile. Profile
 /// information refreshes and returning home do not reshuffle the carousel.
@@ -32,7 +33,7 @@ final heroItemsProvider = FutureProvider<List<ItemBaseModel>>((ref) async {
           ItemFields.providerids,
         ],
       )
-      .timeout(const Duration(seconds: 30));
+      .timeout(homeRequestPatience);
   if (!response.isSuccessful) return const [];
   final seen = <String>{};
   return [
