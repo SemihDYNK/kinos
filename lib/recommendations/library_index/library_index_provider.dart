@@ -57,13 +57,38 @@ final libraryIndexRefreshProvider = StateProvider<int>((ref) => 0);
 final libraryPlayedOverridesProvider =
     StateProvider<Map<String, bool>>((ref) => const {});
 
-/// À appeler quand le serveur a accepté un changement d'état vu.
+/// Calme attendu après le dernier marquage avant de relancer la synchro.
+/// Marquer une saison envoie une requête par épisode : une synchro chacune
+/// relisait toute la bibliothèque des dizaines de fois et bloquait le
+/// serveur.
+const libraryMarkQuiet = Duration(seconds: 20);
+
+class _MarkedSync {
+  _MarkedSync(this.ref);
+  final Ref ref;
+  Timer? _timer;
+
+  void schedule() {
+    _timer?.cancel();
+    _timer = Timer(libraryMarkQuiet,
+        () => ref.read(libraryIndexRefreshProvider.notifier).state++);
+  }
+}
+
+final _markedSyncProvider = Provider((ref) {
+  final sync = _MarkedSync(ref);
+  ref.onDispose(() => sync._timer?.cancel());
+  return sync;
+});
+
+/// À appeler quand le serveur a accepté un changement d'état vu : affiché
+/// tout de suite, confirmé par une seule synchro pour tout un lot.
 void noteLibraryPlayed(Ref ref, String? itemId, {required bool played}) {
   if (!useLibraryIndex || itemId == null) return;
   ref
       .read(libraryPlayedOverridesProvider.notifier)
       .update((state) => {...state, itemId: played});
-  ref.read(libraryIndexRefreshProvider.notifier).state++;
+  ref.read(_markedSyncProvider).schedule();
 }
 
 /// Le dernier index publié, gardé en mémoire : une relance de la synchro
@@ -158,6 +183,8 @@ final libraryIndexProvider =
     int? total;
     Future<PageResult<LibraryJson>> page(
         {required int startIndex, required int limit}) async {
+      // Une synchro remplacée s'arrête là, sans demander la suite.
+      if (!active) throw StateError('Synchro remplacée');
       final response = await api.usersUserIdItemsGet(
         recursive: true,
         includeItemTypes: _itemTypes,

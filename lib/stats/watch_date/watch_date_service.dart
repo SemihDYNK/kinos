@@ -120,9 +120,10 @@ class WatchDateService {
                 WatchMark(sent: day, precision: DatePrecision.day)
             ]
           : await _airMarks(item, episodes);
-      for (var i = 0; i < episodes.length; i += 6) {
+      // Deux à la fois : chaque marquage écrit dans la base du serveur.
+      for (var i = 0; i < episodes.length; i += 2) {
         await Future.wait([
-          for (var k = i; k < (i + 6).clamp(0, episodes.length); k++)
+          for (var k = i; k < (i + 2).clamp(0, episodes.length); k++)
             post(episodes[k].id, dated[k].sent),
         ]);
       }

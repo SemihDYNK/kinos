@@ -1,5 +1,6 @@
 import 'package:chopper/chopper.dart';
 import 'package:drift/native.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -275,6 +276,39 @@ void main() {
       await settle(2);
       expect(container.read(libraryPlayedOverridesProvider), isEmpty);
       expect([for (final i in unwatched.read().requireValue) i.id], ['b']);
+    });
+
+    test('saison marquée : affichée tout de suite, une seule synchro',
+        () async {
+      await settle(1);
+      library.calls.clear();
+      var syncs = 0;
+      container.listen(libraryIndexRefreshProvider, (_, __) => syncs++);
+      final marker = Provider((ref) => ref);
+      final ref = container.read(marker);
+      fakeAsync((async) {
+        for (var i = 0; i < 24; i++) {
+          noteLibraryPlayed(ref, 'episode$i', played: true);
+          async.elapse(const Duration(seconds: 1));
+        }
+        expect(container.read(libraryPlayedOverridesProvider), hasLength(24));
+        expect(syncs, 0);
+        async.elapse(libraryMarkQuiet);
+        expect(syncs, 1);
+        async.elapse(const Duration(minutes: 5));
+        expect(syncs, 1);
+      });
+    });
+
+    test('synchro remplacée : elle ne demande pas la suite', () async {
+      await settle(1);
+      library.calls.clear();
+      for (var i = 0; i < 10; i++) {
+        container.read(libraryIndexRefreshProvider.notifier).state++;
+        await container.pump();
+      }
+      await settle(2);
+      expect(library.calls.where((call) => call == 'modifiés'), hasLength(1));
     });
 
     test('relance sans changement : la même liste, rien à recalculer',
