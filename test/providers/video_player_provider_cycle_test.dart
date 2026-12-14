@@ -7,8 +7,10 @@ import 'package:wakelock_plus_platform_interface/wakelock_plus_platform_interfac
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/chapters_model.dart';
 import 'package:kinos/models/items/item_shared_models.dart';
+import 'package:kinos/models/items/media_streams_model.dart';
 import 'package:kinos/models/items/overview_model.dart';
 import 'package:kinos/models/playback/playback_model.dart';
+import 'package:kinos/playback/subtitle_delay.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
@@ -35,6 +37,9 @@ class _FakePlaybackModel extends PlaybackModel {
     required super.media,
     super.chapters,
   }) : super(playbackInfo: null);
+
+  @override
+  List<SubStreamModel>? get subStreams => const [];
 
   @override
   Future<PlaybackModel?> playbackStarted(Duration position, Ref ref) async => null;
@@ -124,6 +129,18 @@ void main() {
     // cf. `steppedSpeed`) atteint bien le lecteur actif, pas seulement
     // "aucune exception".
     expect(fakePlayer.setSpeedCalls, [1.1]);
+  });
+
+  test(
+      'le décalage des sous-titres atteint le moteur après un chargement réel, '
+      'et un nouveau titre repart de zéro', () async {
+    await loadRealMedia();
+    expect(fakePlayer.setSubtitleDelayCalls, [Duration.zero]);
+    const late = Duration(milliseconds: -800);
+    await container.read(subtitleDelayProvider.notifier).set(late);
+    expect(fakePlayer.setSubtitleDelayCalls.last, late);
+    await loadRealMedia();
+    expect(fakePlayer.setSubtitleDelayCalls.last, Duration.zero);
   });
 
   test(

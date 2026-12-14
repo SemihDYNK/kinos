@@ -1199,6 +1199,9 @@ abstract final class AppDurations {
   /// Pause de frappe avant de lancer une recherche.
   static const searchDebounce = Duration(milliseconds: 400);
 
+  /// Attente d'un éventuel second clic sur l'image du lecteur.
+  static const doubleClick = Duration(milliseconds: 250);
+
   /// Temps pendant lequel un réglage trouvé par la recherche reste éclairé.
   static const settingsSpot = Duration(milliseconds: 1600);
 

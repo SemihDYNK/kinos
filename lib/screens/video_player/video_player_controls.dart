@@ -1,3 +1,5 @@
+import 'package:kinos/playback/subtitle_delay.dart';
+import 'package:kinos/screens/video_player/components/pointer_clicks.dart';
 import 'package:kinos/screens/video_player/components/active_skip_segment.dart';
 import 'package:kinos/screens/video_player/components/player_glyphs.dart';
 import 'package:kinos/screens/video_player/components/player_motion.dart';
@@ -107,7 +109,10 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
   bool _speedBoostActive = false;
   double? _originalSpeed;
   Timer? _spaceHoldTimer;
-  Duration _subtitleDelay = Duration.zero;
+  late final PointerClicks _clicks = PointerClicks(
+    onClick: () => ref.read(videoPlayerProvider).playOrPause(),
+    onDoubleClick: () => fullScreenHelper.toggleFullScreen(ref),
+  );
 
   Offset? _doubleTapPosition;
 
@@ -132,6 +137,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
   @override
   void dispose() {
     _spaceHoldTimer?.cancel();
+    _clicks.dispose();
     _deactivateSpeedBoost();
     timer.cancel();
     _progressFocusNode.dispose();
@@ -214,7 +220,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
                           ? _handleDoubleTapDown
                           : null,
                       onDoubleTap: initInputDevice == InputDevice.pointer
-                          ? () => fullScreenHelper.toggleFullScreen(ref)
+                          ? null
                           : _handleDoubleTapSeek,
                       onLongPressStart: initInputDevice == InputDevice.touch
                           ? _handleLongPressStart
@@ -234,7 +240,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
                       //better play/pause handling on Desktop (works with dragging on click)
                       onHorizontalDragDown:
                           initInputDevice == InputDevice.pointer
-                              ? (details) => player.playOrPause()
+                              ? (details) => _clicks.press()
                               : null,
                     ),
                   ),
@@ -925,11 +931,11 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
 
   Future<void> _showSubtitleDelayDialog() => showSubtitleQuickControls(
         context,
-        initialDelay: _subtitleDelay,
-        onDelayChanged: (delay) async {
-          setState(() => _subtitleDelay = delay);
-          await ref.read(videoPlayerProvider).setSubtitleDelay(delay);
-        },
+        initialDelay: ref.read(subtitleDelayProvider),
+        onDelayChanged: ref.read(subtitleDelayProvider.notifier).set,
+        position: () => ref.read(videoPlayerProvider).lastState?.position,
+        supported:
+            ref.read(videoPlayerProvider).backend != PlayerOptions.libMDK,
       );
 
   Future<void> _showRemoteSubtitleSearch() => showRemoteSubtitleSearch(context);

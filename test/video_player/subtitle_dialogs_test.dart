@@ -133,6 +133,29 @@ void main() {
     expect(find.text('Taille').hitTestable(), findsOneWidget);
   });
 
+  testWidgets('deux repères recalent les sous-titres', (tester) async {
+    Duration? applied;
+    var at = const Duration(seconds: 10);
+    await open(
+        tester,
+        (context) => showSubtitleQuickControls(context,
+            initialDelay: Duration.zero,
+            onDelayChanged: (delay) => applied = delay,
+            position: () => at));
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Je l’entends'));
+    await tester.pump();
+    expect(applied, isNull);
+    at = const Duration(seconds: 12);
+    await tester.tap(find.text('Je la lis'));
+    await tester.pump();
+    expect(applied, const Duration(seconds: -2));
+    expect(find.text('-2000 ms'), findsOneWidget);
+    await tester.tap(find.text('+250 ms'));
+    await tester.pump();
+    expect(applied, const Duration(milliseconds: -1750));
+  });
+
   testWidgets('les réglages avancés s’ouvrent depuis la personnalisation',
       (tester) async {
     await open(

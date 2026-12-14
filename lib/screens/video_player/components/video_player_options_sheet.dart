@@ -16,6 +16,7 @@ import 'package:kinos/models/playback/offline_playback_model.dart';
 import 'package:kinos/models/playback/playback_model.dart';
 import 'package:kinos/models/playback/transcode_playback_model.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
+import 'package:kinos/playback/subtitle_delay.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/providers/settings/subtitle_settings_provider.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart'
@@ -518,12 +519,22 @@ Future<void> showSubtitleQuickControls(
   BuildContext context, {
   required Duration initialDelay,
   required ValueChanged<Duration> onDelayChanged,
+
+  /// Où en est la lecture, pour recaler à l'oreille.
+  Duration? Function()? position,
+
+  /// Faux si le moteur de lecture ne sait pas décaler les sous-titres.
+  bool supported = true,
 }) {
   return showDialog(
     context: context,
+    // L'image reste claire : on juge le réglage sur les sous-titres.
+    barrierColor: Colors.transparent,
     builder: (context) => _SubtitleQuickControlsDialog(
       initialDelay: initialDelay,
       onDelayChanged: onDelayChanged,
+      position: position,
+      supported: supported,
     ),
   );
 }
@@ -532,10 +543,14 @@ class _SubtitleQuickControlsDialog extends ConsumerStatefulWidget {
   const _SubtitleQuickControlsDialog({
     required this.initialDelay,
     required this.onDelayChanged,
+    required this.position,
+    required this.supported,
   });
 
   final Duration initialDelay;
   final ValueChanged<Duration> onDelayChanged;
+  final Duration? Function()? position;
+  final bool supported;
 
   @override
   ConsumerState<_SubtitleQuickControlsDialog> createState() =>
@@ -546,9 +561,39 @@ class _SubtitleQuickControlsDialogState
     extends ConsumerState<_SubtitleQuickControlsDialog> {
   late Duration _delay = widget.initialDelay;
 
+  /// Les deux repères du recalage à l'oreille, dans l'ordre où ils viennent.
+  Duration? _heard;
+  Duration? _read;
+
   void _setDelay(Duration delay) {
-    setState(() => _delay = delay);
+    setState(() {
+      _delay = delay;
+      _heard = null;
+      _read = null;
+    });
     widget.onDelayChanged(delay);
+  }
+
+  void _mark({required bool heard}) {
+    final at = widget.position?.call();
+    if (at == null) return;
+    heard ? _heard = at : _read = at;
+    final (h, r) = (_heard, _read);
+    if (h == null || r == null) {
+      setState(() {});
+      return;
+    }
+    _setDelay(alignedSubtitleDelay(current: _delay, heard: h, read: r));
+  }
+
+  Widget _step(int milliseconds) {
+    final step = Duration(milliseconds: milliseconds);
+    final size = milliseconds.abs();
+    return OutlinedButton(
+      onPressed: widget.supported ? () => _setDelay(_delay + step) : null,
+      child: Text('${milliseconds < 0 ? '−' : '+'}'
+          '${size >= 1000 ? '${size ~/ 1000} s' : '$size ms'}'),
+    );
   }
 
   @override
@@ -568,29 +613,80 @@ class _SubtitleQuickControlsDialogState
           children: [
             Text('Décalage', style: Theme.of(context).textTheme.labelLarge),
             const SizedBox(height: AppSpacing.xs),
-            Row(
-              children: [
-                Text(delayLabel,
-                    style: Theme.of(context).textTheme.titleMedium),
-                const Spacer(),
-                IconButton.outlined(
-                  tooltip: 'Avancer de 50 ms',
-                  onPressed: () =>
-                      _setDelay(_delay - const Duration(milliseconds: 50)),
-                  icon: const Icon(Icons.remove_rounded),
-                ),
-                TextButton(
-                  onPressed: () => _setDelay(Duration.zero),
-                  child: const Text('Réinitialiser'),
-                ),
-                IconButton.filledTonal(
-                  tooltip: 'Retarder de 50 ms',
-                  onPressed: () =>
-                      _setDelay(_delay + const Duration(milliseconds: 50)),
-                  icon: const Icon(Icons.add_rounded),
+            if (!widget.supported)
+              Text(
+                  'Le moteur MDK ne sait pas décaler les sous-titres. '
+                  'Choisissez mpv dans les réglages du lecteur.',
+                  style: Theme.of(context).textTheme.bodySmall)
+            else ...[
+              Row(
+                children: [
+                  Text(delayLabel,
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: _delay == Duration.zero
+                        ? null
+                        : () => _setDelay(Duration.zero),
+                    child: const Text('Réinitialiser'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final step in const [-1000, -250, -50, 50, 250, 1000])
+                    _step(step),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text('− si les sous-titres sont en retard, + s’ils sont en avance.',
+                  style: Theme.of(context).textTheme.bodySmall),
+              if (widget.position != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                Text('Recaler à l’oreille',
+                    style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                    switch ((_heard, _read)) {
+                      (null, null) =>
+                        'Sur une même réplique, appuyez quand vous l’entendez '
+                            'et quand elle s’affiche.',
+                      (_, null) => 'Appuyez quand cette réplique s’affiche.',
+                      _ => 'Appuyez quand vous entendez cette réplique.',
+                    },
+                    style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed:
+                          _heard == null ? () => _mark(heard: true) : null,
+                      icon: const Icon(Icons.hearing_rounded),
+                      label: const Text('Je l’entends'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed:
+                          _read == null ? () => _mark(heard: false) : null,
+                      icon: const Icon(Icons.subtitles_outlined),
+                      label: const Text('Je la lis'),
+                    ),
+                    if (_heard != null || _read != null)
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _heard = null;
+                          _read = null;
+                        }),
+                        child: const Text('Annuler'),
+                      ),
+                  ],
                 ),
               ],
-            ),
+            ],
             const SizedBox(height: AppSpacing.md),
             Text('Taille', style: Theme.of(context).textTheme.labelLarge),
             Row(

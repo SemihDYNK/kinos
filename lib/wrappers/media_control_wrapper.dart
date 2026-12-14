@@ -22,6 +22,7 @@ import 'package:kinos/models/playback/audio_url_resolver.dart';
 import 'package:kinos/models/playback/playback_model.dart';
 import 'package:kinos/models/playback/playback_queue_state.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
+import 'package:kinos/playback/subtitle_delay.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/audio_lyrics_provider.dart';
 import 'package:kinos/providers/live_tv_provider.dart';
@@ -608,8 +609,15 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
   Future<int> setAudioTrack(AudioStreamModel? model, PlaybackModel playbackModel) async =>
       await _player?.setAudioTrack(model, playbackModel) ?? -1;
 
-  Future<int> setSubtitleTrack(SubStreamModel? model, PlaybackModel playbackModel) async =>
-      await _player?.setSubtitleTrack(model, playbackModel) ?? -1;
+  Future<int> setSubtitleTrack(SubStreamModel? model, PlaybackModel playbackModel) async {
+    final index = await _player?.setSubtitleTrack(model, playbackModel) ?? -1;
+    // Kinos : chaque piste a son décalage (cf. subtitle_delay.dart).
+    final delay = await ref
+        .read(subtitleDelayProvider.notifier)
+        .restore(playbackModel.item, model ?? playbackModel.defaultSubStream);
+    await setSubtitleDelay(delay);
+    return index;
+  }
 
   Future<void> setSubtitleDelay(Duration delay) async => await _player?.setSubtitleDelay(delay);
 

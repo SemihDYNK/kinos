@@ -27,6 +27,12 @@ import 'package:kinos/wrappers/players/player_states.dart';
 ///   (position) pendant qu'un fondu est en cours, pour vérifier que rien
 ///   ne dépend d'un flux "propre".
 class FakeBasePlayer extends BasePlayer {
+  final setSubtitleDelayCalls = <Duration>[];
+
+  @override
+  Future<void> setSubtitleDelay(Duration delay) async =>
+      setSubtitleDelayCalls.add(delay);
+
   final _controller = StreamController<PlayerState>.broadcast();
   final List<double> setVolumeCalls = [];
   final List<double> setSpeedCalls = [];
