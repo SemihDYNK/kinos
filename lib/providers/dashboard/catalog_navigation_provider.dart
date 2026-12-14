@@ -50,6 +50,7 @@ final catalogHomeProvider =
           sortBy: [sort],
           sortOrder: [SortOrder.descending],
           limit: limit,
+          enableTotalRecordCount: false,
           enableUserData: true,
           enableImageTypes: [
             ImageType.backdrop,
@@ -162,6 +163,7 @@ final quickSearchProvider = FutureProvider.autoDispose
         recursive: true,
         includeItemTypes: [BaseItemKind.movie, BaseItemKind.series],
         limit: _quickSearchLimit,
+        enableTotalRecordCount: false,
         enableUserData: true,
         fields: [ItemFields.overview],
       )

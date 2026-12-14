@@ -52,7 +52,8 @@ final libraryByTmdbProvider = FutureProvider.autoDispose
       years: list,
       fields: [ItemFields.providerids],
       enableUserData: true,
-      limit: 500);
+      limit: 500,
+      enableTotalRecordCount: false);
   return {
     for (final dto in response.body?.items ?? const <BaseItemDto>[])
       if (ItemBaseModel.fromBaseDto(dto, ref) case final item)
@@ -73,7 +74,8 @@ final directorMoviesProvider = FutureProvider.autoDispose
       sortBy: [ItemSortBy.premieredate],
       sortOrder: [SortOrder.descending],
       enableUserData: true,
-      limit: 24);
+      limit: 24,
+      enableTotalRecordCount: false);
   return [
     for (final dto in response.body?.items ?? const <BaseItemDto>[])
       if (dto.id != key.exclude) ItemBaseModel.fromBaseDto(dto, ref)
