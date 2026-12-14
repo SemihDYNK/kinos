@@ -1,6 +1,6 @@
 # État des lieux — Kinos
 
-Dernière mise à jour : 2026-12-14 (v0.22.1). Les
+Dernière mise à jour : 2026-12-14 (v0.22.2). Les
 sections par module datent en partie du 2026-10-08 ; les sections de version
 qui suivent disent ce qui a changé depuis. Ce document est un instantané factuel
 pour reprendre le travail sans repartir de zéro. Il ne répète pas les
@@ -72,6 +72,21 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
 - Le lot découverte Seerr, non committé au 2026-10-08, a été intégré
   depuis (`1c0d0942` / `35216f93`). `AGENTS.md` est une copie de
   `CLAUDE.md`.
+
+## v0.22.2 (14 décembre)
+
+- **Accueil** : « Continuer à regarder » monte sur le bas du bandeau
+  (`AppHeroLayout.rowOverlap`) ; image et textes du carrousel ne bougent
+  pas (choix utilisateur).
+- **Épisodes** : dans la fiche d'une série, clic ou Entrée lance
+  l'épisode ; sa fiche s'ouvre depuis le menu du clic droit.
+- **Recherche dans les réglages** (`lib/screens/settings/search/`) : toute
+  nouvelle ligne de réglage s'ajoute aussi à `settings_search_index.dart`.
+- **Charge du serveur** : l'accueil charge une fois au démarrage, puis
+  seulement ce qui est dû (`home_freshness.dart`) ; un titre marqué ne
+  relit que lui-même dans le journal ; totaux non lus plus demandés.
+- **Mise à jour Windows** : Kinos attend le verrou du script, plus son
+  journal ; un journal occupé n'interrompt plus rien.
 
 ## v0.22.1 (14 décembre)
 
