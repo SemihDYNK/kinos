@@ -248,6 +248,8 @@ v0.22.0 (13 décembre) ajoute le lecteur redessiné (logo, boutons animés,
 menu des trois points, pastille de vitesse), la tuile de l'épisode suivant
 et répare les sous-titres (réglages, téléchargement) — détail dans
 `PROJET.md`.
+v0.22.1 (14 décembre) allège la charge du serveur : une seule synchro par
+saison marquée, requêtes étalées — détail dans `PROJET.md`.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 
@@ -259,6 +261,11 @@ Feuille de route, priorité validée le 29 octobre 2026 :
       hors ligne, synchronisation des épisodes marqués à la main
 - [x] Import Letterboxd : alimente le profil de goût, jamais les
       candidats recommandés
+- [ ] Extension compagnon Jellyfin (marquage par lot, bibliothèque
+      partagée entre profils, garde-fou de charge) : proposée le
+      14 décembre 2026, place dans l'ordre à décider après mesure.
+      Feuille de route :
+      `docs/superpowers/specs/2026-12-14-extension-compagnon-feuille-de-route.md`
 - [ ] Mode salon (double densité, déjà porté par le thème — reste
       l'activation/bascule de bout en bout), après stabilisation
 - [x] Tutoriel de premier démarrage (`lib/onboarding/`), livré en

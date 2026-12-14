@@ -1,6 +1,6 @@
 # État des lieux — Kinos
 
-Dernière mise à jour : 2026-12-13 (v0.22.0). Les
+Dernière mise à jour : 2026-12-14 (v0.22.1). Les
 sections par module datent en partie du 2026-10-08 ; les sections de version
 qui suivent disent ce qui a changé depuis. Ce document est un instantané factuel
 pour reprendre le travail sans repartir de zéro. Il ne répète pas les
@@ -72,6 +72,19 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
 - Le lot découverte Seerr, non committé au 2026-10-08, a été intégré
   depuis (`1c0d0942` / `35216f93`). `AGENTS.md` est une copie de
   `CLAUDE.md`.
+
+## v0.22.1 (14 décembre)
+
+- **Marquage d'une saison** : chaque épisode marqué relançait une synchro
+  complète de la bibliothèque, et les synchros remplacées continuaient.
+  Une seule synchro par lot désormais, 20 s après le dernier marquage
+  (`libraryMarkQuiet`) ; épisodes marqués deux par deux.
+- **Requêtes étalées** (`lib/util/request_pacing.dart`) : six listes à la
+  fois ; fiches, recherche et actions passent devant. Une lecture sans
+  réponse est renvoyée après 15 s puis 60 s, si le serveur répond à un
+  petit test.
+- **Extension compagnon** : feuille de route dans
+  `docs/superpowers/specs/2026-12-14-extension-compagnon-feuille-de-route.md`.
 
 ## v0.22.0 (13 décembre)
 

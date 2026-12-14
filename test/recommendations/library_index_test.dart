@@ -1,5 +1,6 @@
 import 'package:chopper/chopper.dart';
 import 'package:drift/native.dart';
+// ignore: depend_on_referenced_packages
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
