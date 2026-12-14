@@ -37,6 +37,7 @@ class HeroCarousel extends ConsumerStatefulWidget {
       this.actionsBuilder,
       this.metaBuilder,
       this.titleScale = 1,
+      this.rowOverlap = 0,
       this.contentStart = 0,
       super.key});
 
@@ -53,6 +54,10 @@ class HeroCarousel extends ConsumerStatefulWidget {
   /// Taille des titres écrits, pour des diapos sans logo (cf.
   /// [MediaHeroTitle.textScale]).
   final double titleScale;
+
+  /// De combien la rangée suivante monte sur le bas de l'image ; ni l'image
+  /// ni les textes ne bougent.
+  final double rowOverlap;
 
   static double minHeightFor(AppDensity density) => density == AppDensity.couch
       ? AppHeroLayout.couchHeight
@@ -356,169 +361,184 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
               return ConstrainedBox(
                 constraints: BoxConstraints(
                     minHeight: (MediaQuery.sizeOf(context).height *
-                            AppHeroLayout.viewportHeightFraction)
-                        .clamp(HeroCarousel.minHeightFor(density),
-                            double.infinity)),
-                child: Stack(alignment: Alignment.bottomLeft, children: [
-                  Positioned.fill(
-                      child: HeroScrollDepth(
-                          layer: HeroDepthLayer.image,
-                          child: MediaArtwork(
-                              child:
-                                  HomeHeroBackdrop(image: _imageFor(item))))),
-                  HeroScrollDepth(
-                      layer: HeroDepthLayer.text,
-                      child: Padding(
-                        padding: EdgeInsetsDirectional.fromSTEB(
-                            widget.contentStart + AppSpacing.screenPadding,
-                            AppSpacing.xxl,
-                            AppSpacing.screenPadding,
-                            AppHeroLayout.titleBottomSpace),
-                        child: SizedBox(
-                            width: textWidth,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _reveal(
-                                    MediaArtwork(
-                                        title: true,
-                                        child: MediaHeroTitle(
-                                            title: item.title,
-                                            logo: item.tvPosterLogo,
-                                            availableWidth: contentWidth,
-                                            textScale: widget.titleScale)),
-                                    AppMotion.heroTitleReveal,
-                                    'hero-title-reveal'),
-                                const SizedBox(height: AppSpacing.md),
-                                _reveal(
-                                    Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(_metaLine(item),
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .bodySmall
-                                                  ?.copyWith(color: secondary)),
-                                          if (item
-                                              .overview.summary.isNotEmpty) ...[
-                                            const SizedBox(
-                                                height: AppSpacing.sm),
-                                            ConstrainedBox(
-                                                constraints:
-                                                    const BoxConstraints(
-                                                        maxWidth: AppHeroLayout
-                                                            .synopsisWidth),
-                                                child: Text(
-                                                    item.overview.summary,
-                                                    maxLines: 3,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .bodyMedium
-                                                        ?.copyWith(
-                                                            color: AppColors
-                                                                .textPrimary))),
-                                          ],
-                                        ]),
-                                    AppMotion.heroSynopsisReveal,
-                                    'hero-synopsis-reveal'),
-                                const SizedBox(height: AppSpacing.lg),
-                                widget.actionsBuilder?.call(context, item) ??
-                                    Wrap(
-                                        spacing: AppSpacing.sm,
-                                        runSpacing: AppSpacing.xs,
-                                        crossAxisAlignment:
-                                            WrapCrossAlignment.center,
-                                        children: [
-                                          FocusRing(
-                                              borderRadius: AppMaterial.pill,
-                                              onActivate: () =>
-                                                  item.play(context, ref),
-                                              child: ExcludeFocus(
-                                                  child: FilledButton.icon(
-                                                      onPressed: () => item
-                                                          .play(context, ref),
-                                                      icon: const Icon(
-                                                          AppIcons.play),
-                                                      label: Text(context
-                                                          .localized
-                                                          .playLabel)))),
-                                          FocusRing(
-                                              focusNode:
-                                                  MediaNavigationScope.focusOf(
-                                                      context),
-                                              borderRadius:
-                                                  AppRadii.controlBorder,
-                                              onActivate: () =>
-                                                  openMediaDetails(
-                                                      context, item),
-                                              child: ExcludeFocus(
-                                                  child: OutlinedButton.icon(
-                                                      onPressed: () =>
-                                                          openMediaDetails(
-                                                              context, item),
-                                                      icon: const Icon(
-                                                          Icons.info_outline),
-                                                      label: Text(context
-                                                          .localized
-                                                          .showDetails)))),
-                                          FocusRing(
-                                              borderRadius: AppMaterial.pill,
-                                              onActivate: () =>
-                                                  _toggleFavourite(item),
-                                              child: ExcludeFocus(
-                                                  child: IconButton.outlined(
-                                                      // Le verre des autres
-                                                      // boutons ronds.
-                                                      style:
-                                                          glassIconButtonStyle,
-                                                      tooltip: context
-                                                          .localized.favorite,
-                                                      onPressed: () =>
-                                                          _toggleFavourite(
-                                                              item),
-                                                      icon:
-                                                          AnimatedFavouriteIcon(
-                                                              selected:
-                                                                  _isFavourite(
-                                                                      item))))),
-                                        ]),
-                              ],
-                            )),
-                      )),
-                  if (widget.items.length > 1)
-                    PositionedDirectional(
-                        end: AppSpacing.screenPadding,
-                        bottom: AppSpacing.md,
-                        child: HeroScrollDepth(
-                            layer: HeroDepthLayer.text,
-                            child:
-                                Row(mainAxisSize: MainAxisSize.min, children: [
-                              _arrow(
-                                  context,
-                                  Icons.chevron_left_rounded,
-                                  -1,
-                                  MaterialLocalizations.of(context)
-                                      .previousPageTooltip),
-                              Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: AppSpacing.sm),
-                                  child: Text(
-                                      '${_index + 1} / ${widget.items.length}',
-                                      style: AppTypography.meta.copyWith(
-                                          color: AppColors.textPrimary))),
-                              _arrow(
-                                  context,
-                                  Icons.chevron_right_rounded,
-                                  1,
-                                  MaterialLocalizations.of(context)
-                                      .nextPageTooltip),
-                            ]))),
-                ]),
+                                AppHeroLayout.viewportHeightFraction)
+                            .clamp(HeroCarousel.minHeightFor(density),
+                                double.infinity) -
+                        widget.rowOverlap),
+                child: Stack(
+                    alignment: Alignment.bottomLeft,
+                    clipBehavior: Clip.none,
+                    children: [
+                      // L'image garde sa hauteur, sous la rangée qui la suit.
+                      Positioned.fill(
+                          bottom: -widget.rowOverlap,
+                          child: HeroScrollDepth(
+                              layer: HeroDepthLayer.image,
+                              child: MediaArtwork(
+                                  child: HomeHeroBackdrop(
+                                      image: _imageFor(item))))),
+                      HeroScrollDepth(
+                          layer: HeroDepthLayer.text,
+                          child: Padding(
+                            padding: EdgeInsetsDirectional.fromSTEB(
+                                widget.contentStart + AppSpacing.screenPadding,
+                                AppSpacing.xxl,
+                                AppSpacing.screenPadding,
+                                AppHeroLayout.titleBottomSpace -
+                                    widget.rowOverlap),
+                            child: SizedBox(
+                                width: textWidth,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _reveal(
+                                        MediaArtwork(
+                                            title: true,
+                                            child: MediaHeroTitle(
+                                                title: item.title,
+                                                logo: item.tvPosterLogo,
+                                                availableWidth: contentWidth,
+                                                textScale: widget.titleScale)),
+                                        AppMotion.heroTitleReveal,
+                                        'hero-title-reveal'),
+                                    const SizedBox(height: AppSpacing.md),
+                                    _reveal(
+                                        Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(_metaLine(item),
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .bodySmall
+                                                      ?.copyWith(
+                                                          color: secondary)),
+                                              if (item.overview.summary
+                                                  .isNotEmpty) ...[
+                                                const SizedBox(
+                                                    height: AppSpacing.sm),
+                                                ConstrainedBox(
+                                                    constraints:
+                                                        const BoxConstraints(
+                                                            maxWidth: AppHeroLayout
+                                                                .synopsisWidth),
+                                                    child: Text(
+                                                        item.overview.summary,
+                                                        maxLines: 3,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: Theme.of(context)
+                                                            .textTheme
+                                                            .bodyMedium
+                                                            ?.copyWith(
+                                                                color: AppColors
+                                                                    .textPrimary))),
+                                              ],
+                                            ]),
+                                        AppMotion.heroSynopsisReveal,
+                                        'hero-synopsis-reveal'),
+                                    const SizedBox(height: AppSpacing.lg),
+                                    widget.actionsBuilder
+                                            ?.call(context, item) ??
+                                        Wrap(
+                                            spacing: AppSpacing.sm,
+                                            runSpacing: AppSpacing.xs,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            children: [
+                                              FocusRing(
+                                                  borderRadius:
+                                                      AppMaterial.pill,
+                                                  onActivate: () =>
+                                                      item.play(context, ref),
+                                                  child: ExcludeFocus(
+                                                      child: FilledButton.icon(
+                                                          onPressed: () =>
+                                                              item.play(
+                                                                  context, ref),
+                                                          icon: const Icon(
+                                                              AppIcons.play),
+                                                          label: Text(context
+                                                              .localized
+                                                              .playLabel)))),
+                                              FocusRing(
+                                                  focusNode: MediaNavigationScope
+                                                      .focusOf(context),
+                                                  borderRadius:
+                                                      AppRadii.controlBorder,
+                                                  onActivate: () =>
+                                                      openMediaDetails(
+                                                          context, item),
+                                                  child: ExcludeFocus(
+                                                      child: OutlinedButton.icon(
+                                                          onPressed: () =>
+                                                              openMediaDetails(
+                                                                  context, item),
+                                                          icon: const Icon(Icons
+                                                              .info_outline),
+                                                          label: Text(context
+                                                              .localized
+                                                              .showDetails)))),
+                                              FocusRing(
+                                                  borderRadius:
+                                                      AppMaterial.pill,
+                                                  onActivate: () =>
+                                                      _toggleFavourite(item),
+                                                  child: ExcludeFocus(
+                                                      child:
+                                                          IconButton.outlined(
+                                                              // Le verre des autres
+                                                              // boutons ronds.
+                                                              style:
+                                                                  glassIconButtonStyle,
+                                                              tooltip: context
+                                                                  .localized
+                                                                  .favorite,
+                                                              onPressed: () =>
+                                                                  _toggleFavourite(
+                                                                      item),
+                                                              icon: AnimatedFavouriteIcon(
+                                                                  selected:
+                                                                      _isFavourite(
+                                                                          item))))),
+                                            ]),
+                                  ],
+                                )),
+                          )),
+                      if (widget.items.length > 1)
+                        PositionedDirectional(
+                            end: AppSpacing.screenPadding,
+                            bottom: AppSpacing.md,
+                            child: HeroScrollDepth(
+                                layer: HeroDepthLayer.text,
+                                child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _arrow(
+                                          context,
+                                          Icons.chevron_left_rounded,
+                                          -1,
+                                          MaterialLocalizations.of(context)
+                                              .previousPageTooltip),
+                                      Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: AppSpacing.sm),
+                                          child: Text(
+                                              '${_index + 1} / ${widget.items.length}',
+                                              style: AppTypography.meta
+                                                  .copyWith(
+                                                      color: AppColors
+                                                          .textPrimary))),
+                                      _arrow(
+                                          context,
+                                          Icons.chevron_right_rounded,
+                                          1,
+                                          MaterialLocalizations.of(context)
+                                              .nextPageTooltip),
+                                    ]))),
+                    ]),
               );
             }));
   }

@@ -464,6 +464,11 @@ abstract final class AppHeroLayout {
   static const minHeight = 520.0;
   static const couchHeight = 620.0;
   static const viewportHeightFraction = .75;
+
+  /// La rangée qui suit le bandeau monte d'autant sur le bas de son image :
+  /// « Continuer à regarder » tient à l'écran, sans que l'image ni les
+  /// textes du bandeau ne bougent.
+  static const rowOverlap = 64.0;
   static const imageAlignment = Alignment.topCenter;
   static const logoWidth = 480.0;
   static const logoHeight = 180.0;
@@ -1193,6 +1198,9 @@ abstract final class AppDurations {
 
   /// Pause de frappe avant de lancer une recherche.
   static const searchDebounce = Duration(milliseconds: 400);
+
+  /// Temps pendant lequel un réglage trouvé par la recherche reste éclairé.
+  static const settingsSpot = Duration(milliseconds: 1600);
 
   /// Entrée d'un menu contextuel : rapide, il doit être là sous le doigt.
   static const menuIn = Duration(milliseconds: 160);

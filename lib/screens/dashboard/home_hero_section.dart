@@ -66,7 +66,10 @@ class HomeHeroSection extends ConsumerWidget {
                 contentStart: sidebar,
                 actionsBuilder: actionsBuilder,
                 metaBuilder: metaBuilder,
-                titleScale: titleScale)),
+                titleScale: titleScale,
+                rowOverlap: resumeItems.isNotEmpty && footerSliver == null
+                    ? AppHeroLayout.rowOverlap
+                    : 0)),
         if (footerSliver != null) footerSliver!,
         if (resumeItems.isNotEmpty)
           SliverPadding(
