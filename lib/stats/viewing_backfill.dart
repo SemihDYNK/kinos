@@ -8,6 +8,8 @@ import 'package:kinos/letterboxd/letterboxd_store.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/models/items/movie_model.dart';
+import 'package:kinos/models/items/season_model.dart';
+import 'package:kinos/models/items/series_model.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/recommendations/models/trait.dart';
@@ -171,7 +173,18 @@ final viewingBackfillProvider =
 class ViewingBackfill {
   ViewingBackfill(this.ref);
   final Ref ref;
-  bool _running = false;
+
+  /// Une relecture à la fois. Celle qui attend son tour est partagée : elle
+  /// lira de toute façon l'état le plus récent.
+  Future<void> _last = Future.value();
+  Future<void>? _waiting;
+
+  Future<void> _next(Future<void> Function() task) {
+    final run = _last.then((_) => task());
+    // Un échec ne doit pas bloquer les relectures suivantes.
+    _last = run.catchError((_) {});
+    return run;
+  }
 
   static const _fields = [
     ItemFields.genres,
@@ -182,11 +195,13 @@ class ViewingBackfill {
 
   Future<List<ItemBaseModel>> _items(
       {List<String>? ids,
+      String? parentId,
       required List<BaseItemKind> kinds,
       bool played = false,
       bool details = true}) async {
     final response = await ref.read(jellyApiProvider).usersUserIdItemsGet(
         ids: ids,
+        parentId: parentId,
         recursive: true,
         isPlayed: played ? true : null,
         includeItemTypes: kinds,
@@ -201,12 +216,57 @@ class ViewingBackfill {
 
   /// Relit tout : les séances Letterboxd et Jellyfin sont remplacées, celles
   /// de Kinos gardées.
-  Future<void> rebuild() async {
-    if (_running) return;
+  Future<void> rebuild() => _waiting ??= _next(() {
+        _waiting = null;
+        return _rebuild();
+      });
+
+  /// Après un marquage : ne relit que [item] (les épisodes d'une série ou
+  /// d'une saison), jamais tout l'historique.
+  Future<void> refresh(ItemBaseModel item) {
+    final scope = ref.read(letterboxdScopeProvider);
+    return switch (item) {
+      MovieModel() || EpisodeModel() || SeriesModel() || SeasonModel() =>
+        _next(() async {
+          // Le profil a changé pendant l'attente : ce titre n'est pas à lui.
+          if (ref.read(letterboxdScopeProvider) == scope) await _refresh(item);
+        }),
+      _ => rebuild(),
+    };
+  }
+
+  Future<void> _refresh(ItemBaseModel item) async {
+    final store = ref.read(viewingLogStoreProvider);
+    if (store == null) return;
+    try {
+      final items = await switch (item) {
+        MovieModel() => _items(ids: [item.id], kinds: const [BaseItemKind.movie]),
+        EpisodeModel() => _items(
+            ids: [item.id], kinds: const [BaseItemKind.episode], details: false),
+        _ => _items(
+            parentId: item.id,
+            kinds: const [BaseItemKind.episode],
+            details: false),
+      };
+      final marks = await ref.read(watchMarkStoreProvider)?.all() ?? const {};
+      await store.removeSource(ViewingSource.jellyfin,
+          jellyfinIds: {for (final i in items) i.id});
+      final known = await store.all();
+      await store.addAll(withoutNearDuplicates(
+          withoutLetterboxdFilms(jellyfinViewings(items, marks: marks), [
+            for (final e in known)
+              if (e.sources.contains(ViewingSource.letterboxd)) e
+          ]),
+          known));
+    } catch (error) {
+      _log.warning('Journal non relu pour ${item.id} : $error');
+    }
+  }
+
+  Future<void> _rebuild() async {
     final store = ref.read(viewingLogStoreProvider);
     final scope = ref.read(letterboxdScopeProvider);
     if (store == null || scope == null) return;
-    _running = true;
     try {
       final snapshot =
           await LetterboxdStore(ref.read(appDatabaseProvider), scope).read();
@@ -246,8 +306,6 @@ class ViewingBackfill {
       ]);
     } catch (error) {
       _log.warning('Journal de visionnage non rempli : $error');
-    } finally {
-      _running = false;
     }
   }
 }

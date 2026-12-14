@@ -65,7 +65,7 @@ class WatchDateService {
     if (date is WatchNow) {
       final response =
           await ref.read(userProvider.notifier).markAsPlayed(true, item.id);
-      unawaited(_refreshJournal());
+      unawaited(_refreshJournal(item));
       return response?.body;
     }
     final api = ref.read(jellyApiProvider);
@@ -136,7 +136,7 @@ class WatchDateService {
     if (marks.isNotEmpty) {
       await ref.read(watchMarkStoreProvider)?.putAll(marks);
     }
-    unawaited(_refreshJournal());
+    unawaited(_refreshJournal(item));
     return result;
   }
 
@@ -157,9 +157,10 @@ class WatchDateService {
   /// Marque comme non vu (la progression repart de zéro), et relit le
   /// journal.
   Future<UserData?> unmark(ItemBaseModel item) async {
+    item = await resolve(item);
     final response =
         await ref.read(userProvider.notifier).markAsPlayed(false, item.id);
-    unawaited(_refreshJournal());
+    unawaited(_refreshJournal(item));
     return response?.body;
   }
 
@@ -235,9 +236,9 @@ class WatchDateService {
     ];
   }
 
-  Future<void> _refreshJournal() async {
+  Future<void> _refreshJournal(ItemBaseModel item) async {
     try {
-      await ref.read(viewingBackfillProvider).rebuild();
+      await ref.read(viewingBackfillProvider).refresh(item);
       ref.invalidate(viewingEventsProvider);
     } catch (error) {
       _log.warning('Journal non relu après un marquage : $error');

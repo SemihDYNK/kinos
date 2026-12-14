@@ -254,13 +254,18 @@ class ViewingLogStore {
     return Isolate.run(() => values.map(_decode).nonNulls.toList());
   }
 
-  /// Oublie les séances venues de [source] (avant de les relire).
-  Future<void> removeSource(ViewingSource source) async {
+  /// Oublie les séances venues de [source] (avant de les relire) ; celles
+  /// des titres Jellyfin [jellyfinIds] seulement, si on les donne.
+  Future<void> removeSource(ViewingSource source,
+      {Set<String>? jellyfinIds}) async {
     await db.transaction(() async {
       for (final row in await db.getSettingsForScope(scope).get()) {
         if (!row.key.startsWith('v:')) continue;
         final event = _decode(row.value);
         if (event == null || !event.sources.contains(source)) continue;
+        if (jellyfinIds != null && !jellyfinIds.contains(event.jellyfinId)) {
+          continue;
+        }
         if (event.sources.length == 1) {
           await db.deleteSetting(row.key, scope: scope);
         }
