@@ -27,6 +27,7 @@ import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/screens/collections/add_to_collection.dart';
 import 'package:kinos/screens/metadata/info_screen.dart';
 import 'package:kinos/screens/playlists/add_to_playlists.dart';
+import 'package:kinos/screens/video_player/components/subtitle_auto_sync_button.dart';
 import 'package:kinos/screens/video_player/components/video_player_quality_controls.dart';
 import 'package:kinos/screens/video_player/components/video_player_queue.dart';
 import 'package:kinos/screens/video_player/components/video_subtitle_controls.dart';
@@ -602,129 +603,137 @@ class _SubtitleQuickControlsDialogState
     final notifier = ref.read(subtitleSettingsProvider.notifier);
     final delayLabel =
         '${_delay.isNegative ? '' : '+'}${_delay.inMilliseconds} ms';
+    // Le recalage automatique passe par ce réglage, pas par cette fenêtre.
+    ref.listen(subtitleDelayProvider, (_, delay) {
+      if (delay != _delay) setState(() => _delay = delay);
+    });
 
     return GlassAlertDialog(
       title: const Text('Personnaliser les sous-titres'),
       content: SizedBox(
         width: 440,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Décalage', style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: AppSpacing.xs),
-            if (!widget.supported)
-              Text(
-                  'Le moteur MDK ne sait pas décaler les sous-titres. '
-                  'Choisissez mpv dans les réglages du lecteur.',
-                  style: Theme.of(context).textTheme.bodySmall)
-            else ...[
-              Row(
-                children: [
-                  Text(delayLabel,
-                      style: Theme.of(context).textTheme.titleMedium),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: _delay == Duration.zero
-                        ? null
-                        : () => _setDelay(Duration.zero),
-                    child: const Text('Réinitialiser'),
-                  ),
-                ],
-              ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Décalage', style: Theme.of(context).textTheme.labelLarge),
               const SizedBox(height: AppSpacing.xs),
-              Wrap(
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  for (final step in const [-1000, -250, -50, 50, 250, 1000])
-                    _step(step),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text('− si les sous-titres sont en retard, + s’ils sont en avance.',
-                  style: Theme.of(context).textTheme.bodySmall),
-              if (widget.position != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                Text('Recaler à l’oreille',
-                    style: Theme.of(context).textTheme.labelLarge),
-                const SizedBox(height: AppSpacing.xxs),
+              if (!widget.supported)
                 Text(
-                    switch ((_heard, _read)) {
-                      (null, null) =>
-                        'Sur une même réplique, appuyez quand vous l’entendez '
-                            'et quand elle s’affiche.',
-                      (_, null) => 'Appuyez quand cette réplique s’affiche.',
-                      _ => 'Appuyez quand vous entendez cette réplique.',
-                    },
-                    style: Theme.of(context).textTheme.bodySmall),
+                    'Le moteur MDK ne sait pas décaler les sous-titres. '
+                    'Choisissez mpv dans les réglages du lecteur.',
+                    style: Theme.of(context).textTheme.bodySmall)
+              else ...[
+                Row(
+                  children: [
+                    Text(delayLabel,
+                        style: Theme.of(context).textTheme.titleMedium),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: _delay == Duration.zero
+                          ? null
+                          : () => _setDelay(Duration.zero),
+                      child: const Text('Réinitialiser'),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: AppSpacing.xs),
                 Wrap(
                   spacing: AppSpacing.xs,
                   runSpacing: AppSpacing.xs,
                   children: [
-                    OutlinedButton.icon(
-                      onPressed:
-                          _heard == null ? () => _mark(heard: true) : null,
-                      icon: const Icon(Icons.hearing_rounded),
-                      label: const Text('Je l’entends'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed:
-                          _read == null ? () => _mark(heard: false) : null,
-                      icon: const Icon(Icons.subtitles_outlined),
-                      label: const Text('Je la lis'),
-                    ),
-                    if (_heard != null || _read != null)
-                      TextButton(
-                        onPressed: () => setState(() {
-                          _heard = null;
-                          _read = null;
-                        }),
-                        child: const Text('Annuler'),
-                      ),
+                    for (final step in const [-1000, -250, -50, 50, 250, 1000])
+                      _step(step),
                   ],
                 ),
+                const SizedBox(height: AppSpacing.xs),
+                Text('− si les sous-titres sont en retard, + s’ils sont en avance.',
+                    style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: AppSpacing.md),
+                const SubtitleAutoSyncButton(),
+                if (widget.position != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Text('Recaler à l’oreille',
+                      style: Theme.of(context).textTheme.labelLarge),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                      switch ((_heard, _read)) {
+                        (null, null) =>
+                          'Sur une même réplique, appuyez quand vous l’entendez '
+                              'et quand elle s’affiche.',
+                        (_, null) => 'Appuyez quand cette réplique s’affiche.',
+                        _ => 'Appuyez quand vous entendez cette réplique.',
+                      },
+                      style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: AppSpacing.xs),
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed:
+                            _heard == null ? () => _mark(heard: true) : null,
+                        icon: const Icon(Icons.hearing_rounded),
+                        label: const Text('Je l’entends'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed:
+                            _read == null ? () => _mark(heard: false) : null,
+                        icon: const Icon(Icons.subtitles_outlined),
+                        label: const Text('Je la lis'),
+                      ),
+                      if (_heard != null || _read != null)
+                        TextButton(
+                          onPressed: () => setState(() {
+                            _heard = null;
+                            _read = null;
+                          }),
+                          child: const Text('Annuler'),
+                        ),
+                    ],
+                  ),
+                ],
               ],
+              const SizedBox(height: AppSpacing.md),
+              Text('Taille', style: Theme.of(context).textTheme.labelLarge),
+              Row(
+                children: [
+                  const Icon(Icons.format_size_rounded),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: KinosSlider(
+                      min: 8,
+                      max: 160,
+                      value: settings.fontSize.clamp(8.0, 160.0).toDouble(),
+                      onChanged: (value) =>
+                          notifier.setFontSize(value.roundToDouble()),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(settings.fontSize.toStringAsFixed(0)),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text('Position verticale',
+                  style: Theme.of(context).textTheme.labelLarge),
+              Row(
+                children: [
+                  const Icon(Icons.height_rounded),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: KinosSlider(
+                      min: 0,
+                      max: 1,
+                      divisions: 80,
+                      value: settings.verticalOffset.clamp(0.0, 1.0).toDouble(),
+                      onChanged: notifier.setVerticalOffset,
+                    ),
+                  ),
+                ],
+              ),
             ],
-            const SizedBox(height: AppSpacing.md),
-            Text('Taille', style: Theme.of(context).textTheme.labelLarge),
-            Row(
-              children: [
-                const Icon(Icons.format_size_rounded),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: KinosSlider(
-                    min: 8,
-                    max: 160,
-                    value: settings.fontSize.clamp(8.0, 160.0).toDouble(),
-                    onChanged: (value) =>
-                        notifier.setFontSize(value.roundToDouble()),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Text(settings.fontSize.toStringAsFixed(0)),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text('Position verticale',
-                style: Theme.of(context).textTheme.labelLarge),
-            Row(
-              children: [
-                const Icon(Icons.height_rounded),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: KinosSlider(
-                    min: 0,
-                    max: 1,
-                    divisions: 80,
-                    value: settings.verticalOffset.clamp(0.0, 1.0).toDouble(),
-                    onChanged: notifier.setVerticalOffset,
-                  ),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
       actions: [
