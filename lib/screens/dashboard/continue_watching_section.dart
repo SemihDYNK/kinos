@@ -3,12 +3,14 @@ import 'package:kinos/screens/shared/media_navigation.dart';
 import 'package:kinos/widgets/shared/cross_axis_sliver_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/l10n/generated/app_localizations.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/util/item_base_model/play_item_helpers.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/widgets/shared/focus_row.dart';
 import 'package:kinos/widgets/shared/media_progress_bar.dart';
@@ -185,7 +187,8 @@ class _ContinueWatchingSectionState extends State<ContinueWatchingSection> {
   }
 }
 
-class _ContinueWatchingCard extends StatelessWidget {
+/// Un clic reprend la lecture ; la fiche s'ouvre depuis le menu du clic droit.
+class _ContinueWatchingCard extends ConsumerWidget {
   final ItemBaseModel item;
 
   const _ContinueWatchingCard({required this.item, required this.focusNode});
@@ -226,7 +229,7 @@ class _ContinueWatchingCard extends StatelessWidget {
       item.getPosters?.thumb ?? item.getPosters?.randomBackDrop;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MediaNavigation(
         focusNode: focusNode,
         previewImage: _thumbnail ?? item.getPosters?.primary,
@@ -236,7 +239,7 @@ class _ContinueWatchingCard extends StatelessWidget {
             child: FocusRing(
               posterMotion: true,
               focusNode: MediaNavigationScope.focusOf(context),
-              onActivate: () => openMediaDetails(context, item),
+              onActivate: () => item.play(context, ref),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
