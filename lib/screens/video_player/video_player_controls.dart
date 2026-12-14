@@ -1,9 +1,9 @@
-import 'package:kinos/playback/subtitle_delay.dart';
 import 'package:kinos/screens/video_player/components/pointer_clicks.dart';
 import 'package:kinos/screens/video_player/components/active_skip_segment.dart';
 import 'package:kinos/screens/video_player/components/player_glyphs.dart';
 import 'package:kinos/screens/video_player/components/player_motion.dart';
 import 'package:kinos/screens/video_player/components/player_more_menu.dart';
+import 'package:kinos/screens/video_player/components/player_subtitle_menu.dart';
 import 'package:kinos/screens/video_player/components/player_pause_details.dart';
 import 'package:kinos/theme/app_icons.dart';
 import 'dart:async';
@@ -655,17 +655,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
                           mainAxisSize: MainAxisSize.min,
                           spacing: AppSpacing.xxs,
                           children: [
-                            _desktopPopoverButton(
-                              glyph: PlayerGlyph.subtitles,
-                              active: ref.watch(playBackModel.select((value) =>
-                                  (value?.mediaStreams?.defaultSubStreamIndex ??
-                                      -1) !=
-                                  -1)),
-                              tooltip: _tooltipFor(
-                                  'Sous-titres', VideoHotKeys.toggleSubtitles),
-                              controller: _subtitlesPopover,
-                              optionsBuilder: _subtitleOptions,
-                            ),
+                            _desktopSubtitleButton(),
                             _desktopPopoverButton(
                               glyph: PlayerGlyph.audio,
                               tooltip: _tooltipFor(
@@ -821,6 +811,29 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
     });
   }
 
+  Widget _desktopSubtitleButton() => AnchoredPopover(
+        controller: _subtitlesPopover,
+        onOpenChanged: _onPopoverChanged,
+        // Les réglages tiennent sans défiler ; le menu, lui, reste étroit.
+        constraints: BoxConstraints(
+          minWidth: AppDetailLayout.popoverMinWidth,
+          maxWidth: AppDetailLayout.popoverMaxWidth,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+        ),
+        popoverBuilder: (context, close) => PlayerSubtitleMenu(
+          close: close,
+          onTrack: _selectSubtitle,
+          onSearch: _showRemoteSubtitleSearch,
+        ),
+        child: _glyphButton(
+          PlayerGlyph.subtitles,
+          active: ref.watch(playBackModel.select((value) =>
+              (value?.mediaStreams?.defaultSubStreamIndex ?? -1) != -1)),
+          tooltip: _tooltipFor('Sous-titres', VideoHotKeys.toggleSubtitles),
+          onPressed: _subtitlesPopover.toggle,
+        ),
+      );
+
   // Le popover est un OverlayPortal posé au-dessus de tout, y compris le
   // voile — sans ça, il resterait affiché flottant, sans plus rien pour
   // l'ancrer visuellement, une fois le voile estompé par inactivité.
@@ -905,38 +918,6 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
             ))
         .toList();
   }
-
-  List<PopoverOption> _subtitleOptions() {
-    final playbackModel = ref.watch(playBackModel);
-    final currentIndex = playbackModel?.mediaStreams?.defaultSubStreamIndex;
-    // PlaybackModel.subStreams inclut déjà l'option désactivée.
-    final streams = playbackModel?.subStreams ?? const <SubStreamModel>[];
-    return [
-      ...streams
-        .map((stream) => PopoverOption(
-              content: TrackLabelText(
-                info: formatSubtitleTrackLabel(context, stream),
-                selected: stream.index == (currentIndex ?? -1),
-              ),
-              selected: stream.index == (currentIndex ?? -1),
-              onSelect: () => _selectSubtitle(stream),
-            )),
-      PopoverOption(
-        content: const Text('Personnaliser les sous-titres'),
-        onSelect: _showSubtitleDelayDialog,
-      ),
-      PopoverOption(content: const Text('Rechercher des sous-titres'), onSelect: _showRemoteSubtitleSearch),
-    ];
-  }
-
-  Future<void> _showSubtitleDelayDialog() => showSubtitleQuickControls(
-        context,
-        initialDelay: ref.read(subtitleDelayProvider).delay,
-        onDelayChanged: ref.read(subtitleDelayProvider.notifier).set,
-        position: () => ref.read(videoPlayerProvider).lastState?.position,
-        supported:
-            ref.read(videoPlayerProvider).backend != PlayerOptions.libMDK,
-      );
 
   Future<void> _showRemoteSubtitleSearch() => showRemoteSubtitleSearch(context);
 

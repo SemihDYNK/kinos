@@ -5,7 +5,8 @@ et vitesse. Étudiée, non faite : la détection de voix.
 
 ## Ce qui est fait
 
-Bouton « Recaler automatiquement » dans « Personnaliser les sous-titres ».
+« Recaler automatiquement », dans le menu Sous-titres du lecteur, page
+« Régler les sous-titres » (`player_subtitle_menu.dart`).
 Il compare les débuts de réplique de la piste affichée à ceux d'une piste
 texte intégrée au fichier, même dans une autre langue : chaque paire de
 débuts vote pour son écart, le plus voté l'emporte s'il tient dans les six

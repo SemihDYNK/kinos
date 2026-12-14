@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/l10n/generated/app_localizations.dart';
-import 'package:kinos/playback/subtitle_delay.dart';
 import 'package:kinos/providers/remote_subtitles_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -15,7 +14,6 @@ import 'package:kinos/models/playback/playback_model.dart';
 import 'package:kinos/models/settings/subtitle_settings_model.dart';
 import 'package:kinos/wrappers/players/mpv_subtitle_style.dart';
 import 'package:kinos/screens/video_player/components/video_player_options_sheet.dart';
-import 'package:kinos/screens/video_player/components/video_subtitle_controls.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout_model.dart';
 import 'package:kinos/util/poster_defaults.dart';
@@ -123,69 +121,6 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Film.FR.srt').hitTestable(), findsOneWidget);
     expect(service.searches, 1);
-  });
-
-  testWidgets('la personnalisation rapide s’affiche', (tester) async {
-    await open(
-        tester,
-        (context) => showSubtitleQuickControls(context,
-            initialDelay: Duration.zero, onDelayChanged: (_) {}));
-    expect(tester.takeException(), isNull);
-    expect(find.text('Taille').hitTestable(), findsOneWidget);
-  });
-
-  testWidgets('deux repères recalent les sous-titres', (tester) async {
-    Duration? applied;
-    var at = const Duration(seconds: 10);
-    await open(
-        tester,
-        (context) => showSubtitleQuickControls(context,
-            initialDelay: Duration.zero,
-            onDelayChanged: (delay) => applied = delay,
-            position: () => at));
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Je l’entends'));
-    await tester.pump();
-    expect(applied, isNull);
-    at = const Duration(seconds: 12);
-    await tester.tap(find.text('Je la lis'));
-    await tester.pump();
-    expect(applied, const Duration(seconds: -2));
-    expect(find.text('-2000 ms'), findsOneWidget);
-    await tester.tap(find.text('+250 ms'));
-    await tester.pump();
-    expect(applied, const Duration(milliseconds: -1750));
-  });
-
-  testWidgets('Réinitialiser remet aussi la vitesse', (tester) async {
-    await open(
-        tester,
-        (context) => showSubtitleQuickControls(context,
-            initialDelay: Duration.zero, onDelayChanged: (_) {}));
-    final container = ProviderScope.containerOf(
-        tester.element(find.text('Réinitialiser')),
-        listen: false);
-    await container
-        .read(subtitleDelayProvider.notifier)
-        .set(const Duration(seconds: 2), speed: 25 / 24);
-    await tester.pump();
-    expect(find.text('+2000 ms · vitesse ×1,042'), findsOneWidget);
-    await tester.tap(find.text('Réinitialiser'));
-    await tester.pump();
-    expect(container.read(subtitleDelayProvider), subtitleTimingZero);
-    expect(find.text('+0 ms'), findsOneWidget);
-  });
-
-  testWidgets('les réglages avancés s’ouvrent depuis la personnalisation',
-      (tester) async {
-    await open(
-        tester,
-        (context) => showSubtitleQuickControls(context,
-            initialDelay: Duration.zero, onDelayChanged: (_) {}));
-    await tester.tap(find.text('Réglages avancés'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    expect(find.byType(VideoSubtitleControls).hitTestable(), findsOneWidget);
   });
 
   testWidgets('un refus du fournisseur se lit dans la fenêtre', (tester) async {

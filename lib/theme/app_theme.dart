@@ -629,6 +629,7 @@ abstract final class AppDetailLayout {
   static const watchDateWidth = 420.0;
   static const popoverCheckSize = 18.0;
   static const popoverHighlight = Color(0x1AFFFFFF);
+  static const popoverDisabledOpacity = 0.4;
   static const movieSynopsisWidth = 680.0;
   static const synopsisCollapsedLines = 4;
   static const castWidthFraction = .70;

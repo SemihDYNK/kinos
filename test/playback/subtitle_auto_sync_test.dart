@@ -1,9 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,7 +18,6 @@ import 'package:kinos/playback/subtitle_delay.dart';
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
-import 'package:kinos/screens/video_player/components/subtitle_auto_sync_button.dart';
 
 import '../widgets/seerr_discovery_section_test.dart' show TestUser;
 import 'series_track_preferences_test.dart' show sub;
@@ -37,7 +35,7 @@ Uint8List srt(List<SubtitleCue> cues) => utf8.encode([
     ].join('\n'));
 
 /// La piste 9, externe, est affichée.
-PlaybackModel _playing(List<SubStreamModel> streams, {int shown = 9}) =>
+PlaybackModel playingWith(List<SubStreamModel> streams, {int shown = 9}) =>
     DirectPlaybackModel(
       item: MovieModel.fromBaseDto(
           const BaseItemDto(id: 'film', name: 'film'), null),
@@ -105,7 +103,7 @@ void main() {
   }
 
   test('le décalage trouvé est appliqué et retenu', () async {
-    final model = _playing([english, shown]);
+    final model = playingWith([english, shown]);
     final container = open(model);
     final delay = container.read(subtitleDelayProvider.notifier);
     await delay.restore(model.item, shown);
@@ -125,7 +123,7 @@ void main() {
   test('une autre vitesse est corrigée et retenue', () async {
     const speed = 25 / 24;
     files['shown'] = srt(variant(speech, speed: 1 / speed, jitter: 100));
-    final model = _playing([english, shown]);
+    final model = playingWith([english, shown]);
     final container = open(model);
     final delay = container.read(subtitleDelayProvider.notifier);
     await delay.restore(model.item, shown);
@@ -140,7 +138,7 @@ void main() {
   test('rien ne part au serveur avant la demande, ni en double', () async {
     final wait = Completer<Uint8List>();
     files['english'] = wait.future;
-    final container = open(_playing([english, shown]));
+    final container = open(playingWith([english, shown]));
     await pumpEventQueue();
     expect(asked, isEmpty);
     final first = run(container);
@@ -158,19 +156,19 @@ void main() {
       sub(5, 'eng').copyWith(isExternal: true, url: () => 'english'),
       sub(6, 'eng'),
     ];
-    final container = open(_playing([...useless, shown]));
+    final container = open(playingWith([...useless, shown]));
     expect(await run(container), SubtitleAutoSyncStatus.noReference);
     expect(asked, isEmpty);
 
     container.read(playBackModel.notifier).state =
-        _playing([english, shown.copyWith(codec: 'pgssub')]);
+        playingWith([english, shown.copyWith(codec: 'pgssub')]);
     expect(await run(container), SubtitleAutoSyncStatus.unreadable);
     expect(asked, isEmpty);
     expect(container.read(subtitleDelayProvider), subtitleTimingZero);
   });
 
   test('une piste forcée qui ne le dit pas laisse la place', () async {
-    final container = open(_playing([
+    final container = open(playingWith([
       sub(2, 'fre').copyWith(url: () => 'signs'),
       english,
       shown,
@@ -181,7 +179,7 @@ void main() {
 
   test('sans rapport ou sans réponse, le réglage en place reste', () async {
     final other = sub(4, 'eng').copyWith(url: () => 'other');
-    final model = _playing([other, shown]);
+    final model = playingWith([other, shown]);
     final container = open(model);
     const manual = Duration(milliseconds: -300);
     final delay = container.read(subtitleDelayProvider.notifier);
@@ -190,7 +188,7 @@ void main() {
     expect(await run(container), SubtitleAutoSyncStatus.noMatch);
 
     files['english'] = StateError('hors ligne');
-    container.read(playBackModel.notifier).state = _playing([english, shown]);
+    container.read(playBackModel.notifier).state = playingWith([english, shown]);
     expect(await run(container), SubtitleAutoSyncStatus.failed);
     // Un échec n'est pas retenu.
     files['english'] = srt(speech);
@@ -202,14 +200,14 @@ void main() {
       () async {
     final wait = Completer<Uint8List>();
     files['english'] = wait.future;
-    final container = open(_playing([english, shown]));
+    final container = open(playingWith([english, shown]));
     final delay = container.read(subtitleDelayProvider.notifier);
 
     final first = container.read(subtitleAutoSyncProvider.notifier).run();
     await delay.set(const Duration(seconds: 1));
     final second = container.read(subtitleAutoSyncProvider.notifier).run();
     container.read(playBackModel.notifier).state =
-        _playing([english, shown], shown: 4);
+        playingWith([english, shown], shown: 4);
     wait.complete(srt(speech));
     await Future.wait([first, second]);
 
@@ -220,42 +218,4 @@ void main() {
     // La lecture en cours a servi aux deux demandes.
     expect(asked, ['shown', 'english']);
   });
-
-  for (final keyboard in [false, true]) {
-    testWidgets('le bouton marche ${keyboard ? 'au clavier' : 'à la souris'}',
-        (tester) async {
-      final container = open(_playing([english, shown]));
-      await tester.pumpWidget(UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(
-            home: Scaffold(body: Center(child: SubtitleAutoSyncButton()))),
-      ));
-      expect(find.textContaining('12,3 Go'), findsOneWidget);
-
-      await tester.runAsync(() async {
-        if (keyboard) {
-          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-          await tester.pump();
-          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-        } else {
-          await tester.tap(find.text('Recaler automatiquement'));
-        }
-        await tester.pump();
-        expect(find.textContaining('Comparaison en cours'), findsOneWidget);
-        while (container.read(subtitleAutoSyncProvider).status ==
-            SubtitleAutoSyncStatus.working) {
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
-      });
-      await tester.pump();
-      expect(find.textContaining('déplacés de −2,5 s'), findsOneWidget);
-      if (keyboard) {
-        // Le focus n'a pas quitté le bouton.
-        expect(
-            Focus.of(tester.element(find.text('Recaler automatiquement')))
-                .hasFocus,
-            isTrue);
-      }
-    });
-  }
 }

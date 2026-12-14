@@ -565,8 +565,24 @@ class PopoverOption {
   final Widget content;
   final bool selected;
   final VoidCallback? onSelect;
+
+  /// Pour un réglage : flèche gauche (-1) ou droite (1), répétée tant
+  /// qu'elle est tenue.
+  final ValueChanged<int>? onAdjust;
+
+  /// Titre ou consigne au-dessus de la ligne, hors du parcours.
+  final String? heading;
+
+  /// Faux : la ligne s'éteint et le clavier la saute.
+  final bool enabled;
+
   const PopoverOption(
-      {required this.content, this.selected = false, this.onSelect});
+      {required this.content,
+      this.selected = false,
+      this.onSelect,
+      this.onAdjust,
+      this.heading,
+      this.enabled = true});
 }
 
 /// Liste de choix pour l'intérieur d'un [AnchoredPopover] — flèches
@@ -579,20 +595,55 @@ class PopoverOptionList extends StatefulWidget {
   /// généralement pour effet de fermer le popover englobant.
   final VoidCallback? onSelected;
 
-  const PopoverOptionList({required this.options, this.onSelected, super.key});
+  /// Ligne en surbrillance à l'ouverture, si aucune n'est choisie.
+  final int initialIndex;
+
+  /// Faux pour une page de réglages, où rien ne se coche : la place de la
+  /// coche est rendue aux lignes.
+  final bool checks;
+
+  const PopoverOptionList(
+      {required this.options,
+      this.onSelected,
+      this.initialIndex = 0,
+      this.checks = true,
+      super.key});
 
   @override
   State<PopoverOptionList> createState() => _PopoverOptionListState();
 }
 
 class _PopoverOptionListState extends State<PopoverOptionList> {
-  int _index = 0;
+  late int _index = widget.initialIndex;
+  final _rowKeys = <int, GlobalKey>{};
 
   @override
   void initState() {
     super.initState();
     final selected = widget.options.indexWhere((option) => option.selected);
     if (selected >= 0) _index = selected;
+  }
+
+  /// La ligne active suivante dans ce sens, amenée à l'écran.
+  void _move(int by) {
+    var next = _index + by;
+    while (next >= 0 &&
+        next < widget.options.length &&
+        !widget.options[next].enabled) {
+      next += by;
+    }
+    if (next < 0 || next >= widget.options.length) return;
+    setState(() => _index = next);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _rowKeys[_index]?.currentContext;
+      if (row == null || !row.mounted) return;
+      for (final policy in const [
+        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      ]) {
+        Scrollable.ensureVisible(row, alignmentPolicy: policy);
+      }
+    });
   }
 
   @override
@@ -604,24 +655,35 @@ class _PopoverOptionListState extends State<PopoverOptionList> {
   }
 
   void _activate(int index) {
+    if (!widget.options[index].enabled) return;
     setState(() => _index = index);
     widget.options[index].onSelect?.call();
     widget.onSelected?.call();
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final options = widget.options;
+    final adjust =
+        _index < options.length && event is! KeyUpEvent && _index >= 0
+            ? options[_index].onAdjust
+            : null;
+    if (adjust != null) {
+      switch (event.logicalKey) {
+        case LogicalKeyboardKey.arrowLeft:
+          adjust(-1);
+          return KeyEventResult.handled;
+        case LogicalKeyboardKey.arrowRight:
+          adjust(1);
+          return KeyEventResult.handled;
+      }
+    }
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
     switch (event.logicalKey) {
       case LogicalKeyboardKey.arrowDown:
-        if (options.isNotEmpty) {
-          setState(() => _index = (_index + 1).clamp(0, options.length - 1));
-        }
+        if (options.isNotEmpty) _move(1);
         return KeyEventResult.handled;
       case LogicalKeyboardKey.arrowUp:
-        if (options.isNotEmpty) {
-          setState(() => _index = (_index - 1).clamp(0, options.length - 1));
-        }
+        if (options.isNotEmpty) _move(-1);
         return KeyEventResult.handled;
       case LogicalKeyboardKey.enter:
       case LogicalKeyboardKey.numpadEnter:
@@ -650,7 +712,8 @@ class _PopoverOptionListState extends State<PopoverOptionList> {
         itemCount: widget.options.length,
         itemBuilder: (context, index) {
           final option = widget.options[index];
-          return AnimatedContainer(
+          final row = AnimatedContainer(
+            key: _rowKeys.putIfAbsent(index, GlobalKey.new),
             duration:
                 AppMotion.enabled(context) ? AppDurations.hover : Duration.zero,
             curve: AppMotion.easeOut,
@@ -666,9 +729,11 @@ class _PopoverOptionListState extends State<PopoverOptionList> {
             ),
             child: InkWell(
               borderRadius: AppRadii.controlBorder,
-              onTap: () => _activate(index),
+              // Le focus reste à la liste, qui porte les flèches.
+              canRequestFocus: false,
+              onTap: option.enabled ? () => _activate(index) : null,
               onHover: (hovering) {
-                if (hovering && _index != index) setState(() => _index = index);
+                if (hovering && option.enabled && _index != index) setState(() => _index = index);
               },
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -676,17 +741,39 @@ class _PopoverOptionListState extends State<PopoverOptionList> {
                 child: Row(
                   children: [
                     Expanded(child: option.content),
-                    const SizedBox(width: AppSpacing.xs),
-                    AnimatedWatchedIcon(
-                      selected: option.selected,
-                      circled: false,
-                      size: AppDetailLayout.popoverCheckSize,
-                      color: AppColors.textPrimary,
-                    ),
+                    if (widget.checks) ...[
+                      const SizedBox(width: AppSpacing.xs),
+                      AnimatedWatchedIcon(
+                        selected: option.selected,
+                        circled: false,
+                        size: AppDetailLayout.popoverCheckSize,
+                        color: AppColors.textPrimary,
+                      ),
+                    ],
                   ],
                 ),
               ),
             ),
+          );
+          final heading = option.heading;
+          if (heading == null && option.enabled) return row;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (heading != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.sm,
+                      AppSpacing.sm, AppSpacing.sm, AppSpacing.xxs),
+                  child: Text(heading,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: AppColors.textSecondary)),
+                ),
+              option.enabled
+                  ? row
+                  : Opacity(opacity: AppDetailLayout.popoverDisabledOpacity, child: row),
+            ],
           );
         },
       ),

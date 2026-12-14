@@ -1,0 +1,447 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:kinos/models/items/media_streams_model.dart';
+import 'package:kinos/models/settings/video_player_settings.dart';
+import 'package:kinos/playback/subtitle_auto_sync.dart';
+import 'package:kinos/playback/subtitle_delay.dart';
+import 'package:kinos/providers/settings/subtitle_settings_provider.dart';
+import 'package:kinos/providers/video_player_provider.dart';
+import 'package:kinos/screens/video_player/components/video_subtitle_controls.dart';
+import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/anchored_popover.dart';
+import 'package:kinos/widgets/shared/track_label.dart';
+
+/// « 0,35 s plus tôt » : le sens se lit, sans avoir à retenir un signe.
+String subtitleDelayLabel(Duration delay) {
+  if (delay == Duration.zero) return 'Aucun';
+  final seconds = (delay.inMilliseconds.abs() / 1000)
+      .toStringAsFixed(2)
+      .replaceFirst(RegExp(r'\.?0+$'), '')
+      .replaceFirst('.', ',');
+  return '$seconds s plus ${delay.isNegative ? 'tôt' : 'tard'}';
+}
+
+/// Ce que dit la ligne « Recaler automatiquement ». [size] : poids du
+/// fichier, en octets.
+String subtitleAutoSyncMessage(SubtitleAutoSyncState sync,
+    {String? reference, int? size}) {
+  final track = reference == null ? 'une autre piste' : '« $reference »';
+  final weight = size == null || size <= 0
+      ? ''
+      : ' (${(size / 1e9).toStringAsFixed(1).replaceAll('.', ',')} Go)';
+  return switch (sync.status) {
+    SubtitleAutoSyncStatus.idle =>
+      'D’après une autre piste. La première fois, le serveur lit tout le '
+          'fichier$weight.',
+    SubtitleAutoSyncStatus.working =>
+      'Comparaison en cours, jusqu’à quelques minutes. Vous pouvez fermer '
+          'ce menu.',
+    SubtitleAutoSyncStatus.applied when sync.speed != 1 =>
+      'Vitesse corrigée, d’après $track.',
+    SubtitleAutoSyncStatus.applied =>
+      'Déplacés de ${subtitleDelayLabel(sync.gap)}, d’après $track.',
+    SubtitleAutoSyncStatus.alreadyInSync =>
+      'Déjà calés sur $track, à une demi-seconde près.',
+    SubtitleAutoSyncStatus.unreadable =>
+      'Impossible : cette piste n’est pas du texte.',
+    SubtitleAutoSyncStatus.noReference =>
+      'Impossible : pas d’autre piste texte complète dans le fichier.',
+    SubtitleAutoSyncStatus.noMatch =>
+      'Impossible : aucun calage sûr, sans doute un autre montage.',
+    SubtitleAutoSyncStatus.failed =>
+      'Sous-titres illisibles pour l’instant. Réessayez dans quelques '
+          'minutes.',
+  };
+}
+
+enum _Page { tracks, adjust, ear }
+
+/// Le menu des sous-titres : les pistes, puis leurs réglages sur place. Il
+/// reste sur le côté : on juge le réglage sur l'image, pas sur une fenêtre.
+class PlayerSubtitleMenu extends ConsumerStatefulWidget {
+  const PlayerSubtitleMenu(
+      {required this.close,
+      required this.onTrack,
+      required this.onSearch,
+      super.key});
+
+  final VoidCallback close;
+  final ValueChanged<SubStreamModel> onTrack;
+  final VoidCallback onSearch;
+
+  @override
+  ConsumerState<PlayerSubtitleMenu> createState() => _PlayerSubtitleMenuState();
+}
+
+class _PlayerSubtitleMenuState extends ConsumerState<PlayerSubtitleMenu> {
+  static const _delayStep = Duration(milliseconds: 50);
+  static const _minSize = 8.0, _maxSize = 160.0;
+  static const _heightStep = 0.02;
+
+  _Page _page = _Page.tracks;
+
+  /// Les deux repères du recalage à l'oreille, dans l'ordre où ils viennent.
+  Duration? _heard;
+  Duration? _read;
+  bool _aligned = false;
+
+  void _open(_Page page) => setState(() {
+        _page = page;
+        _heard = _read = null;
+        _aligned = false;
+      });
+
+  @override
+  Widget build(BuildContext context) => PopoverOptionList(
+        key: ValueKey(_page),
+        // La première ligne des pages de réglage ramène en arrière.
+        initialIndex: _page == _Page.tracks ? 0 : 1,
+        checks: _page != _Page.adjust,
+        options: switch (_page) {
+          _Page.tracks => _tracks(context),
+          _Page.adjust => _adjust(context),
+          _Page.ear => _ear(),
+        },
+      );
+
+  List<PopoverOption> _tracks(BuildContext context) {
+    final model = ref.watch(playBackModel);
+    final current = model?.mediaStreams?.defaultSubStreamIndex ?? -1;
+    return [
+      // PlaybackModel.subStreams inclut déjà l'option désactivée.
+      for (final stream in model?.subStreams ?? const <SubStreamModel>[])
+        PopoverOption(
+          content: TrackLabelText(
+            info: formatSubtitleTrackLabel(context, stream),
+            selected: stream.index == current,
+          ),
+          selected: stream.index == current,
+          onSelect: () {
+            widget.onTrack(stream);
+            widget.close();
+          },
+        ),
+      if (current >= 0)
+        PopoverOption(
+          content: const _Line('Régler les sous-titres', opens: true),
+          onSelect: () => _open(_Page.adjust),
+        ),
+      PopoverOption(
+        content: const Text('Rechercher des sous-titres'),
+        onSelect: () {
+          widget.close();
+          widget.onSearch();
+        },
+      ),
+    ];
+  }
+
+  PopoverOption _back(String title, _Page page) => PopoverOption(
+        content: Row(children: [
+          const Icon(Icons.chevron_left_rounded,
+              size: AppDetailLayout.popoverCheckSize,
+              color: AppColors.textSecondary),
+          const SizedBox(width: AppSpacing.xxs),
+          Flexible(
+              child: Text(title,
+                  style: const TextStyle(color: AppColors.textSecondary))),
+        ]),
+        onSelect: () => _open(page),
+      );
+
+  PopoverOption _stepper(String label, String value,
+          {required ValueChanged<int> onAdjust,
+          required String less,
+          required String more,
+          String? heading}) =>
+      PopoverOption(
+        heading: heading,
+        content: _Stepper(
+            label: label,
+            value: value,
+            less: less,
+            more: more,
+            onAdjust: onAdjust),
+        onAdjust: onAdjust,
+      );
+
+  List<PopoverOption> _adjust(BuildContext context) {
+    final settings = ref.watch(subtitleSettingsProvider);
+    final notifier = ref.read(subtitleSettingsProvider.notifier);
+    final canShift = ref.watch(videoPlayerProvider
+        .select((player) => player.backend != PlayerOptions.libMDK));
+    return [
+      _back('Sous-titres', _Page.tracks),
+      if (canShift)
+        ..._timing(context)
+      else
+        const PopoverOption(
+          heading: 'Calage',
+          enabled: false,
+          content: Text('Impossible avec le moteur MDK. Choisissez mpv dans '
+              'les réglages du lecteur.'),
+        ),
+      _stepper('Taille', settings.fontSize.round().toString(),
+          heading: 'Apparence',
+          less: 'Plus petits',
+          more: 'Plus grands',
+          onAdjust: (by) => notifier.setFontSize(
+              (ref.read(subtitleSettingsProvider).fontSize.round() + by)
+                  .toDouble()
+                  .clamp(_minSize, _maxSize))),
+      _stepper('Hauteur', '${(settings.verticalOffset * 100).round()} %',
+          less: 'Plus bas',
+          more: 'Plus haut',
+          onAdjust: (by) => notifier.setVerticalOffset(
+              (ref.read(subtitleSettingsProvider).verticalOffset +
+                      by * _heightStep)
+                  .clamp(0.0, 1.0))),
+      PopoverOption(
+        content: const _Line('Style et couleurs'),
+        onSelect: () {
+          final navigator = Navigator.of(context, rootNavigator: true).context;
+          widget.close();
+          showSubtitleControls(
+              context: navigator, label: 'Réglages des sous-titres');
+        },
+      ),
+    ];
+  }
+
+  List<PopoverOption> _timing(BuildContext context) {
+    final timing = ref.watch(subtitleDelayProvider);
+    final delay = ref.read(subtitleDelayProvider.notifier);
+    final sync = ref.watch(subtitleAutoSyncProvider);
+    final size = ref.watch(playBackModel
+        .select((model) => model?.mediaStreams?.currentVersionStream?.size));
+    final reference = sync.reference;
+    return [
+      PopoverOption(
+        heading: 'Calage',
+        content: _Line(
+          'Recaler automatiquement',
+          busy: sync.status == SubtitleAutoSyncStatus.working,
+          detail: subtitleAutoSyncMessage(sync,
+              size: size,
+              reference: reference == null
+                  ? null
+                  : formatSubtitleTrackLabel(context, reference).primary),
+        ),
+        // Une demande en cours n'est jamais doublée.
+        onSelect: ref.read(subtitleAutoSyncProvider.notifier).run,
+      ),
+      PopoverOption(
+        content: const _Line('Recaler à l’oreille', opens: true),
+        onSelect: () => _open(_Page.ear),
+      ),
+      _stepper(
+          'Décalage',
+          [
+            if (timing.delay != Duration.zero || timing.speed == 1)
+              subtitleDelayLabel(timing.delay),
+            if (timing.speed != 1)
+              '×${timing.speed.toStringAsFixed(3).replaceFirst('.', ',')}',
+          ].join(' · '),
+          less: 'Plus tôt',
+          more: 'Plus tard',
+          onAdjust: (by) => delay
+              .set(ref.read(subtitleDelayProvider).delay + _delayStep * by)),
+      // Toujours là : apparaître déplacerait les lignes sous le curseur.
+      PopoverOption(
+        enabled: timing != subtitleTimingZero,
+        content: const Text('Annuler le calage'),
+        onSelect: () => delay.set(Duration.zero, speed: 1),
+      ),
+    ];
+  }
+
+  void _mark({required bool heard}) {
+    final at = ref.read(videoPlayerProvider).lastState?.position;
+    if (at == null) return;
+    setState(() {
+      if (_aligned) _heard = _read = null;
+      _aligned = false;
+      heard ? _heard = at : _read = at;
+      final (h, r) = (_heard, _read);
+      if (h == null || r == null) return;
+      _aligned = true;
+      ref.read(subtitleDelayProvider.notifier).set(alignedSubtitleDelay(
+          current: ref.read(subtitleDelayProvider).delay, heard: h, read: r));
+    });
+  }
+
+  List<PopoverOption> _ear() {
+    final delay = ref.watch(subtitleDelayProvider).delay;
+    return [
+      _back('Recaler à l’oreille', _Page.adjust),
+      PopoverOption(
+        heading: switch ((_aligned, _heard, _read)) {
+          (true, _, _) => 'C’est recalé : ${subtitleDelayLabel(delay)}.',
+          (_, null, null) => 'Choisissez une réplique, puis validez à '
+              'l’instant où vous l’entendez et où elle s’affiche.',
+          (_, null, _) => 'Maintenant, quand vous l’entendez.',
+          _ => 'Maintenant, quand elle s’affiche.',
+        },
+        content: const Text('Je l’entends'),
+        selected: _heard != null,
+        onSelect: () => _mark(heard: true),
+      ),
+      PopoverOption(
+        content: const Text('Je la lis'),
+        selected: _read != null,
+        onSelect: () => _mark(heard: false),
+      ),
+    ];
+  }
+}
+
+class _Line extends StatelessWidget {
+  const _Line(this.label, {this.detail, this.opens = false, this.busy = false});
+
+  final String label;
+  final String? detail;
+  final bool opens;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label),
+              if (detail case final detail?) ...[
+                const SizedBox(height: AppSpacing.xxs),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(detail,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: AppColors.textSecondary)),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (busy)
+          const SizedBox.square(
+              dimension: AppSpacing.md,
+              child: CircularProgressIndicator(strokeWidth: 2)),
+        if (opens)
+          const Icon(Icons.chevron_right_rounded,
+              size: AppDetailLayout.popoverCheckSize,
+              color: AppColors.textSecondary),
+      ]);
+}
+
+/// Un réglage sur une ligne : « Taille   −  58  + ».
+class _Stepper extends StatelessWidget {
+  const _Stepper(
+      {required this.label,
+      required this.value,
+      required this.less,
+      required this.more,
+      required this.onAdjust});
+
+  final String label, value, less, more;
+  final ValueChanged<int> onAdjust;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Text(label),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppColors.textSecondary,
+                fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        _HoldButton(
+            icon: Icons.remove_rounded,
+            label: less,
+            onStep: () => onAdjust(-1)),
+        _HoldButton(
+            icon: Icons.add_rounded, label: more, onStep: () => onAdjust(1)),
+      ]);
+}
+
+/// Un pas au clic, puis en continu tant que le bouton est tenu. Hors du
+/// parcours au clavier : les flèches gauche et droite de la ligne le font.
+class _HoldButton extends StatefulWidget {
+  const _HoldButton(
+      {required this.icon, required this.label, required this.onStep});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onStep;
+
+  @override
+  State<_HoldButton> createState() => _HoldButtonState();
+}
+
+class _HoldButtonState extends State<_HoldButton> {
+  static const _wait = Duration(milliseconds: 400);
+  static const _pace = Duration(milliseconds: 60);
+
+  Timer? _timer;
+
+  void _start() {
+    widget.onStep();
+    _timer?.cancel();
+    _timer = Timer(
+        _wait,
+        () => _timer = Timer.periodic(_pace, (_) {
+              widget.onStep();
+            }));
+  }
+
+  void _stop() => _timer?.cancel();
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: widget.label,
+        excludeFromSemantics: true,
+        child: Semantics(
+          button: true,
+          label: widget.label,
+          onTap: widget.onStep,
+          excludeSemantics: true,
+          // Le pointeur nu : l'appui long de l'infobulle annulerait le clic.
+          child: Listener(
+            onPointerDown: (event) {
+              if (event.buttons == kPrimaryButton) _start();
+            },
+            onPointerUp: (_) => _stop(),
+            onPointerCancel: (_) => _stop(),
+            child: InkResponse(
+              canRequestFocus: false,
+              radius: AppSpacing.md,
+              onTap: () {},
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xxs),
+                child:
+                    Icon(widget.icon, size: AppDetailLayout.popoverCheckSize),
+              ),
+            ),
+          ),
+        ),
+      );
+}

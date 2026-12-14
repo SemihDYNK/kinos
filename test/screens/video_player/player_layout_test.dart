@@ -11,7 +11,12 @@ import 'package:kinos/models/items/chapters_model.dart';
 import 'package:kinos/models/items/media_segments_model.dart';
 import 'package:kinos/models/media_playback_model.dart';
 import 'package:kinos/models/playback/direct_playback_model.dart';
+import 'package:kinos/models/account_model.dart';
+import 'package:kinos/playback/subtitle_auto_sync.dart';
+import 'package:kinos/playback/subtitle_delay.dart';
 import 'package:kinos/providers/pip_provider.dart';
+import 'package:kinos/providers/settings/subtitle_settings_provider.dart';
+import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
@@ -26,6 +31,9 @@ import 'package:kinos/util/poster_defaults.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus_platform_interface/wakelock_plus_platform_interface.dart';
 
+import '../../playback/series_track_preferences_test.dart' show sub;
+import '../../playback/subtitle_align_test.dart' show film, variant;
+import '../../playback/subtitle_auto_sync_test.dart' show playingWith, srt;
 import '../../support/fake_base_player.dart';
 import 'player_next_notice_test.dart' show item;
 
@@ -34,6 +42,11 @@ class _Wakelock extends WakelockPlusPlatformInterface {
   Future<void> toggle({required bool enable}) async {}
   @override
   Future<bool> get enabled async => false;
+}
+
+class _NoUser extends User {
+  @override
+  AccountModel? build() => null;
 }
 
 void main() {
@@ -59,6 +72,9 @@ void main() {
     container = ProviderContainer(overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       videoPlayerProvider.overrideWith((ref) => VideoPlayerNotifier(ref)),
+      userProvider.overrideWith(_NoUser.new),
+      subtitleFileLoaderProvider.overrideWithValue((url) async =>
+          srt(variant(film(1), offset: url == 'shown' ? 2500 : 0))),
       pipStateProvider.overrideWith((ref) => Stream.value(false)),
     ]);
     addTearDown(container.dispose);
@@ -135,6 +151,10 @@ void main() {
     if (Platform.environment['KINOS_SHOTS'] == null) return;
     for (final (family, path) in const [
       ('Inter', 'assets/fonts/inter/Inter-VariableFont_opsz_wght.ttf'),
+      (
+        'MaterialIcons',
+        '.fvm/flutter_sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'
+      ),
     ]) {
       final bytes = File(path).readAsBytesSync();
       await (FontLoader(family)
@@ -229,6 +249,139 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(container.read(playbackRateProvider), 1);
     expect(opacity(), 0);
+    await close(tester);
+  });
+
+  Future<void> openSubtitles(WidgetTester tester) async {
+    await open(tester);
+    container.read(playBackModel.notifier).state = playingWith([
+      sub(4, 'eng').copyWith(url: () => 'english'),
+      sub(9, 'fre').copyWith(isExternal: true, url: () => 'shown'),
+    ]);
+    await tester.pump();
+    await tester.tap(glyph(PlayerGlyph.subtitles));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await capture(tester, 'sous-titres-pistes');
+    await tester.tap(find.text('Régler les sous-titres'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  Duration delay() => container.read(subtitleDelayProvider).delay;
+
+  testWidgets('le calage se règle sur place, à la souris', (tester) async {
+    await openSubtitles(tester);
+    await capture(tester, 'sous-titres-reglages');
+    await tester.tap(find.byTooltip('Plus tôt'));
+    await tester.pump();
+    expect(delay(), const Duration(milliseconds: -50));
+    expect(find.text('0,05 s plus tôt'), findsOneWidget);
+
+    // Tenu, il continue ; relâché, il s'arrête.
+    final hold =
+        await tester.startGesture(tester.getCenter(find.byTooltip('Plus tard')));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 400));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    await hold.up();
+    final held = delay();
+    expect(held, greaterThan(const Duration(milliseconds: 100)));
+    await tester.pump(const Duration(seconds: 1));
+    expect(delay(), held);
+
+    await tester.tap(find.text('Annuler le calage'));
+    await tester.pump();
+    expect(container.read(subtitleDelayProvider), subtitleTimingZero);
+    await close(tester);
+  });
+
+  testWidgets('tout le réglage se fait au clavier, sans avancer le film',
+      (tester) async {
+    await openSubtitles(tester);
+    Future<void> press(LogicalKeyboardKey key, [int times = 1]) async {
+      for (var i = 0; i < times; i++) {
+        await tester.sendKeyEvent(key);
+        await tester.pump();
+      }
+    }
+
+    // Calage automatique (déjà en surbrillance), à l'oreille, décalage.
+    await press(LogicalKeyboardKey.arrowDown, 2);
+    await press(LogicalKeyboardKey.arrowRight, 3);
+    expect(delay(), const Duration(milliseconds: 150));
+    await press(LogicalKeyboardKey.arrowLeft, 4);
+    expect(delay(), const Duration(milliseconds: -50));
+    expect(player.seekCalls, isEmpty);
+
+    final size = container.read(subtitleSettingsProvider).fontSize;
+    await press(LogicalKeyboardKey.arrowDown, 2);
+    await press(LogicalKeyboardKey.arrowRight, 2);
+    expect(container.read(subtitleSettingsProvider).fontSize, size + 2);
+
+    await press(LogicalKeyboardKey.arrowUp);
+    await press(LogicalKeyboardKey.enter);
+    expect(container.read(subtitleDelayProvider), subtitleTimingZero);
+
+    // « Annuler » est éteint : la flèche saute par-dessus.
+    await press(LogicalKeyboardKey.arrowUp);
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(delay(), const Duration(milliseconds: 50));
+
+    await press(LogicalKeyboardKey.arrowUp, 2);
+    await tester.runAsync(() async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(find.textContaining('Comparaison en cours'), findsOneWidget);
+      while (container.read(subtitleAutoSyncProvider).status ==
+          SubtitleAutoSyncStatus.working) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(delay().inMilliseconds, closeTo(-2500, 20));
+    expect(find.textContaining('plus tôt, d’après'), findsOneWidget);
+    await capture(tester, 'sous-titres-recales');
+    await close(tester);
+  });
+
+  testWidgets('deux repères recalent à l’oreille', (tester) async {
+    await openSubtitles(tester);
+    await tester.tap(find.text('Recaler à l’oreille'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await capture(tester, 'sous-titres-oreille');
+    final states = container.read(videoPlayerProvider);
+    player.emit(states.lastState!.update(position: const Duration(seconds: 10)));
+    await tester.pump();
+    await tester.tap(find.text('Je l’entends'));
+    await tester.pump();
+    expect(delay(), Duration.zero);
+    expect(find.textContaining('quand elle s’affiche'), findsOneWidget);
+    player.emit(states.lastState!.update(position: const Duration(seconds: 12)));
+    await tester.pump();
+    await tester.tap(find.text('Je la lis'));
+    await tester.pump();
+    expect(delay(), const Duration(seconds: -2));
+    expect(find.text('C’est recalé : 2 s plus tôt.'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('une petite fenêtre défile sans déborder', (tester) async {
+    await openSubtitles(tester);
+    tester.view.physicalSize = const Size(1100, 620);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    for (var i = 0; i < 9; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.pump();
+    }
+    await capture(tester, 'sous-titres-petit');
+    expect(find.text('Style et couleurs').hitTestable(), findsOneWidget);
     await close(tester);
   });
 }
