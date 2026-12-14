@@ -146,6 +146,14 @@ dessinées (`PlayerGlyphIcon`) : chacune a son mouvement, joué au clic comme
 au raccourci, sans jamais retarder l'action. L'accélération (Espace tenu)
 se lit dans une petite pastille en haut au centre, jamais au milieu.
 
+Sous-titres, validé le 15 décembre 2026 : leurs réglages sont une page du
+menu ancré au bouton Sous-titres (`PlayerSubtitleMenu`), jamais une fenêtre
+au centre du film : l'image et les sous-titres restent visibles pendant le
+réglage. Une ligne par réglage, − et + (flèches gauche et droite au
+clavier) ; le décalage se lit en clair (« 0,35 s plus tôt »). Le recalage
+automatique ne part que sur action de l'utilisateur, jamais seul : la
+première demande fait lire tout le fichier au serveur.
+
 ### Mouvement
 
 Validé le 2 décembre 2026 (planche « Mouvement ») : jamais deux contenus
