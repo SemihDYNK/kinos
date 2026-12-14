@@ -261,6 +261,9 @@ saison marquée, requêtes étalées — détail dans `PROJET.md`.
 v0.22.2 (14 décembre) ajoute la recherche dans les réglages et la lecture
 au clic sur un épisode, remonte « Continuer à regarder », allège encore le
 serveur et fiabilise la mise à jour Windows — détail dans `PROJET.md`.
+v0.23.0 (15 décembre) ajoute le recalage automatique des sous-titres, leurs
+réglages dans le menu du lecteur et la reprise au clic dans « Continuer à
+regarder » — détail dans `PROJET.md`.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 

@@ -1,6 +1,6 @@
 # État des lieux — Kinos
 
-Dernière mise à jour : 2026-12-14 (v0.22.2). Les
+Dernière mise à jour : 2026-12-15 (v0.23.0). Les
 sections par module datent en partie du 2026-10-08 ; les sections de version
 qui suivent disent ce qui a changé depuis. Ce document est un instantané factuel
 pour reprendre le travail sans repartir de zéro. Il ne répète pas les
@@ -72,6 +72,22 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
 - Le lot découverte Seerr, non committé au 2026-10-08, a été intégré
   depuis (`1c0d0942` / `35216f93`). `AGENTS.md` est une copie de
   `CLAUDE.md`.
+
+## v0.23.0 (15 décembre)
+
+- **Recalage automatique des sous-titres** (`lib/playback/subtitle_align.dart`,
+  `subtitle_auto_sync.dart`) : compare les horaires de répliques à une autre
+  piste texte intégrée, hors fil UI ; décalage et vitesse (23,976/24/25),
+  refus clair si la confiance est faible. Sur action seulement : la première
+  demande fait lire tout le fichier au serveur. Sans effet sur les pistes
+  image, les titres hors ligne ou sans autre piste texte. Mesures et étude :
+  `docs/superpowers/specs/2026-12-14-recalage-automatique-sous-titres.md`.
+- **Menu Sous-titres** (`player_subtitle_menu.dart`) : les réglages sont une
+  page du menu ancré ; la fenêtre centrale est supprimée.
+- **Calage retenu** par titre et par piste (`subtitle_delay.dart`) : décalage
+  et vitesse, sans fuite vers l'épisode suivant.
+- **Clics** : un clic dans « Continuer à regarder » relance la lecture ; un
+  double-clic dans le lecteur ne met plus en pause (`pointer_clicks.dart`).
 
 ## v0.22.2 (14 décembre)
 
