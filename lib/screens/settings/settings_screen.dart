@@ -14,6 +14,9 @@ import 'package:kinos/providers/update_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/settings/quick_connect_window.dart';
+import 'package:kinos/screens/settings/search/settings_search_field.dart';
+import 'package:kinos/screens/settings/search/settings_search_index.dart';
+import 'package:kinos/screens/settings/search/settings_search_spot.dart';
 import 'package:kinos/screens/settings/settings_list_tile.dart';
 import 'package:kinos/screens/settings/settings_scaffold.dart';
 import 'package:kinos/screens/shared/default_alert_dialog.dart';
@@ -32,6 +35,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final scrollController = ScrollController();
+  final searchController = TextEditingController();
   bool split(BuildContext context) =>
       AdaptiveLayout.layoutModeOf(context) == LayoutMode.dual ||
       (AdaptiveLayout.isDesktop(context) &&
@@ -42,6 +46,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   void dispose() {
     scrollController.dispose();
+    searchController.dispose();
     super.dispose();
   }
 
@@ -139,6 +144,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final isAdmin = ref.watch(userProvider
         .select((value) => value?.policy?.isAdministrator ?? false));
 
+    final searching = searchController.text.trim().isNotEmpty;
+    final results = searching
+        ? searchSettings(
+            settingsSearchEntries(context, ref), searchController.text)
+        : const <SettingsSearchEntry>[];
+
+    void openResult(SettingsSearchEntry entry) {
+      navigateTo(entry.route);
+      ref.read(settingsSearchTargetProvider.notifier).state =
+          SettingsSearchTarget(page: entry.page, label: entry.label);
+    }
+
     return Padding(
       padding: EdgeInsetsDirectional.only(
           start: AdaptiveLayout.of(context).sideBarWidth),
@@ -152,157 +169,182 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           showUserIcon: false,
           navigation: true,
           items: [
-            if (hasNewUpdate && newRelease != null) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+              child: SettingsSearchField(
+                controller: searchController,
+                onChanged: (_) => setState(() {}),
+                onSubmitted: () {
+                  if (results.isNotEmpty) openResult(results.first);
+                },
+              ),
+            ),
+            if (searching) ...[
+              if (results.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(AppSpacing.sm),
+                  child:
+                      Text('Aucun réglage trouvé', style: AppTypography.meta),
+                ),
+              for (final entry in results)
+                SettingsListTile(
+                  label: Text(entry.label),
+                  subLabel: Text(entry.page),
+                  onTap: () => openResult(entry),
+                ),
+            ] else ...[
+              if (hasNewUpdate && newRelease != null) ...[
+                SettingsListTile(
+                  navigation: true,
+                  selected: true,
+                  label: Text(context.localized
+                      .newReleaseFoundTitle(newRelease.version)),
+                  subLabel: Text(context.localized.newUpdateFoundOnGithub),
+                  icon: IconsaxPlusLinear.information,
+                  onTap: () => navigateTo(const AboutSettingsRoute()),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+              ],
               SettingsListTile(
                 navigation: true,
-                selected: true,
-                label: Text(context.localized
-                    .newReleaseFoundTitle(newRelease.version)),
-                subLabel: Text(context.localized.newUpdateFoundOnGithub),
-                icon: IconsaxPlusLinear.information,
+                label: Text(context.localized.managementApplication),
+                subLabel: Text(context.localized.settingsClientDesc),
+                autoFocus: true,
+                selected: containsRoute(const ClientSettingsRoute()),
+                icon: AppIcons.series,
+                onTap: () => navigateTo(const ClientSettingsRoute()),
+              ),
+              if (isAdmin)
+                SettingsListTile(
+                  navigation: true,
+                  label: Text(context.localized.controlPanel),
+                  subLabel: Text(context.localized.controlPanelDesc),
+                  selected: containsRoute(const ControlPanelSelectionRoute()),
+                  icon: AppIcons.activity,
+                  onTap: () =>
+                      const ControlPanelSelectionRoute().navigate(context),
+                ),
+              SettingsListTile(
+                navigation: true,
+                label: Text(context.localized.settingsProfileTitle),
+                subLabel: Text(context.localized.settingsProfileDesc),
+                selected: containsRoute(const ProfileSettingsRoute()),
+                icon: IconsaxPlusLinear.security_user,
+                onTap: () => navigateTo(const ProfileSettingsRoute()),
+              ),
+              SettingsListTile(
+                navigation: true,
+                label: Text(context.localized.settingsPlayerTitle),
+                subLabel: Text(context.localized.settingsPlayerDesc),
+                selected: containsRoute(const PlayerSettingsRoute()),
+                icon: AppIcons.play,
+                onTap: () => navigateTo(const PlayerSettingsRoute()),
+              ),
+              SettingsListTile(
+                navigation: true,
+                label: const Text('Radarr et Sonarr'),
+                subLabel: const Text('URL, clé API et test de connexion'),
+                selected: containsRoute(const ArrSettingsRoute()),
+                icon: IconsaxPlusLinear.cloud,
+                onTap: () => navigateTo(const ArrSettingsRoute()),
+              ),
+              SettingsListTile(
+                navigation: true,
+                label: Text(context.localized.about),
+                subLabel: Text("Kinos, ${context.localized.latestReleases}"),
+                selected: containsRoute(const AboutSettingsRoute()),
+                leading: const KinosIconOutlined(
+                  size: AppNavigation.iconSize,
+                  color: AppColors.textPrimary,
+                ),
                 onTap: () => navigateTo(const AboutSettingsRoute()),
               ),
-              const SizedBox(height: AppSpacing.xs),
-            ],
-            SettingsListTile(
-              navigation: true,
-              label: Text(context.localized.managementApplication),
-              subLabel: Text(context.localized.settingsClientDesc),
-              autoFocus: true,
-              selected: containsRoute(const ClientSettingsRoute()),
-              icon: AppIcons.series,
-              onTap: () => navigateTo(const ClientSettingsRoute()),
-            ),
-            if (isAdmin)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                child: Divider(height: 1, color: AppColors.border),
+              ),
+              if (quickConnectAvailable)
+                SettingsListTile(
+                  navigation: true,
+                  label: Text(context.localized.settingsQuickConnectTitle),
+                  icon: IconsaxPlusLinear.password_check,
+                  onTap: () => openQuickConnectDialog(context),
+                ),
+              if (ref.watch(
+                  argumentsStateProvider.select((value) => value.htpcMode)))
+                SettingsListTile(
+                  navigation: true,
+                  label: Text(context.localized.exitKinosTitle),
+                  icon: IconsaxPlusLinear.close_square,
+                  onTap: () async {
+                    showDefaultAlertDialog(
+                      context,
+                      context.localized.exitKinosTitle,
+                      context.localized.exitKinosDesc,
+                      (context) async {
+                        if (AdaptiveLayout.of(context).isDesktop) {
+                          await quitApplication(context);
+                        } else {
+                          SystemNavigator.pop();
+                        }
+                      },
+                      context.localized.close,
+                      (context) => context.pop(),
+                      context.localized.cancel,
+                    );
+                  },
+                ),
               SettingsListTile(
                 navigation: true,
-                label: Text(context.localized.controlPanel),
-                subLabel: Text(context.localized.controlPanelDesc),
-                selected: containsRoute(const ControlPanelSelectionRoute()),
-                icon: AppIcons.activity,
-                onTap: () =>
-                    const ControlPanelSelectionRoute().navigate(context),
-              ),
-            SettingsListTile(
-              navigation: true,
-              label: Text(context.localized.settingsProfileTitle),
-              subLabel: Text(context.localized.settingsProfileDesc),
-              selected: containsRoute(const ProfileSettingsRoute()),
-              icon: IconsaxPlusLinear.security_user,
-              onTap: () => navigateTo(const ProfileSettingsRoute()),
-            ),
-            SettingsListTile(
-              navigation: true,
-              label: Text(context.localized.settingsPlayerTitle),
-              subLabel: Text(context.localized.settingsPlayerDesc),
-              selected: containsRoute(const PlayerSettingsRoute()),
-              icon: AppIcons.play,
-              onTap: () => navigateTo(const PlayerSettingsRoute()),
-            ),
-            SettingsListTile(
-              navigation: true,
-              label: const Text('Radarr et Sonarr'),
-              subLabel: const Text('URL, clé API et test de connexion'),
-              selected: containsRoute(const ArrSettingsRoute()),
-              icon: IconsaxPlusLinear.cloud,
-              onTap: () => navigateTo(const ArrSettingsRoute()),
-            ),
-            SettingsListTile(
-              navigation: true,
-              label: Text(context.localized.about),
-              subLabel: Text("Kinos, ${context.localized.latestReleases}"),
-              selected: containsRoute(const AboutSettingsRoute()),
-              leading: const KinosIconOutlined(
-                size: AppNavigation.iconSize,
-                color: AppColors.textPrimary,
-              ),
-              onTap: () => navigateTo(const AboutSettingsRoute()),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppSpacing.xs),
-              child: Divider(height: 1, color: AppColors.border),
-            ),
-            if (quickConnectAvailable)
-              SettingsListTile(
-                navigation: true,
-                label: Text(context.localized.settingsQuickConnectTitle),
-                icon: IconsaxPlusLinear.password_check,
-                onTap: () => openQuickConnectDialog(context),
-              ),
-            if (ref.watch(
-                argumentsStateProvider.select((value) => value.htpcMode)))
-              SettingsListTile(
-                navigation: true,
-                label: Text(context.localized.exitKinosTitle),
-                icon: IconsaxPlusLinear.close_square,
+                label: Text(context.localized.switchUser),
+                icon: IconsaxPlusLinear.arrow_swap_horizontal,
+                contentColor: AppColors.textPrimary,
                 onTap: () async {
-                  showDefaultAlertDialog(
-                    context,
-                    context.localized.exitKinosTitle,
-                    context.localized.exitKinosDesc,
-                    (context) async {
-                      if (AdaptiveLayout.of(context).isDesktop) {
-                        await quitApplication(context);
-                      } else {
-                        SystemNavigator.pop();
-                      }
-                    },
-                    context.localized.close,
-                    (context) => context.pop(),
-                    context.localized.cancel,
+                  await ref.read(userProvider.notifier).logoutUser();
+                  context.router.replaceAll([LoginRoute()]);
+                },
+              ),
+              SettingsListTile(
+                navigation: true,
+                label: Text(context.localized.logout),
+                icon: IconsaxPlusLinear.logout,
+                contentColor: AppColors.error,
+                onTap: () {
+                  final user = ref.read(userProvider);
+                  showDialog(
+                    context: context,
+                    builder: (context) => GlassAlertDialog(
+                      title: Text(context.localized
+                          .logoutUserPopupTitle(user?.name ?? "")),
+                      scrollable: true,
+                      content: Text(
+                        context.localized.logoutUserPopupContent(
+                            user?.name ?? "", user?.credentials.url ?? ""),
+                      ),
+                      actions: [
+                        OutlinedButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: Text(context.localized.cancel),
+                        ),
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            foregroundColor: AppColors.textPrimary,
+                            backgroundColor: AppColors.error,
+                          ),
+                          onPressed: () async {
+                            await ref.read(authProvider.notifier).logOutUser();
+                            if (context.mounted) {
+                              context.router.replaceAll([LoginRoute()]);
+                            }
+                          },
+                          child: Text(context.localized.logout),
+                        ),
+                      ],
+                    ),
                   );
                 },
               ),
-            SettingsListTile(
-              navigation: true,
-              label: Text(context.localized.switchUser),
-              icon: IconsaxPlusLinear.arrow_swap_horizontal,
-              contentColor: AppColors.textPrimary,
-              onTap: () async {
-                await ref.read(userProvider.notifier).logoutUser();
-                context.router.replaceAll([LoginRoute()]);
-              },
-            ),
-            SettingsListTile(
-              navigation: true,
-              label: Text(context.localized.logout),
-              icon: IconsaxPlusLinear.logout,
-              contentColor: AppColors.error,
-              onTap: () {
-                final user = ref.read(userProvider);
-                showDialog(
-                  context: context,
-                  builder: (context) => GlassAlertDialog(
-                    title: Text(context.localized
-                        .logoutUserPopupTitle(user?.name ?? "")),
-                    scrollable: true,
-                    content: Text(
-                      context.localized.logoutUserPopupContent(
-                          user?.name ?? "", user?.credentials.url ?? ""),
-                    ),
-                    actions: [
-                      OutlinedButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: Text(context.localized.cancel),
-                      ),
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                          foregroundColor: AppColors.textPrimary,
-                          backgroundColor: AppColors.error,
-                        ),
-                        onPressed: () async {
-                          await ref.read(authProvider.notifier).logOutUser();
-                          if (context.mounted) {
-                            context.router.replaceAll([LoginRoute()]);
-                          }
-                        },
-                        child: Text(context.localized.logout),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
+            ],
           ],
         ),
       ),

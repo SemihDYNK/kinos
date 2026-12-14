@@ -12,6 +12,7 @@ import 'package:kinos/providers/connectivity_provider.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
+import 'package:kinos/screens/settings/search/settings_search_spot.dart';
 import 'package:kinos/screens/settings/settings_list_tile.dart';
 import 'package:kinos/screens/settings/settings_scaffold.dart';
 import 'package:kinos/screens/settings/widgets/key_listener.dart';
@@ -134,37 +135,43 @@ class _PlayerSettingsPageState extends ConsumerState<PlayerSettingsPage> {
           context,
           const SettingsLabelDivider(label: 'Qualité de diffusion'),
           [
-            SettingsListTileEnum(
-              label: _StatusIndicator(
-                homeInternet: connectionState.homeInternet,
-                label: Text(context.localized.homeStreamingQualityTitle),
+            SettingsSearchSpot(
+              label: context.localized.homeStreamingQualityTitle,
+              child: SettingsListTileEnum(
+                label: _StatusIndicator(
+                  homeInternet: connectionState.homeInternet,
+                  label: Text(context.localized.homeStreamingQualityTitle),
+                ),
+                subLabel: Text(context.localized.homeStreamingQualityDesc),
+                current: videoSettings.maxHomeBitrate.label(context),
+                itemBuilder: (context) => Bitrate.values
+                    .map(
+                      (entry) => ItemActionButton(
+                        label: Text(entry.label(context)),
+                        action: () => provider.state = videoSettings.copyWith(maxHomeBitrate: entry),
+                      ),
+                    )
+                    .toList(),
               ),
-              subLabel: Text(context.localized.homeStreamingQualityDesc),
-              current: videoSettings.maxHomeBitrate.label(context),
-              itemBuilder: (context) => Bitrate.values
-                  .map(
-                    (entry) => ItemActionButton(
-                      label: Text(entry.label(context)),
-                      action: () => provider.state = videoSettings.copyWith(maxHomeBitrate: entry),
-                    ),
-                  )
-                  .toList(),
             ),
-            SettingsListTileEnum(
-              label: _StatusIndicator(
-                homeInternet: !connectionState.homeInternet,
-                label: Text(context.localized.internetStreamingQualityTitle),
+            SettingsSearchSpot(
+              label: context.localized.internetStreamingQualityTitle,
+              child: SettingsListTileEnum(
+                label: _StatusIndicator(
+                  homeInternet: !connectionState.homeInternet,
+                  label: Text(context.localized.internetStreamingQualityTitle),
+                ),
+                subLabel: Text(context.localized.internetStreamingQualityDesc),
+                current: videoSettings.maxInternetBitrate.label(context),
+                itemBuilder: (context) => Bitrate.values
+                    .map(
+                      (entry) => ItemActionButton(
+                        label: Text(entry.label(context)),
+                        action: () => provider.state = videoSettings.copyWith(maxInternetBitrate: entry),
+                      ),
+                    )
+                    .toList(),
               ),
-              subLabel: Text(context.localized.internetStreamingQualityDesc),
-              current: videoSettings.maxInternetBitrate.label(context),
-              itemBuilder: (context) => Bitrate.values
-                  .map(
-                    (entry) => ItemActionButton(
-                      label: Text(entry.label(context)),
-                      action: () => provider.state = videoSettings.copyWith(maxInternetBitrate: entry),
-                    ),
-                  )
-                  .toList(),
             ),
           ],
         ),
