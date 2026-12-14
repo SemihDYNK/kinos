@@ -5,6 +5,28 @@ import 'package:path/path.dart' as p;
 
 import 'package:kinos/update/kinos_updater.dart';
 
+/// Le journal, vide tant que le script le tient.
+String _read(File log) {
+  try {
+    return log.readAsStringSync();
+  } on FileSystemException {
+    return '';
+  }
+}
+
+/// Windows refuse d'effacer un fichier encore tenu par un processus qui se
+/// termine : quelques essais.
+Future<void> _delete(Directory root) async {
+  for (var i = 0; i < 25; i++) {
+    try {
+      await root.delete(recursive: true);
+      return;
+    } on FileSystemException {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+  }
+}
+
 void main() {
   test('the macOS script replaces the app, stops a lingering Kinos, relaunches',
       () async {
@@ -50,7 +72,7 @@ void main() {
       'the Windows script starts detached like in Kinos, copies the app, '
       'stops a lingering Kinos, relaunches', () async {
     final root = await Directory.systemTemp.createTemp('kinos-script-');
-    addTearDown(() => root.delete(recursive: true));
+    addTearDown(() => _delete(root));
     final target = Directory(p.join(root.path, 'Kinos'))..createSync();
     Directory(p.join(target.path, 'data')).createSync();
     File(p.join(target.path, 'data', 'app.so')).writeAsStringSync('old');
@@ -77,19 +99,22 @@ void main() {
       log: log,
       lock: p.join(root.path, 'update.lock'),
     );
-    // ignore: avoid_print
-    print('Journal du lancement :\n${log.readAsStringSync()}');
     expect(started, isTrue);
 
-    for (var i = 0; i < 300 && !File(marker).existsSync(); i++) {
+    // La dernière ligne du script, puis la trace du Kinos relancé.
+    var text = '';
+    for (var i = 0;
+        i < 300 &&
+            !(text.contains('Kinos relance') && File(marker).existsSync());
+        i++) {
       await Future<void>.delayed(const Duration(milliseconds: 200));
+      text = _read(log);
     }
     // ignore: avoid_print
-    print('Journal final :\n${log.readAsStringSync()}');
+    print('Journal final :\n$text');
     expect(
         File(p.join(target.path, 'data', 'app.so')).readAsStringSync(), 'new');
     expect(File(marker).existsSync(), isTrue);
-    final text = log.readAsStringSync();
     expect(text, contains('arret force'));
     expect(text, contains('Nouvelle version en place'));
     expect(RegExp('Remplacement').allMatches(text).length, 1);

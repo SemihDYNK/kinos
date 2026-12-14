@@ -144,7 +144,12 @@ const windowsUpdateScript = r'''param(
   [string]$Via
 )
 function Note([string]$Message) {
-  Add-Content -LiteralPath $Log -Value ("{0} {1}" -f (Get-Date -Format o), $Message)
+  $line = "{0} {1}" -f (Get-Date -Format o), $Message
+  # Kinos peut tenir le journal un instant : quelques essais, sans jamais
+  # arreter le remplacement.
+  for ($i = 0; $i -lt 10; $i++) {
+    try { Add-Content -LiteralPath $Log -Value $line -ErrorAction Stop; return } catch { Start-Sleep -Milliseconds 100 }
+  }
 }
 # Un seul remplacement, meme si deux lancements ont fini par demarrer.
 try { New-Item -ItemType File -Path $Lock -ErrorAction Stop | Out-Null } catch { exit }
@@ -173,6 +178,28 @@ Future<bool> scriptStarted(File log,
     await Future<void>.delayed(const Duration(milliseconds: 200));
   }
   return false;
+}
+
+/// Le script Windows a posé son verrou [lock] (au plus [timeout]). Le
+/// journal, qu'il tient pendant qu'il écrit, n'est pas toujours lisible.
+Future<bool> scriptLocked(File lock,
+    {Duration timeout = const Duration(seconds: 6)}) async {
+  final until = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(until)) {
+    if (await lock.exists()) return true;
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+  }
+  return lock.exists();
+}
+
+/// Ajoute [line] au journal [log]. Un journal verrouillé par le script ou
+/// illisible ne doit jamais interrompre la mise à jour.
+Future<void> noteUpdate(File log, String line) async {
+  try {
+    await log.writeAsString('$line\n', mode: FileMode.append);
+  } on FileSystemException {
+    // Le journal n'est qu'une aide au diagnostic.
+  }
 }
 
 /// Lance le script Windows détaché de Kinos, qui doit lui survivre, et
@@ -242,17 +269,14 @@ Future<bool> startWindowsUpdater({
     try {
       await launch();
     } catch (error) {
-      await log.writeAsString('Lancement $via impossible : $error\n',
-          mode: FileMode.append);
+      await noteUpdate(log, 'Lancement $via impossible : $error');
       continue;
     }
-    if (await scriptStarted(log, timeout: const Duration(seconds: 6))) {
-      return true;
-    }
-    await log.writeAsString('Lancement $via : le script n\'a pas demarre\n',
-        mode: FileMode.append);
+    if (await scriptLocked(File(lock))) return true;
+    await noteUpdate(log, 'Lancement $via : le script n\'a pas demarre');
   }
-  return false;
+  // Un lancement lent a pu aboutir entre-temps.
+  return File(lock).exists();
 }
 
 /// Télécharge la version [release] pour ce système, vérifie son empreinte,

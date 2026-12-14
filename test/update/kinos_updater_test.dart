@@ -43,4 +43,25 @@ void main() {
     expect(findWindowsBundle(win, 'kinos.exe')?.path, win.path);
     expect(findWindowsBundle(win, 'other.exe'), isNull);
   });
+
+  test('the Windows script counts as started once its lock exists', () async {
+    final root = await Directory.systemTemp.createTemp('kinos-update-test');
+    addTearDown(() => root.delete(recursive: true));
+    final lock = File(p.join(root.path, 'update.lock'));
+    const short = Duration(milliseconds: 300);
+    expect(await scriptLocked(lock, timeout: short), isFalse);
+    await lock.create();
+    expect(await scriptLocked(lock, timeout: short), isTrue);
+  });
+
+  test('a log that cannot be written never stops the update', () async {
+    final root = await Directory.systemTemp.createTemp('kinos-update-test');
+    addTearDown(() => root.delete(recursive: true));
+    // Un dossier à la place du journal : l'écriture échoue partout.
+    await noteUpdate(File(root.path), 'ligne');
+    final log = File(p.join(root.path, 'update.log'));
+    await noteUpdate(log, 'un');
+    await noteUpdate(log, 'deux');
+    expect(await log.readAsString(), 'un\ndeux\n');
+  });
 }
