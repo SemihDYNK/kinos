@@ -10,6 +10,8 @@ import 'package:kinos/letterboxd/friends/letterboxd_reviews.dart';
 import 'package:kinos/letterboxd/letterboxd_providers.dart'
     show letterboxdScopeProvider;
 import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/models/items/movie_model.dart';
+import 'package:kinos/recommendations/library_index/library_index_provider.dart';
 import 'package:kinos/models/syncing/database_item.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
@@ -169,6 +171,24 @@ final seanceRemoteImagesProvider = FutureProvider.autoDispose
   );
   ref.keepAlive();
   return result;
+});
+
+/// Les films de la bibliothèque par identifiant TMDB (index local) : une
+/// séance venue de Letterboxd seul retrouve ainsi le film du serveur, ses
+/// affiches et ses images.
+final libraryFilmsByTmdbProvider =
+    Provider.autoDispose<Map<int, ItemBaseModel>>((ref) {
+  final items = ref.watch(libraryIndexProvider).valueOrNull ?? const [];
+  return {
+    for (final item in items)
+      if (item is MovieModel)
+        if (item.providerIds?.entries
+                .where((e) => e.key.toLowerCase() == 'tmdb')
+                .map((e) => int.tryParse('${e.value}'))
+                .firstOrNull
+            case final tmdb?)
+          tmdb: item,
+  };
 });
 
 /// Les couleurs de l'image d'un ticket, là où elles se trouvent : le haut

@@ -66,8 +66,12 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
     bool allImages = false}) {
   final event = seance.event;
   final id = event.jellyfinId;
+  // Sans identifiant Jellyfin (Letterboxd seul), le film de la
+  // bibliothèque, s'il y est, par son identifiant TMDB.
   final item = id == null
-      ? null
+      ? (event.isMovie && event.tmdbId != null
+          ? ref.watch(libraryFilmsByTmdbProvider)[event.tmdbId]
+          : null)
       : items[id] ?? ref.watch(seanceItemProvider(id)).valueOrNull;
   final home = seance.venue == SeanceVenue.home;
   final film = event.isMovie &&
