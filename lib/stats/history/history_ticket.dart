@@ -599,6 +599,11 @@ class _SeanceTicketState extends State<SeanceTicket> {
     return StarRow(value: rating, size: size ?? _m.stars);
   }
 
+  /// La note ou la critique viennent de Letterboxd.
+  bool get _letterboxd =>
+      (widget.review != null && widget.review!.isNotEmpty) ||
+      (widget.showStars && s.rating != null && _source == 'Note Letterboxd');
+
   String get _source {
     if (s.review != null) return 'Note Letterboxd';
     return s.event.sources.contains(ViewingSource.kinos)
@@ -643,15 +648,8 @@ class _SeanceTicketState extends State<SeanceTicket> {
         ? Row(children: [
             _stars(size: widget.bigStars ? AppHistoryLayout.bigStars : null),
             const SizedBox(width: AppSpacing.xs),
-            // Le compact n'a pas la place : la marque dit déjà le lieu.
-            Expanded(
-                child: story && _source.isNotEmpty
-                    ? Text(_source,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.right,
-                        style: _label(alpha: .6).copyWith(letterSpacing: 0))
-                    : const SizedBox.shrink()),
+            // La source se lit au pied du billet (story) ; le compact n'a
+            // pas la place.
           ])
         : null;
     return Column(
@@ -684,19 +682,12 @@ class _SeanceTicketState extends State<SeanceTicket> {
           SizedBox(height: _m.gap * 1.4),
           Expanded(
             child: LayoutBuilder(builder: (context, c) {
-              final note = widget.reviewCut ? _m.label * 1.2 + _m.gap : 0;
-              final lines = math.max(
-                  1, ((c.maxHeight - note) / (_m.review * 1.5)).floor() - 1);
+              final lines =
+                  math.max(1, (c.maxHeight / (_m.review * 1.5)).floor() - 1);
               return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _review(review, maxLines: lines),
-                    if (widget.reviewCut)
-                      Padding(
-                        padding: EdgeInsets.only(top: _m.gap / 2),
-                        child: Text('Critique complète sur Letterboxd',
-                            style: _label(alpha: .6)),
-                      ),
                   ]);
             }),
           ),
@@ -713,11 +704,15 @@ class _SeanceTicketState extends State<SeanceTicket> {
           Row(children: [
             Expanded(
               child: Text(
-                  _cinema
-                      ? 'ADMIT ONE'
-                      : s.venue == SeanceVenue.home
-                          ? 'À LA MAISON'
-                          : 'KINOS',
+                  [
+                    _cinema
+                        ? 'ADMIT ONE'
+                        : s.venue == SeanceVenue.home
+                            ? 'À LA MAISON'
+                            : 'KINOS',
+                    // D'où viennent la note et la critique : une fois, ici.
+                    if (_letterboxd) 'LETTERBOXD',
+                  ].join('  ·  '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: _label()),
@@ -1103,7 +1098,6 @@ double storyStubHeight(Seance seance,
                 height: 1.5,
                 fontVariations: const [FontVariation('wght', 340)])) +
         m.review * 2;
-    if (reviewCut) height += m.gap / 2 + label;
   }
   // Pied : filet, mention, numéro, code-barres.
   height += m.gap * AppHistoryLayout.storyFootGap +
