@@ -1017,3 +1017,62 @@ class _SeanceTicketState extends State<SeanceTicket> {
     );
   }
 }
+
+/// La hauteur du talon d'un ticket [TicketLayout.story] de largeur
+/// [width] : ce qu'il faut sous la perforation pour tout montrer, la
+/// critique [review] entière comprise. Mesurée comme le talon la dessine.
+double storyStubHeight(Seance seance,
+    {required double width,
+    required bool torn,
+    String? review,
+    bool reviewCut = false,
+    bool showStars = true,
+    bool bigStars = false}) {
+  const m = AppHistoryLayout.story;
+  final inner = width - m.inset * 2;
+  double measure(String text, TextStyle style, {int? maxLines}) {
+    final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        maxLines: maxLines,
+        textDirection: ui.TextDirection.ltr)
+      ..layout(maxWidth: inner);
+    final height = painter.height;
+    painter.dispose();
+    return height;
+  }
+
+  final label = m.label * 1.2;
+  var height = m.inset * .8 + m.inset * (torn ? 1.2 : .9);
+  // Ligne du haut (avec son étiquette), date, titre.
+  height += label + 4 + m.gap + m.date + m.gap;
+  height += measure(seanceTitle(seance.event),
+      AppTypography.cardTitle.copyWith(fontSize: m.title, height: 1.2),
+      maxLines: 2);
+  if (showStars) {
+    height += m.gap + (bigStars ? AppHistoryLayout.bigStars : m.stars);
+  }
+  final special = seance.venue == SeanceVenue.cinema ? seance.special : null;
+  if (special != null &&
+      special != SeanceSpecial.openingDay &&
+      seance.specialDetail != null) {
+    height += m.gap * 1.4 + label;
+  }
+  if (review != null && review.isNotEmpty) {
+    // Le talon garde une ligne de marge sous la critique.
+    height += m.gap * 1.4 +
+        measure('« $review »',
+            AppTypography.body.copyWith(fontSize: m.review, height: 1.5)) +
+        m.review * 2;
+    if (reviewCut) height += m.gap / 2 + label;
+  }
+  // Pied : mention, numéro, code-barres.
+  height += m.gap * 1.4 + label + m.gap / 1.5 + m.label * 2.2;
+  return height + AppSpacing.xs;
+}
+
+/// La hauteur de la perforation qui montre l'affiche entière, sans la
+/// rogner, dans un ticket de largeur [width].
+double naturalTicketCut(double width) =>
+    AppHistoryLayout.windowInset +
+    (width - AppHistoryLayout.windowInset * 2) * AppMedia.posterHeightRatio +
+    AppSpacing.sm;

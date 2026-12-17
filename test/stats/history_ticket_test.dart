@@ -69,7 +69,7 @@ void main() {
   });
 
   testWidgets('les tickets se composent sans déborder', (tester) async {
-    tester.view.physicalSize = const Size(2400, 2200);
+    tester.view.physicalSize = const Size(2400, 2800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     const tint = Color(0xFF7A3418);
@@ -121,6 +121,36 @@ void main() {
                               review: _long),
                           size: wide,
                           layout: TicketLayout.wide),
+                    ]),
+                    const SizedBox(height: 40),
+                    Wrap(spacing: 24, children: [
+                      // Critique courte, auto ; puis affiche réglée à la
+                      // main, et le noir.
+                      for (final (size, review) in [
+                        (null, 'Coppola serait fier'),
+                        (null, null),
+                        (.2, 'Coppola serait fier'),
+                      ])
+                        SizedBox(
+                          width: 270,
+                          height: 480,
+                          child: FittedBox(
+                            child: SizedBox.fromSize(
+                              size: AppHistoryLayout.storyDesign,
+                              child: SeanceStory(
+                                visual: visual(_seance(review: review)),
+                                layout: ShareLayout.ticket,
+                                show: ShareShow.both,
+                                review: review,
+                                posterSize: size,
+                                background: size == null
+                                    ? ShareBackground.tint
+                                    : ShareBackground.black,
+                                serial: 'N° 2026-0117',
+                              ),
+                            ),
+                          ),
+                        ),
                     ]),
                     const SizedBox(height: 40),
                     Wrap(spacing: 24, children: [

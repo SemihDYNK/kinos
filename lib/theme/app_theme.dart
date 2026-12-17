@@ -1069,6 +1069,9 @@ abstract final class AppHistoryLayout {
   /// Le partage : le glissé d'une séance à la voisine (part de la largeur
   /// de l'image), et la hauteur des vignettes d'images au choix.
   static const shareSlide = .08;
+
+  /// La plus petite affiche d'une story, en part de la hauteur du ticket.
+  static const storyMinCut = .3;
   static const thumbHeight = 72.0;
 
   /// Cinéma présumé : une séance sans lecture à la maison, dans les

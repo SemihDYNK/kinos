@@ -567,6 +567,7 @@ class _SeanceTile extends ConsumerWidget {
                 onActivate: onOpen,
                 child: Hero(
                   tag: seanceHeroTag(s),
+                  flightShuttleBuilder: seanceHeroShuttle,
                   child: SeanceTicket(
                     seance: s,
                     tint: visual.tint,

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -46,6 +47,23 @@ enum ShareBackground {
 /// Le héros commun au ticket de la bande et à l'image du partage.
 Object seanceHeroTag(Seance seance) => 'seance-ticket:${seance.id}';
 
+/// Le ticket en vol : hors de toute page, il garde le style de texte de
+/// Kinos (sans Material, Flutter souligne le texte en jaune).
+Widget seanceHeroShuttle(
+    BuildContext flightContext,
+    Animation<double> animation,
+    HeroFlightDirection direction,
+    BuildContext fromContext,
+    BuildContext toContext) {
+  final hero = (direction == HeroFlightDirection.push ? toContext : fromContext)
+      .widget as Hero;
+  return Material(
+    type: MaterialType.transparency,
+    child: DefaultTextStyle(
+        style: DefaultTextStyle.of(toContext).style, child: hero.child),
+  );
+}
+
 /// Ouvre le partage de la séance [index] de [seances], en plein cadre :
 /// l'image telle qu'elle sera enregistrée, ses réglages dessous ; ← et →
 /// passent à la séance voisine.
@@ -92,8 +110,13 @@ class SeanceStory extends StatelessWidget {
     this.poster,
     this.background = ShareBackground.blur,
     this.backdrop,
+    this.posterSize,
     super.key,
   });
+
+  /// La part de l'affiche, de la plus petite (0) à entière (1) ; null :
+  /// tout ce que le texte laisse, l'affiche jamais rognée pour rien.
+  final double? posterSize;
 
   final SeanceVisual visual;
 
@@ -171,14 +194,28 @@ class SeanceStory extends StatelessWidget {
       );
     }
 
-    final letter =
-        review != null && review.length > AppHistoryLayout.storyLongReview;
-    final ticketSize = Size(size.width * .84, size.height * .89);
+    final room = Size(size.width * .84, size.height * .89);
+    final torn = s.venue == SeanceVenue.cinema;
+    final needed = storyStubHeight(s,
+        width: room.width,
+        torn: torn,
+        review: review,
+        reviewCut: reviewCut,
+        showStars: stars,
+        bigStars: show == ShareShow.rating);
+    final natural = naturalTicketCut(room.width);
+    final smallest = room.height * AppHistoryLayout.storyMinCut;
+    // Une critique trop longue même sous la plus petite affiche : la
+    // lettre (vignette, critique en pleine page), sauf réglage à la main.
+    final letter = posterSize == null && room.height - needed < smallest;
     final cut = letter
         ? AppHistoryLayout.letterPoster.height + AppSpacing.xxl
-        : show == ShareShow.rating || review == null
-            ? ticketSize.height * .56
-            : ticketSize.height * .42;
+        : posterSize != null
+            ? ui.lerpDouble(smallest, natural, posterSize!)!
+            : (room.height - needed).clamp(smallest, natural);
+    // Le ticket se resserre quand il y a moins à montrer que de place.
+    final ticketSize =
+        letter ? room : Size(room.width, math.min(room.height, cut + needed));
     return SizedBox.fromSize(
       size: size,
       child: Stack(fit: StackFit.expand, children: [
@@ -186,7 +223,7 @@ class SeanceStory extends StatelessWidget {
         ..._background(image),
         header,
         Align(
-          alignment: const Alignment(0, .55),
+          alignment: const Alignment(0, .4),
           child: SeanceTicket(
             seance: s,
             tint: visual.tint,
@@ -382,6 +419,10 @@ class _SharePageState extends ConsumerState<_SharePage> {
   final _backdrop = <String, int>{};
   ShareBackground _background = ShareBackground.blur;
 
+  /// La taille de l'affiche choisie à la main (cf. [SeanceStory.posterSize]),
+  /// null en automatique.
+  double? _posterSize;
+
   /// Le sens du dernier passage à une séance voisine, pour le glissé.
   int _direction = 1;
   final _pageFocus = FocusNode(debugLabel: 'partage');
@@ -435,6 +476,7 @@ class _SharePageState extends ConsumerState<_SharePage> {
     final (review, cut) = _review(full);
     return SeanceStory(
       poster: _pick(visual.posters, _poster),
+      posterSize: _posterSize,
       background: _background,
       backdrop: _pick(visual.backdrops, _backdrop),
       visual: visual,
@@ -638,6 +680,7 @@ class _SharePageState extends ConsumerState<_SharePage> {
                                 child: Hero(
                                   key: ValueKey(_seance.id),
                                   tag: seanceHeroTag(_seance),
+                                  flightShuttleBuilder: seanceHeroShuttle,
                                   child: ClipRRect(
                                     borderRadius: AppRadii.sheetBorder,
                                     child: FittedBox(
@@ -713,6 +756,25 @@ class _SharePageState extends ConsumerState<_SharePage> {
                 const SizedBox(height: AppSpacing.lg),
               ],
               if (_layout == ShareLayout.ticket) ...[
+                Text('TAILLE DE L\'AFFICHE', style: label),
+                const SizedBox(height: AppSpacing.xs),
+                _Segments<bool>(
+                    value: _posterSize == null,
+                    options: const {true: 'Auto', false: 'À la main'},
+                    onChanged: (auto) => setState(
+                        () => _posterSize = auto ? null : (_posterSize ?? .5))),
+                SizedBox(
+                  width: AppHistoryLayout.sharePanelWidth * .7,
+                  child: Slider(
+                    value: _posterSize ?? .5,
+                    onChanged: _posterSize == null
+                        ? null
+                        : (v) => setState(() => _posterSize = v),
+                    semanticFormatterCallback: (v) =>
+                        'Affiche à ${(v * 100).round()} %',
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
                 Text('FOND', style: label),
                 const SizedBox(height: AppSpacing.xs),
                 _Segments<ShareBackground>(
@@ -778,9 +840,9 @@ class _SharePageState extends ConsumerState<_SharePage> {
                       ? 'Extrait : les phrases entières jusqu\'à '
                           '${AppHistoryLayout.excerptMax} caractères, puis […]. '
                           'Pour choisir le passage : X.'
-                      : 'Entière : au-delà de '
-                          '${AppHistoryLayout.storyLongReview} caractères, '
-                          'l\'affiche rapetisse et la critique prend la place.',
+                      : 'Entière : l\'affiche rapetisse pour lui laisser '
+                          'la place ; trop longue, la critique passe en '
+                          'pleine page.',
                   style: meta),
             ]),
       );
