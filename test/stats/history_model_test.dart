@@ -1,0 +1,153 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:kinos/letterboxd/friends/letterboxd_reviews.dart';
+import 'package:kinos/stats/history/history_model.dart';
+import 'package:kinos/stats/history/history_providers.dart';
+import 'package:kinos/stats/viewing_log.dart';
+
+ViewingEvent _movie(DateTime at,
+        {Set<ViewingSource> sources = const {ViewingSource.letterboxd},
+        int tmdb = 1,
+        int? year}) =>
+    ViewingEvent(
+        identity: 'tmdb:movie:$tmdb',
+        kind: 'movie',
+        title: 'Dune',
+        at: at,
+        tmdbId: tmdb,
+        year: year,
+        sources: sources);
+
+void main() {
+  group('extraits', () {
+    const review = 'Première phrase. Deuxième phrase un peu plus longue ! '
+        'Troisième ? Quatrième.';
+
+    test('phrases entières, ponctuation comprise', () {
+      expect(sentencesOf(review), [
+        'Première phrase.',
+        'Deuxième phrase un peu plus longue !',
+        'Troisième ?',
+        'Quatrième.',
+      ]);
+    });
+
+    test('extrait : phrases entières jusqu\'à la limite, puis […]', () {
+      expect(excerptOf(review, max: 60),
+          'Première phrase. Deuxième phrase un peu plus longue ! […]');
+      expect(excerptOf('Court.', max: 60), 'Court.');
+    });
+
+    test('passage choisi : les sauts deviennent […]', () {
+      final s = sentencesOf(review);
+      expect(passageOf(s, {1, 3}),
+          '[…] Deuxième phrase un peu plus longue ! […] Quatrième.');
+      expect(passageOf(s, {0, 1}),
+          'Première phrase. Deuxième phrase un peu plus longue ! […]');
+      expect(passageOf(s, {}), '');
+    });
+  });
+
+  group('lieu', () {
+    final release = DateTime(2026, 12, 18);
+
+    test('lu dans Kinos : à la maison', () {
+      expect(
+          venueOf(
+              _movie(DateTime(2026, 12, 16), sources: {ViewingSource.kinos}),
+              release: release),
+          SeanceVenue.home);
+    });
+
+    test('Letterboxd seul, en salle depuis peu : au cinéma', () {
+      expect(venueOf(_movie(DateTime(2026, 12, 16)), release: release),
+          SeanceVenue.cinema);
+      expect(venueOf(_movie(DateTime(2027, 3, 1)), release: release),
+          SeanceVenue.cinema);
+    });
+
+    test('Letterboxd seul, longtemps après : ailleurs', () {
+      expect(venueOf(_movie(DateTime(2027, 9, 1)), release: release),
+          SeanceVenue.elsewhere);
+      expect(venueOf(_movie(DateTime(2026, 12, 16))), SeanceVenue.elsewhere);
+    });
+
+    test('le choix à la main l\'emporte', () {
+      expect(
+          venueOf(
+              _movie(DateTime(2026, 12, 16), sources: {ViewingSource.kinos}),
+              chosen: SeanceVenue.cinema),
+          SeanceVenue.cinema);
+    });
+  });
+
+  group('séances spéciales', () {
+    final release = DateTime(2026, 12, 18);
+
+    test('avant-première, jour de sortie, ressortie', () {
+      expect(specialOf(_movie(DateTime(2026, 12, 16)), release: release),
+          (SeanceSpecial.preview, '2 jours avant la sortie'));
+      expect(specialOf(_movie(DateTime(2026, 12, 17)), release: release),
+          (SeanceSpecial.preview, 'la veille de la sortie'));
+      expect(specialOf(_movie(DateTime(2026, 12, 18)), release: release),
+          (SeanceSpecial.openingDay, 'le jour de la sortie'));
+      expect(
+          specialOf(_movie(DateTime(2026, 2, 6)),
+              release: DateTime(2021, 9, 15)),
+          (SeanceSpecial.rerelease, '5 ans après la sortie'));
+      expect(
+          specialOf(_movie(DateTime(2027, 1, 10)), release: release), isNull);
+    });
+  });
+
+  test('sortie française : en salle (type 3), sinon la première sortie', () {
+    expect(
+        frenchRelease({
+          'releaseDate': '2026-12-16',
+          'releases': {
+            'results': [
+              {
+                'iso_3166_1': 'US',
+                'release_dates': [
+                  {'type': 3, 'release_date': '2026-12-16T00:00:00.000Z'}
+                ]
+              },
+              {
+                'iso_3166_1': 'FR',
+                'release_dates': [
+                  {'type': 1, 'release_date': '2026-11-30T00:00:00.000Z'},
+                  {'type': 3, 'release_date': '2026-12-18T00:00:00.000Z'},
+                ]
+              },
+            ]
+          }
+        })?.day,
+        18);
+    expect(
+        frenchRelease({'releaseDate': '2026-12-16'}), DateTime(2026, 12, 16));
+  });
+
+  test('rang des séances et critique du même jour', () {
+    final seances = buildSeances(
+        [
+          _movie(DateTime(2021, 9, 15)),
+          _movie(DateTime(2026, 12, 12), sources: {ViewingSource.kinos}),
+          _movie(DateTime(2026, 12, 16), tmdb: 2),
+        ],
+        chosen: const {},
+        ratingOf: (_) => 8,
+        reviews: {
+          1: LetterboxdReview(
+              id: 'a',
+              slug: 'dune',
+              excerpt: 'Revu.',
+              date: DateTime(2021, 9, 15)),
+        });
+    expect(seances.map((s) => s.event.at.year), [2026, 2026, 2021]);
+    final dune = seances.where((s) => s.event.tmdbId == 1).toList();
+    expect(dune.first.number, 2);
+    expect(dune.first.rewatch, isTrue);
+    expect(dune.first.review, isNull);
+    expect(dune.last.review?.excerpt, 'Revu.');
+  });
+}

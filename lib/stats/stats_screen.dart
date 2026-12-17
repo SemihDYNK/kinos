@@ -1,4 +1,5 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -24,6 +25,7 @@ import 'package:kinos/util/kinos_image.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 
+import 'history/history_section.dart';
 import 'viewing_backfill.dart';
 import 'viewing_log.dart';
 import 'viewing_recorder.dart';
@@ -172,9 +174,14 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
 
   ProviderSubscription<Object?>? _wrapped;
 
+  /// Le jour du ticket au focus dans l'historique : sa case s'allume dans
+  /// « Jour par jour ».
+  final _focusedDay = ValueNotifier<DateTime?>(null);
+
   @override
   void dispose() {
     _wrapped?.close();
+    _focusedDay.dispose();
     super.dispose();
   }
 
@@ -395,7 +402,15 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               detail: 'une case par jour, plus claire quand vous avez '
                   'regardé davantage',
               child: _Calendar(
-                  year: _period.year!, days: stats.days, color: dataColor)),
+                  year: _period.year!,
+                  days: stats.days,
+                  color: dataColor,
+                  highlight: _focusedDay)),
+        HistorySection(
+            events: events!,
+            period: _period,
+            items: byId,
+            focusedDay: _focusedDay),
         if (stats.genres.isNotEmpty)
           section('Genres',
               detail: 'l\'image : votre mieux noté du genre',
@@ -457,10 +472,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ],
         ),
         section('Votre Wrapped $wrappedYear',
-            detail:
-                wrappedAvailable(wrappedYear)
-                    ? null
-                    : 'disponible le $wrappedOpeningDay décembre',
+            detail: wrappedAvailable(wrappedYear)
+                ? null
+                : 'disponible le $wrappedOpeningDay décembre',
             child: wrappedAvailable(wrappedYear)
                 ? Align(
                     alignment: Alignment.centerLeft,
@@ -720,10 +734,16 @@ class _Bars extends StatelessWidget {
 /// au-dessus et une légende en dessous.
 class _Calendar extends StatelessWidget {
   const _Calendar(
-      {required this.year, required this.days, required this.color});
+      {required this.year,
+      required this.days,
+      required this.color,
+      required this.highlight});
   final int year;
   final Color color;
   final Map<DateTime, int> days;
+
+  /// Le jour du ticket au focus dans l'historique, entouré.
+  final ValueListenable<DateTime?> highlight;
 
   /// Le jour [offset] après [from], en jours du calendrier : une Duration
   /// de 24 h glisse d'une heure aux changements d'heure et ne retombe plus
@@ -802,7 +822,28 @@ class _Calendar extends StatelessWidget {
                                         message:
                                             '${DateFormat('EEEE d MMMM', 'fr').format(day)}'
                                             '${seconds > 0 ? ' · ${formatHours(seconds)}' : ''}',
-                                        child: cell(_alpha(seconds, top)),
+                                        child: ValueListenableBuilder(
+                                          valueListenable: highlight,
+                                          builder: (context, focused, child) =>
+                                              focused == day
+                                                  ? DecoratedBox(
+                                                      position:
+                                                          DecorationPosition
+                                                              .foreground,
+                                                      decoration: BoxDecoration(
+                                                        border: Border.all(
+                                                            color:
+                                                                AppColors.focus,
+                                                            width: 2),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(
+                                                                    size / 5),
+                                                      ),
+                                                      child: child)
+                                                  : child!,
+                                          child: cell(_alpha(seconds, top)),
+                                        ),
                                       ),
                               );
                             }),

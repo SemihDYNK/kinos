@@ -43,7 +43,12 @@ class WrappedPage {
 
 /// Le dossier des exports : les images de l'utilisateur (Images, Pictures),
 /// puis `Kinos/Wrapped <année>`.
-Future<Directory> wrappedExportDirectory(int year) async {
+Future<Directory> wrappedExportDirectory(int year) =>
+    kinosPicturesDirectory('Wrapped $year');
+
+/// Un dossier `Kinos/<name>` dans les images de l'utilisateur, créé au
+/// besoin.
+Future<Directory> kinosPicturesDirectory(String name) async {
   String? pictures;
   if (Platform.isLinux) {
     try {
@@ -56,7 +61,7 @@ Future<Directory> wrappedExportDirectory(int year) async {
       Platform.environment['USERPROFILE'] ??
       Directory.systemTemp.path;
   pictures ??= p.join(home, 'Pictures');
-  final dir = Directory(p.join(pictures, 'Kinos', 'Wrapped $year'));
+  final dir = Directory(p.join(pictures, 'Kinos', name));
   await dir.create(recursive: true);
   return dir;
 }

@@ -1,0 +1,187 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+import 'package:kinos/letterboxd/friends/letterboxd_reviews.dart';
+import 'package:kinos/stats/history/history_model.dart';
+import 'package:kinos/stats/history/history_section.dart' show SeanceVisual;
+import 'package:kinos/stats/history/history_share.dart';
+import 'package:kinos/stats/history/history_ticket.dart';
+import 'package:kinos/stats/viewing_log.dart';
+import 'package:kinos/theme/app_theme.dart';
+
+Seance _seance(
+        {SeanceVenue venue = SeanceVenue.home,
+        SeanceSpecial? special,
+        String? review,
+        bool episode = false,
+        int number = 1}) =>
+    Seance(
+      event: ViewingEvent(
+          identity: 'tmdb:movie:1',
+          kind: episode ? 'episode' : 'movie',
+          title:
+              episode ? 'Le gouffre des malheurs' : 'Dune : Troisième partie',
+          seriesTitle: episode ? 'Severance' : null,
+          season: episode ? 2 : null,
+          episode: episode ? 4 : null,
+          at: DateTime(2026, 12, 16, 21, 4),
+          year: 2026,
+          sources: {
+            venue == SeanceVenue.home
+                ? ViewingSource.kinos
+                : ViewingSource.letterboxd
+          }),
+      venue: venue,
+      number: number,
+      special: special,
+      specialDetail: special == null ? null : '2 jours avant la sortie',
+      rating: episode ? null : 8,
+      review: review == null
+          ? null
+          : LetterboxdReview(id: 'r', slug: 'dune', excerpt: review),
+    );
+
+const _long = 'Villeneuve ferme la boucle sans chercher à plaire, et c’est '
+    'tout à son honneur. Là où la Deuxième partie empilait les morceaux de '
+    'bravoure, celle-ci se resserre sur Paul. Moins de souffle, plus de '
+    'silence. La photographie abandonne l’ocre pour un gris de cendre. Il y a '
+    'des longueurs au milieu, et je ne suis pas sûr que le montage tienne au '
+    'second visionnage. Mais la dernière demi-heure est d’une froideur '
+    'magnifique. Je ressors lessivé, et un peu ébloui.';
+
+/// Rend les tickets dans une image (pour les regarder), et vérifie
+/// qu'aucun ne déborde.
+void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('fr');
+    // La vraie police : les débordements mesurés sont ceux de Kinos.
+    final inter = FontLoader('Inter')
+      ..addFont(File('assets/fonts/inter/Inter-VariableFont_opsz_wght.ttf')
+          .readAsBytes()
+          .then((b) => ByteData.view(b.buffer)));
+    await inter.load();
+  });
+
+  testWidgets('les tickets se composent sans déborder', (tester) async {
+    tester.view.physicalSize = const Size(2400, 2200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const tint = Color(0xFF7A3418);
+    const compact =
+        Size(AppHistoryLayout.ticketWidth, AppHistoryLayout.ticketHeight);
+    const wide =
+        Size(AppHistoryLayout.wideWidth, AppHistoryLayout.ticketHeight);
+    Widget ticket(Seance s, {Size size = compact, TicketLayout? layout}) =>
+        SeanceTicket(
+            seance: s,
+            tint: tint,
+            layout: layout ?? TicketLayout.compact,
+            size: size,
+            serial: 'N° 2026-0112',
+            review: s.review?.excerpt,
+            more: s.review != null);
+    final key = GlobalKey();
+    SeanceVisual visual(Seance s) => SeanceVisual(seance: s, tint: tint);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        backgroundColor: AppColors.background,
+        body: RepaintBoundary(
+          key: key,
+          child: ColoredBox(
+            color: AppColors.background,
+            child: Padding(
+              padding: const EdgeInsets.all(40),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(spacing: 24, runSpacing: 40, children: [
+                      ticket(_seance()),
+                      ticket(_seance(episode: true)),
+                      ticket(_seance(venue: SeanceVenue.elsewhere)),
+                      ticket(_seance(venue: SeanceVenue.cinema, number: 3)),
+                      ticket(_seance(
+                          venue: SeanceVenue.cinema,
+                          special: SeanceSpecial.preview)),
+                      ticket(_seance(
+                          venue: SeanceVenue.cinema,
+                          special: SeanceSpecial.openingDay)),
+                      ticket(_seance(
+                          venue: SeanceVenue.cinema,
+                          special: SeanceSpecial.rerelease)),
+                      ticket(
+                          _seance(
+                              venue: SeanceVenue.cinema,
+                              special: SeanceSpecial.preview,
+                              review: _long),
+                          size: wide,
+                          layout: TicketLayout.wide),
+                    ]),
+                    const SizedBox(height: 40),
+                    Wrap(spacing: 24, children: [
+                      for (final show in ShareShow.values)
+                        SizedBox(
+                          width: 270,
+                          height: 480,
+                          child: FittedBox(
+                            child: SizedBox.fromSize(
+                              size: AppHistoryLayout.storyDesign,
+                              child: SeanceStory(
+                                visual: visual(_seance(
+                                    venue: SeanceVenue.cinema,
+                                    special: SeanceSpecial.preview,
+                                    review: _long)),
+                                layout: ShareLayout.ticket,
+                                show: show,
+                                review: show == ShareShow.both
+                                    ? excerptOf(_long)
+                                    : _long,
+                                reviewCut: show == ShareShow.both,
+                                serial: 'N° 2026-0112',
+                              ),
+                            ),
+                          ),
+                        ),
+                      SizedBox(
+                        width: 270,
+                        height: 480,
+                        child: FittedBox(
+                          child: SizedBox.fromSize(
+                            size: AppHistoryLayout.storyDesign,
+                            child: SeanceStory(
+                              visual: visual(_seance(
+                                  venue: SeanceVenue.cinema,
+                                  special: SeanceSpecial.openingDay,
+                                  review: _long)),
+                              layout: ShareLayout.poster,
+                              show: ShareShow.both,
+                              review: excerptOf(_long, max: 150),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ]),
+                  ]),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    final out = Platform.environment['HISTORY_TICKETS_PNG'];
+    if (out == null) return;
+    await tester.runAsync(() async {
+      final boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage();
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      await File(out).writeAsBytes(bytes!.buffer.asUint8List());
+    });
+  });
+}

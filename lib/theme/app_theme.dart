@@ -991,6 +991,145 @@ abstract final class AppStatsLayout {
   static const twoColumnsMinWidth = 760.0;
 }
 
+/// Les tailles de texte d'un ticket de l'historique.
+class TicketMetrics {
+  const TicketMetrics(
+      {required this.date,
+      required this.title,
+      required this.stars,
+      required this.label,
+      required this.review,
+      required this.inset,
+      required this.gap});
+  final double date;
+  final double title;
+  final double stars;
+  final double label;
+  final double review;
+
+  /// Marge du talon ; écart entre ses lignes.
+  final double inset;
+  final double gap;
+}
+
+/// Historique des séances (page Statistiques) : les tickets, leurs
+/// matières et leur partage. Validé le 17 décembre 2026 (maquette
+/// `kinos-historique-maquette.html`, piste A, matières).
+abstract final class AppHistoryLayout {
+  /// Ticket simple (vertical) et ticket avec critique (double largeur) ;
+  /// [cut] : hauteur de la perforation depuis le haut.
+  static const ticketWidth = 240.0;
+  static const wideWidth = 560.0;
+  static const ticketHeight = 470.0;
+  static const cut = 330.0;
+  static const radius = 16.0;
+  static const notch = 11.0;
+  static const windowInset = 10.0;
+  static const windowRadius = 10.0;
+  static const stubInset = 18.0;
+  static const widePosterWidth = 200.0;
+
+  /// Écart entre deux tickets ; colonne du nom du mois.
+  static const gap = 24.0;
+  static const monthColumn = 28.0;
+
+  /// Bord déchiré des billets de cinéma : dents de [toothWidth] sur
+  /// [toothHeight].
+  static const toothWidth = 12.0;
+  static const toothHeight = 8.0;
+
+  /// Perforation : tirets (Kinos) ou points (cinéma).
+  static const dash = 5.0;
+  static const dashGap = 4.0;
+  static const dot = 1.6;
+  static const dotGap = 5.0;
+
+  /// Critique dans la bande : coupée à [reviewLines] lignes ; au-delà de
+  /// [longReview] caractères, « Lire la suite ».
+  static const reviewLines = 7;
+  static const longReview = 260;
+
+  /// Partage : extrait automatique (phrases entières jusqu'à
+  /// [excerptMax] caractères) ; au-delà de [storyLongReview] caractères
+  /// de critique, l'affiche rapetisse et le texte prend la place.
+  static const excerptMax = 240;
+  static const storyLongReview = 420;
+  static const storyVeryLongReview = 1400;
+
+  /// L'image partagée : composée à [storyDesign], rendue en [storyExport]
+  /// (story 9:16).
+  static const storyDesign = Size(540, 960);
+  static const storyExport = Size(1080, 1920);
+
+  /// Cinéma présumé : une séance sans lecture à la maison, dans les
+  /// [cinemaWindowDays] jours qui suivent la sortie en salle (la
+  /// chronologie des médias française n'ouvre pas la VOD avant quatre
+  /// mois). Ressortie : vu en salle [rereleaseYears] ans après la sortie.
+  static const cinemaWindowDays = 120;
+  static const rereleaseYears = 2;
+
+  /// Reflet des matières, en part de la largeur du ticket : au repos (et
+  /// dans l'image exportée), puis suivant la souris.
+  static const sheenRest = .3;
+  static const sheenSpread = .3;
+
+  /// Verre irisé (avant-première) : décalages de teinte et opacité.
+  static const holoHues = [40.0, 150.0, 250.0];
+  static const holoLightness = .74;
+  static const holoSaturation = .8;
+  static const holoAlpha = .2;
+  static const holoStripeAlpha = .03;
+  static const holoStripeGap = 5.0;
+
+  /// Métal satiné (jour de sortie) : stries et bande de lumière.
+  static const satinLineAlpha = .06;
+  static const satinBandAlpha = .4;
+  static const satinSaturation = .14;
+
+  /// Tirage argentique (ressortie) : sépia, grain, vignettage.
+  static const sepia = <double>[
+    .393 * .7 + .3, .769 * .7, .189 * .7, 0, 0, //
+    .349 * .7, .686 * .7 + .3, .168 * .7, 0, 0, //
+    .272 * .7, .534 * .7, .131 * .7 + .3, 0, 0, //
+    0, 0, 0, 1, 0,
+  ];
+  static const vignetteAlpha = .35;
+
+  /// Grain du papier (cinéma) : un point tous les [grainStep] px.
+  static const grainStep = 3.0;
+  static const grainAlpha = .07;
+
+  /// Ailleurs : l'image moins saturée.
+  static const elsewhereSaturation = .55;
+
+  /// Verre du ticket : la teinte du film, de haut en bas.
+  static const glassLightness = [.3, .16, .09];
+  static const glassSaturation = .5;
+  static const glassAlpha = [.55, .72, .9];
+  static const frostBlur = 22.0;
+
+  /// Tailles des textes d'un ticket selon sa mise en page.
+  static const compact = TicketMetrics(
+      date: 34, title: 13, stars: 15, label: 10, review: 14, inset: 18, gap: 6);
+  static const wide = TicketMetrics(
+      date: 40, title: 22, stars: 18, label: 10, review: 15, inset: 22, gap: 8);
+  static const story = TicketMetrics(
+      date: 64, title: 19, stars: 24, label: 11, review: 17, inset: 24, gap: 10);
+  static const letter = TicketMetrics(
+      date: 30, title: 18, stars: 16, label: 10, review: 15, inset: 22, gap: 8);
+
+  /// Note seule, en grand, dans le talon de l'image partagée.
+  static const bigStars = 46.0;
+
+  /// Le ticket « lettre » (critique longue) : la vignette de l'affiche.
+  static const letterPoster = Size(84, 126);
+
+  /// Fond de l'aperçu de partage.
+  static const shareBackdropBlur = 60.0;
+  static const shareBackdropDim = .65;
+  static const sharePanelWidth = 420.0;
+}
+
 /// Page « Prochainement ».
 abstract final class AppUpcomingLayout {
   /// Hauteur du bandeau, en part de la hauteur de la fenêtre, bornée.

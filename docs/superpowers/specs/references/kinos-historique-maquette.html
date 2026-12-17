@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Kinos — Historique des séances (Statistiques)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  Maquette : section « Historique » de la page Statistiques.
+  Trois pistes (A · Bande, B · Carnet, C · Guichet), chacune en deux états :
+  la page, et le ticket ouvert pour le partage.
+  Les affiches sont des dégradés (aucune image réelle) ; les critiques, les
+  heures et la séance de 2021 sont fictives. Données de départ réelles :
+  Dune : Troisième partie 16/12 ★★★★ (Letterboxd), Dune : Deuxième partie
+  15/12 ★★★★★, Dune 12/12 ★★★★.
+  Lien direct : #v=B&p=share
+-->
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0a0a0a;color:#fafafa;font:15px/1.45 Inter,system-ui,sans-serif;padding:20px}
+nav{display:flex;gap:24px;flex-wrap:wrap;align-items:center;max-width:1600px;margin:0 auto 14px}
+.grp{display:flex;gap:4px;padding:4px;border:1px solid #ffffff1c;border-radius:99px}
+nav button{all:unset;cursor:pointer;padding:7px 16px;border-radius:99px;color:#ffffffb0}
+nav button:hover{color:#fff}nav button:focus-visible{outline:2px solid #fff}
+nav button[aria-pressed=true]{background:#ffffff22;color:#fff}
+#note{max-width:1600px;margin:14px auto 0;color:#ffffffbf}
+#note p{max-width:90ch;margin-bottom:8px}
+#wrap{max-width:1600px;margin:auto;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:10px}
+#s{width:1920px;height:1080px;position:absolute;transform-origin:0 0;background:#0a0a0a;overflow:hidden}
+.abs{position:absolute}
+.row{display:flex;align-items:center}
+
+/* ---- page ---- */
+.rail{position:absolute;left:12px;top:228px;width:68px;height:574px;border-radius:99px;background:#1c1e20cc;
+ border:1px solid #ffffff14;border-top-color:#ffffff38;display:flex;flex-direction:column;align-items:center;gap:30px;padding-top:28px;color:#ffffffa0;font-size:20px}
+.rail b{font:800 30px Inter,sans-serif;color:#fff}
+.rail .on{color:#fff;background:#ffffff1f;border-radius:99px;width:46px;height:46px;display:grid;place-items:center;margin:-11px 0}
+.h2{font-size:22px;font-weight:600}.h2 small{font-size:14px;font-weight:400;color:#8a8a8a;margin-left:8px}
+.days{display:grid;grid-template-columns:repeat(53,30px);grid-auto-flow:column;grid-template-rows:repeat(7,30px);gap:3px}
+.days i{border-radius:4px;background:#ffffff0d}
+.days i.l1{background:#5a3a36}.days i.l2{background:#7a4c46}.days i.l3{background:#a8706a}
+.days i.sel{outline:2px solid #fafafa;outline-offset:2px}
+.chip{display:inline-block;padding:5px 13px;border-radius:99px;border:1px solid #ffffff26;font-size:13px;color:#fafafa;margin-right:8px;white-space:nowrap}
+.chip.on{background:#fafafa;color:#0a0a0a;border-color:#fafafa}
+.kbd{font-size:12px;color:#8a8a8a}.kbd b{font-weight:500;border:1px solid #ffffff30;border-radius:5px;padding:0 5px;margin:0 2px;color:#cfcfcf}
+.month{font-size:13px;letter-spacing:.22em;color:#8a8a8a;text-transform:uppercase}
+
+/* ---- affiches (dégradés) ---- */
+.art{position:absolute;inset:0;overflow:hidden}
+.art .lg{position:absolute;left:0;right:0;text-align:center;color:#fff}
+.dune3{background:radial-gradient(circle at 50% 36%,#f3d9b0 0 8%,#d06a35 9% 13%,#0000 30%),linear-gradient(#120505,#4a150a 48%,#a8461d 70%,#5a1d0b 86%,#1a0805)}
+.dune2{background:radial-gradient(circle at 50% 52%,#fff6df 0 17%,#f6b040 25%,#c4501a 44%,#3a120a 72%),#200805}
+.dune1{background:linear-gradient(#6f7f88,#b9a98d 44%,#b07a44 58%,#6a3b1b 76%,#22140b)}
+.sev{background:radial-gradient(70% 40% at 50% 92%,#0f1d23,#0000),linear-gradient(#eef3f4,#bfd0d4 48%,#6a8a92 72%,#1b2a31)}
+.pdays{background:radial-gradient(60% 30% at 70% 30%,#e6c682aa,#0000),linear-gradient(#0e2626,#1f5a52 48%,#c9a66a 78%,#2a2010)}
+.lgDune{top:11%;font-weight:200;letter-spacing:.45em;font-size:.09em;padding-left:.45em}
+.lgSev{bottom:10%;font-weight:800;letter-spacing:-.03em;font-size:.095em;color:#0d181d}
+.lgPerf{bottom:10%;font-weight:300;font-style:italic;font-size:.09em;color:#f4ead6}
+.sub{display:block;font-size:.3em;letter-spacing:.35em;margin-top:.6em;font-weight:500}
+
+/* ---- tickets de verre ---- */
+.tk{position:absolute;--cut:300px;--n:11px;border-radius:16px;overflow:hidden;color:#fafafa;
+ -webkit-mask:radial-gradient(circle var(--n) at 0 var(--cut),#0000 96%,#000),radial-gradient(circle var(--n) at 100% var(--cut),#0000 96%,#000);
+ -webkit-mask-composite:source-in;mask-composite:intersect}
+.tk.h{-webkit-mask:radial-gradient(circle var(--n) at var(--cut) 0,#0000 96%,#000),radial-gradient(circle var(--n) at var(--cut) 100%,#0000 96%,#000);-webkit-mask-composite:source-in;mask-composite:intersect}
+.tk .fr{position:absolute;inset:-40px;filter:blur(22px) saturate(1.1)}
+.tk .gl{position:absolute;inset:0;background:linear-gradient(hsla(var(--h),55%,30%,.55),hsla(var(--h),50%,16%,.72) 55%,hsla(var(--h),45%,9%,.9))}
+.tk .rim{position:absolute;inset:0;border-radius:16px;border:1.2px solid #ffffff14;border-top-color:#ffffff5c;pointer-events:none;
+ box-shadow:inset 0 -26px 40px -30px hsla(var(--h),70%,75%,.45)}
+.tk .rim:before{content:"";position:absolute;left:10%;top:-1px;width:34%;height:2px;border-radius:2px;background:radial-gradient(closest-side,hsla(var(--h),90%,85%,.95),#0000)}
+.tk .win{position:absolute;left:10px;top:10px;right:10px;border-radius:10px;overflow:hidden;box-shadow:0 10px 24px #00000059;font-size:220px}
+.tk .perf{position:absolute;left:18px;right:18px;top:var(--cut);border-top:2px dashed #ffffff52}
+.tk.h .perf{left:var(--cut);right:auto;top:18px;bottom:18px;border-top:0;border-left:2px dashed #ffffff52}
+.tk .stub{position:absolute;left:18px;right:18px;bottom:16px}
+.lab{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#ffffffa8}
+.date{font-weight:700;letter-spacing:-.02em;line-height:1}
+.stars{letter-spacing:.08em;color:#fafafa;white-space:nowrap}
+.stars .off{color:#ffffff38}
+.src{font-size:11px;color:#ffffffbf}
+.bar{height:20px;background:repeating-linear-gradient(90deg,#fafafae6 0 2px,#0000 2px 4px,#fafafae6 4px 5px,#0000 5px 8px,#fafafae6 8px 11px,#0000 11px 13px);opacity:.9}
+.tag{display:inline-block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;padding:3px 8px;border-radius:99px;border:1px solid #ffffff52;color:#fff}
+.quote{font-size:15px;line-height:1.5;color:#fafafa}
+.quote:before{content:"« "}.quote:after{content:" »"}
+.focus{outline:2px solid #fafafa;outline-offset:5px;border-radius:18px;position:absolute;pointer-events:none}
+.hov{box-shadow:0 0 0 1px #ffffff55}
+.fade{position:absolute;top:0;bottom:0;width:180px;background:linear-gradient(90deg,#0a0a0a00,#0a0a0a)}
+
+/* sortes de tickets */
+.mark{position:absolute;z-index:2;font-size:10px;letter-spacing:.18em;text-transform:uppercase;padding:4px 9px;border-radius:99px;background:#0a0a0a8c;backdrop-filter:blur(8px);border:1px solid #ffffff2e;color:#fafafa}
+.mark b{font-weight:800;letter-spacing:0;margin-right:2px}
+.tk.else .gl{background:linear-gradient(#26262ad0,#161618ee 55%,#0e0e10f5)}
+.tk.else .win{filter:saturate(.55) brightness(.85)}
+.tk.cine .gl{background:linear-gradient(hsla(var(--h),28%,22%,.88),hsla(var(--h),22%,12%,.95) 55%,hsla(var(--h),20%,8%,.98))}
+.tk.cine .grain{position:absolute;inset:0;background-image:radial-gradient(#ffffff16 .8px,#0000 1px);background-size:3px 3px}
+.tk.cine .perf{border-top:3px dotted #ffffff70}
+.tk.cine:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:9px;z-index:3;background:conic-gradient(from 135deg at 50% 0,#0a0a0a 90deg,#0000 0) 0 0/12px 9px repeat-x}
+.tk.cine .mark{border-style:dashed;background:#0000}
+.foil{position:absolute;left:0;right:0;height:28px;mix-blend-mode:screen;opacity:.85;background:linear-gradient(100deg,#0000 4%,hsla(var(--h),70%,70%,.45) 18%,hsla(calc(var(--h) + 60),60%,78%,.5) 36%,hsla(calc(var(--h) - 40),70%,80%,.55) 56%,hsla(calc(var(--h) + 120),50%,80%,.35) 76%,#0000 94%)}
+.seal{color:#fafafae6;filter:drop-shadow(0 1px 0 #0008) drop-shadow(0 -1px 0 #fff3);z-index:2}
+.clamp{display:-webkit-box;-webkit-line-clamp:var(--l);-webkit-box-orient:vertical;overflow:hidden}
+.clamp:after{content:""}
+.more{margin-top:8px;font-size:13px;color:#fafafa}
+.cap{position:absolute;font-size:13px;color:#8a8a8a;line-height:1.45}.cap b{color:#fafafa;font-weight:600;display:block;font-size:15px;margin-bottom:4px}
+.cbar{position:absolute;display:flex;align-items:center;gap:18px;padding:10px 12px 10px 22px;border-radius:99px;background:#1c1e20d0;backdrop-filter:blur(28px);border:1px solid #ffffff1a;border-top-color:#ffffff4d;box-shadow:0 20px 60px #000a;font-size:14px;white-space:nowrap}
+.cbar .lab{color:#8a8a8a}
+.arrow{position:absolute;width:56px;height:56px;border-radius:99px;display:grid;place-items:center;font-size:22px;background:#1c1e20b0;border:1px solid #ffffff1a;border-top-color:#ffffff40}
+.sent{background:#fafafa2e;border-radius:4px;box-shadow:0 0 0 2px #fafafa2e}
+/* traitements des séances spéciales */
+.spstub{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(115deg,hsl(var(--h),32%,80%),hsl(calc(var(--h) + 25),38%,92%) 38%,hsl(var(--h),28%,72%) 68%,hsl(calc(var(--h) - 20),34%,86%))}
+.spstub:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,#0000 30%,#ffffffc0 46%,#0000 62%);mix-blend-mode:soft-light}
+.tk.sp-talon .stub,.tk.sp-talon .stub .lab,.tk.sp-talon .stub .src,.tk.sp-talon .stub .stars,.tk.sp-talon .stub .quote{color:#141414}
+.tk.sp-talon .stub .off{color:#14141433}.tk.sp-talon .stub .tag{color:#141414;border-color:#14141455}
+.tk.sp-talon .stub .bar{filter:invert(1)}
+.nolieu .mark{display:none}.tk.sp-talon .perf{border-top-color:#ffffffaa}
+.tk.sp-talon:after{background:conic-gradient(from 135deg at 50% 0,#0a0a0a 90deg,#0000 0) 0 0/12px 9px repeat-x}
+.mat{position:absolute;inset:0;pointer-events:none}
+/* Matières des séances spéciales. --mx (0–1) suit la souris au survol, ou le focus ; l'image exportée le fige à .3 */
+.k-ap .mat{background:
+ linear-gradient(115deg,#0000 calc(var(--mx,.3)*100% - 30%),hsla(calc(var(--h) + 40),85%,72%,.2) calc(var(--mx,.3)*100% - 14%),hsla(calc(var(--h) + 150),70%,72%,.17) calc(var(--mx,.3)*100%),hsla(calc(var(--h) + 250),75%,78%,.2) calc(var(--mx,.3)*100% + 14%),#0000 calc(var(--mx,.3)*100% + 30%)),
+ repeating-linear-gradient(115deg,#ffffff08 0 1px,#0000 1px 5px);mix-blend-mode:color-dodge;transition:background .2s}
+.k-ap.sp-matiere .win{box-shadow:0 0 0 1px hsla(calc(var(--h) + 150),60%,80%,.35),0 10px 24px #00000059}
+.k-ap.sp-matiere .rim:before{width:46%;background:radial-gradient(closest-side,hsla(calc(var(--h) + 150),90%,85%,.95),#0000)}
+.k-sortie .mat{background:
+ linear-gradient(100deg,#0000 calc(var(--mx,.3)*100% - 22%),#ffffff66 calc(var(--mx,.3)*100%),#0000 calc(var(--mx,.3)*100% + 22%)),
+ repeating-linear-gradient(0deg,#ffffff10 0 1px,#0000 1px 2px),linear-gradient(#ffffff14,#0000 40%,#ffffff0a);mix-blend-mode:overlay}
+.k-sortie.sp-matiere .gl{background:linear-gradient(hsla(var(--h),14%,36%,.9),hsla(var(--h),10%,18%,.95) 55%,hsla(var(--h),8%,11%,.98))}
+.k-sortie.sp-matiere .rim{border-color:#ffffff40;border-top-color:#ffffffbb;box-shadow:inset 0 -26px 40px -30px #ffffff70}
+.k-sortie.sp-matiere .date{text-shadow:0 1px 0 #ffffff55,0 -1px 0 #00000099}
+.k-re.sp-matiere .win,.k-re.sp-matiere .fr{filter:sepia(.7) saturate(.55) contrast(1.08) brightness(.95)}
+.k-re.sp-matiere .win{box-shadow:0 0 0 5px #efe6d41f,0 10px 24px #00000059}
+.k-re.sp-matiere .gl{background:linear-gradient(hsla(35,22%,24%,.9),hsla(32,18%,12%,.96) 55%,hsla(30,16%,8%,.98))}
+.k-re .mat{background:radial-gradient(#0000 55%,#00000055),radial-gradient(#fff3e01c .9px,#0000 1.2px) 0 0/4px 4px,repeating-linear-gradient(8deg,#ffffff06 0 1px,#0000 1px 7px)}
+/* menu contextuel */
+.menu{position:absolute;width:300px;padding:8px;border-radius:16px;background:#1c1e20eb;border:1px solid #ffffff1a;border-top-color:#ffffff40;box-shadow:0 20px 50px #000a;font-size:15px}
+.menu div{display:flex;justify-content:space-between;padding:9px 12px;border-radius:10px}
+.menu div:first-child{background:#ffffff1a}
+.menu span{color:#8a8a8a;font-size:13px}
+.menu hr{border:0;border-top:1px solid #ffffff14;margin:6px 8px}
+
+/* fenêtre de partage */
+.scrim{position:absolute;inset:0;background:#000000b8}
+.kwin{position:absolute;border-radius:28px;overflow:hidden;background:#141414;border:1px solid #ffffff1a;border-top-color:#ffffff40;box-shadow:0 40px 120px #000}
+.kwin .band{position:absolute;left:0;right:0;top:0;height:260px}
+.kwin .band:after{content:"";position:absolute;inset:0;background:linear-gradient(#14141400,#141414)}
+.opt{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #ffffff12;font-size:15px}
+.sw{width:40px;height:22px;border-radius:99px;background:#fafafa;position:relative}.sw:after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:99px;background:#0a0a0a}
+.sw.off{background:#ffffff2e}.sw.off:after{left:3px;right:auto;background:#fafafa}
+.seg{display:flex;gap:4px;padding:4px;border-radius:99px;border:1px solid #ffffff1f}
+.seg span{padding:6px 14px;border-radius:99px;font-size:13px;color:#ffffffb0}.seg span.on{background:#ffffff22;color:#fff}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:12px 22px;border-radius:99px;font-size:15px;font-weight:500;border:1px solid #ffffff26;border-top-color:#ffffff55}
+.btn.play{background:#fafafa;color:#0a0a0a}
+.btn .kbd b{color:inherit}
+</style></head><body>
+<nav>
+<div class="grp" data-k="v"><button data-v="A">A · Bande</button><button data-v="B">B · Carnet</button><button data-v="C">C · Guichet</button></div>
+<div class="grp" data-k="p"><button data-v="">La page</button><button data-v="kinds">Les sortes de tickets</button><button data-v="mat">Matières de près</button><button data-v="share">Partage</button><button data-v="exports">Exemples d’export</button></div>
+</nav>
+<div id="wrap"><div id="s"></div></div><div id="note"></div>
+<script>
+const st={v:'A',p:'',sp:'matiere',img:'ticket',c:'both',r:'auto',pick:[2,5],lieu:1,nom:0};
+/* --- les séances (la plus récente d'abord) --- */
+const S=[
+ {id:'d3',art:'dune3',h:14,t:'Dune : Troisième partie',y:2026,lg:'DUNE',sub:'TROISIÈME PARTIE',lgc:'lgDune',d:'16',dw:'MER.',m:'DÉC.',
+  stars:4,src:'Letterboxd',where:'Vu au cinéma',kind:'cine',sp:'Avant-première',spk:'ap',spd:'2 jours avant la sortie',time:null,
+  rev:'Villeneuve ferme la boucle sans chercher à plaire, et c’est tout à son honneur. Là où la Deuxième partie empilait les morceaux de bravoure, celle-ci se resserre sur Paul, sur ce qu’il est devenu et sur le prix de la prophétie. Moins de souffle, plus de silence. La photographie abandonne l’ocre pour un gris de cendre qui colle au propos, et la musique ose enfin se taire pendant de longues minutes. Il y a des longueurs au milieu, un personnage secondaire sacrifié trop vite, et je ne suis pas sûr que le montage tienne au second visionnage. Mais la dernière demi-heure est d’une froideur magnifique : pas de triomphe, pas de consolation, juste un homme seul devant ce qu’il a déclenché. Je ressors lessivé, et un peu ébloui.',no:'0112'},
+ {id:'d2',art:'dune2',h:26,t:'Dune : Deuxième partie',y:2024,lg:'DUNE',sub:'DEUXIÈME PARTIE',lgc:'lgDune',d:'15',dw:'MAR.',m:'DÉC.',
+  stars:5,src:'Note Kinos',where:'Dans Kinos',kind:'kinos',time:'21:04 → 23:50',no:'0111'},
+ {id:'sv',art:'sev',h:192,t:'Severance',ep:'S2 · É4',et:'Le gouffre des malheurs',lg:'severance',lgc:'lgSev',d:'14',dw:'LUN.',m:'DÉC.',
+  stars:0,src:'',where:'Dans Kinos',kind:'kinos',time:'22:10 → 22:58',tag:'Épisode',no:'0110'},
+ {id:'d1',art:'dune1',h:30,t:'Dune',y:2021,lg:'DUNE',lgc:'lgDune',d:'12',dw:'SAM.',m:'DÉC.',
+  stars:4,src:'Letterboxd',where:'Dans Kinos',kind:'kinos',time:'20:30 → 23:05',tag:'Revu · 3ᵉ',first:'1ʳᵉ séance le 15 sept. 2021',no:'0109'},
+ {id:'pd',art:'pdays',h:168,t:'Perfect Days',y:2023,lg:'Perfect Days',lgc:'lgPerf',d:'8',dw:'MAR.',m:'DÉC.',
+  stars:3.5,src:'Letterboxd',where:'Dans Kinos',kind:'kinos',time:'18:40 → 20:44',
+  rev:'Les arbres, les cassettes, ce dernier plan en voiture. Rien ne se passe, tout arrive.',no:'0108'},
+];
+const SN=[ // novembre, pour le Guichet
+ {art:'dune1',h:30,lg:'DUNE',lgc:'lgDune',d:'29',m:'NOV.',stars:4},{art:'sev',h:192,lg:'severance',lgc:'lgSev',d:'27',m:'NOV.',stars:0,ep:'S2 · É3'},
+ {art:'pdays',h:168,lg:'Perfect Days',lgc:'lgPerf',d:'23',m:'NOV.',stars:4.5},{art:'dune2',h:26,lg:'DUNE',lgc:'lgDune',d:'21',m:'NOV.',stars:5},
+ {art:'sev',h:192,lg:'severance',lgc:'lgSev',d:'20',m:'NOV.',stars:0,ep:'S2 · É2'},{art:'dune3',h:14,lg:'DUNE',lgc:'lgDune',d:'14',m:'NOV.',stars:3},
+ {art:'pdays',h:168,lg:'Perfect Days',lgc:'lgPerf',d:'9',m:'NOV.',stars:4},{art:'dune1',h:30,lg:'DUNE',lgc:'lgDune',d:'2',m:'NOV.',stars:3.5}];
+
+const stars=(n,sz)=>{if(!n)return`<span class="src" style="font-size:${sz*.8}px">sans note</span>`;let h='';for(let i=1;i<=5;i++)h+=i<=n?'★':(i-.5==n?'½':'<span class="off">★</span>');return`<span class="stars" style="font-size:${sz}px">${h}</span>`};
+const art=(f,fs)=>`<div class="art ${f.art}" style="font-size:${fs}px"><div class="lg ${f.lgc}">${f.lg}${f.sub?`<span class="sub">${f.sub}</span>`:''}</div></div>`;
+const glass=f=>`<div class="fr ${f.art}"></div><div class="gl"></div>`;
+const rim='<div class="rim"></div>';
+const title=f=>f.ep?`${f.t} <span style="color:#ffffffa8">· ${f.ep}</span>`:f.t;
+
+/* Extrait : des phrases entières jusqu'à [max] caractères, puis […]. */
+const excerpt=(t,max)=>{if(t.length<=max)return t;const s=t.match(/[^.!?…]+[.!?…]+/g)||[t];let r='';
+ for(const x of s){if((r+x).length>max)break;r+=x}return(r||t.slice(0,max)).trim()+' […]'};
+/* Le sceau d'une séance spéciale, gaufré dans le verre. */
+const seal=(txt,size,css='')=>{const id='c'+Math.random().toString(36).slice(2,7);return`<svg class="seal" viewBox="0 0 100 100" style="width:${size}px;height:${size}px;${css}">
+ <defs><path id="${id}" d="M50 50m-37 0a37 37 0 1 1 74 0a37 37 0 1 1-74 0"/></defs>
+ <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="50" cy="50" r="28" fill="none" stroke="currentColor" stroke-width=".8"/>
+ <text font-size="9.5" letter-spacing="2.2" fill="currentColor" font-weight="600"><textPath href="#${id}">${txt} · ${txt} ·</textPath></text>
+ <text x="50" y="56" font-size="17" text-anchor="middle" fill="currentColor" font-weight="800">★</text></svg>`};
+/* Ce qui distingue les sortes de tickets : marque, grain, bord déchiré, feuille irisée, sceau. */
+function extras(f,cut,big,sx){
+ let h='';
+ if(f.kind=='cine')h+='<div class="grain"></div>';
+ if(f.sp&&st.sp=='sceau'){h+=`<div class="foil" style="top:${cut-14}px"></div>`;
+  h+=seal(f.sp.toUpperCase(),big?150:84,`position:absolute;${sx!=null?'left:'+sx+'px':'right:'+(big?24:16)+'px'};top:${big?cut-180:cut-104}px;transform:rotate(-12deg)`)}
+ if(f.sp&&st.sp=='talon')h+=`<div class="spstub" style="top:${cut}px"></div>`;
+ if(f.sp&&st.sp=='matiere')h+='<div class="mat"></div>';
+ h+=`<div class="mark" style="left:${big?24:18}px;top:${big?24:18}px">${f.kind=='cine'?'Au cinéma':f.kind=='else'?'Ailleurs':'<b>K</b> Kinos'}</div>`;
+ return h}
+const spc=f=>f.sp?` sp-${st.sp} k-${f.spk}`:'';
+
+/* Ticket vertical (A, C, partage) : image en fenêtre, perforation, talon. */
+function tv(f,x,y,w,hh,o={}){
+ const cut=o.cut??Math.round(w*1.5)+20, cls=o.cls||'';
+ let stub=`<div class="stub">
+  <div class="row" style="justify-content:space-between"><span class="lab">${f.sp&&!o.big?f.sp:(f.dw||'')+' '+(f.time?'· '+f.time.split(' ')[0]:'')}</span>${f.tag?`<span class="tag">${f.tag}</span>`:''}</div>
+  <div class="date" style="font-size:${o.big?64:34}px;margin:${o.big?10:6}px 0 ${o.big?10:6}px">${f.d} <span style="font-weight:300">${f.m}</span></div>
+  ${o.title!==false?`<div style="font-size:${o.big?19:13}px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title(f)}</div>`:''}
+  <div class="row" style="justify-content:space-between;margin-top:${o.big?10:6}px">${o.noStars?'<span></span>':stars(f.stars,o.starSize||(o.big?24:15))}<span class="src">${f.src||''}</span></div>
+  ${o.big&&f.sp?`<div class="lab" style="margin-top:10px;color:#fafafa">${f.sp} · ${f.spd}</div>`:''}
+  ${o.big&&f.rev&&o.rev!==false?`<p class="quote" style="margin-top:14px;font-size:${o.rs||17}px">${o.revText||f.rev}</p>${o.revText&&o.revText!=f.rev?'<div class="src" style="margin-top:6px">Critique complète sur Letterboxd</div>':''}`:''}
+  ${o.big?`<div class="row" style="gap:14px;margin-top:18px"><span class="lab">${f.kind=='cine'?'ADMIT ONE · AU CINÉMA':'SÉANCE À LA MAISON · KINOS'}</span><span class="sp" style="flex:1"></span><span class="lab">N° 2026-${f.no}</span></div><div class="bar" style="margin-top:8px"></div>`:''}
+  ${!o.big&&f.rev?'<div class="src" style="margin-top:6px">« Critique sur Letterboxd »</div>':''}
+ </div>`;
+ return`<div class="tk ${cls} ${f.kind||''}${spc(f)}" style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px;--cut:${cut}px;--h:${f.h}">${glass(f)}
+  <div class="win" style="height:${cut-22}px">${art(f,w*1.5)}</div><div class="perf"></div>${extras(f,cut,o.big)}${stub}${rim}</div>`}
+
+/* Ticket double (A) : affiche à gauche, critique à droite, talon commun. */
+function tw(f,x,y,w,hh){
+ const pw=200,cut=hh-120;
+ const long=f.rev.length>260;
+ return`<div class="tk ${f.kind||''}${spc(f)}" style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px;--cut:${cut}px;--h:${f.h}">${glass(f)}
+  <div class="win" style="width:${pw}px;height:${cut-22}px">${art(f,300)}</div>${extras(f,cut,false,pw-60)}
+  <div class="abs" style="left:${pw+34}px;right:22px;top:24px">
+   <div class="row" style="gap:8px">${f.sp?`<span class="tag">${f.sp}</span><span class="src">${f.spd}</span>`:`<span class="src">${f.where}</span>`}</div>
+   <div style="font-size:22px;font-weight:600;margin-top:12px;line-height:1.2">${f.t}</div>
+   <div class="row" style="gap:10px;margin-top:8px">${stars(f.stars,18)}<span class="src">${f.src}</span></div>
+   <p class="quote clamp" style="margin-top:14px;--l:${long?7:9}">${f.rev}</p>
+   ${long?'<div class="more">Lire la suite <span class="kbd"><b>Entrée</b></span></div>':''}</div>
+  <div class="perf"></div>
+  <div class="stub row" style="justify-content:space-between;align-items:flex-end">
+   <div><span class="lab">${f.dw} · ${f.y}</span><div class="date" style="font-size:40px;margin-top:6px">${f.d} <span style="font-weight:300">${f.m}</span></div></div>
+   <div style="width:170px;text-align:right"><span class="lab">N° 2026-${f.no}</span><div class="bar" style="margin-top:8px"></div></div></div>${rim}</div>`}
+
+/* Ticket horizontal (B, partage B) : image à gauche, perforation verticale, talon à droite. */
+function th(f,x,y,w,hh,o={}){
+ const iw=o.iw||Math.round(hh*1.1),cut=w-(o.sw||180),big=o.big;
+ return`<div class="tk h" style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px;--cut:${cut}px;--h:${f.h}">${glass(f)}
+  <div class="win" style="width:${iw}px;bottom:10px">${art(f,iw*1.3)}</div>
+  <div class="abs" style="left:${iw+32}px;right:${w-cut+24}px;top:${big?34:22}px">
+   <div class="row" style="gap:8px">${f.tag?`<span class="tag">${f.tag}</span>`:''}<span class="src">${f.where}${f.time?' · '+f.time:''}</span></div>
+   <div style="font-size:${big?30:21}px;font-weight:600;margin-top:${big?14:8}px;line-height:1.15">${f.t}</div>
+   ${f.ep?`<div style="font-size:${big?18:14}px;color:#ffffffbf;margin-top:2px">${f.ep} · ${f.et}</div>`:`<div class="src" style="margin-top:2px">${f.y}${f.first?' · '+f.first:''}</div>`}
+   <div class="row" style="gap:10px;margin-top:${big?14:8}px">${stars(f.stars,big?24:16)}<span class="src">${f.src}</span></div>
+   ${f.rev&&o.rev!==false?`<p class="quote" style="margin-top:${big?20:10}px;font-size:${big?16:14}px">${f.rev}</p>`:''}
+  </div>
+  <div class="perf"></div>
+  <div class="abs" style="left:${cut+24}px;right:22px;top:${big?34:22}px;bottom:${big?30:20}px;display:flex;flex-direction:column">
+   <span class="lab">${f.dw} · 2026</span>
+   <div class="date" style="font-size:${big?72:46}px;margin-top:8px">${f.d}</div>
+   <div style="font-size:${big?24:16}px;font-weight:300;letter-spacing:.1em">${f.m}</div>
+   <span style="flex:1"></span><span class="lab" style="font-size:9px">N° 2026-${f.no}</span><div class="bar" style="margin-top:6px;height:${big?24:14}px"></div></div>${rim}</div>`}
+
+/* Jour par jour : 16 décembre sélectionné en écho du ticket au focus. */
+function days(x,y,sel){
+ let h='<div class="days">';
+ for(let i=0;i<371;i++){const r=(i*2654435761>>>0)%100,k=r<5?2:r<11?1:r<13?3:0;const dec=i>=343&&i<=351;
+  h+=`<i class="${dec?(i==349?'l3':i==348?'l2':i==347||i==345?'l1':''):(k?'l'+k:'')}${sel&&i==349?' sel':''}"></i>`}h+='</div>';
+ return`<div class="abs" style="left:${x}px;top:${y}px"><div class="h2">Jour par jour<small>une case par jour, plus claire quand vous avez regardé davantage</small></div>
+  <div class="row" style="gap:0;margin:16px 0 8px 32px;color:#8a8a8a;font-size:13px">${'Janv. Févr. Mars Avr. Mai Juin Juil. Août Sept. Oct. Nov. Déc.'.split(' ').map(m=>`<span style="width:${(53*33)/12}px">${m}</span>`).join('')}</div>
+  <div style="margin-left:32px">${h}</div></div>`}
+const rail='<div class="rail"><b>K</b><span>›</span><span>▤</span><span>▭</span><span>➚</span><span>▦</span><span class="on">▥</span><span>⚙</span></div>';
+const win='<div class="row abs" style="top:8px;right:20px;gap:22px;color:#ffffffa0;font-size:18px"><span>_</span><span>▭</span><span>✕</span></div>';
+const filters=on=>['Tout','Films','Épisodes','Ailleurs','Revus','Avec critique'].map(c=>`<span class="chip ${c==on?'on':''}">${c}</span>`).join('');
+
+function pageA(){
+ let h=days(124,30,true);
+ h+=`<div class="abs row" style="left:124px;right:60px;top:350px;justify-content:space-between">
+  <div class="h2" style="font-size:30px">Historique<small style="font-size:15px">chaque séance, la plus récente d’abord · 112 en 2026</small></div>
+  <div class="row">${filters('Tout')}<span class="kbd" style="margin-left:16px"><b>←</b><b>→</b> parcourir · <b>Entrée</b> ouvrir · <b>P</b> partager</span></div></div>`;
+ h+=`<div class="abs month" style="left:124px;top:420px;writing-mode:vertical-rl;transform:rotate(180deg);height:470px;text-align:center;color:#fafafa">Décembre</div>`;
+ const y=420,H=470;
+ h+=tw(S[0],168,y,560,H);
+ h+=`<div class="focus" style="left:168px;top:${y}px;width:560px;height:${H}px"></div>`;
+ h+=tv(S[1],752,y,240,H,{cut:350});
+ h+=tv(S[2],1016,y,240,H,{cut:350});
+ h+=tv(S[3],1280,y,240,H,{cut:350,cls:'hov'});
+ h+=tw(S[4],1544,y,560,H);
+ h+='<div class="fade" style="right:0;top:400px;bottom:150px"></div>';
+ h+=`<div class="menu" style="left:1420px;top:600px"><div>Partager le ticket <span>P</span></div><div style="background:none">Ouvrir la fiche <span>Entrée</span></div><div style="background:none">Changer la date <span>D</span></div><div style="background:none">Noter <span>1 – 5</span></div><hr><div style="background:none">Retirer de l’historique <span>Suppr</span></div></div>`;
+ h+=`<div class="abs kbd" style="left:168px;top:912px">Clic droit sur un ticket : le menu. Au focus, la case du jour s’allume dans « Jour par jour ».</div>`;
+ return h}
+
+function pageB(){
+ let h=days(124,30,true);
+ h+=`<div class="abs row" style="left:124px;right:60px;top:350px;justify-content:space-between">
+  <div class="h2" style="font-size:30px">Historique<small style="font-size:15px">112 séances en 2026</small></div>
+  <div class="row">${filters('Tout')}<span class="kbd" style="margin-left:16px"><b>↑</b><b>↓</b><b>←</b><b>→</b> parcourir · <b>P</b> partager</span></div></div>`;
+ h+=`<div class="abs" style="left:124px;top:420px;width:200px"><div style="font-size:44px;font-weight:700;line-height:1">Déc.</div><div class="src" style="margin-top:8px;font-size:14px">9 séances<br>7 films · 2 épisodes<br>18 h devant l’écran</div></div>`;
+ const c1=340,c2=1110,w=740;
+ h+=th(S[0],c1,420,w,290);
+ h+=`<div class="focus" style="left:${c1}px;top:420px;width:${w}px;height:290px"></div>`;
+ h+=th(S[1],c2,420,w,160);
+ h+=th(S[2],c2,600,w,160);
+ h+=th(S[3],c1,730,w,160);
+ h+=th(S[4],c2,780,w,200);
+ h+=th({...S[1],id:'x',art:'dune2',h:26,d:'3',dw:'JEU.',time:'20:12 → 22:58',stars:5,src:'Note Kinos',tag:'Revu · 2ᵉ',no:'0104'},c1,910,w,160);
+ h+='<div style="position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(#0a0a0a00,#0a0a0a)"></div>';
+ return h}
+
+function pageC(){
+ let h=`<div class="abs" style="left:124px;top:36px"><span class="kbd">← Statistiques <b>Échap</b></span></div>
+  <div class="abs" style="left:124px;top:78px"><div style="font-size:96px;font-weight:700;letter-spacing:-.04em;line-height:1">112 séances</div>
+  <div class="src" style="font-size:18px;margin-top:12px">97 films · 21 épisodes · 15 ailleurs · 14 revus · 23 critiques</div></div>
+  <div class="abs" style="left:124px;top:250px">${['2026','2025','2024','2023','Depuis toujours'].map((c,i)=>`<span class="chip ${i?'':'on'}">${c}</span>`).join('')}<span style="display:inline-block;width:30px"></span>${filters('Tout')}</div>`;
+ h+=`<div class="abs" style="right:60px;top:98px;width:380px;text-align:right"><div class="lab">Entrée sur la page</div><div class="src" style="font-size:14px;margin-top:6px">Un cinquième chiffre « 112 séances → » sous le bandeau des Statistiques, et un clic sur une case de « Jour par jour » ouvre cette page à ce jour.</div></div>`;
+ const W=200,H=372,g=24,x0=124;
+ h+=`<div class="abs row" style="left:${x0}px;top:316px;gap:18px"><span style="font-size:22px;font-weight:600">Décembre</span><span class="src" style="font-size:14px">9 séances</span></div>`;
+ [S[0],S[1],S[2],S[3],S[4],{...S[1],d:'3',dw:'JEU.',tag:'Revu · 2ᵉ'},{...S[2],d:'2',ep:'S2 · É5'},{...S[4],d:'1',stars:4,rev:null,src:'Note Kinos'}].forEach((f,i)=>{
+  h+=tv(f,x0+i*(W+g),360,W,H,{cut:302})});
+ h+=`<div class="focus" style="left:${x0}px;top:360px;width:${W}px;height:${H}px"></div>`;
+ // aperçu de la critique au focus
+ h+=`<div class="menu" style="left:${x0+W+g-6}px;top:410px;width:420px;padding:20px 22px"><div style="display:block;background:none;padding:0">
+  <div class="row" style="gap:10px">${stars(4,18)}<span style="color:#8a8a8a;font-size:13px">Letterboxd · vu au cinéma</span></div>
+  <p class="quote" style="margin-top:12px">${S[0].rev}</p>
+  <div class="kbd" style="margin-top:14px"><b>Entrée</b> fiche · <b>P</b> partager · clic droit : menu</div></div></div>`;
+ h+=`<div class="abs row" style="left:${x0}px;top:760px;gap:18px"><span style="font-size:22px;font-weight:600">Novembre</span><span class="src" style="font-size:14px">14 séances</span></div>`;
+ SN.forEach((f,i)=>{h+=tv({...f,dw:'',src:''},x0+i*(W+g),804,W,H,{cut:302,title:false})});
+ h+='<div style="position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(#0a0a0a00,#0a0a0a)"></div>';
+ return h}
+
+/* ---- A : les sortes de tickets ---- */
+const K=[
+ {...S[1],cap:'<b>Kinos</b>Lu dans Kinos. Verre teinté, heure exacte, code-barres.'},
+ {...S[2],cap:'<b>Kinos · épisode</b>Même ticket ; la série et l’épisode dans le titre.'},
+ {...S[4],kind:'else',rev:null,time:null,src:'Letterboxd',dw:'MAR.',cap:'<b>Ailleurs</b>Letterboxd sans lecture Kinos ce jour-là. Lieu inconnu, pas d’heure : verre plus sourd.'},
+ {...S[3],kind:'cine',tag:null,time:null,d:'15',m:'SEPT.',dw:'MER.',stars:4,src:'Letterboxd',cap:'<b>Cinéma</b>Billet imprimé : grain, perforation en pointillés, bord déchiré. Marqué au clic droit (« Vu au cinéma »), ou proposé si le film était en salle ce jour-là.'},
+ {...S[0],cap:'<b>Avant-première</b>Vu en salle avant la sortie française (date TMDB). Dune : Troisième partie, vu le 16/12, sort le 18/12.'},
+ {...S[1],kind:'cine',sp:'Jour de sortie',spk:'sortie',spd:'le jour même',d:'28',m:'FÉVR.',dw:'MER.',time:null,src:'Letterboxd',cap:'<b>Jour de sortie</b>Vu en salle le jour de la sortie (Dune : Deuxième partie, 28 février 2024).'},
+ {...S[3],kind:'cine',sp:'Ressortie',spk:'re',spd:'5 ans après la sortie',tag:null,time:null,d:'6',m:'FÉVR.',dw:'VEN.',src:'Letterboxd',cap:'<b>Ressortie</b>Vu en salle des années après la sortie.'}];
+const SPN={talon:'<b>Spécial : talon.</b> Le haut reste le ticket de sa sorte ; seul le talon change de matière : une plaque claire, nacrée dans la teinte du film, qui accroche la lumière. Le nom de la séance (« Avant-première ») remplace le jour.',
+ matiere:'<b>Spécial : matière.</b> Tout le ticket change de matière selon la séance : avant-première en verre irisé dont le reflet glisse (au survol dans Kinos, figé dans l’image exportée), jour de sortie en métal satiné strié, ressortie en tirage argentique (image sépia, grain, vignettage).',
+ sceau:'<b>Spécial : sceau.</b> Le premier essai : un sceau gaufré sur l’image et une bande irisée sur la perforation.'};
+function kinds(){
+ let h=`<div class="abs" style="left:150px;top:60px"><div class="h2" style="font-size:30px">Les sortes de tickets<small style="font-size:15px">où et comment la séance a eu lieu</small></div></div>`;
+ K.forEach((f,i)=>{const x=150+i*239;h+=tv(f,x,150,215,480,{cut:322});h+=`<div class="cap" style="left:${x}px;top:660px;width:215px">${f.cap}</div>`});
+ h+=`<div class="abs" style="left:150px;top:860px;width:1100px;color:#ffffffbf;font-size:16px;line-height:1.5">${SPN[st.sp]}</div>`;
+ h+=`<div class="abs kbd" style="left:150px;top:960px;width:1300px">« Revu » reste une étiquette, sur toutes les sortes de tickets. Les séances spéciales ne concernent que le cinéma ; une séance spéciale à la maison (marathon, première séance d’une saga) est une autre question.</div>`;
+ return h}
+
+/* ---- A : partage ---- */
+const SENT=f=>f.rev.match(/[^.!?…]+[.!?…]+/g).map(x=>x.trim());
+/* La critique telle qu'elle partira : entière, extrait automatique ou passage choisi. */
+function revFor(f){
+ if(st.c=='note'||!f.rev)return null;
+ if(st.r=='full')return f.rev;
+ if(st.r=='auto')return excerpt(f.rev,240);
+ const ss=SENT(f),idx=st.pick.filter(i=>i<ss.length).sort((x,y)=>x-y);if(!idx.length)return null;
+ let out=idx[0]>0?'[…] ':'';idx.forEach((i,k)=>{out+=(k?(i!=idx[k-1]+1?' […] ':' '):'')+ss[i]});
+ return out+(idx.at(-1)<ss.length-1?' […]':'')}
+function story(f,x,y,w,hh,o={}){
+ const img=o.img||st.img,c=o.c||st.c,rv=o.rv!==undefined?o.rv:revFor(f),noStars=c=='rev';
+ let h=`<div class="abs ${st.lieu?'':'nolieu'}" style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px #ffffff1a,0 30px 80px #000c">`;
+ const head=`<div class="abs lab" style="left:0;right:0;top:${hh*.025}px;text-align:center">${st.nom?'semih · ':''}Kinos</div>`;
+ if(img=='ticket'&&!(rv&&rv.length>420)){
+  h+=`<div class="fr ${f.art} abs" style="inset:-60px;filter:blur(40px) brightness(.5)"></div>${head}`;
+  const cut=Math.round(hh*(c=='note'?.5:.4));
+  h+=tv(f,w*.08,hh*.065,w*.84,hh*.9,{big:true,cut,revText:rv||'',rev:!!rv,rs:rv&&rv.length<140?19:15,noStars,starSize:c=='note'?46:24});
+ } else if(img=='ticket'){ // critique longue : l'affiche rapetisse
+  h+=`<div class="fr ${f.art} abs" style="inset:-60px;filter:blur(40px) brightness(.4)"></div>${head}`;
+  const cut=150,long=rv.length>900;
+  h+=`<div class="tk ${f.kind}${spc(f)}" style="left:${w*.07}px;top:${hh*.065}px;width:${w*.86}px;height:${hh*.9}px;--cut:${cut}px;--h:${f.h}">${glass(f)}${extras(f,cut,false)}
+   <div class="win" style="width:84px;height:126px">${art(f,126)}</div>
+   <div class="abs" style="left:112px;right:20px;top:18px"><span class="lab">${f.sp?f.sp+' · ':''}${f.y}</span>
+    <div style="font-size:18px;font-weight:600;margin-top:6px;line-height:1.2">${f.t}</div>
+    <div class="date" style="font-size:30px;margin-top:6px">${f.d} <span style="font-weight:300">${f.m}</span></div>
+    <div style="margin-top:4px">${noStars?'':stars(f.stars,16)}</div></div>
+   <div class="perf"></div>
+   <div class="abs" style="left:22px;right:22px;top:${cut+22}px;bottom:70px"><p class="quote clamp" style="font-size:${long?13.5:15}px;line-height:1.55;--l:${long?25:21}">${rv}</p></div>
+   <div class="stub"><div class="row" style="justify-content:space-between"><span class="lab">Critique · Letterboxd</span><span class="lab">N° 2026-${f.no}</span></div><div class="bar" style="margin-top:8px;height:16px"></div></div>${rim}</div>`;
+ } else { // affiche
+  h+=`<div class="abs" style="inset:0">${art(f,w*1.6)}</div><div class="abs" style="left:0;right:0;bottom:0;height:62%;background:linear-gradient(#0000,#000000d9 45%)"></div>${head}`;
+  h+=`<div class="tk ${f.kind}${spc(f)}" style="left:${w*.06}px;right:${w*.06}px;bottom:${w*.06}px;height:${hh*.38}px;--cut:0px;--n:0px;--h:${f.h};border-radius:16px">${glass(f)}${f.kind=='cine'?'<div class="grain"></div>':''}${f.sp?'<div class="mat"></div>':''}
+   <div class="stub" style="top:20px;left:22px;right:22px;bottom:18px;display:flex;flex-direction:column">
+    <div class="row" style="justify-content:space-between"><span class="lab">${f.sp||''} · ${f.y}</span>${st.lieu?'<span class="lab">Au cinéma</span>':''}</div>
+    <div class="date" style="font-size:52px;margin-top:8px">${f.d} <span style="font-weight:300">${f.m}</span></div>
+    <div style="font-size:18px;font-weight:600;margin-top:6px">${f.t}</div>
+    ${noStars?'':`<div class="row" style="justify-content:space-between;margin-top:8px">${stars(f.stars,c=='note'?36:22)}<span class="src">${f.src}</span></div>`}
+    ${rv?`<p class="quote clamp" style="--l:${noStars?6:3};margin-top:12px;font-size:14px">${rv}</p>`:''}
+    <span style="flex:1"></span><div class="bar" style="height:14px"></div></div>${rim}</div>`;
+ }
+ return h+'</div>'}
+const seg=(k,opts,dis)=>`<div class="seg" style="${dis?'opacity:.35':''}">${opts.map(([v,t])=>`<span class="${st[k]==v?'on':''}" data-set="${k}:${v}">${t}</span>`).join('')}</div>`;
+const tog=(k,t)=>`<span class="chip ${st[k]?'on':''}" style="margin:0;cursor:pointer" data-set="${k}:${st[k]?0:1}">${t}</span>`;
+function shareA(){
+ const f=S[0];let h=`<div class="abs" style="inset:0;overflow:hidden"><div class="fr ${f.art} abs" style="inset:-120px;filter:blur(60px) brightness(.35)"></div></div><div class="abs" style="inset:0;background:#0000004d"></div>`;
+ h+=`<div class="abs" style="left:150px;top:60px"><div style="font-size:30px;font-weight:700;letter-spacing:-.02em">Partager la séance</div><div class="src" style="font-size:14px;margin-top:6px">Dune : Troisième partie · avant-première · 16 décembre 2026</div></div>`;
+ h+=`<div class="abs kbd" style="right:60px;top:70px">Fermer <b>Échap</b></div>`;
+ h+=story(f,725,90,470,836);
+ h+=`<div class="arrow" style="left:620px;top:480px;opacity:.35">←</div><div class="arrow" style="left:1244px;top:480px">→</div>`;
+ h+=`<div class="abs" style="left:1340px;top:300px;opacity:.38">${tv(S[1],0,0,215,470,{cut:322})}</div>`;
+ // panneau gauche : la critique
+ const ss=SENT(f),n=f.rev.length;let side='';
+ if(st.c=='note')side=`<div class="lab" style="margin-bottom:10px">Note seule</div><div class="src" style="font-size:14px;line-height:1.6">Ni critique ni extrait : les étoiles prennent la place, en grand, dans le talon.</div>`;
+ else if(st.r=='pick')side=`<div class="lab" style="margin-bottom:10px">Passage choisi · cliquez les phrases</div><p style="font-size:14px;line-height:1.75;color:#ffffffa8">${ss.map((x,i)=>`<span data-pick="${i}" class="${st.pick.includes(i)?'sent':''}" style="cursor:pointer;color:${st.pick.includes(i)?'#fafafa':''}">${x}</span>`).join(' ')}</p><div class="kbd" style="margin-top:12px">Les phrases sautées deviennent […]. <b>↑</b><b>↓</b> phrase · <b>Espace</b> garder</div>`;
+ else side=`<div class="lab" style="margin-bottom:10px">Critique · ${n} caractères</div><div class="src" style="font-size:14px;line-height:1.6">${st.r=='auto'?'Extrait : les phrases entières jusqu’à 240 caractères, puis […]. Pour choisir le passage : <span class="kbd"><b>X</b></span>.':'Entière : au-delà de 420 caractères, l’affiche rapetisse et la critique prend toute la place ; au-delà de ~1 400, le texte baisse d’un cran puis est coupé.'}</div>`;
+ h+=`<div class="abs" style="left:150px;top:${st.r=='pick'&&st.c!='note'?260:420}px;width:${st.r=='pick'&&st.c!='note'?470:400}px">${side}</div>`;
+ h+=`<div class="cbar" style="left:50%;transform:translateX(-50%);top:956px">
+  ${seg('img',[['ticket','Ticket'],['affiche','Affiche']])}
+  <span class="lab">Montrer</span>${seg('c',[['both','Note et critique'],['note','Note seule'],['rev','Critique seule']])}
+  <span class="lab">Critique</span>${seg('r',[['auto','Extrait'],['pick','Passage'],['full','Entière']],st.c=='note')}
+  ${tog('lieu','Lieu')}${tog('nom','Mon nom')}
+  <span class="btn play" style="padding:10px 18px">Enregistrer <span class="kbd"><b>Ctrl S</b></span></span><span class="btn" style="padding:10px 18px">Copier <span class="kbd"><b>Ctrl C</b></span></span></div>`;
+ return h}
+/* Quatre exemples d'export, côte à côte. */
+function exportsA(){
+ const f=S[0],W=400,H=711,Y=170;let h='';
+ const pickTxt='Moins de souffle, plus de silence. […] Mais la dernière demi-heure est d’une froideur magnifique : pas de triomphe, pas de consolation, juste un homme seul devant ce qu’il a déclenché.';
+ [['Note et critique','Ticket, extrait automatique.',{img:'ticket',c:'both',rv:excerpt(f.rev,240)}],
+  ['Note seule','Les étoiles en grand, aucune critique.',{img:'ticket',c:'note',rv:null}],
+  ['Critique seule, passage choisi','Deux phrases gardées, sans étoiles.',{img:'ticket',c:'rev',rv:pickTxt}],
+  ['Affiche','L’image en plein cadre, le talon de verre en bas.',{img:'affiche',c:'both',rv:excerpt(f.rev,150)}]].forEach(([t,c,o],i)=>{
+  const x=150+i*(W+30);h+=`<div class="cap" style="left:${x}px;top:70px;width:${W}px"><b>${t}</b>${c}</div>`+story(f,x,Y,W,H,o)});
+ return h}
+/* Les trois matières de près. */
+function matA(){
+ const M=[K[4],K[5],K[6]],T=[['Avant-première · verre irisé','Un reflet arc-en-ciel, tiré de la teinte du film, glisse avec la souris ou le focus. Fines stries de diffraction. Le point de brillance de 10 h devient irisé.'],
+  ['Jour de sortie · métal satiné','Brossé à l’horizontale, plus gris que le verre. Une bande de lumière large suit la souris ; liseré plus franc ; date gravée.'],
+  ['Ressortie · tirage argentique','L’image passe en sépia, avec un liseré de papier photo ; grain, fibres et vignettage. Pas de reflet : c’est une matière mate.']];
+ let h=`<div class="abs" style="left:150px;top:50px"><div class="h2" style="font-size:30px">Matières de près<small style="font-size:15px">survolez les tickets</small></div></div>`;
+ M.forEach((f,i)=>{const x=150+i*560;h+=tv(f,x,130,330,690,{cut:470});h+=`<div class="cap" style="left:${x}px;top:850px;width:460px"><b>${T[i][0]}</b>${T[i][1]}</div>`});
+ h+=`<div class="abs cap" style="left:150px;top:950px;width:1300px">Dans l’image exportée, le reflet est figé au même angle pour toutes les séances. Les intensités restent celles du verre normal : la matière change, pas la force de la lumière.</div>`;
+ return h}
+
+function share(){
+ if(st.v=='A')return shareA();
+ const f=S[0];let h='<div class="scrim"></div>';
+ h+=`<div class="kwin" style="left:260px;top:70px;width:1400px;height:940px"><div class="band"><div class="art ${f.art}" style="font-size:2000px;filter:blur(30px);transform:scale(1.2)"></div></div>`;
+ // aperçu (ticket ou story selon la piste)
+ if(st.v=='B'){
+  h+=`<div class="abs" style="left:60px;top:150px;width:820px;height:700px;border-radius:20px;overflow:hidden"><div class="fr dune3 abs" style="inset:-60px;filter:blur(40px) brightness(.55)"></div></div>`;
+  h+=th(f,100,250,740,460,{big:true,iw:250,sw:200});
+  h+=`<div class="abs src" style="left:100px;top:730px;width:740px;text-align:center">Image 1600 × 1000 · fond aux couleurs du film</div>`;
+ } else {
+  h+=`<div class="abs" style="left:250px;top:110px;width:440px;height:782px;border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px #ffffff1a">
+   <div class="fr dune3 abs" style="inset:-60px;filter:blur(40px) brightness(.5)"></div>
+   <div class="abs lab" style="left:0;right:0;top:30px;text-align:center">semih · Kinos</div></div>`;
+  h+=tv(f,290,170,360,680,{big:true,cut:440});
+  h+=`<div class="abs src" style="left:250px;top:900px;width:440px;text-align:center">Story 9:16 · 1080 × 1920</div>`;
+ }
+ h+=`<div class="abs" style="left:920px;top:150px;width:420px">
+  <div style="font-size:30px;font-weight:700;letter-spacing:-.02em">Partager la séance</div>
+  <div class="src" style="font-size:14px;margin-top:6px">Dune : Troisième partie · 16 décembre 2026</div>
+  <div style="margin-top:30px"><div class="lab" style="margin-bottom:10px">Format</div>
+   <div class="seg">${(st.v=='B'?['Ticket','Story 9:16','Carré']:['Story 9:16','Ticket seul','Carré']).map((c,i)=>`<span class="${i?'':'on'}">${c}</span>`).join('')}</div></div>
+  <div style="margin-top:24px">
+   <div class="opt">La critique<div class="sw"></div></div>
+   <div class="opt">La note<div class="sw"></div></div>
+   <div class="opt">Où (« Vu au cinéma »)<div class="sw"></div></div>
+   <div class="opt">Mon nom<div class="sw off"></div></div>
+   <div class="opt" style="border:0">Numéro et code-barres<div class="sw"></div></div></div>
+  <div class="row" style="gap:12px;margin-top:34px"><span class="btn play">Enregistrer en PNG <span class="kbd"><b>Ctrl S</b></span></span><span class="btn">Copier <span class="kbd"><b>Ctrl C</b></span></span></div>
+  <div class="src" style="margin-top:14px">Enregistré dans Images/Kinos/Historique</div>
+  <div class="kbd" style="margin-top:26px"><b>←</b><b>→</b> séance précédente / suivante · <b>Échap</b> fermer</div></div>`;
+ h+='</div>';return h}
+
+const N={
+A:['<b>A · Bande.</b> Sous « Jour par jour », une bande horizontale de tickets verticaux, du même dessin que les tickets du Wrapped (verre teinté par l’image, fenêtre, perforation entre deux encoches, talon). Un ticket avec critique s’ouvre en double largeur : l’affiche à gauche, la critique à droite, le talon en dessous. Sans critique, il reste simple. Les flèches font défiler, et le jour du ticket au focus s’allume dans « Jour par jour ».',
+ 'Pour : très proche du Wrapped, spectaculaire, la page reste courte. Contre : une seule rangée, donc on ne voit qu’une semaine à la fois ; il faut filtrer ou passer par la frise pour remonter loin.'],
+B:['<b>B · Carnet.</b> Sous « Jour par jour », un journal sur deux colonnes, mois par mois (le mois et son résumé à gauche). Chaque séance est un billet horizontal : l’image à gauche, le titre, la note et la critique au milieu, puis le talon détachable à droite (date, numéro, code-barres). Les séances vues dans Kinos donnent l’heure ; Letterboxd et le cinéma donnent le jour seulement.',
+ 'Pour : la critique se lit en entier sur la page, l’heure est visible, un mois tient sur un écran. Contre : plus éloigné des tickets du Wrapped, et la page des Statistiques devient longue.'],
+C:['<b>C · Guichet.</b> Ailleurs : une page à part, ouverte depuis un cinquième chiffre (« 112 séances → ») ou depuis une case de « Jour par jour ». Les tickets verticaux du Wrapped forment une grille de 8 colonnes par mois, avec des filtres (films, épisodes, ailleurs, revus, avec critique). La critique apparaît au focus ou au survol, dans un panneau à côté.',
+ 'Pour : on voit tout, la page des Statistiques reste telle quelle, et c’est la seule piste qui permet de remonter plusieurs années. Contre : un clic de plus, et la critique n’est pas lisible d’un coup d’œil.'],
+shareA:'<b>Partage.</b> Les réglages de la capsule sont cliquables dans la maquette : Ticket ou Affiche ; montrer la note et la critique, la note seule ou la critique seule ; critique en extrait, passage choisi (cliquez les phrases à gauche) ou entière ; lieu et nom. '+' Plus de fenêtre : la séance s’ouvre en plein cadre sur son image floutée, l’image exportée au centre, telle qu’elle sera enregistrée. Les réglages tiennent dans une capsule de verre en bas, comme les commandes du lecteur. ← et → passent à la séance voisine, qu’on voit dépasser à côté. Le PNG part dans Images/Kinos/Historique.',
+exports:'<b>Exemples d’export.</b> Story 9:16. Ce qu’on montre se règle dans la capsule : note et critique, note seule ou critique seule ; pour la critique, l’extrait automatique, un passage choisi phrase par phrase, ou le texte entier.',
+mat:'<b>Matières de près.</b> Retenue : la matière change selon la séance spéciale, au cinéma seulement. Passez la souris sur les tickets.',
+share:'<b>Ticket ouvert pour le partage.</b> Touche P, clic droit ou bouton au focus : une fenêtre comme l’export du Wrapped. Le ticket repose sur un fond flou aux couleurs du film, et le PNG part dans Images/Kinos/Historique. On peut retirer la critique, la note ou le lieu ; le nom n’apparaît que si on le demande. Avec ← et → on passe à la séance voisine sans fermer la fenêtre.',
+cases:'Cas montrés : <b>Dune : Troisième partie</b> vue au cinéma en avant-première le 16/12 (sortie le 18/12), avec note et longue critique Letterboxd, coupée dans la bande (« Lire la suite ») ; <b>Dune : Deuxième partie</b> le 15/12, ★★★★★ sans critique ; <b>Severance S2 É4</b>, un épisode sans note ; <b>Dune</b> le 12/12, revu (« Revu · 3ᵉ ») ; <b>Perfect Days</b>, critique Letterboxd. Les affiches sont des dégradés. Les critiques, les heures, la séance de 2021 et la ressortie sont inventées.'};
+
+function draw(){
+ const s=document.getElementById('s');
+ if(['kinds','exports','mat'].includes(st.p))st.v='A';
+ let h=rail+win+(st.p=='kinds'?kinds():st.p=='exports'?exportsA():st.p=='mat'?matA():(st.v=='A'?pageA():st.v=='B'?pageB():pageC()));
+ if(st.p=='share')h+=share();
+ s.innerHTML=h;
+ const n=N[st.v],top=st.p=='mat'?N.mat:st.p=='kinds'?SPN[st.sp]:st.p=='exports'?N.exports:st.p=='share'?(st.v=='A'?N.shareA:N.share):'';
+ document.getElementById('note').innerHTML=(top?`<p>${top}</p>`:'')+(['kinds','exports','mat'].includes(st.p)?'':n.map(t=>`<p>${t}</p>`).join(''))+`<p>${N.cases}</p>`;
+ document.querySelectorAll('.grp').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==st[g.dataset.k])));
+ size()}
+function size(){const w=document.getElementById('wrap');document.getElementById('s').style.transform=`scale(${w.clientWidth/1920})`}
+document.querySelectorAll('.grp').forEach(g=>g.onclick=e=>{if(e.target.dataset.v!==undefined){st[g.dataset.k]=e.target.dataset.v;history.replaceState(null,'','#v='+st.v+'&sp='+st.sp+(st.p?'&p='+st.p:''));draw()}});
+new URLSearchParams(location.hash.slice(1)).forEach((v,k)=>st[k]=v);
+const S_=document.getElementById('s');
+S_.addEventListener('click',e=>{const t=e.target.closest('[data-set],[data-pick]');if(!t)return;
+ if(t.dataset.pick!==undefined){const i=+t.dataset.pick;st.pick=st.pick.includes(i)?st.pick.filter(x=>x!=i):[...st.pick,i]}
+ else{const[k,v]=t.dataset.set.split(':');st[k]=/^\d$/.test(v)?+v:v;if(k=='r'&&v=='pick'&&st.c=='note')st.c='both'}draw()});
+S_.addEventListener('mousemove',e=>{const t=e.target.closest('.tk');S_.querySelectorAll('.tk').forEach(x=>x!=t&&x.style.removeProperty('--mx'));
+ if(t){const r=t.getBoundingClientRect();t.style.setProperty('--mx',((e.clientX-r.left)/r.width).toFixed(3))}});
+addEventListener('resize',size);draw();
+</script></body></html>

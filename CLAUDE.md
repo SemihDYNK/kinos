@@ -154,6 +154,22 @@ clavier) ; le décalage se lit en clair (« 0,35 s plus tôt »). Le recalage
 automatique ne part que sur action de l'utilisateur, jamais seul : la
 première demande fait lire tout le fichier au serveur.
 
+### Historique des séances
+
+Validé le 17 décembre 2026 (maquette `kinos-historique-maquette.html`,
+piste A, matières) : sous « Jour par jour », une bande de tickets de la
+période, la plus récente d'abord (`lib/stats/history/`). Un ticket avec
+critique Letterboxd passe en double largeur, critique coupée (« Lire la
+suite »). La sorte se lit à la matière : verre à la maison, billet de
+cinéma (grain, perforation en points, bas déchiré), verre éteint
+ailleurs. Au cinéma seulement, les séances spéciales changent de
+matière : avant-première en verre irisé, jour de sortie en métal satiné,
+ressortie en tirage argentique ; le reflet suit la souris, figé à
+l'export. Jamais de sceau ni de talon spécial (écartés). Le partage
+s'ouvre en plein cadre, sans fenêtre : l'image (story 9:16) au centre,
+les réglages dans une capsule — note seule, critique seule, extrait,
+passage choisi phrase par phrase, ou critique entière.
+
 ### Mouvement
 
 Validé le 2 décembre 2026 (planche « Mouvement ») : jamais deux contenus

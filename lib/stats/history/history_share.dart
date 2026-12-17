@@ -1,0 +1,792 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:path/path.dart' as p;
+
+import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
+    show letterboxdReviewTextProvider;
+import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/ratings/kinos_rating_button.dart' show StarRow;
+import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/frosted_surface.dart';
+
+import '../wrapped/wrapped_export.dart'
+    show kinosPicturesDirectory, openWrappedDirectory, renderOffscreen;
+import 'history_model.dart';
+import 'history_providers.dart';
+import 'history_section.dart' show SeanceVisual, watchSeanceVisual;
+import 'history_ticket.dart';
+
+/// L'image partagée : le ticket, ou l'affiche en plein cadre.
+enum ShareLayout { ticket, poster }
+
+/// Ce que l'image montre de la séance.
+enum ShareShow { both, rating, review }
+
+/// La critique : l'extrait automatique, un passage choisi, ou entière.
+enum ShareCut { auto, pick, full }
+
+/// Ouvre le partage de la séance [index] de [seances], en plein cadre :
+/// l'image telle qu'elle sera enregistrée, ses réglages dessous ; ← et →
+/// passent à la séance voisine.
+Future<void> showSeanceShare(
+  BuildContext context, {
+  required List<Seance> seances,
+  required int index,
+  required Map<String, ItemBaseModel> items,
+  required Map<String, String> serials,
+}) =>
+    Navigator.of(context).push(PageRouteBuilder<void>(
+      opaque: false,
+      barrierColor: AppColors.scrim.withValues(alpha: .4),
+      transitionDuration:
+          AppMotion.enabled(context) ? AppDurations.selection : Duration.zero,
+      reverseTransitionDuration:
+          AppMotion.enabled(context) ? AppDurations.menuOut : Duration.zero,
+      pageBuilder: (_, __, ___) => _SharePage(
+          seances: seances, index: index, items: items, serials: serials),
+      transitionsBuilder: (_, animation, __, child) =>
+          FadeTransition(opacity: animation, child: child),
+    ));
+
+/// L'image partagée, composée à [AppHistoryLayout.storyDesign] : la même
+/// à l'écran et dans le PNG.
+class SeanceStory extends StatelessWidget {
+  const SeanceStory({
+    required this.visual,
+    required this.layout,
+    required this.show,
+    this.review,
+    this.reviewCut = false,
+    this.serial,
+    this.name,
+    this.showPlace = true,
+    this.followMouse = false,
+    super.key,
+  });
+
+  final SeanceVisual visual;
+  final ShareLayout layout;
+  final ShareShow show;
+  final String? review;
+  final bool reviewCut;
+  final String? serial;
+
+  /// Le nom du profil, s'il doit paraître.
+  final String? name;
+  final bool showPlace;
+  final bool followMouse;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = AppHistoryLayout.storyDesign;
+    final image = visual.image;
+    final s = visual.seance;
+    final label = AppTypography.meta.copyWith(
+        fontSize: AppHistoryLayout.story.label,
+        letterSpacing: AppHistoryLayout.story.label * .3,
+        color: AppColors.textPrimary.withValues(alpha: .75));
+    final header = Positioned(
+      top: AppSpacing.md,
+      left: 0,
+      right: 0,
+      child: Text(name == null ? 'KINOS' : '${name!.toUpperCase()} · KINOS',
+          textAlign: TextAlign.center, style: label),
+    );
+    final review = show == ShareShow.rating ? null : this.review;
+    final stars = show != ShareShow.review;
+
+    if (layout == ShareLayout.poster) {
+      return SizedBox.fromSize(
+        size: size,
+        child: Stack(fit: StackFit.expand, children: [
+          if (image != null)
+            Image(image: image, fit: BoxFit.cover)
+          else
+            ColoredBox(color: visual.tint),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  AppColors.scrim.withValues(alpha: 0),
+                  AppColors.scrim.withValues(alpha: .85),
+                ],
+                stops: const [.4, .75],
+              ),
+            ),
+          ),
+          header,
+          Positioned(
+            left: AppSpacing.lg,
+            right: AppSpacing.lg,
+            bottom: AppSpacing.lg,
+            child: _PosterStub(
+                visual: visual,
+                review: review,
+                stars: stars,
+                bigStars: show == ShareShow.rating,
+                serial: serial,
+                showPlace: showPlace),
+          ),
+        ]),
+      );
+    }
+
+    final letter =
+        review != null && review.length > AppHistoryLayout.storyLongReview;
+    final ticketSize = Size(size.width * .84, size.height * .89);
+    final cut = letter
+        ? AppHistoryLayout.letterPoster.height + AppSpacing.xxl
+        : show == ShareShow.rating || review == null
+            ? ticketSize.height * .56
+            : ticketSize.height * .42;
+    return SizedBox.fromSize(
+      size: size,
+      child: Stack(fit: StackFit.expand, children: [
+        const ColoredBox(color: AppColors.background),
+        if (image != null)
+          ImageFiltered(
+            imageFilter: ui.ImageFilter.blur(
+                sigmaX: AppHistoryLayout.shareBackdropBlur / 2,
+                sigmaY: AppHistoryLayout.shareBackdropBlur / 2,
+                tileMode: TileMode.mirror),
+            child: Image(image: image, fit: BoxFit.cover),
+          ),
+        ColoredBox(
+            color: AppColors.scrim
+                .withValues(alpha: AppHistoryLayout.shareBackdropDim * .75)),
+        header,
+        Align(
+          alignment: const Alignment(0, .55),
+          child: SeanceTicket(
+            seance: s,
+            tint: visual.tint,
+            image: image,
+            layout: letter ? TicketLayout.letter : TicketLayout.story,
+            size: ticketSize,
+            cut: cut,
+            serial: serial,
+            showStars: stars,
+            bigStars: show == ShareShow.rating,
+            review: review,
+            reviewCut: reviewCut,
+            showPlace: showPlace,
+            followMouse: followMouse,
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Le talon de verre posé sur l'affiche.
+class _PosterStub extends StatelessWidget {
+  const _PosterStub(
+      {required this.visual,
+      required this.review,
+      required this.stars,
+      required this.bigStars,
+      required this.serial,
+      required this.showPlace});
+  final SeanceVisual visual;
+  final String? review;
+  final bool stars;
+  final bool bigStars;
+  final String? serial;
+  final bool showPlace;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = visual.seance;
+    final m = AppHistoryLayout.story;
+    final hsl = HSLColor.fromColor(visual.tint);
+    final label = AppTypography.meta.copyWith(
+        fontSize: m.label,
+        letterSpacing: m.label * .2,
+        color: AppColors.textPrimary.withValues(alpha: .75));
+    final (day, month) = ticketDate(s.event);
+    final special = s.venue == SeanceVenue.cinema ? s.special : null;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppHistoryLayout.radius),
+        border: Border.all(color: AppColors.textPrimary.withValues(alpha: .2)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            HSLColor.fromAHSL(.7, hsl.hue, .4, .2).toColor(),
+            HSLColor.fromAHSL(.9, hsl.hue, .35, .1).toColor(),
+          ],
+        ),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(m.inset),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(children: [
+                Expanded(
+                  child: Text(
+                      [
+                        if (special != null) special.label.toUpperCase(),
+                        if (s.event.year != null) '${s.event.year}',
+                      ].join(' · '),
+                      style: label),
+                ),
+                if (showPlace) Text(s.venue.label.toUpperCase(), style: label),
+              ]),
+              SizedBox(height: m.gap),
+              Text('$day $month'.trim(),
+                  style: AppTypography.body.copyWith(
+                      fontSize: m.date * .85,
+                      height: 1,
+                      fontWeight: FontWeight.w700,
+                      fontVariations: const [FontVariation('wght', 700)],
+                      color: AppColors.textPrimary)),
+              SizedBox(height: m.gap),
+              Text(seanceTitle(s.event),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.cardTitle.copyWith(
+                      fontSize: m.title, color: AppColors.textPrimary)),
+              if (stars && s.rating != null) ...[
+                SizedBox(height: m.gap),
+                StarRow(
+                    value: s.rating!,
+                    size: bigStars ? AppHistoryLayout.bigStars : m.stars),
+              ],
+              if (review != null && review!.isNotEmpty) ...[
+                SizedBox(height: m.gap),
+                Text('« ${review!} »',
+                    maxLines: stars ? 4 : 8,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.body.copyWith(
+                        fontSize: m.review * .85,
+                        height: 1.5,
+                        color: AppColors.textPrimary.withValues(alpha: .92))),
+              ],
+              if (serial != null) ...[
+                SizedBox(height: m.gap * 1.5),
+                Text(serial!, style: label),
+              ],
+            ]),
+      ),
+    );
+  }
+}
+
+class _SharePage extends ConsumerStatefulWidget {
+  const _SharePage(
+      {required this.seances,
+      required this.index,
+      required this.items,
+      required this.serials});
+  final List<Seance> seances;
+  final int index;
+  final Map<String, ItemBaseModel> items;
+  final Map<String, String> serials;
+
+  @override
+  ConsumerState<_SharePage> createState() => _SharePageState();
+}
+
+class _SharePageState extends ConsumerState<_SharePage> {
+  late int _index = widget.index;
+  ShareLayout _layout = ShareLayout.ticket;
+  ShareShow _show = ShareShow.both;
+  ShareCut _cut = ShareCut.auto;
+  bool _place = true;
+  bool _name = false;
+  final _picked = <String, Set<int>>{};
+  bool _saving = false;
+  Directory? _savedIn;
+  String? _error;
+  final _pickerFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _pickerFocus.dispose();
+    super.dispose();
+  }
+
+  Seance get _seance => widget.seances[_index];
+
+  void _go(int delta) {
+    final next = _index + delta;
+    if (next < 0 || next >= widget.seances.length) return;
+    setState(() {
+      _index = next;
+      _savedIn = null;
+      _error = null;
+    });
+  }
+
+  /// La critique telle qu'elle partira, et si elle est coupée.
+  (String?, bool) _review(String? full) {
+    if (full == null || full.isEmpty || _show == ShareShow.rating) {
+      return (null, false);
+    }
+    return switch (_cut) {
+      ShareCut.full => (full, false),
+      ShareCut.auto => (excerptOf(full), excerptOf(full) != full),
+      ShareCut.pick => (
+          passageOf(sentencesOf(full), _picked[_seance.id] ?? const {0}),
+          true
+        ),
+    };
+  }
+
+  SeanceStory _story(SeanceVisual visual, String? full,
+      {bool followMouse = false}) {
+    final (review, cut) = _review(full);
+    return SeanceStory(
+      visual: visual,
+      layout: _layout,
+      show: _show,
+      review: review,
+      reviewCut: cut,
+      serial: widget.serials[_seance.id],
+      name: _name ? ref.read(userProvider)?.name : null,
+      showPlace: _place,
+      followMouse: followMouse,
+    );
+  }
+
+  Future<void> _save(SeanceVisual visual, String? full) async {
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      if (visual.image != null) {
+        await precacheImage(visual.image!, context, onError: (_, __) {});
+      }
+      if (!mounted) return;
+      final dir = await kinosPicturesDirectory('Historique');
+      if (!mounted) return;
+      final image = await renderOffscreen(
+          context,
+          FittedBox(
+              fit: BoxFit.fill,
+              child: SizedBox.fromSize(
+                  size: AppHistoryLayout.storyDesign,
+                  child: _story(visual, full))),
+          AppHistoryLayout.storyExport);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      if (bytes == null) throw StateError('PNG');
+      final e = _seance.event;
+      final title = seanceTitle(e).replaceAll(RegExp(r'[\\/:*?"<>|]'), '');
+      final file = File(p.join(
+          dir.path, '${DateFormat('yyyy-MM-dd').format(e.at)} $title.png'));
+      await file.writeAsBytes(bytes.buffer.asUint8List(), flush: true);
+      if (mounted) setState(() => _savedIn = dir);
+    } catch (error) {
+      if (mounted) setState(() => _error = '$error');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chosen = ref.watch(seanceVenuesProvider).valueOrNull ?? const {};
+    final visual =
+        watchSeanceVisual(ref, _seance, items: widget.items, chosen: chosen);
+    final s = visual.seance;
+    final review = s.review;
+    final full = review == null
+        ? null
+        : ref.watch(letterboxdReviewTextProvider(review)).valueOrNull ??
+            review.excerpt;
+    final text = Theme.of(context).textTheme;
+    final meta = AppTypography.meta.copyWith(color: AppColors.textSecondary);
+    final image = visual.image;
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            Navigator.of(context).maybePop(),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _go(-1),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _go(1),
+        const SingleActivator(LogicalKeyboardKey.keyS, control: true): () =>
+            _save(visual, full),
+        const SingleActivator(LogicalKeyboardKey.keyS, meta: true): () =>
+            _save(visual, full),
+        if (full != null)
+          const SingleActivator(LogicalKeyboardKey.keyX): () {
+            setState(() {
+              _cut = ShareCut.pick;
+              if (_show == ShareShow.rating) _show = ShareShow.both;
+            });
+            _pickerFocus.requestFocus();
+          },
+      },
+      child: Focus(
+        autofocus: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Stack(fit: StackFit.expand, children: [
+            // Le fond : l'image de la séance, floutée.
+            if (image != null)
+              ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(
+                    sigmaX: AppHistoryLayout.shareBackdropBlur,
+                    sigmaY: AppHistoryLayout.shareBackdropBlur,
+                    tileMode: TileMode.mirror),
+                child: Image(image: image, fit: BoxFit.cover),
+              ),
+            ColoredBox(
+                color: AppColors.scrim
+                    .withValues(alpha: AppHistoryLayout.shareBackdropDim)),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: Column(children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Partager la séance',
+                              style: text.headlineMedium),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(
+                              [
+                                seanceTitle(s.event),
+                                if (s.venue == SeanceVenue.cinema &&
+                                    s.special != null)
+                                  s.special!.label.toLowerCase(),
+                                DateFormat('d MMMM y', 'fr').format(s.event.at),
+                              ].join(' · '),
+                              style: meta),
+                        ]),
+                  ),
+                  TextButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      child: const Text('Fermer (Échap)')),
+                ]),
+                const SizedBox(height: AppSpacing.lg),
+                Expanded(
+                  child: Row(children: [
+                    SizedBox(
+                      width: AppHistoryLayout.sharePanelWidth,
+                      child: _sidePanel(full, meta),
+                    ),
+                    Expanded(
+                      child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _Arrow(Icons.chevron_left_rounded,
+                                enabled: _index > 0, onTap: () => _go(-1)),
+                            const SizedBox(width: AppSpacing.lg),
+                            AspectRatio(
+                              aspectRatio: AppHistoryLayout.storyDesign.width /
+                                  AppHistoryLayout.storyDesign.height,
+                              child: ClipRRect(
+                                borderRadius: AppRadii.sheetBorder,
+                                child: FittedBox(
+                                  child: SizedBox.fromSize(
+                                      size: AppHistoryLayout.storyDesign,
+                                      child: _story(visual, full,
+                                          followMouse: true)),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.lg),
+                            _Arrow(Icons.chevron_right_rounded,
+                                enabled: _index < widget.seances.length - 1,
+                                onTap: () => _go(1)),
+                          ]),
+                    ),
+                    const SizedBox(width: AppHistoryLayout.sharePanelWidth),
+                  ]),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                _capsule(visual, full),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                    _savedIn != null
+                        ? 'Enregistré dans ${_savedIn!.path}'
+                        : _error != null
+                            ? 'L\'enregistrement a échoué : $_error'
+                            : '← → séance voisine · Ctrl S enregistrer · '
+                                'X choisir le passage · Échap fermer',
+                    style: meta),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _sidePanel(String? full, TextStyle meta) {
+    final label =
+        AppTypography.overline.copyWith(color: AppColors.textSecondary);
+    if (full == null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+            'Pas de critique pour cette séance : '
+            'le ticket montre la note.',
+            style: meta),
+      );
+    }
+    if (_show == ShareShow.rating) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('NOTE SEULE', style: label),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                  'Ni critique ni extrait : les étoiles prennent la place, '
+                  'en grand.',
+                  style: meta),
+            ]),
+      );
+    }
+    if (_cut != ShareCut.pick) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('CRITIQUE · ${full.length} CARACTÈRES', style: label),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                  _cut == ShareCut.auto
+                      ? 'Extrait : les phrases entières jusqu\'à '
+                          '${AppHistoryLayout.excerptMax} caractères, puis […]. '
+                          'Pour choisir le passage : X.'
+                      : 'Entière : au-delà de '
+                          '${AppHistoryLayout.storyLongReview} caractères, '
+                          'l\'affiche rapetisse et la critique prend la place.',
+                  style: meta),
+            ]),
+      );
+    }
+    final sentences = sentencesOf(full);
+    final picked = _picked[_seance.id] ?? {0};
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('PASSAGE CHOISI · CLIQUEZ LES PHRASES', style: label),
+      const SizedBox(height: AppSpacing.xs),
+      Expanded(
+        child: FocusTraversalGroup(
+          child: ListView(children: [
+            for (final (i, sentence) in sentences.indexed)
+              FocusRing(
+                focusNode: i == 0 ? _pickerFocus : null,
+                borderRadius: AppRadii.controlBorder,
+                onActivate: () => setState(() {
+                  final set = {...picked};
+                  set.contains(i) ? set.remove(i) : set.add(i);
+                  _picked[_seance.id] = set;
+                }),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
+                  child: Text(sentence,
+                      style: AppTypography.body.copyWith(
+                          height: 1.5,
+                          color: picked.contains(i)
+                              ? AppColors.textPrimary
+                              : AppColors.textSecondary,
+                          backgroundColor: picked.contains(i)
+                              ? AppColors.textPrimary.withValues(alpha: .12)
+                              : null)),
+                ),
+              ),
+          ]),
+        ),
+      ),
+      const SizedBox(height: AppSpacing.xs),
+      Text(
+          'Les phrases sautées deviennent […]. '
+          '↑ ↓ phrase · Entrée garder ou retirer',
+          style: meta),
+    ]);
+  }
+
+  Widget _capsule(SeanceVisual visual, String? full) {
+    final hasReview = full != null;
+    return FrostedSurface(
+      borderRadius: const BorderRadius.all(Radius.circular(AppSpacing.xxl)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+        child: Wrap(
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          alignment: WrapAlignment.center,
+          children: [
+            _Segments<ShareLayout>(
+                value: _layout,
+                options: const {
+                  ShareLayout.ticket: 'Ticket',
+                  ShareLayout.poster: 'Affiche',
+                },
+                onChanged: (v) => setState(() => _layout = v)),
+            _Segments<ShareShow>(
+                label: 'Montrer',
+                value: _show,
+                enabled: hasReview,
+                options: const {
+                  ShareShow.both: 'Note et critique',
+                  ShareShow.rating: 'Note seule',
+                  ShareShow.review: 'Critique seule',
+                },
+                onChanged: (v) => setState(() => _show = v)),
+            _Segments<ShareCut>(
+                label: 'Critique',
+                value: _cut,
+                enabled: hasReview && _show != ShareShow.rating,
+                options: const {
+                  ShareCut.auto: 'Extrait',
+                  ShareCut.pick: 'Passage',
+                  ShareCut.full: 'Entière',
+                },
+                onChanged: (v) => setState(() => _cut = v)),
+            _Toggle('Lieu',
+                value: _place, onChanged: (v) => setState(() => _place = v)),
+            _Toggle('Mon nom',
+                value: _name, onChanged: (v) => setState(() => _name = v)),
+            FilledButton(
+              onPressed: _saving ? null : () => _save(visual, full),
+              child: Text(_saving ? 'Enregistrement…' : 'Enregistrer (Ctrl S)'),
+            ),
+            if (_savedIn != null)
+              TextButton(
+                  onPressed: () => openWrappedDirectory(_savedIn!),
+                  child: const Text('Ouvrir le dossier')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Arrow extends StatelessWidget {
+  const _Arrow(this.icon, {required this.enabled, required this.onTap});
+  final IconData icon;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Opacity(
+        opacity: enabled ? 1 : .3,
+        child: FocusRing(
+          borderRadius: const BorderRadius.all(Radius.circular(AppSpacing.xxl)),
+          onActivate: enabled ? onTap : null,
+          child: FrostedSurface(
+            borderRadius:
+                const BorderRadius.all(Radius.circular(AppSpacing.xxl)),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              child: Icon(icon, color: AppColors.textPrimary),
+            ),
+          ),
+        ),
+      );
+}
+
+class _Segments<T> extends StatelessWidget {
+  const _Segments(
+      {required this.value,
+      required this.options,
+      required this.onChanged,
+      this.label,
+      this.enabled = true});
+  final T value;
+  final Map<T, String> options;
+  final ValueChanged<T> onChanged;
+  final String? label;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => Opacity(
+        opacity: enabled ? 1 : .35,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (label != null) ...[
+            Text(label!.toUpperCase(),
+                style: AppTypography.overline
+                    .copyWith(color: AppColors.textSecondary)),
+            const SizedBox(width: AppSpacing.xs),
+          ],
+          for (final MapEntry(key: option, value: text) in options.entries)
+            Semantics(
+              selected: option == value,
+              button: true,
+              child: FocusRing(
+                borderRadius: AppRadii.controlBorder,
+                onActivate: enabled ? () => onChanged(option) : null,
+                child: AnimatedContainer(
+                  duration: AppMotion.enabled(context)
+                      ? AppDurations.selection
+                      : Duration.zero,
+                  decoration: BoxDecoration(
+                    color: option == value
+                        ? AppColors.textPrimary.withValues(alpha: .16)
+                        : Colors.transparent,
+                    borderRadius: AppRadii.controlBorder,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
+                  child: Text(text,
+                      style: AppTypography.meta.copyWith(
+                          color: option == value
+                              ? AppColors.textPrimary
+                              : AppColors.textSecondary)),
+                ),
+              ),
+            ),
+        ]),
+      );
+}
+
+class _Toggle extends StatelessWidget {
+  const _Toggle(this.label, {required this.value, required this.onChanged});
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        toggled: value,
+        child: FocusRing(
+          borderRadius: AppRadii.controlBorder,
+          onActivate: () => onChanged(!value),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: value ? AppColors.textPrimary : Colors.transparent,
+              border: Border.all(
+                  color:
+                      value ? AppColors.textPrimary : AppColors.borderStrong),
+              borderRadius: AppRadii.controlBorder,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
+              child: Text(label,
+                  style: AppTypography.meta.copyWith(
+                      color: value
+                          ? AppColors.background
+                          : AppColors.textPrimary)),
+            ),
+          ),
+        ),
+      );
+}
