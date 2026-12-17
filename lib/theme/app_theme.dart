@@ -1081,6 +1081,15 @@ abstract final class AppHistoryLayout {
   /// de curseurs.
   static const reframeSpeed = 2.0;
   static const sliderLabel = 110.0;
+
+  /// Le talon d'une story : l'écart avant le pied (en espaces), son filet,
+  /// le code-barres (en hauteurs de mention), la citation un ton sous le
+  /// titre ; l'en-tête de l'image (en hauteurs de mention).
+  static const storyFootGap = 2.4;
+  static const storyRuleAlpha = .14;
+  static const storyBarcode = 1.5;
+  static const quoteAlpha = .82;
+  static const storyHeader = 1.35;
   static const thumbHeight = 72.0;
 
   /// Cinéma présumé : une séance sans lecture à la maison, dans les

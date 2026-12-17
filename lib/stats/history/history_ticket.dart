@@ -600,11 +600,11 @@ class _SeanceTicketState extends State<SeanceTicket> {
   }
 
   String get _source {
-    if (s.review != null) return 'Letterboxd';
+    if (s.review != null) return 'Note Letterboxd';
     return s.event.sources.contains(ViewingSource.kinos)
         ? 'Note Kinos'
         : s.event.sources.contains(ViewingSource.letterboxd)
-            ? 'Letterboxd'
+            ? 'Note Letterboxd'
             : '';
   }
 
@@ -623,7 +623,10 @@ class _SeanceTicketState extends State<SeanceTicket> {
         style: AppTypography.body.copyWith(
             fontSize: _m.review,
             height: 1.5,
-            color: AppColors.textPrimary.withValues(alpha: .92)),
+            fontWeight: FontWeight.w300,
+            fontVariations: const [FontVariation('wght', 340)],
+            color: AppColors.textPrimary
+                .withValues(alpha: AppHistoryLayout.quoteAlpha)),
       );
 
   /// Le talon d'un ticket vertical.
@@ -640,14 +643,15 @@ class _SeanceTicketState extends State<SeanceTicket> {
         ? Row(children: [
             _stars(size: widget.bigStars ? AppHistoryLayout.bigStars : null),
             const SizedBox(width: AppSpacing.xs),
-            const Spacer(),
             // Le compact n'a pas la place : la marque dit déjà le lieu.
-            if (story && _source.isNotEmpty)
-              Flexible(
-                  child: Text(_source,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _label(alpha: .6))),
+            Expanded(
+                child: story && _source.isNotEmpty
+                    ? Text(_source,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                        style: _label(alpha: .6).copyWith(letterSpacing: 0))
+                    : const SizedBox.shrink()),
           ])
         : null;
     return Column(
@@ -699,9 +703,15 @@ class _SeanceTicketState extends State<SeanceTicket> {
         ] else if (story)
           const Spacer(),
         if (story) ...[
-          SizedBox(height: _m.gap * 1.4),
+          // Le pied du billet, à part : un filet, puis ses mentions.
+          SizedBox(height: _m.gap * AppHistoryLayout.storyFootGap),
+          Container(
+              height: 1,
+              color: AppColors.textPrimary
+                  .withValues(alpha: AppHistoryLayout.storyRuleAlpha)),
+          SizedBox(height: _m.gap),
           Row(children: [
-            Flexible(
+            Expanded(
               child: Text(
                   _cinema
                       ? 'ADMIT ONE'
@@ -712,11 +722,12 @@ class _SeanceTicketState extends State<SeanceTicket> {
                   overflow: TextOverflow.ellipsis,
                   style: _label()),
             ),
-            const Spacer(),
-            if (widget.serial != null) Text(widget.serial!, style: _label()),
+            if (widget.serial != null)
+              Text(widget.serial!,
+                  style: _label().copyWith(letterSpacing: _m.label * .12)),
           ]),
           SizedBox(height: _m.gap / 1.5),
-          _barcode(_m.label * 2.2),
+          _barcode(_m.label * AppHistoryLayout.storyBarcode),
         ],
       ],
     );
@@ -1085,13 +1096,22 @@ double storyStubHeight(Seance seance,
   if (review != null && review.isNotEmpty) {
     // Le talon garde une ligne de marge sous la critique.
     height += m.gap * 1.4 +
-        measure('« $review »',
-            AppTypography.body.copyWith(fontSize: m.review, height: 1.5)) +
+        measure(
+            '« $review »',
+            AppTypography.body.copyWith(
+                fontSize: m.review,
+                height: 1.5,
+                fontVariations: const [FontVariation('wght', 340)])) +
         m.review * 2;
     if (reviewCut) height += m.gap / 2 + label;
   }
-  // Pied : mention, numéro, code-barres.
-  height += m.gap * 1.4 + label + m.gap / 1.5 + m.label * 2.2;
+  // Pied : filet, mention, numéro, code-barres.
+  height += m.gap * AppHistoryLayout.storyFootGap +
+      1 +
+      m.gap +
+      label +
+      m.gap / 1.5 +
+      m.label * AppHistoryLayout.storyBarcode;
   return height + AppSpacing.xs;
 }
 

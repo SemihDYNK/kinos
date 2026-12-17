@@ -152,13 +152,15 @@ class SeanceStory extends StatelessWidget {
         fontSize: AppHistoryLayout.story.label,
         letterSpacing: AppHistoryLayout.story.label * .3,
         color: AppColors.textPrimary.withValues(alpha: .75));
-    final header = Positioned(
-      top: AppSpacing.md,
-      left: 0,
-      right: 0,
-      child: Text(name == null ? 'KINOS' : '${name!.toUpperCase()} · KINOS',
-          textAlign: TextAlign.center, style: label),
-    );
+    final headerText = Text(
+        name == null ? 'KINOS' : '${name!.toUpperCase()} · KINOS',
+        textAlign: TextAlign.center,
+        style: label.copyWith(
+            fontSize: label.fontSize! * AppHistoryLayout.storyHeader,
+            letterSpacing:
+                label.letterSpacing! * AppHistoryLayout.storyHeader));
+    final header =
+        Positioned(top: AppSpacing.md, left: 0, right: 0, child: headerText);
     final review = show == ShareShow.rating ? null : this.review;
     final stars = show != ShareShow.review;
 
@@ -241,9 +243,16 @@ class SeanceStory extends StatelessWidget {
       child: Stack(fit: StackFit.expand, children: [
         const ColoredBox(color: AppColors.background),
         ..._background(image),
-        header,
+        // L'en-tête à mi-hauteur de la marge du haut ; le ticket au centre.
+        Positioned(
+          top: (size.height - ticketSize.height) / 2 / 2 -
+              AppHistoryLayout.story.label,
+          left: 0,
+          right: 0,
+          child: headerText,
+        ),
         Align(
-          alignment: const Alignment(0, .4),
+          alignment: Alignment.center,
           child: SeanceTicket(
             seance: s,
             tint: visual.tint,
@@ -494,12 +503,16 @@ class _SharePageState extends ConsumerState<_SharePage> {
     return switch (_cut) {
       ShareCut.full => (full, false),
       ShareCut.auto => (excerptOf(full), excerptOf(full) != full),
-      ShareCut.pick => (
-          passageOf(reviewUnits(full),
-              _picked[_seance.id] ?? _defaultPick(reviewUnits(full))),
-          true
-        ),
+      ShareCut.pick => _passage(full),
     };
+  }
+
+  /// Le passage choisi, et s'il laisse une part de la critique de côté.
+  (String?, bool) _passage(String full) {
+    final units = reviewUnits(full);
+    final picked = _picked[_seance.id] ?? _defaultPick(units);
+    final kept = picked.where((i) => i >= 0 && i < units.length).length;
+    return (passageOf(units, picked), kept < units.length);
   }
 
   ImageProvider? _pick(List<ImageProvider> images, Map<String, int> chosen) =>
