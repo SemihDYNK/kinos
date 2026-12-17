@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,11 +25,30 @@ import 'history_ticket.dart';
 /// la séance spéciale) affiné par la date de sortie, l'image, la teinte.
 class SeanceVisual {
   const SeanceVisual(
-      {required this.seance, required this.tint, this.image, this.item});
+      {required this.seance,
+      required this.tint,
+      this.image,
+      this.item,
+      this.posters = const [],
+      this.backdrops = const []});
   final Seance seance;
   final Color tint;
   final ImageProvider? image;
   final ItemBaseModel? item;
+
+  /// Les affiches au choix (Jellyfin, TMDB), la première par défaut.
+  final List<ImageProvider> posters;
+
+  /// Les images de fond au choix.
+  final List<ImageProvider> backdrops;
+}
+
+List<ImageProvider> _distinct(Iterable<ImageData?> images) {
+  final seen = <String>{};
+  return [
+    for (final image in images.nonNulls)
+      if (seen.add(image.path)) image.imageProvider,
+  ];
 }
 
 /// Lit, pour [seance], la fiche Jellyfin ([items], sinon demandée), la
@@ -36,18 +56,23 @@ class SeanceVisual {
 /// puis la teinte de l'image.
 SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
     {required Map<String, ItemBaseModel> items,
-    required Map<String, SeanceVenue> chosen}) {
+    required Map<String, SeanceVenue> chosen,
+    bool allImages = false}) {
   final event = seance.event;
   final id = event.jellyfinId;
   final item = id == null
       ? null
       : items[id] ?? ref.watch(seanceItemProvider(id)).valueOrNull;
   final home = seance.venue == SeanceVenue.home;
-  final film = event.isMovie && event.tmdbId != null && (!home || item == null)
+  final film = event.isMovie &&
+          event.tmdbId != null &&
+          (!home || item == null || allImages)
       ? ref.watch(seanceFilmProvider(event.tmdbId!)).valueOrNull
       : null;
-  final venue =
-      venueOf(event, chosen: chosen[event.key], release: film?.release);
+  // À la maison (lue dans Kinos ou Jellyfin, ou choisie) : rien à deviner.
+  final venue = home
+      ? SeanceVenue.home
+      : venueOf(event, chosen: chosen[event.key], release: film?.release);
   final special = venue == SeanceVenue.cinema
       ? specialOf(event, release: film?.release, year: event.year)
       : null;
@@ -56,11 +81,19 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
       special: special?.$1,
       specialDetail: special?.$2,
       clearSpecial: special == null);
-  final image = (item?.getPosters?.primary ?? item?.images?.primary)
-          ?.imageProvider ??
-      (film?.poster == null
-          ? null
-          : ImageData(path: film!.poster!, key: film.poster!).imageProvider);
+  ImageData? tmdb(String? path) =>
+      path == null ? null : ImageData(path: path, key: path);
+  final posters = _distinct([
+    item?.getPosters?.primary,
+    item?.images?.primary,
+    tmdb(film?.poster),
+  ]);
+  final backdrops = _distinct([
+    ...?item?.getPosters?.backDrop,
+    ...?item?.images?.backDrop,
+    tmdb(film?.backdrop),
+  ]);
+  final image = posters.firstOrNull;
   final tint = image == null
       ? AppColors.heroFallback
       : ref
@@ -70,7 +103,13 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
               )))
               .valueOrNull ??
           AppColors.heroFallback;
-  return SeanceVisual(seance: resolved, tint: tint, image: image, item: item);
+  return SeanceVisual(
+      seance: resolved,
+      tint: tint,
+      image: image,
+      item: item,
+      posters: posters,
+      backdrops: backdrops);
 }
 
 /// Les filtres de l'historique.
@@ -108,7 +147,8 @@ Map<String, String> seanceSerials(List<Seance> seances) {
 }
 
 /// Toutes les séances du journal, avec leur note et leur critique.
-List<Seance> watchSeances(WidgetRef ref, List<ViewingEvent> events) {
+List<Seance> watchSeances(WidgetRef ref, List<ViewingEvent> events,
+    {Map<String, ItemBaseModel> items = const {}}) {
   final chosen = ref.watch(seanceVenuesProvider).valueOrNull ?? const {};
   final reviews =
       ref.watch(myLetterboxdReviewsProvider).valueOrNull ?? const {};
@@ -116,7 +156,11 @@ List<Seance> watchSeances(WidgetRef ref, List<ViewingEvent> events) {
   return buildSeances(events,
       chosen: chosen,
       ratingOf: (e) => e.isMovie ? ratings[e.identity]?.value : null,
-      reviews: reviews);
+      reviews: reviews,
+      played: {
+        for (final MapEntry(:key, :value) in items.entries)
+          if (value.userData.lastPlayed case final at?) key: at.toLocal(),
+      });
 }
 
 /// L'historique : chaque séance de la période en ticket, la plus récente
@@ -144,6 +188,9 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
   HistoryFilter _filter = HistoryFilter.all;
   final _scroll = ScrollController();
 
+  /// La position visée : un second appui pendant le glissement part d'elle.
+  double? _target;
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -158,10 +205,25 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
     }
   }
 
+  /// Une page de tickets à gauche ou à droite (chevrons, molette).
+  Future<void> _move(double delta) async {
+    if (!_scroll.hasClients) return;
+    final target = ((_target ?? _scroll.offset) + delta)
+        .clamp(0.0, _scroll.position.maxScrollExtent);
+    if (!AppMotion.enabled(context)) {
+      _scroll.jumpTo(target);
+      return;
+    }
+    _target = target;
+    await _scroll.animateTo(target,
+        duration: AppDurations.rowScroll, curve: AppMotion.easeOut);
+    if (_target == target) _target = null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final all = watchSeances(ref, widget.events);
+    final all = watchSeances(ref, widget.events, items: widget.items);
     final serials = seanceSerials(all);
     final chosen = ref.watch(seanceVenuesProvider).valueOrNull ?? const {};
     final inPeriod =
@@ -181,44 +243,20 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
       month = label;
       entries.add(s);
     }
-    final ringInset = FocusRing.boxInset(context);
+    // La place du soulèvement au survol, au-dessus et au-dessous.
+    const lift = AppSpacing.md;
     final bandHeight =
-        AppHistoryLayout.ticketHeight + ringInset + AppSpacing.xl;
+        AppHistoryLayout.ticketHeight + FocusRing.boxInset(context) + lift * 2;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xl),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Wrap(
-          spacing: AppSpacing.lg,
-          runSpacing: AppSpacing.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text.rich(TextSpan(children: [
-              TextSpan(text: 'Historique', style: text.headlineMedium),
-              TextSpan(
-                  text: '  chaque séance, la plus récente d\'abord · '
-                      '${inPeriod.length}',
-                  style:
-                      text.bodySmall?.copyWith(color: AppColors.textSecondary)),
-            ])),
-            Wrap(
-                spacing: AppSpacing.xxs,
-                runSpacing: AppSpacing.xxs,
-                children: [
-                  for (final f in HistoryFilter.values)
-                    _FilterChip(f.label,
-                        selected: _filter == f,
-                        onTap: () => setState(() => _filter = f)),
-                ]),
-            Text(
-                '← → parcourir · Entrée ouvrir · P partager · L critique · '
-                'clic droit : menu',
-                style: meta),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        if (shown.isEmpty)
-          Padding(
+    void open(Seance seance) => showSeanceShare(context,
+        seances: shown,
+        index: shown.indexOf(seance),
+        items: widget.items,
+        serials: serials);
+
+    final band = shown.isEmpty
+        ? Padding(
+            key: ValueKey('empty:$_filter'),
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
             child: Text(
                 inPeriod.isEmpty
@@ -226,61 +264,162 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
                     : 'Aucune séance pour ce filtre.',
                 style: meta),
           )
-        else
-          SizedBox(
+        : SizedBox(
+            key: ValueKey('band:$_filter:${widget.period}'),
             height: bandHeight,
-            child: FocusTraversalGroup(
-              child: ListView.builder(
-                controller: _scroll,
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                padding: const EdgeInsets.only(right: AppSpacing.xxl),
-                itemCount: entries.length,
-                itemBuilder: (context, i) {
-                  final entry = entries[i];
-                  if (entry is String) {
-                    return Padding(
-                      padding: EdgeInsets.only(
-                          left: i == 0 ? 0 : AppHistoryLayout.gap,
-                          right: AppSpacing.xs,
-                          bottom: AppSpacing.xl),
-                      child: SizedBox(
-                        width: AppHistoryLayout.monthColumn,
-                        child: RotatedBox(
-                          quarterTurns: 3,
-                          child: Center(
-                            child: Text(entry,
-                                style: AppTypography.meta.copyWith(
-                                    letterSpacing: 3,
-                                    color: AppColors.textPrimary)),
-                          ),
-                        ),
-                      ),
-                    );
+            child: LayoutBuilder(
+              builder: (context, constraints) => Listener(
+                // La molette fait défiler la bande quand la page ne le
+                // fait pas : Maj + molette, ou le pavé tactile de côté.
+                onPointerSignal: (event) {
+                  if (event is PointerScrollEvent &&
+                      event.scrollDelta.dx.abs() > event.scrollDelta.dy.abs()) {
+                    _scroll.jumpTo((_scroll.offset + event.scrollDelta.dx)
+                        .clamp(0.0, _scroll.position.maxScrollExtent));
                   }
-                  final seance = entry as Seance;
-                  return Padding(
-                    padding: const EdgeInsets.only(
-                        right: AppHistoryLayout.gap - AppSpacing.xs,
-                        bottom: AppSpacing.xl),
-                    child: _SeanceTile(
-                      seance: seance,
-                      serial: serials[seance.id],
-                      items: widget.items,
-                      chosen: chosen,
-                      focusedDay: widget.focusedDay,
-                      onShare: () => showSeanceShare(context,
-                          seances: shown,
-                          index: shown.indexOf(seance),
-                          items: widget.items,
-                          serials: serials),
-                    ),
-                  );
                 },
+                child: FocusTraversalGroup(
+                  child: ListView.builder(
+                    controller: _scroll,
+                    scrollDirection: Axis.horizontal,
+                    clipBehavior: Clip.none,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: const EdgeInsets.only(
+                        right: AppSpacing.xxl, top: lift, bottom: lift),
+                    itemCount: entries.length,
+                    itemBuilder: (context, i) {
+                      final entry = entries[i];
+                      final child = entry is String
+                          ? Padding(
+                              padding: EdgeInsets.only(
+                                  left: i == 0 ? 0 : AppHistoryLayout.gap,
+                                  right: AppSpacing.xs),
+                              child: SizedBox(
+                                width: AppHistoryLayout.monthColumn,
+                                child: RotatedBox(
+                                  quarterTurns: 3,
+                                  child: Center(
+                                    child: Text(entry,
+                                        style: AppTypography.meta.copyWith(
+                                            letterSpacing: 3,
+                                            color: AppColors.textPrimary)),
+                                  ),
+                                ),
+                              ),
+                            )
+                          : Padding(
+                              padding: const EdgeInsets.only(
+                                  right: AppHistoryLayout.gap - AppSpacing.xs),
+                              child: _SeanceTile(
+                                seance: entry as Seance,
+                                serial: serials[entry.id],
+                                items: widget.items,
+                                chosen: chosen,
+                                focusedDay: widget.focusedDay,
+                                onOpen: () => open(entry),
+                              ),
+                            );
+                      return _Arrival(index: i, child: child);
+                    },
+                  ),
+                ),
               ),
             ),
+          );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xl),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(
+            child: Wrap(
+              spacing: AppSpacing.lg,
+              runSpacing: AppSpacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text.rich(TextSpan(children: [
+                  TextSpan(text: 'Historique', style: text.headlineMedium),
+                  TextSpan(
+                      text: '  chaque séance, la plus récente d\'abord · '
+                          '${inPeriod.length}',
+                      style: text.bodySmall
+                          ?.copyWith(color: AppColors.textSecondary)),
+                ])),
+                Wrap(
+                    spacing: AppSpacing.xxs,
+                    runSpacing: AppSpacing.xxs,
+                    children: [
+                      for (final f in HistoryFilter.values)
+                        _FilterChip(f.label,
+                            selected: _filter == f,
+                            onTap: () => setState(() => _filter = f)),
+                    ]),
+                Text(
+                    '← → parcourir · Entrée ouvrir le ticket · F fiche · '
+                    'L critique · clic droit : menu',
+                    style: meta),
+              ],
+            ),
           ),
+          if (shown.isNotEmpty)
+            for (final direction in [-1, 1])
+              FocusRing(
+                borderRadius: AppRadii.controlBorder,
+                onActivate: () =>
+                    _move(direction * MediaQuery.sizeOf(context).width * .6),
+                child: ExcludeFocus(
+                  child: IconButton(
+                    onPressed: () => _move(
+                        direction * MediaQuery.sizeOf(context).width * .6),
+                    tooltip: direction < 0 ? 'Plus récentes' : 'Plus anciennes',
+                    icon: Icon(direction < 0
+                        ? Icons.chevron_left
+                        : Icons.chevron_right),
+                  ),
+                ),
+              ),
+        ]),
+        const SizedBox(height: AppSpacing.xs),
+        AnimatedSwitcher(
+          duration: AppMotion.enabled(context)
+              ? AppDurations.pageSwap
+              : Duration.zero,
+          switchInCurve: AppMotion.swapIn,
+          switchOutCurve: AppMotion.swapOut,
+          layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.topLeft,
+              children: [...previous, if (current != null) current]),
+          child: band,
+        ),
       ]),
+    );
+  }
+}
+
+/// L'entrée d'un ticket dans la bande : un léger glissé, en cascade sur
+/// les premiers.
+class _Arrival extends StatelessWidget {
+  const _Arrival({required this.index, required this.child});
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AppMotion.enabled(context) || index > 8) return child;
+    final step = AppHistoryLayout.arrivalStagger * index;
+    final total = AppDurations.pageSwap + step;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: total,
+      curve: Interval(step.inMilliseconds / total.inMilliseconds, 1,
+          curve: AppMotion.enterCurve),
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+            offset: Offset(AppHistoryLayout.arrivalOffset * (1 - t), 0),
+            child: child),
+      ),
+      child: child,
     );
   }
 }
@@ -292,7 +431,7 @@ class _SeanceTile extends ConsumerWidget {
     required this.items,
     required this.chosen,
     required this.focusedDay,
-    required this.onShare,
+    required this.onOpen,
   });
 
   final Seance seance;
@@ -300,7 +439,9 @@ class _SeanceTile extends ConsumerWidget {
   final Map<String, ItemBaseModel> items;
   final Map<String, SeanceVenue> chosen;
   final ValueNotifier<DateTime?> focusedDay;
-  final VoidCallback onShare;
+
+  /// Ouvre le ticket en plein cadre, pour le partager.
+  final VoidCallback onOpen;
 
   static const _menuKeys = [
     SingleActivator(LogicalKeyboardKey.contextMenu),
@@ -341,10 +482,10 @@ class _SeanceTile extends ConsumerWidget {
       constraints: const BoxConstraints(
           minWidth: AppMenu.minWidth, maxWidth: AppMenu.maxWidth),
       items: [
-        line('Partager le ticket', onShare, key: 'P'),
+        line('Ouvrir et partager le ticket', onOpen, key: 'Entrée'),
         if (item != null)
           line('Ouvrir la fiche', () => item.navigateTo(context, ref: ref),
-              key: 'Entrée'),
+              key: 'F'),
         if (review != null)
           line('Lire la critique', () => showSeanceReview(context, s),
               key: 'L'),
@@ -374,7 +515,8 @@ class _SeanceTile extends ConsumerWidget {
         wide ? AppHistoryLayout.wideWidth : AppHistoryLayout.ticketWidth,
         AppHistoryLayout.ticketHeight);
     final item = visual.item;
-    void open() => item?.navigateTo(context, ref: ref);
+    void fiche() => item?.navigateTo(context, ref: ref);
+    void read() => showSeanceReview(context, s);
     void atTicket() {
       final box = context.findRenderObject() as RenderBox?;
       if (box == null || !box.hasSize) return;
@@ -385,10 +527,10 @@ class _SeanceTile extends ConsumerWidget {
     final day = DateTime(s.event.at.year, s.event.at.month, s.event.at.day);
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyP): onShare,
+        const SingleActivator(LogicalKeyboardKey.keyP): onOpen,
+        if (item != null) const SingleActivator(LogicalKeyboardKey.keyF): fiche,
         if (review != null)
-          const SingleActivator(LogicalKeyboardKey.keyL): () =>
-              showSeanceReview(context, s),
+          const SingleActivator(LogicalKeyboardKey.keyL): read,
         for (final key in _menuKeys) key: atTicket,
       },
       child: Focus(
@@ -407,44 +549,40 @@ class _SeanceTile extends ConsumerWidget {
             focusedDay.value = null;
           }
         },
-        child: GestureDetector(
-          onSecondaryTapDown: (d) =>
-              _menu(context, ref, visual, d.globalPosition),
-          child: Semantics(
-            label: '${seanceTitle(s.event)}, '
-                '${DateFormat('d MMMM y', 'fr').format(s.event.at)}',
-            child: FocusRing(
-              borderRadius: BorderRadius.circular(AppHistoryLayout.radius + 2),
-              onActivate: item == null ? onShare : open,
-              child: Stack(clipBehavior: Clip.none, children: [
-                SeanceTicket(
-                  seance: s,
-                  tint: visual.tint,
-                  image: visual.image,
-                  layout: wide ? TicketLayout.wide : TicketLayout.compact,
-                  size: size,
-                  serial: serial,
-                  review: review?.excerpt,
-                  more: review != null &&
-                      (review.truncated ||
-                          review.excerpt.length > AppHistoryLayout.longReview),
-                ),
-                if (review != null)
-                  // « Lire la suite » : la zone de la critique.
-                  Positioned(
-                    left: AppHistoryLayout.widePosterWidth,
-                    right: 0,
-                    top: 0,
-                    bottom: size.height - AppHistoryLayout.cut,
-                    child: MouseRegion(
-                      cursor: SystemMouseCursors.click,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.translucent,
-                        onTap: () => showSeanceReview(context, s),
-                      ),
-                    ),
+        child: MouseRegion(
+          onEnter: (_) => focusedDay.value = s.event.knowsDay ? day : null,
+          onExit: (_) {
+            if (focusedDay.value == day) focusedDay.value = null;
+          },
+          child: GestureDetector(
+            onSecondaryTapDown: (d) =>
+                _menu(context, ref, visual, d.globalPosition),
+            child: Semantics(
+              label: '${seanceTitle(s.event)}, '
+                  '${DateFormat('d MMMM y', 'fr').format(s.event.at)}',
+              child: FocusRing(
+                borderRadius:
+                    BorderRadius.circular(AppHistoryLayout.radius + 2),
+                posterMotion: true,
+                onActivate: onOpen,
+                child: Hero(
+                  tag: seanceHeroTag(s),
+                  child: SeanceTicket(
+                    seance: s,
+                    tint: visual.tint,
+                    image: visual.image,
+                    layout: wide ? TicketLayout.wide : TicketLayout.compact,
+                    size: size,
+                    serial: serial,
+                    review: review?.excerpt,
+                    more: review != null &&
+                        (review.truncated ||
+                            review.excerpt.length >
+                                AppHistoryLayout.longReview),
+                    onMore: read,
                   ),
-              ]),
+                ),
+              ),
             ),
           ),
         ),

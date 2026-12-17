@@ -381,6 +381,7 @@ class SeanceTicket extends StatefulWidget {
     this.reviewCut = false,
     this.showPlace = true,
     this.more = false,
+    this.onMore,
     this.followMouse = true,
     super.key,
   });
@@ -410,6 +411,9 @@ class SeanceTicket extends StatefulWidget {
 
   /// « Lire la suite » sous la critique.
   final bool more;
+
+  /// Un clic sur « Lire la suite ».
+  final VoidCallback? onMore;
 
   /// Le reflet suit la souris (dans Kinos) ; figé dans l'image exportée.
   final bool followMouse;
@@ -548,7 +552,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
     final day = s.event.knowsDay
         ? DateFormat('EEE', 'fr').format(s.event.at).toUpperCase()
         : '';
-    final time = s.timed ? DateFormat('HH:mm').format(s.event.at) : '';
+    final time = s.timed ? DateFormat('HH:mm').format(s.time!) : '';
     return [day, time].where((t) => t.isNotEmpty).join(' · ');
   }
 
@@ -624,7 +628,8 @@ class _SeanceTicketState extends State<SeanceTicket> {
             _stars(size: widget.bigStars ? AppHistoryLayout.bigStars : null),
             const SizedBox(width: AppSpacing.xs),
             const Spacer(),
-            if (_source.isNotEmpty)
+            // Le compact n'a pas la place : la marque dit déjà le lieu.
+            if (story && _source.isNotEmpty)
               Flexible(
                   child: Text(_source,
                       maxLines: 1,
@@ -649,7 +654,11 @@ class _SeanceTicketState extends State<SeanceTicket> {
         SizedBox(height: _m.gap),
         title,
         if (stars != null) ...[SizedBox(height: _m.gap), stars],
-        if (story && _special != null && s.specialDetail != null) ...[
+        // « Jour de sortie · le jour de la sortie » ne dirait rien de plus.
+        if (story &&
+            _special != null &&
+            _special != SeanceSpecial.openingDay &&
+            s.specialDetail != null) ...[
           SizedBox(height: _m.gap * 1.4),
           Text('${_special!.label} · ${s.specialDetail}'.toUpperCase(),
               style: _label(alpha: 1)),
@@ -746,13 +755,24 @@ class _SeanceTicketState extends State<SeanceTicket> {
             if (widget.more)
               Padding(
                 padding: EdgeInsets.only(top: _m.gap),
-                child: Text.rich(TextSpan(children: [
-                  TextSpan(
-                      text: 'Lire la suite  ',
-                      style: AppTypography.meta
-                          .copyWith(color: AppColors.textPrimary)),
-                  TextSpan(text: 'L', style: _label(alpha: .6)),
-                ])),
+                child: MouseRegion(
+                  cursor: widget.onMore == null
+                      ? MouseCursor.defer
+                      : SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: widget.onMore,
+                    child: Text.rich(TextSpan(children: [
+                      TextSpan(
+                          text: 'Lire la suite  ',
+                          style: AppTypography.meta.copyWith(
+                              color: AppColors.textPrimary,
+                              decoration: TextDecoration.underline,
+                              decorationColor:
+                                  AppColors.textPrimary.withValues(alpha: .4))),
+                      TextSpan(text: 'L', style: _label(alpha: .6)),
+                    ])),
+                  ),
+                ),
               ),
           ]),
         ),
@@ -775,7 +795,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
                         DateFormat('EEE', 'fr')
                             .format(s.event.at)
                             .toUpperCase(),
-                      if (s.timed) DateFormat('HH:mm').format(s.event.at),
+                      if (s.timed) DateFormat('HH:mm').format(s.time!),
                       '${s.event.at.year}',
                     ].join(' · '),
                     style: _label()),

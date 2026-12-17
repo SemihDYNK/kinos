@@ -49,9 +49,14 @@ class Seance {
     this.specialDetail,
     this.rating,
     this.review,
+    this.playedAt,
   });
 
   final ViewingEvent event;
+
+  /// L'heure de la lecture dans Jellyfin, quand le journal ne la donne
+  /// pas (une séance notée sur Letterboxd, lue à la maison).
+  final DateTime? playedAt;
   final SeanceVenue venue;
   final SeanceSpecial? special;
 
@@ -70,10 +75,15 @@ class Seance {
   String get id => event.key;
   bool get rewatch => number > 1 || event.rewatch;
 
-  /// L'heure est connue (lue dans Kinos) : « 21:04 ».
-  bool get timed =>
-      event.sources.contains(ViewingSource.kinos) &&
-      (event.at.hour != 0 || event.at.minute != 0);
+  /// L'heure de la séance, quand on la connaît (lue dans Kinos ou
+  /// Jellyfin) : « 21:04 ».
+  DateTime? get time {
+    final at =
+        event.sources.contains(ViewingSource.kinos) ? event.at : playedAt;
+    return at == null || (at.hour == 0 && at.minute == 0) ? null : at;
+  }
+
+  bool get timed => time != null;
 
   Seance copyWith({
     SeanceVenue? venue,
@@ -90,20 +100,30 @@ class Seance {
             clearSpecial ? null : specialDetail ?? this.specialDetail,
         rating: rating,
         review: review,
+        playedAt: playedAt,
       );
 }
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
+/// Une lecture Jellyfin [playedAt] décrit la séance [event] : elle tombe à
+/// un jour près (une séance notée le lendemain sur Letterboxd).
+bool playedNear(ViewingEvent event, DateTime? playedAt) =>
+    playedAt != null &&
+    event.knowsDay &&
+    _day(playedAt).difference(_day(event.at)).inDays.abs() <= 1;
+
 /// Le lieu d'une séance : celui choisi à la main, sinon la maison si elle a
-/// été lue dans Kinos ou Jellyfin, sinon le cinéma si elle tombe dans les
+/// été lue dans Kinos ou Jellyfin (ou si Jellyfin l'a lue ce jour-là,
+/// [playedAt]), sinon le cinéma si elle tombe dans les
 /// [AppHistoryLayout.cinemaWindowDays] jours qui suivent la sortie en salle
 /// [release] (ou avant), sinon ailleurs.
 SeanceVenue venueOf(ViewingEvent event,
-    {SeanceVenue? chosen, DateTime? release}) {
+    {SeanceVenue? chosen, DateTime? release, DateTime? playedAt}) {
   if (chosen != null) return chosen;
   if (event.sources.contains(ViewingSource.kinos) ||
-      event.sources.contains(ViewingSource.jellyfin)) {
+      event.sources.contains(ViewingSource.jellyfin) ||
+      playedNear(event, playedAt)) {
     return SeanceVenue.home;
   }
   if (event.isMovie && event.knowsDay && release != null) {
@@ -147,6 +167,7 @@ List<Seance> buildSeances(
   required Map<String, SeanceVenue> chosen,
   required int? Function(ViewingEvent event) ratingOf,
   required Map<int, LetterboxdReview> reviews,
+  Map<String, DateTime> played = const {},
 }) {
   final sorted = [...events]..sort((a, b) => a.at.compareTo(b.at));
   final counts = <String, int>{};
@@ -157,11 +178,15 @@ List<Seance> buildSeances(
     if (event.isMovie && event.tmdbId != null) {
       (byFilm[event.tmdbId!] ??= []).add(seances.length);
     }
+    final playedAt = event.jellyfinId == null ? null : played[event.jellyfinId];
+    final near = playedNear(event, playedAt);
     seances.add(Seance(
       event: event,
-      venue: venueOf(event, chosen: chosen[event.key]),
+      venue: venueOf(event,
+          chosen: chosen[event.key], playedAt: near ? playedAt : null),
       number: number,
       rating: ratingOf(event),
+      playedAt: near && _day(playedAt!) == _day(event.at) ? playedAt : null,
     ));
   }
   // La critique va à la séance du même jour ; sinon à la dernière séance
@@ -185,7 +210,8 @@ List<Seance> buildSeances(
         venue: s.venue,
         number: s.number,
         rating: s.rating,
-        review: review);
+        review: review,
+        playedAt: s.playedAt);
   }
   return seances.reversed.toList();
 }

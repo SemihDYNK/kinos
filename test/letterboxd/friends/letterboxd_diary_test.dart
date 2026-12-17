@@ -4,13 +4,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kinos/letterboxd/friends/letterboxd_diary.dart';
 import 'package:kinos/letterboxd/friends/letterboxd_friends_store.dart';
 import 'package:kinos/letterboxd/friends/letterboxd_friends_sync.dart';
+import 'package:kinos/letterboxd/friends/letterboxd_reviews.dart';
 import 'package:kinos/letterboxd/letterboxd_model.dart';
 import 'package:kinos/letterboxd/letterboxd_store.dart';
 import 'package:kinos/models/syncing/database_item.dart';
 
 // Extrait fidèle au flux RSS de letterboxd.com (novembre 2026).
 String item(String guid, String slug, String title, String date,
-        {int? tmdb, String? rating, bool rewatch = false}) =>
+        {int? tmdb,
+        String? rating,
+        bool rewatch = false,
+        String description = '<p>x</p>'}) =>
     '<item> <title>$title</title> '
     '<link>https://letterboxd.com/me/film/$slug/</link> '
     '<guid isPermaLink="false">$guid</guid> '
@@ -20,7 +24,7 @@ String item(String guid, String slug, String title, String date,
     '<letterboxd:filmYear>2025</letterboxd:filmYear> '
     '${rating == null ? '' : '<letterboxd:memberRating>$rating</letterboxd:memberRating> '}'
     '${tmdb == null ? '' : '<tmdb:movieId>$tmdb</tmdb:movieId> '}'
-    '<description><![CDATA[ <p>x</p> ]]></description> </item>';
+    '<description><![CDATA[ $description ]]></description> </item>';
 
 String feed(List<String> items) =>
     '<?xml version="1.0"?><rss><channel><title>Letterboxd - me</title>'
@@ -177,6 +181,48 @@ void main() {
       final again = await snapshots.read();
       expect(again.records.first.film.watches, 2);
       expect((await friends.diary()).seen, containsAll(['g1', 'g4']));
+    });
+
+    test('own reviews of the diary are kept at once, with their slug',
+        () async {
+      final friends = LetterboxdFriendsStore(db, 'P');
+      await friends.saveReviews(
+          'me',
+          const FriendReviews({
+            'dune-2021': LetterboxdReview(
+                id: '10', slug: 'dune-2021', excerpt: 'Ancienne.'),
+          }));
+      const poster = '<p><img src="https://a.ltrbxd.com/p.jpg"/></p> ';
+      final xml = feed([
+        item('letterboxd-review-30', 'dune-part-three', 'Dune: Part Three',
+            '2026-12-16',
+            tmdb: 1170608,
+            rating: '4.5',
+            description: '$poster<p><em>This review may contain spoilers.</em>'
+                '</p> <p>Froid et magnifique.</p> <p>Un peu long.</p>'),
+        item('letterboxd-review-20', 'dune-part-two', 'Dune: Part Two',
+            '2026-12-15',
+            tmdb: 693134, description: '$poster<p>Grand.</p>'),
+        item('letterboxd-watch-15', 'other', 'Other', '2026-12-14',
+            tmdb: 5, description: '$poster<p>Watched on Monday.</p>'),
+      ]);
+      await LetterboxdDiarySync(
+          fetch: (_) async => xml,
+          friends: friends,
+          snapshots: LetterboxdStore(db, 'P'),
+          library: FakeLibrary({})).run('me', cancelled: () => false);
+      final reviews = (await friends.reviews('me'))!.reviews;
+      expect(reviews.keys,
+          unorderedEquals(['dune-2021', 'dune-part-two', 'dune-part-three']));
+      final three = reviews['dune-part-three']!;
+      expect(three.id, '30');
+      expect(three.excerpt, 'Froid et magnifique.\n\nUn peu long.');
+      expect(three.rating, 9);
+      expect(three.spoilers, isTrue);
+      expect(three.truncated, isFalse);
+      expect(reviews['dune-part-two']!.excerpt, 'Grand.');
+      expect(reviews.containsKey('other'), isFalse);
+      expect((await friends.slugs())[1170608], 'dune-part-three');
     });
 
     test('unknown profile', () async {

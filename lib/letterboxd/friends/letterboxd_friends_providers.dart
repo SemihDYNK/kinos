@@ -438,6 +438,8 @@ class LetterboxdDiarySyncController extends StateNotifier<bool> {
               library: _JellyfinDiaryLibrary(ref),
               resolve: resolver?.details)
           .run(account.username, cancelled: cancelled);
+      // Ses critiques du journal se lisent tout de suite.
+      ref.invalidate(letterboxdReviewsIndexProvider);
       // Les nouvelles séances du journal vont dans les statistiques.
       await ref.read(viewingBackfillProvider).rebuild();
     } catch (_) {

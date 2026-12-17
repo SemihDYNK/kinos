@@ -31,6 +31,21 @@ enum ShareShow { both, rating, review }
 /// La critique : l'extrait automatique, un passage choisi, ou entière.
 enum ShareCut { auto, pick, full }
 
+/// Le fond derrière le ticket : l'affiche floutée, une image de fond
+/// nette, la teinte du film, ou le noir.
+enum ShareBackground {
+  blur('Flou'),
+  image('Image'),
+  tint('Teinte'),
+  black('Noir');
+
+  const ShareBackground(this.label);
+  final String label;
+}
+
+/// Le héros commun au ticket de la bande et à l'image du partage.
+Object seanceHeroTag(Seance seance) => 'seance-ticket:${seance.id}';
+
 /// Ouvre le partage de la séance [index] de [seances], en plein cadre :
 /// l'image telle qu'elle sera enregistrée, ses réglages dessous ; ← et →
 /// passent à la séance voisine.
@@ -41,17 +56,24 @@ Future<void> showSeanceShare(
   required Map<String, ItemBaseModel> items,
   required Map<String, String> serials,
 }) =>
-    Navigator.of(context).push(PageRouteBuilder<void>(
+    // Le navigateur racine : en plein cadre, par-dessus la barre du haut
+    // et la capsule latérale.
+    Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
       opaque: false,
       barrierColor: AppColors.scrim.withValues(alpha: .4),
       transitionDuration:
-          AppMotion.enabled(context) ? AppDurations.selection : Duration.zero,
+          AppMotion.enabled(context) ? AppDurations.pageSwap : Duration.zero,
       reverseTransitionDuration:
-          AppMotion.enabled(context) ? AppDurations.menuOut : Duration.zero,
+          AppMotion.enabled(context) ? AppDurations.selection : Duration.zero,
       pageBuilder: (_, __, ___) => _SharePage(
           seances: seances, index: index, items: items, serials: serials),
-      transitionsBuilder: (_, animation, __, child) =>
-          FadeTransition(opacity: animation, child: child),
+      // Le fond et les réglages se fondent ; le ticket vole (héros).
+      transitionsBuilder: (_, animation, __, child) => FadeTransition(
+          opacity: CurvedAnimation(
+              parent: animation,
+              curve: AppMotion.enterCurve,
+              reverseCurve: AppMotion.exitCurve),
+          child: child),
     ));
 
 /// L'image partagée, composée à [AppHistoryLayout.storyDesign] : la même
@@ -67,10 +89,20 @@ class SeanceStory extends StatelessWidget {
     this.name,
     this.showPlace = true,
     this.followMouse = false,
+    this.poster,
+    this.background = ShareBackground.blur,
+    this.backdrop,
     super.key,
   });
 
   final SeanceVisual visual;
+
+  /// L'affiche choisie (sinon la première de [visual]).
+  final ImageProvider? poster;
+  final ShareBackground background;
+
+  /// L'image de fond choisie, pour [ShareBackground.image].
+  final ImageProvider? backdrop;
   final ShareLayout layout;
   final ShareShow show;
   final String? review;
@@ -85,7 +117,7 @@ class SeanceStory extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const size = AppHistoryLayout.storyDesign;
-    final image = visual.image;
+    final image = poster ?? visual.image;
     final s = visual.seance;
     final label = AppTypography.meta.copyWith(
         fontSize: AppHistoryLayout.story.label,
@@ -151,17 +183,7 @@ class SeanceStory extends StatelessWidget {
       size: size,
       child: Stack(fit: StackFit.expand, children: [
         const ColoredBox(color: AppColors.background),
-        if (image != null)
-          ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(
-                sigmaX: AppHistoryLayout.shareBackdropBlur / 2,
-                sigmaY: AppHistoryLayout.shareBackdropBlur / 2,
-                tileMode: TileMode.mirror),
-            child: Image(image: image, fit: BoxFit.cover),
-          ),
-        ColoredBox(
-            color: AppColors.scrim
-                .withValues(alpha: AppHistoryLayout.shareBackdropDim * .75)),
+        ..._background(image),
         header,
         Align(
           alignment: const Alignment(0, .55),
@@ -183,6 +205,54 @@ class SeanceStory extends StatelessWidget {
         ),
       ]),
     );
+  }
+}
+
+extension on SeanceStory {
+  List<Widget> _background(ImageProvider? image) {
+    final dim = ColoredBox(
+        color: AppColors.scrim
+            .withValues(alpha: AppHistoryLayout.shareBackdropDim * .75));
+    switch (background) {
+      case ShareBackground.black:
+        return const [];
+      case ShareBackground.tint:
+        final hsl = HSLColor.fromColor(visual.tint);
+        return [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  hsl
+                      .withLightness((hsl.lightness * 1.4).clamp(0, .45))
+                      .toColor(),
+                  hsl
+                      .withLightness((hsl.lightness * .5).clamp(0, .2))
+                      .toColor(),
+                ],
+              ),
+            ),
+          ),
+        ];
+      case ShareBackground.image:
+        final picture = backdrop ?? image;
+        if (picture == null) return const [];
+        return [Image(image: picture, fit: BoxFit.cover), dim];
+      case ShareBackground.blur:
+        if (image == null) return const [];
+        return [
+          ImageFiltered(
+            imageFilter: ui.ImageFilter.blur(
+                sigmaX: AppHistoryLayout.shareBackdropBlur / 2,
+                sigmaY: AppHistoryLayout.shareBackdropBlur / 2,
+                tileMode: TileMode.mirror),
+            child: Image(image: image, fit: BoxFit.cover),
+          ),
+          dim,
+        ];
+    }
   }
 }
 
@@ -306,6 +376,15 @@ class _SharePageState extends ConsumerState<_SharePage> {
   bool _place = true;
   bool _name = false;
   final _picked = <String, Set<int>>{};
+
+  /// L'affiche et l'image de fond choisies, par séance.
+  final _poster = <String, int>{};
+  final _backdrop = <String, int>{};
+  ShareBackground _background = ShareBackground.blur;
+
+  /// Le sens du dernier passage à une séance voisine, pour le glissé.
+  int _direction = 1;
+  final _pageFocus = FocusNode(debugLabel: 'partage');
   bool _saving = false;
   Directory? _savedIn;
   String? _error;
@@ -314,6 +393,7 @@ class _SharePageState extends ConsumerState<_SharePage> {
   @override
   void dispose() {
     _pickerFocus.dispose();
+    _pageFocus.dispose();
     super.dispose();
   }
 
@@ -324,6 +404,7 @@ class _SharePageState extends ConsumerState<_SharePage> {
     if (next < 0 || next >= widget.seances.length) return;
     setState(() {
       _index = next;
+      _direction = delta.sign;
       _savedIn = null;
       _error = null;
     });
@@ -344,10 +425,18 @@ class _SharePageState extends ConsumerState<_SharePage> {
     };
   }
 
+  ImageProvider? _pick(List<ImageProvider> images, Map<String, int> chosen) =>
+      images.isEmpty
+          ? null
+          : images[(chosen[_seance.id] ?? 0).clamp(0, images.length - 1)];
+
   SeanceStory _story(SeanceVisual visual, String? full,
       {bool followMouse = false}) {
     final (review, cut) = _review(full);
     return SeanceStory(
+      poster: _pick(visual.posters, _poster),
+      background: _background,
+      backdrop: _pick(visual.backdrops, _backdrop),
       visual: visual,
       layout: _layout,
       show: _show,
@@ -367,8 +456,13 @@ class _SharePageState extends ConsumerState<_SharePage> {
       _error = null;
     });
     try {
-      if (visual.image != null) {
-        await precacheImage(visual.image!, context, onError: (_, __) {});
+      for (final image in [
+        _pick(visual.posters, _poster) ?? visual.image,
+        if (_background == ShareBackground.image)
+          _pick(visual.backdrops, _backdrop),
+      ].nonNulls) {
+        await precacheImage(image, context, onError: (_, __) {});
+        if (!mounted) return;
       }
       if (!mounted) return;
       final dir = await kinosPicturesDirectory('Historique');
@@ -400,8 +494,8 @@ class _SharePageState extends ConsumerState<_SharePage> {
   @override
   Widget build(BuildContext context) {
     final chosen = ref.watch(seanceVenuesProvider).valueOrNull ?? const {};
-    final visual =
-        watchSeanceVisual(ref, _seance, items: widget.items, chosen: chosen);
+    final visual = watchSeanceVisual(ref, _seance,
+        items: widget.items, chosen: chosen, allImages: true);
     final s = visual.seance;
     final review = s.review;
     final full = review == null
@@ -410,14 +504,15 @@ class _SharePageState extends ConsumerState<_SharePage> {
             review.excerpt;
     final text = Theme.of(context).textTheme;
     final meta = AppTypography.meta.copyWith(color: AppColors.textSecondary);
-    final image = visual.image;
+    final image = _pick(visual.posters, _poster) ?? visual.image;
+    final motion = AppMotion.enabled(context);
 
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () =>
             Navigator.of(context).maybePop(),
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _go(-1),
-        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _go(1),
+        const SingleActivator(LogicalKeyboardKey.pageUp): () => _go(-1),
+        const SingleActivator(LogicalKeyboardKey.pageDown): () => _go(1),
         const SingleActivator(LogicalKeyboardKey.keyS, control: true): () =>
             _save(visual, full),
         const SingleActivator(LogicalKeyboardKey.keyS, meta: true): () =>
@@ -433,18 +528,42 @@ class _SharePageState extends ConsumerState<_SharePage> {
       },
       child: Focus(
         autofocus: true,
+        focusNode: _pageFocus,
+        // ← → passent à la séance voisine tant que rien n'a le focus ;
+        // dans les réglages, elles déplacent le focus.
+        onKeyEvent: (node, event) {
+          if (!node.hasPrimaryFocus ||
+              (event is! KeyDownEvent && event is! KeyRepeatEvent)) {
+            return KeyEventResult.ignored;
+          }
+          final delta = switch (event.logicalKey) {
+            LogicalKeyboardKey.arrowLeft => -1,
+            LogicalKeyboardKey.arrowRight => 1,
+            _ => 0,
+          };
+          if (delta == 0) return KeyEventResult.ignored;
+          _go(delta);
+          return KeyEventResult.handled;
+        },
         child: Material(
           type: MaterialType.transparency,
           child: Stack(fit: StackFit.expand, children: [
-            // Le fond : l'image de la séance, floutée.
-            if (image != null)
-              ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(
-                    sigmaX: AppHistoryLayout.shareBackdropBlur,
-                    sigmaY: AppHistoryLayout.shareBackdropBlur,
-                    tileMode: TileMode.mirror),
-                child: Image(image: image, fit: BoxFit.cover),
-              ),
+            // Le fond : l'image de la séance, floutée ; elle se fond dans
+            // la suivante (seules deux images peuvent se fondre).
+            AnimatedSwitcher(
+              duration: motion ? AppDurations.pageSwap : Duration.zero,
+              child: image == null
+                  ? const SizedBox.expand()
+                  : ImageFiltered(
+                      key: ValueKey(image),
+                      imageFilter: ui.ImageFilter.blur(
+                          sigmaX: AppHistoryLayout.shareBackdropBlur,
+                          sigmaY: AppHistoryLayout.shareBackdropBlur,
+                          tileMode: TileMode.mirror),
+                      child: SizedBox.expand(
+                          child: Image(image: image, fit: BoxFit.cover)),
+                    ),
+            ),
             ColoredBox(
                 color: AppColors.scrim
                     .withValues(alpha: AppHistoryLayout.shareBackdropDim)),
@@ -491,13 +610,43 @@ class _SharePageState extends ConsumerState<_SharePage> {
                             AspectRatio(
                               aspectRatio: AppHistoryLayout.storyDesign.width /
                                   AppHistoryLayout.storyDesign.height,
-                              child: ClipRRect(
-                                borderRadius: AppRadii.sheetBorder,
-                                child: FittedBox(
-                                  child: SizedBox.fromSize(
-                                      size: AppHistoryLayout.storyDesign,
-                                      child: _story(visual, full,
-                                          followMouse: true)),
+                              child: AnimatedSwitcher(
+                                duration: motion
+                                    ? AppDurations.pageSwap
+                                    : Duration.zero,
+                                switchInCurve: AppMotion.swapIn,
+                                switchOutCurve: AppMotion.swapOut,
+                                transitionBuilder: (child, animation) {
+                                  final entering =
+                                      child.key == ValueKey(_seance.id);
+                                  return FadeTransition(
+                                    opacity: animation,
+                                    child: SlideTransition(
+                                      position: Tween(
+                                              begin: Offset(
+                                                  AppHistoryLayout.shareSlide *
+                                                      (entering
+                                                          ? _direction
+                                                          : -_direction),
+                                                  0),
+                                              end: Offset.zero)
+                                          .animate(animation),
+                                      child: child,
+                                    ),
+                                  );
+                                },
+                                child: Hero(
+                                  key: ValueKey(_seance.id),
+                                  tag: seanceHeroTag(_seance),
+                                  child: ClipRRect(
+                                    borderRadius: AppRadii.sheetBorder,
+                                    child: FittedBox(
+                                      child: SizedBox.fromSize(
+                                          size: AppHistoryLayout.storyDesign,
+                                          child: _story(visual, full,
+                                              followMouse: true)),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -507,7 +656,10 @@ class _SharePageState extends ConsumerState<_SharePage> {
                                 onTap: () => _go(1)),
                           ]),
                     ),
-                    const SizedBox(width: AppHistoryLayout.sharePanelWidth),
+                    SizedBox(
+                      width: AppHistoryLayout.sharePanelWidth,
+                      child: _imagePanel(visual),
+                    ),
                   ]),
                 ),
                 const SizedBox(height: AppSpacing.lg),
@@ -518,13 +670,68 @@ class _SharePageState extends ConsumerState<_SharePage> {
                         ? 'Enregistré dans ${_savedIn!.path}'
                         : _error != null
                             ? 'L\'enregistrement a échoué : $_error'
-                            : '← → séance voisine · Ctrl S enregistrer · '
+                            : '← → ou Pg↑ Pg↓ séance voisine · '
+                                'Tab réglages · Ctrl S enregistrer · '
                                 'X choisir le passage · Échap fermer',
                     style: meta),
               ]),
             ),
           ]),
         ),
+      ),
+    );
+  }
+
+  /// L'affiche et le fond, au choix.
+  Widget _imagePanel(SeanceVisual visual) {
+    final label =
+        AppTypography.overline.copyWith(color: AppColors.textSecondary);
+    final poster = (_poster[_seance.id] ?? 0);
+    final backdrop = (_backdrop[_seance.id] ?? 0);
+    Widget thumbs(List<ImageProvider> images, int selected,
+            ValueChanged<int> onPick, double aspect) =>
+        Wrap(spacing: AppSpacing.xs, runSpacing: AppSpacing.xs, children: [
+          for (final (i, image) in images.indexed)
+            _Thumb(
+                image: image,
+                aspect: aspect,
+                selected: i == selected,
+                onTap: () => setState(() => onPick(i))),
+        ]);
+    return Align(
+      alignment: Alignment.centerRight,
+      child: SingleChildScrollView(
+        child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (visual.posters.length > 1) ...[
+                Text('AFFICHE', style: label),
+                const SizedBox(height: AppSpacing.xs),
+                thumbs(visual.posters, poster, (i) => _poster[_seance.id] = i,
+                    2 / 3),
+                const SizedBox(height: AppSpacing.lg),
+              ],
+              if (_layout == ShareLayout.ticket) ...[
+                Text('FOND', style: label),
+                const SizedBox(height: AppSpacing.xs),
+                _Segments<ShareBackground>(
+                    value: _background,
+                    options: {
+                      for (final b in ShareBackground.values)
+                        if (b != ShareBackground.image ||
+                            visual.backdrops.isNotEmpty)
+                          b: b.label,
+                    },
+                    onChanged: (v) => setState(() => _background = v)),
+                if (_background == ShareBackground.image &&
+                    visual.backdrops.length > 1) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  thumbs(visual.backdrops, backdrop,
+                      (i) => _backdrop[_seance.id] = i, 16 / 9),
+                ],
+              ],
+            ]),
       ),
     );
   }
@@ -677,6 +884,50 @@ class _SharePageState extends ConsumerState<_SharePage> {
       ),
     );
   }
+}
+
+/// Une vignette d'image à choisir.
+class _Thumb extends StatelessWidget {
+  const _Thumb(
+      {required this.image,
+      required this.aspect,
+      required this.selected,
+      required this.onTap});
+  final ImageProvider image;
+  final double aspect;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        selected: selected,
+        button: true,
+        child: FocusRing(
+          borderRadius: AppRadii.controlBorder,
+          onActivate: onTap,
+          child: AnimatedContainer(
+            duration: AppMotion.enabled(context)
+                ? AppDurations.selection
+                : Duration.zero,
+            height: AppHistoryLayout.thumbHeight,
+            width: AppHistoryLayout.thumbHeight * aspect,
+            foregroundDecoration: BoxDecoration(
+              borderRadius: AppRadii.controlBorder,
+              border: Border.all(
+                  color: selected
+                      ? AppColors.textPrimary
+                      : AppColors.textPrimary.withValues(alpha: 0),
+                  width: 2),
+            ),
+            child: ClipRRect(
+              borderRadius: AppRadii.controlBorder,
+              child: Opacity(
+                  opacity: selected ? 1 : .6,
+                  child: Image(image: image, fit: BoxFit.cover)),
+            ),
+          ),
+        ),
+      );
 }
 
 class _Arrow extends StatelessWidget {

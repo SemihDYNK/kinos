@@ -72,6 +72,31 @@ void main() {
       expect(venueOf(_movie(DateTime(2026, 12, 16))), SeanceVenue.elsewhere);
     });
 
+    test('Letterboxd seul, mais lu dans Jellyfin ce jour-là : à la maison', () {
+      final event = _movie(DateTime(2026, 12, 15));
+      expect(venueOf(event, playedAt: DateTime(2026, 12, 14, 22, 40)),
+          SeanceVenue.home);
+      expect(venueOf(event, playedAt: DateTime(2026, 12, 1)),
+          SeanceVenue.elsewhere);
+      final seances = buildSeances(
+          [
+            ViewingEvent(
+                identity: 'tmdb:movie:2',
+                kind: 'movie',
+                title: 'Dune 2',
+                at: DateTime(2026, 12, 15),
+                tmdbId: 2,
+                jellyfinId: 'j2',
+                sources: const {ViewingSource.letterboxd}),
+          ],
+          chosen: const {},
+          ratingOf: (_) => null,
+          reviews: const {},
+          played: {'j2': DateTime(2026, 12, 15, 21, 4)});
+      expect(seances.single.venue, SeanceVenue.home);
+      expect(seances.single.time, DateTime(2026, 12, 15, 21, 4));
+    });
+
     test('le choix à la main l\'emporte', () {
       expect(
           venueOf(

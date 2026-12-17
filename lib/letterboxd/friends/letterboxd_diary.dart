@@ -2,6 +2,7 @@ import 'package:kinos/letterboxd/letterboxd_model.dart';
 import 'package:kinos/letterboxd/letterboxd_store.dart';
 
 import 'letterboxd_friends_parser.dart';
+import 'letterboxd_reviews.dart';
 import 'letterboxd_friends_store.dart';
 import 'letterboxd_friends_sync.dart' show LetterboxdProfileNotFound;
 
@@ -15,7 +16,9 @@ class LetterboxdDiaryEntry {
       this.year,
       this.tmdbId,
       this.rating,
-      this.rewatch = false});
+      this.rewatch = false,
+      this.review,
+      this.spoilers = false});
 
   /// Identifiant de l'entrée dans le flux (`guid`), stable.
   final String id;
@@ -29,12 +32,50 @@ class LetterboxdDiaryEntry {
   final double? rating;
   final bool rewatch;
 
+  /// Le texte de la critique, quand l'entrée en a une.
+  final String? review;
+  final bool spoilers;
+
+  /// La critique telle que la liste `/reviews/` la donnerait : même
+  /// identifiant (`viewing:<id>`), texte complet.
+  LetterboxdReview? get asReview {
+    final text = review;
+    final viewing = _viewing.firstMatch(id)?.group(1);
+    if (text == null || viewing == null) return null;
+    return LetterboxdReview(
+        id: viewing,
+        slug: slug,
+        excerpt: text,
+        rating: rating == null ? null : (rating! * 2).round(),
+        date: watchedOn,
+        spoilers: spoilers);
+  }
+
   String get uri => 'https://letterboxd.com/film/$slug/';
 }
 
 final _item = RegExp(r'<item>(.*?)</item>', dotAll: true);
 final _slug = RegExp(r'/film/([a-z0-9-]+)/');
 final _date = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
+
+final _viewing = RegExp(r'^letterboxd-review-(\d+)$');
+final _description = RegExp(
+    r'<description>\s*<!\[CDATA\[(.*?)\]\]>\s*</description>',
+    dotAll: true);
+final _spoilerNote =
+    RegExp(r'<p>\s*<em>\s*This review may contain spoilers\.?\s*</em>\s*</p>');
+
+/// Le texte de la critique d'une entrée du flux : sa description, sans
+/// l'affiche ni l'avertissement de spoilers.
+({String text, bool spoilers})? _review(String item) {
+  final html = _description.firstMatch(item)?.group(1);
+  if (html == null) return null;
+  final spoilers = _spoilerNote.hasMatch(html);
+  final text = letterboxdReviewText(html
+      .replaceAll(RegExp(r'<p>\s*<img[^>]*/?>\s*</p>'), '')
+      .replaceAll(_spoilerNote, ''));
+  return text.isEmpty ? null : (text: text, spoilers: spoilers);
+}
 
 String? _tag(String item, String name) {
   final match = RegExp('<$name(?:\\s[^>]*)?>([^<]*)</$name>').firstMatch(item);
@@ -56,6 +97,7 @@ List<LetterboxdDiaryEntry> parseLetterboxdDiary(String xml) {
     final year = int.tryParse(_tag(item, 'letterboxd:filmYear') ?? '');
     final tmdbId = int.tryParse(_tag(item, 'tmdb:movieId') ?? '');
     final rating = double.tryParse(_tag(item, 'letterboxd:memberRating') ?? '');
+    final review = _viewing.hasMatch(id) ? _review(item) : null;
     entries.add(LetterboxdDiaryEntry(
         id: id,
         slug: slug,
@@ -70,7 +112,9 @@ List<LetterboxdDiaryEntry> parseLetterboxdDiary(String xml) {
                 rating * 2 == (rating * 2).roundToDouble()
             ? rating
             : null,
-        rewatch: _tag(item, 'letterboxd:rewatch') == 'Yes'));
+        rewatch: _tag(item, 'letterboxd:rewatch') == 'Yes',
+        review: review?.text,
+        spoilers: review?.spoilers ?? false));
   }
   return entries;
 }
@@ -122,6 +166,42 @@ LetterboxdSnapshot mergeLetterboxdDiary(LetterboxdSnapshot snapshot,
 /// Un film de la bibliothèque Jellyfin, retrouvé par son identifiant TMDB.
 typedef LetterboxdLibraryMovie = ({String id, bool played});
 
+/// Ses critiques déjà en cache, complétées par celles du journal
+/// ([entries], la plus récente d'abord) : une critique écrite depuis la
+/// dernière lecture de `/reviews/` se lit tout de suite.
+Map<String, LetterboxdReview>? mergeDiaryReviews(
+    Map<String, LetterboxdReview> known, List<LetterboxdDiaryEntry> entries) {
+  final reviews = {...known};
+  var changed = false;
+  for (final entry in entries) {
+    final review = entry.asReview;
+    if (review == null) continue;
+    final current = reviews[review.slug];
+    // Une critique plus ancienne du même film ne remplace pas la récente.
+    if (current != null &&
+        current.id != review.id &&
+        (current.date?.isAfter(review.date!) ?? false)) {
+      continue;
+    }
+    if (current != null &&
+        current.id == review.id &&
+        current.excerpt == review.excerpt) {
+      continue;
+    }
+    reviews[review.slug] = LetterboxdReview(
+        id: review.id,
+        slug: review.slug,
+        excerpt: review.excerpt,
+        rating: review.rating,
+        date: review.date,
+        likes: current?.id == review.id ? current!.likes : 0,
+        spoilers: review.spoilers,
+        path: current?.id == review.id ? current!.path : null);
+    changed = true;
+  }
+  return changed ? reviews : null;
+}
+
 /// Ce dont la synchronisation du journal a besoin côté Jellyfin.
 abstract class LetterboxdDiaryLibrary {
   /// Films de la bibliothèque parmi [tmdbIds].
@@ -154,6 +234,27 @@ class LetterboxdDiarySync {
 
   /// Fiche d'un film hors bibliothèque (Seerr), si un service est relié.
   final Future<LetterboxdWork?> Function(int tmdbId)? resolve;
+
+  Future<void> _keepReviews(
+      String username, List<LetterboxdDiaryEntry> entries) async {
+    final cached = await friends.reviews(username);
+    final merged = mergeDiaryReviews(cached?.reviews ?? const {}, entries);
+    if (merged != null) {
+      await friends.saveReviews(
+          username,
+          FriendReviews(merged,
+              fullAt: cached?.fullAt, nextPage: cached?.nextPage));
+    }
+    // Le film du journal est rattaché à son slug : sa critique se retrouve
+    // depuis sa fiche.
+    final slugs = await friends.slugs();
+    for (final e in entries) {
+      if (e.tmdbId != null && slugs[e.tmdbId] == null) {
+        slugs[e.tmdbId!] = e.slug;
+        await friends.saveSlug('${e.tmdbId}', e.slug);
+      }
+    }
+  }
 
   /// Garde-fou de la liste des entrées déjà reprises.
   static const _keep = 500;
@@ -207,6 +308,8 @@ class LetterboxdDiarySync {
           await snapshots.read(), fresh.toList(), works,
           now: at));
     }
+    if (cancelled()) return marked;
+    await _keepReviews(username, entries);
     final current = {for (final e in entries) e.id};
     await friends.saveDiary(
         [

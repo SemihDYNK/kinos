@@ -1061,6 +1061,16 @@ abstract final class AppHistoryLayout {
   static const storyDesign = Size(540, 960);
   static const storyExport = Size(1080, 1920);
 
+  /// L'arrivée des tickets dans la bande : l'écart entre deux, et leur
+  /// glissé depuis la droite.
+  static const arrivalStagger = Duration(milliseconds: 30);
+  static const arrivalOffset = 24.0;
+
+  /// Le partage : le glissé d'une séance à la voisine (part de la largeur
+  /// de l'image), et la hauteur des vignettes d'images au choix.
+  static const shareSlide = .08;
+  static const thumbHeight = 72.0;
+
   /// Cinéma présumé : une séance sans lecture à la maison, dans les
   /// [cinemaWindowDays] jours qui suivent la sortie en salle (la
   /// chronologie des médias française n'ouvre pas la VOD avant quatre
