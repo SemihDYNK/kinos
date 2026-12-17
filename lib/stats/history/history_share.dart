@@ -225,6 +225,15 @@ class SeanceStory extends StatelessWidget {
         reviewCut: reviewCut,
         showStars: stars,
         bigStars: show == ShareShow.rating);
+    // Le talon au plus court : une ligne de critique.
+    final leanest = review == null || review.isEmpty
+        ? needed
+        : storyStubHeight(s,
+            width: room.width,
+            torn: torn,
+            review: 'A',
+            showStars: stars,
+            bigStars: show == ShareShow.rating);
     final natural = naturalTicketCut(room.width);
     final smallest = room.height * AppHistoryLayout.storyMinCut;
     // Une critique trop longue même sous la plus petite affiche : la
@@ -233,7 +242,10 @@ class SeanceStory extends StatelessWidget {
     final cut = letter
         ? AppHistoryLayout.letterPoster.height + AppSpacing.xxl
         : posterSize != null
-            ? ui.lerpDouble(smallest, natural, posterSize!)!
+            // À la main, l'affiche grandit tant que le talon garde au
+            // moins une ligne de critique.
+            ? math.min(ui.lerpDouble(smallest, natural, posterSize!)!,
+                room.height - leanest)
             : (room.height - needed).clamp(smallest, natural);
     // Le ticket se resserre quand il y a moins à montrer que de place.
     final ticketSize =

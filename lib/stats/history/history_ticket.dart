@@ -733,17 +733,19 @@ class _SeanceTicketState extends State<SeanceTicket> {
                 s.id.hashCode, AppColors.textPrimary.withValues(alpha: .85))),
       );
 
+  TextStyle get _reviewStyle => AppTypography.body.copyWith(
+      fontSize: _m.review,
+      height: 1.5,
+      fontWeight: FontWeight.w300,
+      fontVariations: const [FontVariation('wght', 340)],
+      color:
+          AppColors.textPrimary.withValues(alpha: AppHistoryLayout.quoteAlpha));
+
   Widget _review(String text, {int? maxLines}) => Text(
         '« $text »',
         maxLines: maxLines,
         overflow: maxLines == null ? null : TextOverflow.ellipsis,
-        style: AppTypography.body.copyWith(
-            fontSize: _m.review,
-            height: 1.5,
-            fontWeight: FontWeight.w300,
-            fontVariations: const [FontVariation('wght', 340)],
-            color: AppColors.textPrimary
-                .withValues(alpha: AppHistoryLayout.quoteAlpha)),
+        style: _reviewStyle,
       );
 
   /// Le talon d'un ticket vertical.
@@ -794,8 +796,15 @@ class _SeanceTicketState extends State<SeanceTicket> {
           SizedBox(height: _m.gap * 1.4),
           Expanded(
             child: LayoutBuilder(builder: (context, c) {
+              // Autant de lignes que la place en tient, mesurées.
+              final line = TextPainter(
+                  text: TextSpan(text: 'A', style: _reviewStyle),
+                  textDirection: ui.TextDirection.ltr,
+                  textScaler: MediaQuery.textScalerOf(context))
+                ..layout();
               final lines =
-                  math.max(1, (c.maxHeight / (_m.review * 1.5)).floor() - 1);
+                  math.max(1, (c.maxHeight / line.height + .05).floor());
+              line.dispose();
               return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1203,7 +1212,12 @@ double storyStubHeight(Seance seance,
   if (showStars) {
     height += m.gap + (bigStars ? AppHistoryLayout.bigStars : m.stars);
   }
-  final special = seance.venue == SeanceVenue.cinema ? seance.special : null;
+  // Comme au ticket : au cinéma ses séances spéciales, partout les
+  // classiques.
+  final special = seance.venue == SeanceVenue.cinema ||
+          seance.special == SeanceSpecial.classic
+      ? seance.special
+      : null;
   if (special != null &&
       special != SeanceSpecial.openingDay &&
       seance.specialDetail != null) {

@@ -56,6 +56,9 @@ const _long = 'Villeneuve ferme la boucle sans chercher à plaire, et c’est '
     'second visionnage. Mais la dernière demi-heure est d’une froideur '
     'magnifique. Je ressors lessivé, et un peu ébloui.';
 
+const _short = "Ya kurosawa et puis le reste avec l'océan atlantique qui "
+    'les sépare';
+
 /// Rend les tickets dans une image (pour les regarder), et vérifie
 /// qu'aucun ne déborde.
 void main() {
@@ -70,7 +73,7 @@ void main() {
   });
 
   testWidgets('les tickets se composent sans déborder', (tester) async {
-    tester.view.physicalSize = const Size(2400, 2800);
+    tester.view.physicalSize = const Size(2400, 3400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     const tint = Color(0xFF7A3418);
@@ -194,6 +197,28 @@ void main() {
                             ),
                           ),
                         ),
+                      // Un classique à la maison, affiche réglée à la
+                      // main : la critique de deux lignes tient en entier.
+                      for (final size in [.5, .8, 1.0])
+                        SizedBox(
+                          width: 270,
+                          height: 480,
+                          child: FittedBox(
+                            child: SizedBox.fromSize(
+                              size: AppHistoryLayout.storyDesign,
+                              child: SeanceStory(
+                                visual: visual(_seance(
+                                    special: SeanceSpecial.classic,
+                                    review: _short)),
+                                layout: ShareLayout.ticket,
+                                show: ShareShow.both,
+                                review: _short,
+                                posterSize: size,
+                                serial: 'N° 2026-0073',
+                              ),
+                            ),
+                          ),
+                        ),
                       SizedBox(
                         width: 270,
                         height: 480,
@@ -221,6 +246,11 @@ void main() {
     ));
     await tester.pump();
     expect(tester.takeException(), isNull);
+    // Aucune critique coupée là où elle avait la place.
+    for (final paragraph in tester.renderObjectList<RenderParagraph>(
+        find.textContaining(_short.substring(0, 20), findRichText: true))) {
+      expect(paragraph.didExceedMaxLines, isFalse);
+    }
     final out = Platform.environment['HISTORY_TICKETS_PNG'];
     if (out == null) return;
     await tester.runAsync(() async {
