@@ -30,12 +30,16 @@ enum SeanceSpecial {
   openingDay,
 
   /// Vue en salle des années après la sortie : tirage argentique.
-  rerelease;
+  rerelease,
+
+  /// Un vieux film, vu ailleurs qu'en salle : pellicule ancienne.
+  classic;
 
   String get label => switch (this) {
         preview => 'Avant-première',
         openingDay => 'Jour de sortie',
         rerelease => 'Ressortie',
+        classic => 'Classique',
       };
 }
 
@@ -156,6 +160,18 @@ SeanceVenue venueOf(ViewingEvent event,
     }
   }
   return null;
+}
+
+/// Un vieux film vu hors des salles : [AppHistoryLayout.classicYears] ans
+/// ou plus entre sa sortie ([release], ou l'année [year]) et la séance.
+(SeanceSpecial, String)? classicOf(ViewingEvent event,
+    {DateTime? release, int? year}) {
+  if (!event.isMovie) return null;
+  final from = release?.year ?? year ?? event.year;
+  if (from == null || event.at.year - from < AppHistoryLayout.classicYears) {
+    return null;
+  }
+  return (SeanceSpecial.classic, 'film de $from');
 }
 
 /// Les séances de [events], de la plus récente à la plus ancienne : leur

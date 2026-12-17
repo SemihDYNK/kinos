@@ -12,6 +12,7 @@ import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/ratings/kinos_rating_button.dart' show StarRow;
 import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/theme/palette_service.dart' show MeshZone;
 import 'package:kinos/widgets/shared/frosted_surface.dart';
 
 import '../viewing_log.dart';
@@ -30,7 +31,8 @@ class SeanceVisual {
       this.image,
       this.item,
       this.posters = const [],
-      this.backdrops = const []});
+      this.backdrops = const [],
+      this.zones = const []});
   final Seance seance;
   final Color tint;
   final ImageProvider? image;
@@ -41,6 +43,10 @@ class SeanceVisual {
 
   /// Les images de fond au choix.
   final List<ImageProvider> backdrops;
+
+  /// Les couleurs de l'image, là où elles se trouvent : le verre du ticket
+  /// les reflète.
+  final List<MeshZone> zones;
 }
 
 List<ImageProvider> _distinct(Iterable<ImageData?> images) {
@@ -75,7 +81,7 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
       : venueOf(event, chosen: chosen[event.key], release: film?.release);
   final special = venue == SeanceVenue.cinema
       ? specialOf(event, release: film?.release, year: event.year)
-      : null;
+      : classicOf(event, release: film?.release, year: event.year);
   final resolved = seance.copyWith(
       venue: venue,
       special: special?.$1,
@@ -99,18 +105,24 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
     ...?remote?.backdrops.map(tmdb),
   ]);
   final image = posters.firstOrNull;
+  final key = (
+    id: 'seance:${id ?? event.tmdbId ?? event.identity}',
+    image: image,
+  );
   final tint = image == null
       ? AppColors.heroFallback
-      : ref
-              .watch(seanceTintProvider((
-                id: 'seance:${id ?? event.tmdbId ?? event.identity}',
-                image: image
-              )))
-              .valueOrNull ??
+      : ref.watch(seanceTintProvider((id: key.id, image: image))).valueOrNull ??
           AppColors.heroFallback;
+  final zones = image == null
+      ? const <MeshZone>[]
+      : ref
+              .watch(seanceZonesProvider((id: key.id, image: image)))
+              .valueOrNull ??
+          const <MeshZone>[];
   return SeanceVisual(
       seance: resolved,
       tint: tint,
+      zones: zones,
       image: image,
       item: item,
       posters: posters,
@@ -576,6 +588,7 @@ class _SeanceTile extends ConsumerWidget {
                   child: SeanceTicket(
                     seance: s,
                     tint: visual.tint,
+                    zones: visual.zones,
                     image: visual.image,
                     layout: wide ? TicketLayout.wide : TicketLayout.compact,
                     size: size,

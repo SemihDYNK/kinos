@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 
 import 'package:kinos/ratings/kinos_rating_button.dart' show StarRow;
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/theme/palette_service.dart' show MeshZone, TintLimits;
+import 'package:kinos/widgets/shared/mesh_spots.dart';
 
 import '../viewing_log.dart';
 import 'history_model.dart';
@@ -286,6 +288,47 @@ class _Material extends CustomPainter {
                 ],
                 stops: _stops(c, spread * .75),
               ).createShader(rect));
+      case SeanceSpecial.classic:
+        final random = math.Random(tint.toARGB32());
+        // Rayures de pellicule, de haut en bas, plus ou moins longues.
+        for (var i = 0; i < AppHistoryLayout.scratchCount; i++) {
+          final x = random.nextDouble() * size.width;
+          final from = random.nextDouble() * size.height * .6;
+          final to = from + size.height * (.2 + random.nextDouble() * .8);
+          canvas.drawLine(
+              Offset(x, from),
+              Offset(
+                  x + random.nextDouble() * 2 - 1, math.min(to, size.height)),
+              Paint()
+                ..color = AppColors.textPrimary.withValues(
+                    alpha: AppHistoryLayout.scratchAlpha *
+                        (.5 + random.nextDouble() * .5))
+                ..strokeWidth = random.nextDouble() < .3 ? 1.4 : .8);
+        }
+        // Poussières.
+        for (var i = 0; i < AppHistoryLayout.dustCount; i++) {
+          canvas.drawCircle(
+              Offset(random.nextDouble() * size.width,
+                  random.nextDouble() * size.height),
+              .5 + random.nextDouble() * 1.2,
+              Paint()
+                ..color = (random.nextBool()
+                        ? AppColors.textPrimary
+                        : AppColors.scrim)
+                    .withValues(alpha: AppHistoryLayout.dustAlpha));
+        }
+        canvas.drawRect(
+            rect,
+            Paint()
+              ..shader = RadialGradient(
+                radius: .95,
+                colors: [
+                  AppColors.scrim.withValues(alpha: 0),
+                  AppColors.scrim
+                      .withValues(alpha: AppHistoryLayout.vignetteAlpha * .8),
+                ],
+                stops: const [.6, 1],
+              ).createShader(rect));
       case SeanceSpecial.rerelease:
         canvas.drawRect(
             rect,
@@ -305,6 +348,58 @@ class _Material extends CustomPainter {
   @override
   bool shouldRepaint(_Material old) =>
       old.special != special || old.tint != tint || old.sheen != sheen;
+}
+
+/// Le reflet de l'affiche dans le verre, comme sur les fiches : le bas de
+/// l'image juste sous la fenêtre ([top]), son haut plus bas, chaque couleur
+/// à son abscisse. Sur un ticket large ([wide]), l'affiche est à gauche :
+/// ses couleurs s'étirent vers la droite.
+class _PosterMesh extends CustomPainter {
+  const _PosterMesh(this.zones, {required this.top, this.wide = false});
+  final List<MeshZone> zones;
+  final double top;
+  final bool wide;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final zone = Offset.zero & size;
+    final below = size.height - top;
+    const faint = AppHistoryLayout.meshFaint;
+    const minRadius = AppHistoryLayout.meshMinRadius;
+    const maxRadius = AppHistoryLayout.meshMaxRadius;
+    paintMeshSpots(canvas, zone, spots: [
+      for (final (i, z) in zones.indexed)
+        (
+          color: z.color.withValues(
+              alpha: z.color.a *
+                  AppHistoryLayout.meshStrength *
+                  (faint + (1 - faint) * z.strength)),
+          center: wide
+              ? Offset(size.width * (.3 + .7 * z.x), size.height * z.y)
+              : Offset(
+                  size.width * z.x,
+                  top +
+                      below *
+                          AppHistoryLayout.meshDepth *
+                          ((i < TintLimits.meshColumns ? 0 : 1) + 1 - z.y) /
+                          2),
+          radius: size.width *
+              (wide ? .5 : 1) *
+              (minRadius + (maxRadius - minRadius) * z.strength),
+          squash: AppHistoryLayout.meshSquash,
+        ),
+    ], maskStops: const [
+      0,
+      1
+    ], maskOpacities: const [
+      1,
+      1
+    ]);
+  }
+
+  @override
+  bool shouldRepaint(_PosterMesh old) =>
+      old.top != top || old.wide != wide || old.zones != zones;
 }
 
 /// Un code-barres, tiré de [seed].
@@ -370,6 +465,7 @@ class SeanceTicket extends StatefulWidget {
   const SeanceTicket({
     required this.seance,
     required this.tint,
+    this.zones = const [],
     required this.layout,
     required this.size,
     this.cut = AppHistoryLayout.cut,
@@ -390,6 +486,10 @@ class SeanceTicket extends StatefulWidget {
 
   final Seance seance;
   final Color tint;
+
+  /// Les couleurs de l'affiche, là où elles se trouvent : le verre les
+  /// reflète sous la fenêtre.
+  final List<MeshZone> zones;
   final TicketLayout layout;
   final Size size;
 
@@ -442,7 +542,11 @@ class _SeanceTicketState extends State<SeanceTicket> {
 
   Seance get s => widget.seance;
   bool get _cinema => s.venue == SeanceVenue.cinema;
-  SeanceSpecial? get _special => _cinema ? s.special : null;
+
+  /// La matière de la séance : au cinéma ses séances spéciales, partout
+  /// les classiques.
+  SeanceSpecial? get _special =>
+      _cinema || s.special == SeanceSpecial.classic ? s.special : null;
 
   TicketMetrics get _m => switch (widget.layout) {
         TicketLayout.compact => AppHistoryLayout.compact,
@@ -456,7 +560,8 @@ class _SeanceTicketState extends State<SeanceTicket> {
     final hsl = HSLColor.fromColor(widget.tint);
     final saturation = switch ((_special, s.venue)) {
       (SeanceSpecial.openingDay, _) => AppHistoryLayout.satinSaturation,
-      (SeanceSpecial.rerelease, _) => AppHistoryLayout.satinSaturation * 1.5,
+      (SeanceSpecial.rerelease || SeanceSpecial.classic, _) =>
+        AppHistoryLayout.satinSaturation * 1.5,
       (_, SeanceVenue.elsewhere) => AppHistoryLayout.satinSaturation,
       _ => math.min(hsl.saturation, AppHistoryLayout.glassSaturation),
     };
@@ -491,6 +596,10 @@ class _SeanceTicketState extends State<SeanceTicket> {
     if (_special == SeanceSpecial.rerelease) {
       picture = ColorFiltered(
           colorFilter: const ColorFilter.matrix(AppHistoryLayout.sepia),
+          child: picture);
+    } else if (_special == SeanceSpecial.classic) {
+      picture = ColorFiltered(
+          colorFilter: const ColorFilter.matrix(AppHistoryLayout.faded),
           child: picture);
     } else if (s.venue == SeanceVenue.elsewhere) {
       picture = ColorFiltered(
@@ -561,7 +670,9 @@ class _SeanceTicketState extends State<SeanceTicket> {
 
   /// « MER. · 21:04 », ou le nom de la séance spéciale.
   String _topLabel() {
-    if (_special != null) return _special!.label.toUpperCase();
+    if (_special != null && _special != SeanceSpecial.classic) {
+      return _special!.label.toUpperCase();
+    }
     final day = s.event.knowsDay
         ? DateFormat('EEE', 'fr').format(s.event.at).toUpperCase()
         : '';
@@ -572,6 +683,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
   String? get _tag {
     if (s.rewatch) return s.number > 1 ? 'Revu · ${s.number}ᵉ' : 'Revu';
     if (!s.event.isMovie) return 'Épisode';
+    if (_special == SeanceSpecial.classic) return 'Classique';
     return null;
   }
 
@@ -955,7 +1067,16 @@ class _SeanceTicketState extends State<SeanceTicket> {
             else
               ColoredBox(color: widget.tint),
             _glass(),
-            if (_cinema)
+            // L'affiche se reflète dans le verre : ses couleurs, là où
+            // elles s'y trouvent, sous la fenêtre.
+            if (widget.zones.isNotEmpty && layout != TicketLayout.letter)
+              RepaintBoundary(
+                child: CustomPaint(
+                    painter: _PosterMesh(widget.zones,
+                        top: layout == TicketLayout.wide ? 0 : cut,
+                        wide: layout == TicketLayout.wide)),
+              ),
+            if (_cinema || _special == SeanceSpecial.classic)
               RepaintBoundary(
                   child: CustomPaint(painter: _Grain(s.id.hashCode))),
             // L'affiche en fenêtre.

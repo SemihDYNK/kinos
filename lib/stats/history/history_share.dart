@@ -256,6 +256,7 @@ class SeanceStory extends StatelessWidget {
           child: SeanceTicket(
             seance: s,
             tint: visual.tint,
+            zones: visual.zones,
             image: image,
             layout: letter ? TicketLayout.letter : TicketLayout.story,
             size: ticketSize,

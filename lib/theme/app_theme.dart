@@ -1099,6 +1099,31 @@ abstract final class AppHistoryLayout {
   static const cinemaWindowDays = 120;
   static const rereleaseYears = 2;
 
+  /// Classique : un film vu [classicYears] ans ou plus après sa sortie, à
+  /// la maison ou ailleurs (au cinéma, c'est une ressortie).
+  static const classicYears = 40;
+
+  /// Pellicule ancienne (classique) : l'image passée, rayures et poussières.
+  static const faded = <double>[
+    0.655, 0.274, 0.028, 0, 14, //
+    0.078, 0.815, 0.027, 0, 10, //
+    0.067, 0.226, 0.498, 0, 4, //
+    0, 0, 0, 1, 0,
+  ];
+  static const scratchCount = 9;
+  static const scratchAlpha = .09;
+  static const dustCount = 26;
+  static const dustAlpha = .16;
+
+  /// Le reflet de l'affiche dans le verre : ses couleurs, là où elles se
+  /// trouvent, sous la fenêtre ; leur rayon en part de la largeur.
+  static const meshStrength = .7;
+  static const meshFaint = .45;
+  static const meshMinRadius = .32;
+  static const meshMaxRadius = .62;
+  static const meshSquash = .75;
+  static const meshDepth = .85;
+
   /// Reflet des matières, en part de la largeur du ticket : au repos (et
   /// dans l'image exportée), puis suivant la souris.
   static const sheenRest = .3;

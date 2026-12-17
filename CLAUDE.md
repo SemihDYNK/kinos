@@ -165,7 +165,12 @@ cinéma (grain, perforation en points, bas déchiré), verre éteint
 ailleurs. Au cinéma seulement, les séances spéciales changent de
 matière : avant-première en verre irisé, jour de sortie en métal satiné,
 ressortie en tirage argentique ; le reflet suit la souris, figé à
-l'export. Jamais de sceau ni de talon spécial (écartés). Le partage
+l'export. Partout, un vieux film (40 ans ou plus entre
+sa sortie et la séance ; au cinéma, c'est une ressortie) prend la
+pellicule ancienne : image passée, rayures, poussières (« Classique »,
+18 décembre). Le verre de chaque ticket reflète les couleurs de
+l'affiche, là où elles s'y trouvent, sous la fenêtre — comme les
+fiches. Jamais de sceau ni de talon spécial (écartés). Le partage
 s'ouvre en plein cadre, sans fenêtre : l'image (story 9:16) au centre,
 les réglages dans une capsule — note seule, critique seule, extrait,
 passage choisi phrase par phrase, ou critique entière.

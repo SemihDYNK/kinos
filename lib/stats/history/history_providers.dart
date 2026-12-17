@@ -18,6 +18,7 @@ import 'package:kinos/providers/theme/palette_service_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/theme/palette_service.dart';
 
 import 'history_model.dart';
 
@@ -169,6 +170,14 @@ final seanceRemoteImagesProvider = FutureProvider.autoDispose
   ref.keepAlive();
   return result;
 });
+
+/// Les couleurs de l'image d'un ticket, là où elles se trouvent : le haut
+/// et le bas de l'affiche (cf. [pageMeshZones]).
+final seanceZonesProvider = FutureProvider.autoDispose
+    .family<List<MeshZone>, ({String id, ImageProvider image})>((ref, key) =>
+        ref
+            .read(paletteServiceProvider)
+            .zonesFor(itemId: key.id, image: key.image, page: true));
 
 /// La teinte d'un ticket, tirée de son image.
 final seanceTintProvider = FutureProvider.autoDispose

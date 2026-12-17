@@ -14,6 +14,7 @@ import 'package:kinos/stats/history/history_share.dart';
 import 'package:kinos/stats/history/history_ticket.dart';
 import 'package:kinos/stats/viewing_log.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/theme/palette_service.dart' show MeshZone;
 
 Seance _seance(
         {SeanceVenue venue = SeanceVenue.home,
@@ -77,10 +78,22 @@ void main() {
         Size(AppHistoryLayout.ticketWidth, AppHistoryLayout.ticketHeight);
     const wide =
         Size(AppHistoryLayout.wideWidth, AppHistoryLayout.ticketHeight);
-    Widget ticket(Seance s, {Size size = compact, TicketLayout? layout}) =>
+    // Une affiche orange en bas, bleu nuit et pourpre en haut.
+    const zones = [
+      MeshZone(Color(0xFF6A3010), .2, .8, .9),
+      MeshZone(Color(0xFF5A2A12), .6, .85, .6),
+      MeshZone(Color(0xFF123A52), .85, .7, .7),
+      MeshZone(Color(0xFF1A2050), .1, .2, .8),
+      MeshZone(Color(0xFF4A1A48), .7, .3, .7),
+    ];
+    Widget ticket(Seance s,
+            {Size size = compact,
+            TicketLayout? layout,
+            List<MeshZone> zones = const []}) =>
         SeanceTicket(
             seance: s,
             tint: tint,
+            zones: zones,
             layout: layout ?? TicketLayout.compact,
             size: size,
             serial: 'N° 2026-0112',
@@ -114,6 +127,10 @@ void main() {
                       ticket(_seance(
                           venue: SeanceVenue.cinema,
                           special: SeanceSpecial.rerelease)),
+                      ticket(_seance(review: 'Coppola serait fier'),
+                          zones: zones),
+                      ticket(_seance(special: SeanceSpecial.classic),
+                          zones: zones),
                       ticket(
                           _seance(
                               venue: SeanceVenue.cinema,
