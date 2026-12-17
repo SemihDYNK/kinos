@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart'
+    show ItemsItemIdRemoteImagesGetType;
 import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart';
 import 'package:kinos/letterboxd/friends/letterboxd_reviews.dart';
 import 'package:kinos/letterboxd/letterboxd_providers.dart'
@@ -14,6 +16,8 @@ import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/seerr_api_provider.dart';
 import 'package:kinos/providers/theme/palette_service_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
+
+import 'package:kinos/theme/app_theme.dart';
 
 import 'history_model.dart';
 
@@ -131,6 +135,39 @@ final seanceItemProvider =
   final item = response.body;
   if (item != null) ref.keepAlive();
   return item;
+});
+
+/// Les autres affiches et images de fond d'un film de la bibliothèque,
+/// celles que Jellyfin propose (TMDB) : de quoi choisir au partage.
+/// Vide si le serveur les refuse (réservées aux administrateurs).
+final seanceRemoteImagesProvider = FutureProvider.autoDispose
+    .family<({List<String> posters, List<String> backdrops}), String>(
+        (ref, id) async {
+  final api = ref.read(jellyApiProvider).api;
+  Future<List<String>> images(ItemsItemIdRemoteImagesGetType type) async {
+    try {
+      final response = await api.itemsItemIdRemoteImagesGet(
+          itemId: id,
+          type: type,
+          limit: AppHistoryLayout.remoteImages,
+          includeAllLanguages: true);
+      return [
+        for (final image in response.body?.images ?? const [])
+          if (image.url case final url?)
+            // Une taille d'écran plutôt que l'originale.
+            url.replaceFirst('/t/p/original/', '/t/p/w780/'),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  final result = (
+    posters: await images(ItemsItemIdRemoteImagesGetType.primary),
+    backdrops: await images(ItemsItemIdRemoteImagesGetType.backdrop),
+  );
+  ref.keepAlive();
+  return result;
 });
 
 /// La teinte d'un ticket, tirée de son image.

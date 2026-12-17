@@ -383,6 +383,8 @@ class SeanceTicket extends StatefulWidget {
     this.more = false,
     this.onMore,
     this.followMouse = true,
+    this.imageAlignment = Alignment.center,
+    this.onReframe,
     super.key,
   });
 
@@ -414,6 +416,13 @@ class SeanceTicket extends StatefulWidget {
 
   /// Un clic sur « Lire la suite ».
   final VoidCallback? onMore;
+
+  /// Le cadrage de l'affiche dans sa fenêtre.
+  final Alignment imageAlignment;
+
+  /// L'affiche se glisse dans sa fenêtre : le déplacement, en part de la
+  /// fenêtre (le partage s'en sert pour recadrer).
+  final ValueChanged<Offset>? onReframe;
 
   /// Le reflet suit la souris (dans Kinos) ; figé dans l'image exportée.
   final bool followMouse;
@@ -474,7 +483,11 @@ class _SeanceTicketState extends State<SeanceTicket> {
   }
 
   Widget _picture(ImageProvider image, {BoxFit fit = BoxFit.cover}) {
-    Widget picture = Image(image: image, fit: fit, gaplessPlayback: true);
+    Widget picture = Image(
+        image: image,
+        fit: fit,
+        alignment: widget.imageAlignment,
+        gaplessPlayback: true);
     if (_special == SeanceSpecial.rerelease) {
       picture = ColorFiltered(
           colorFilter: const ColorFilter.matrix(AppHistoryLayout.sepia),
@@ -962,7 +975,19 @@ class _SeanceTicketState extends State<SeanceTicket> {
                         BorderRadius.circular(AppHistoryLayout.windowRadius),
                     child: image == null
                         ? ColoredBox(color: widget.tint)
-                        : _picture(image),
+                        : widget.onReframe == null
+                            ? _picture(image)
+                            : LayoutBuilder(
+                                builder: (context, c) => MouseRegion(
+                                  cursor: SystemMouseCursors.grab,
+                                  child: GestureDetector(
+                                    onPanUpdate: (d) => widget.onReframe!(
+                                        Offset(d.delta.dx / c.maxWidth,
+                                            d.delta.dy / c.maxHeight)),
+                                    child: _picture(image),
+                                  ),
+                                ),
+                              ),
                   ),
                 ),
               ),

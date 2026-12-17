@@ -38,8 +38,28 @@ void main() {
       expect(excerptOf('Court.', max: 60), 'Court.');
     });
 
+    test('sans ponctuation : par paragraphe, puis par ligne', () {
+      const text = 'Si ce film était une femme\nSi ce film était un homme\n\n'
+          '---\n\nL\'intro est bonne. Mais il manque des enjeux ?';
+      final units = reviewUnits(text);
+      expect(units.map((u) => u.text), [
+        'Si ce film était une femme',
+        'Si ce film était un homme',
+        '---',
+        'L\'intro est bonne.',
+        'Mais il manque des enjeux ?',
+      ]);
+      expect(units.map((u) => u.paragraph), [0, 0, 1, 2, 2]);
+      expect(passageOf(units, {0, 1}),
+          'Si ce film était une femme\nSi ce film était un homme […]');
+      expect(passageOf(units, {0, 4}),
+          'Si ce film était une femme […]\n\nMais il manque des enjeux ?');
+      expect(excerptOf(text, max: 54),
+          'Si ce film était une femme\nSi ce film était un homme […]');
+    });
+
     test('passage choisi : les sauts deviennent […]', () {
-      final s = sentencesOf(review);
+      final s = reviewUnits(review);
       expect(passageOf(s, {1, 3}),
           '[…] Deuxième phrase un peu plus longue ! […] Quatrième.');
       expect(passageOf(s, {0, 1}),

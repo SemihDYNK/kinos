@@ -1072,6 +1072,15 @@ abstract final class AppHistoryLayout {
 
   /// La plus petite affiche d'une story, en part de la hauteur du ticket.
   static const storyMinCut = .3;
+
+  /// Le partage : combien d'affiches et d'images de fond proposer.
+  static const remoteImages = 12;
+
+  /// Le recadrage : l'affiche suit le pointeur (un glissé de toute la
+  /// fenêtre la fait aller d'un bord à l'autre), et la colonne des libellés
+  /// de curseurs.
+  static const reframeSpeed = 2.0;
+  static const sliderLabel = 110.0;
   static const thumbHeight = 72.0;
 
   /// Cinéma présumé : une séance sans lecture à la maison, dans les

@@ -216,39 +216,112 @@ List<Seance> buildSeances(
   return seances.reversed.toList();
 }
 
-/// Les phrases d'un texte, ponctuation comprise.
-List<String> sentencesOf(String text) {
-  final found = RegExp(r'[^.!?…]+[.!?…]+["»”)]*|[^.!?…]+$')
-      .allMatches(text)
-      .map((m) => m.group(0)!.trim())
-      .where((s) => s.isNotEmpty)
-      .toList();
-  return found.isEmpty ? [text.trim()] : found;
+/// Un morceau de critique qu'on peut garder ou retirer : une phrase,
+/// dans sa ligne, dans son paragraphe.
+class ReviewUnit {
+  const ReviewUnit(this.text,
+      {required this.paragraph, required this.line, required this.before});
+  final String text;
+
+  /// Rang du paragraphe, et de la ligne dans la critique.
+  final int paragraph;
+  final int line;
+
+  /// Ce qui le sépare du morceau d'avant : rien, une espace, un saut de
+  /// ligne ou de paragraphe.
+  final String before;
 }
 
-/// Des phrases entières jusqu'à [max] caractères, puis « […] ».
+final _sentence = RegExp(r'[^.!?…]+[.!?…]+["»”)]*|[^.!?…]+$');
+
+/// Les morceaux d'une critique : chaque paragraphe, chaque ligne, puis
+/// chaque phrase — une critique sans ponctuation se découpe quand même.
+List<ReviewUnit> reviewUnits(String text) {
+  final units = <ReviewUnit>[];
+  var line = 0;
+  final paragraphs = text
+      .trim()
+      .split(RegExp(r'\n\s*\n'))
+      .map((p) => p.trim())
+      .where((p) => p.isNotEmpty)
+      .toList();
+  for (final (p, paragraph) in paragraphs.indexed) {
+    final lines = paragraph
+        .split('\n')
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+    for (final (l, text) in lines.indexed) {
+      final sentences = _sentence
+          .allMatches(text)
+          .map((m) => m.group(0)!.trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
+      for (final (k, sentence)
+          in (sentences.isEmpty ? [text] : sentences).indexed) {
+        units.add(ReviewUnit(sentence,
+            paragraph: p,
+            line: line,
+            before: units.isEmpty
+                ? ''
+                : k > 0
+                    ? ' '
+                    : l > 0
+                        ? '\n'
+                        : '\n\n'));
+      }
+      line++;
+    }
+  }
+  return units.isEmpty
+      ? [ReviewUnit(text.trim(), paragraph: 0, line: 0, before: '')]
+      : units;
+}
+
+/// Les phrases d'un texte, ponctuation comprise.
+List<String> sentencesOf(String text) =>
+    [for (final unit in reviewUnits(text)) unit.text];
+
+/// Des morceaux entiers jusqu'à [max] caractères, puis « […] ».
 String excerptOf(String text, {int max = AppHistoryLayout.excerptMax}) {
   if (text.length <= max) return text;
-  final kept = StringBuffer();
-  for (final sentence in sentencesOf(text)) {
-    if (kept.length + sentence.length + 1 > max) break;
-    if (kept.isNotEmpty) kept.write(' ');
-    kept.write(sentence);
+  final units = reviewUnits(text);
+  final kept = <int>{};
+  var length = 0;
+  for (final (i, unit) in units.indexed) {
+    length += unit.before.length + unit.text.length;
+    if (length > max) break;
+    kept.add(i);
   }
-  final cut = kept.isEmpty ? text.substring(0, max).trimRight() : '$kept';
-  return '$cut […]';
+  if (kept.isEmpty) return '${text.substring(0, max).trimRight()} […]';
+  return passageOf(units, kept);
 }
 
-/// Le passage choisi : les phrases [picked], les sauts marqués « […] ».
-String passageOf(List<String> sentences, Set<int> picked) {
-  final kept = picked.where((i) => i >= 0 && i < sentences.length).toList()
-    ..sort();
+/// Le passage choisi : les morceaux [picked], à leur place (lignes et
+/// paragraphes gardés), les sauts marqués « […] ».
+String passageOf(List<ReviewUnit> units, Set<int> picked) {
+  final kept = picked.where((i) => i >= 0 && i < units.length).toList()..sort();
   if (kept.isEmpty) return '';
   final out = StringBuffer(kept.first > 0 ? '[…] ' : '');
   for (final (k, i) in kept.indexed) {
-    if (k > 0) out.write(i == kept[k - 1] + 1 ? ' ' : ' […] ');
-    out.write(sentences[i]);
+    if (k > 0) {
+      if (i == kept[k - 1] + 1) {
+        out.write(units[i].before);
+      } else {
+        // Le saut le plus fort franchi : un paragraphe, une ligne.
+        final skipped = [
+          for (var j = kept[k - 1] + 1; j <= i; j++) units[j].before
+        ];
+        out.write(' […]');
+        out.write(skipped.contains('\n\n')
+            ? '\n\n'
+            : skipped.contains('\n')
+                ? '\n'
+                : ' ');
+      }
+    }
+    out.write(units[i].text);
   }
-  if (kept.last < sentences.length - 1) out.write(' […]');
+  if (kept.last < units.length - 1) out.write(' […]');
   return '$out';
 }

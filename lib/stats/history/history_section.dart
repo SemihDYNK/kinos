@@ -83,15 +83,20 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
       clearSpecial: special == null);
   ImageData? tmdb(String? path) =>
       path == null ? null : ImageData(path: path, key: path);
+  final remote = allImages && item != null
+      ? ref.watch(seanceRemoteImagesProvider(item.id)).valueOrNull
+      : null;
   final posters = _distinct([
     item?.getPosters?.primary,
     item?.images?.primary,
     tmdb(film?.poster),
+    ...?remote?.posters.map(tmdb),
   ]);
   final backdrops = _distinct([
     ...?item?.getPosters?.backDrop,
     ...?item?.images?.backDrop,
     tmdb(film?.backdrop),
+    ...?remote?.backdrops.map(tmdb),
   ]);
   final image = posters.firstOrNull;
   final tint = image == null

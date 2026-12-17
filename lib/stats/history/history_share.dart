@@ -111,8 +111,14 @@ class SeanceStory extends StatelessWidget {
     this.background = ShareBackground.blur,
     this.backdrop,
     this.posterSize,
+    this.posterAlignment = Alignment.center,
+    this.onReframe,
     super.key,
   });
+
+  /// Le cadrage de l'affiche, et son glissé à la souris (partage).
+  final Alignment posterAlignment;
+  final ValueChanged<Offset>? onReframe;
 
   /// La part de l'affiche, de la plus petite (0) à entière (1) ; null :
   /// tout ce que le texte laisse, l'affiche jamais rognée pour rien.
@@ -161,7 +167,21 @@ class SeanceStory extends StatelessWidget {
         size: size,
         child: Stack(fit: StackFit.expand, children: [
           if (image != null)
-            Image(image: image, fit: BoxFit.cover)
+            MouseRegion(
+              cursor: onReframe == null
+                  ? MouseCursor.defer
+                  : SystemMouseCursors.grab,
+              child: GestureDetector(
+                onPanUpdate: onReframe == null
+                    ? null
+                    : (d) => onReframe!(Offset(
+                        d.delta.dx / size.width, d.delta.dy / size.height)),
+                child: Image(
+                    image: image,
+                    fit: BoxFit.cover,
+                    alignment: posterAlignment),
+              ),
+            )
           else
             ColoredBox(color: visual.tint),
           DecoratedBox(
@@ -238,6 +258,8 @@ class SeanceStory extends StatelessWidget {
             reviewCut: reviewCut,
             showPlace: showPlace,
             followMouse: followMouse,
+            imageAlignment: posterAlignment,
+            onReframe: onReframe,
           ),
         ),
       ]),
@@ -419,6 +441,19 @@ class _SharePageState extends ConsumerState<_SharePage> {
   final _backdrop = <String, int>{};
   ShareBackground _background = ShareBackground.blur;
 
+  /// Le cadrage de l'affiche, par séance.
+  final _frame = <String, Alignment>{};
+
+  /// Les affiches au choix : les affiches, puis les images de fond.
+  List<ImageProvider> _posterChoices(SeanceVisual visual) =>
+      [...visual.posters, ...visual.backdrops];
+
+  /// Le passage par défaut : le premier paragraphe.
+  Set<int> _defaultPick(List<ReviewUnit> units) => {
+        for (final (i, u) in units.indexed)
+          if (u.paragraph == 0) i
+      };
+
   /// La taille de l'affiche choisie à la main (cf. [SeanceStory.posterSize]),
   /// null en automatique.
   double? _posterSize;
@@ -460,7 +495,8 @@ class _SharePageState extends ConsumerState<_SharePage> {
       ShareCut.full => (full, false),
       ShareCut.auto => (excerptOf(full), excerptOf(full) != full),
       ShareCut.pick => (
-          passageOf(sentencesOf(full), _picked[_seance.id] ?? const {0}),
+          passageOf(reviewUnits(full),
+              _picked[_seance.id] ?? _defaultPick(reviewUnits(full))),
           true
         ),
     };
@@ -471,12 +507,22 @@ class _SharePageState extends ConsumerState<_SharePage> {
           ? null
           : images[(chosen[_seance.id] ?? 0).clamp(0, images.length - 1)];
 
+  /// L'affiche glissée à la souris : elle suit le pointeur.
+  void _reframe(Offset delta) => setState(() {
+        final frame = _frame[_seance.id] ?? Alignment.center;
+        _frame[_seance.id] = Alignment(
+            (frame.x - delta.dx * AppHistoryLayout.reframeSpeed).clamp(-1, 1),
+            (frame.y - delta.dy * AppHistoryLayout.reframeSpeed).clamp(-1, 1));
+      });
+
   SeanceStory _story(SeanceVisual visual, String? full,
-      {bool followMouse = false}) {
+      {bool followMouse = false, bool reframe = false}) {
     final (review, cut) = _review(full);
     return SeanceStory(
-      poster: _pick(visual.posters, _poster),
+      poster: _pick(_posterChoices(visual), _poster),
       posterSize: _posterSize,
+      posterAlignment: _frame[_seance.id] ?? Alignment.center,
+      onReframe: reframe ? _reframe : null,
       background: _background,
       backdrop: _pick(visual.backdrops, _backdrop),
       visual: visual,
@@ -499,7 +545,7 @@ class _SharePageState extends ConsumerState<_SharePage> {
     });
     try {
       for (final image in [
-        _pick(visual.posters, _poster) ?? visual.image,
+        _pick(_posterChoices(visual), _poster) ?? visual.image,
         if (_background == ShareBackground.image)
           _pick(visual.backdrops, _backdrop),
       ].nonNulls) {
@@ -546,7 +592,7 @@ class _SharePageState extends ConsumerState<_SharePage> {
             review.excerpt;
     final text = Theme.of(context).textTheme;
     final meta = AppTypography.meta.copyWith(color: AppColors.textSecondary);
-    final image = _pick(visual.posters, _poster) ?? visual.image;
+    final image = _pick(_posterChoices(visual), _poster) ?? visual.image;
     final motion = AppMotion.enabled(context);
 
     return CallbackShortcuts(
@@ -687,7 +733,8 @@ class _SharePageState extends ConsumerState<_SharePage> {
                                       child: SizedBox.fromSize(
                                           size: AppHistoryLayout.storyDesign,
                                           child: _story(visual, full,
-                                              followMouse: true)),
+                                              followMouse: true,
+                                              reframe: true)),
                                     ),
                                   ),
                                 ),
@@ -725,12 +772,169 @@ class _SharePageState extends ConsumerState<_SharePage> {
     );
   }
 
-  /// L'affiche et le fond, au choix.
+  /// Un titre de groupe de réglages.
+  Widget _heading(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+        child: Text(text,
+            style: AppTypography.overline
+                .copyWith(color: AppColors.textSecondary)),
+      );
+
+  void _togglePick(Iterable<int> units, List<ReviewUnit> all) => setState(() {
+        final set = {...?_picked[_seance.id]};
+        final on = units.every(set.contains);
+        for (final i in units) {
+          on ? set.remove(i) : set.add(i);
+        }
+        _picked[_seance.id] = set;
+      });
+
+  /// À gauche, la critique : ce qu'on en garde, et le passage à la main.
+  Widget _sidePanel(String? full, TextStyle meta) {
+    if (full == null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+            'Pas de critique pour cette séance : le ticket montre '
+            'la note.',
+            style: meta),
+      );
+    }
+    final units = reviewUnits(full);
+    final picked = _picked[_seance.id] ?? _defaultPick(units);
+    final choices = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _heading('CRITIQUE'),
+          _Segments<ShareCut?>(
+              value: _show == ShareShow.rating ? null : _cut,
+              options: const {
+                ShareCut.auto: 'Début',
+                ShareCut.pick: 'Passage choisi',
+                ShareCut.full: 'Entière',
+                null: 'Aucune',
+              },
+              onChanged: (v) => setState(() {
+                    if (v == null) {
+                      _show = ShareShow.rating;
+                    } else {
+                      _cut = v;
+                      if (_show == ShareShow.rating) _show = ShareShow.both;
+                    }
+                  })),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+              switch (_show == ShareShow.rating ? null : _cut) {
+                null => 'Seules les étoiles, en grand.',
+                ShareCut.auto => 'Le début de la critique, '
+                    'jusqu\'à ${AppHistoryLayout.excerptMax} caractères, '
+                    'puis […].',
+                ShareCut.full => 'Toute la critique : l\'affiche rapetisse '
+                    'pour lui laisser la place.',
+                ShareCut.pick => 'Cliquez un paragraphe pour le prendre '
+                    'en entier, ou une ligne, une phrase. Ce qui est '
+                    'sauté devient […].',
+              },
+              style: meta),
+        ]);
+    if (_show == ShareShow.rating || _cut != ShareCut.pick) {
+      return Align(alignment: Alignment.centerLeft, child: choices);
+    }
+    // Le passage : paragraphe par paragraphe, chaque morceau cliquable.
+    final paragraphs = <int, List<int>>{};
+    for (final (i, unit) in units.indexed) {
+      (paragraphs[unit.paragraph] ??= []).add(i);
+    }
+    Widget unitTile(int i, {FocusNode? focusNode}) {
+      final on = picked.contains(i);
+      return FocusRing(
+        focusNode: focusNode,
+        borderRadius: AppRadii.controlBorder,
+        onActivate: () => _togglePick([i], units),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xs, vertical: 2),
+          child: Text(units[i].text,
+              style: AppTypography.body.copyWith(
+                  height: 1.45,
+                  color: on ? AppColors.textPrimary : AppColors.textSecondary,
+                  backgroundColor: on
+                      ? AppColors.textPrimary.withValues(alpha: .14)
+                      : null)),
+        ),
+      );
+    }
+
+    var first = true;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      choices,
+      const SizedBox(height: AppSpacing.md),
+      Row(children: [
+        TextButton(
+            onPressed: () => setState(() => _picked[_seance.id] = {
+                  for (var i = 0; i < units.length; i++) i
+                }),
+            child: const Text('Tout')),
+        TextButton(
+            onPressed: () => setState(() => _picked[_seance.id] = {}),
+            child: const Text('Rien')),
+      ]),
+      Expanded(
+        child: FocusTraversalGroup(
+          child: ListView(children: [
+            for (final MapEntry(key: p, value: indexes) in paragraphs.entries)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Le paragraphe entier, d'un clic.
+                      Tooltip(
+                        message: 'Paragraphe ${p + 1} entier',
+                        child: FocusRing(
+                          borderRadius: AppRadii.controlBorder,
+                          onActivate: () => _togglePick(indexes, units),
+                          child: Container(
+                            width: AppSpacing.lg,
+                            padding: const EdgeInsets.symmetric(
+                                vertical: AppSpacing.xxs),
+                            alignment: Alignment.topCenter,
+                            child: Text('¶',
+                                style: AppTypography.body.copyWith(
+                                    color: indexes.every(picked.contains)
+                                        ? AppColors.textPrimary
+                                        : AppColors.textSecondary)),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final i in indexes)
+                                unitTile(i,
+                                    focusNode: (first && !(first = false))
+                                        ? _pickerFocus
+                                        : null),
+                            ]),
+                      ),
+                    ]),
+              ),
+          ]),
+        ),
+      ),
+      const SizedBox(height: AppSpacing.xs),
+      Text('↑ ↓ morceau · Entrée garder ou retirer', style: meta),
+    ]);
+  }
+
+  /// À droite, l'image : affiche, cadrage, taille, fond.
   Widget _imagePanel(SeanceVisual visual) {
-    final label =
-        AppTypography.overline.copyWith(color: AppColors.textSecondary);
-    final poster = (_poster[_seance.id] ?? 0);
-    final backdrop = (_backdrop[_seance.id] ?? 0);
+    final poster = _poster[_seance.id] ?? 0;
+    final backdrop = _backdrop[_seance.id] ?? 0;
+    final frame = _frame[_seance.id] ?? Alignment.center;
+    final choices = _posterChoices(visual);
     Widget thumbs(List<ImageProvider> images, int selected,
             ValueChanged<int> onPick, double aspect) =>
         Wrap(spacing: AppSpacing.xs, runSpacing: AppSpacing.xs, children: [
@@ -741,6 +945,23 @@ class _SharePageState extends ConsumerState<_SharePage> {
                 selected: i == selected,
                 onTap: () => setState(() => onPick(i))),
         ]);
+    Widget slider(String label, double value, ValueChanged<double> onChanged,
+            {String Function(double)? describe}) =>
+        Row(children: [
+          SizedBox(
+              width: AppHistoryLayout.sliderLabel,
+              child: Text(label,
+                  style: AppTypography.meta
+                      .copyWith(color: AppColors.textSecondary))),
+          Expanded(
+            child: Slider(
+                value: value,
+                min: -1,
+                max: 1,
+                onChanged: onChanged,
+                semanticFormatterCallback: describe),
+          ),
+        ]);
     return Align(
       alignment: Alignment.centerRight,
       child: SingleChildScrollView(
@@ -748,35 +969,53 @@ class _SharePageState extends ConsumerState<_SharePage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (visual.posters.length > 1) ...[
-                Text('AFFICHE', style: label),
-                const SizedBox(height: AppSpacing.xs),
-                thumbs(visual.posters, poster, (i) => _poster[_seance.id] = i,
-                    2 / 3),
-                const SizedBox(height: AppSpacing.lg),
-              ],
-              if (_layout == ShareLayout.ticket) ...[
-                Text('TAILLE DE L\'AFFICHE', style: label),
-                const SizedBox(height: AppSpacing.xs),
-                _Segments<bool>(
-                    value: _posterSize == null,
-                    options: const {true: 'Auto', false: 'À la main'},
-                    onChanged: (auto) => setState(
-                        () => _posterSize = auto ? null : (_posterSize ?? .5))),
-                SizedBox(
-                  width: AppHistoryLayout.sharePanelWidth * .7,
-                  child: Slider(
-                    value: _posterSize ?? .5,
-                    onChanged: _posterSize == null
-                        ? null
-                        : (v) => setState(() => _posterSize = v),
-                    semanticFormatterCallback: (v) =>
-                        'Affiche à ${(v * 100).round()} %',
-                  ),
+              _heading(choices.length > 1
+                  ? 'AFFICHE · ${choices.length} AU CHOIX'
+                  : 'AFFICHE'),
+              thumbs(choices, poster.clamp(0, choices.length - 1),
+                  (i) => _poster[_seance.id] = i, 2 / 3),
+              if (choices.length <= 1)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                  child: Text('Hors de la bibliothèque : une seule image.',
+                      style: AppTypography.meta
+                          .copyWith(color: AppColors.textSecondary)),
                 ),
+              const SizedBox(height: AppSpacing.lg),
+              _heading('CADRAGE · OU GLISSEZ L\'AFFICHE'),
+              slider(
+                  'Haut / bas',
+                  frame.y,
+                  (v) => setState(
+                      () => _frame[_seance.id] = Alignment(frame.x, v))),
+              slider(
+                  'Gauche / droite',
+                  frame.x,
+                  (v) => setState(
+                      () => _frame[_seance.id] = Alignment(v, frame.y))),
+              if (frame != Alignment.center)
+                TextButton(
+                    onPressed: () => setState(() => _frame.remove(_seance.id)),
+                    child: const Text('Recentrer')),
+              if (_layout == ShareLayout.ticket) ...[
                 const SizedBox(height: AppSpacing.lg),
-                Text('FOND', style: label),
-                const SizedBox(height: AppSpacing.xs),
+                _heading('TAILLE DE L\'AFFICHE'),
+                Row(children: [
+                  _Segments<bool>(
+                      value: _posterSize == null,
+                      options: const {true: 'Auto', false: 'À la main'},
+                      onChanged: (auto) => setState(() =>
+                          _posterSize = auto ? null : (_posterSize ?? .5))),
+                ]),
+                Slider(
+                  value: _posterSize ?? .5,
+                  // Toucher le curseur passe à la main.
+                  onChanged: (v) => setState(() => _posterSize = v),
+                  semanticFormatterCallback: (v) =>
+                      'Affiche à ${(v * 100).round()} %',
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                _heading('FOND'),
                 _Segments<ShareBackground>(
                     value: _background,
                     options: {
@@ -798,99 +1037,13 @@ class _SharePageState extends ConsumerState<_SharePage> {
     );
   }
 
-  Widget _sidePanel(String? full, TextStyle meta) {
-    final label =
-        AppTypography.overline.copyWith(color: AppColors.textSecondary);
-    if (full == null) {
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-            'Pas de critique pour cette séance : '
-            'le ticket montre la note.',
-            style: meta),
-      );
-    }
-    if (_show == ShareShow.rating) {
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('NOTE SEULE', style: label),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                  'Ni critique ni extrait : les étoiles prennent la place, '
-                  'en grand.',
-                  style: meta),
-            ]),
-      );
-    }
-    if (_cut != ShareCut.pick) {
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('CRITIQUE · ${full.length} CARACTÈRES', style: label),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                  _cut == ShareCut.auto
-                      ? 'Extrait : les phrases entières jusqu\'à '
-                          '${AppHistoryLayout.excerptMax} caractères, puis […]. '
-                          'Pour choisir le passage : X.'
-                      : 'Entière : l\'affiche rapetisse pour lui laisser '
-                          'la place ; trop longue, la critique passe en '
-                          'pleine page.',
-                  style: meta),
-            ]),
-      );
-    }
-    final sentences = sentencesOf(full);
-    final picked = _picked[_seance.id] ?? {0};
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('PASSAGE CHOISI · CLIQUEZ LES PHRASES', style: label),
-      const SizedBox(height: AppSpacing.xs),
-      Expanded(
-        child: FocusTraversalGroup(
-          child: ListView(children: [
-            for (final (i, sentence) in sentences.indexed)
-              FocusRing(
-                focusNode: i == 0 ? _pickerFocus : null,
-                borderRadius: AppRadii.controlBorder,
-                onActivate: () => setState(() {
-                  final set = {...picked};
-                  set.contains(i) ? set.remove(i) : set.add(i);
-                  _picked[_seance.id] = set;
-                }),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
-                  child: Text(sentence,
-                      style: AppTypography.body.copyWith(
-                          height: 1.5,
-                          color: picked.contains(i)
-                              ? AppColors.textPrimary
-                              : AppColors.textSecondary,
-                          backgroundColor: picked.contains(i)
-                              ? AppColors.textPrimary.withValues(alpha: .12)
-                              : null)),
-                ),
-              ),
-          ]),
-        ),
-      ),
-      const SizedBox(height: AppSpacing.xs),
-      Text(
-          'Les phrases sautées deviennent […]. '
-          '↑ ↓ phrase · Entrée garder ou retirer',
-          style: meta),
-    ]);
-  }
-
+  /// En bas, l'essentiel : la forme de l'image, ce qui y paraît, et
+  /// l'enregistrement.
   Widget _capsule(SeanceVisual visual, String? full) {
-    final hasReview = full != null;
+    Widget divider() => Container(
+        width: 1,
+        height: AppSpacing.lg,
+        color: AppColors.textPrimary.withValues(alpha: .15));
     return FrostedSurface(
       borderRadius: const BorderRadius.all(Radius.circular(AppSpacing.xxl)),
       child: Padding(
@@ -903,36 +1056,29 @@ class _SharePageState extends ConsumerState<_SharePage> {
           alignment: WrapAlignment.center,
           children: [
             _Segments<ShareLayout>(
+                label: 'Image',
                 value: _layout,
                 options: const {
                   ShareLayout.ticket: 'Ticket',
-                  ShareLayout.poster: 'Affiche',
+                  ShareLayout.poster: 'Affiche plein cadre',
                 },
                 onChanged: (v) => setState(() => _layout = v)),
-            _Segments<ShareShow>(
-                label: 'Montrer',
-                value: _show,
-                enabled: hasReview,
-                options: const {
-                  ShareShow.both: 'Note et critique',
-                  ShareShow.rating: 'Note seule',
-                  ShareShow.review: 'Critique seule',
-                },
-                onChanged: (v) => setState(() => _show = v)),
-            _Segments<ShareCut>(
-                label: 'Critique',
-                value: _cut,
-                enabled: hasReview && _show != ShareShow.rating,
-                options: const {
-                  ShareCut.auto: 'Extrait',
-                  ShareCut.pick: 'Passage',
-                  ShareCut.full: 'Entière',
-                },
-                onChanged: (v) => setState(() => _cut = v)),
+            if (full != null) ...[
+              divider(),
+              _Segments<bool>(
+                  label: 'Étoiles',
+                  value: _show != ShareShow.review,
+                  options: const {true: 'Oui', false: 'Non'},
+                  onChanged: (v) => setState(() => _show = v
+                      ? (_show == ShareShow.review ? ShareShow.both : _show)
+                      : ShareShow.review)),
+            ],
+            divider(),
             _Toggle('Lieu',
                 value: _place, onChanged: (v) => setState(() => _place = v)),
             _Toggle('Mon nom',
                 value: _name, onChanged: (v) => setState(() => _name = v)),
+            divider(),
             FilledButton(
               onPressed: _saving ? null : () => _save(visual, full),
               child: Text(_saving ? 'Enregistrement…' : 'Enregistrer (Ctrl S)'),
