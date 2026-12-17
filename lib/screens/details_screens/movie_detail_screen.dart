@@ -6,6 +6,7 @@ import 'package:kinos/anilist/anilist_mapping_dialog.dart';
 import 'package:kinos/models/items/movie_model.dart';
 import 'package:flutter/material.dart';
 import 'package:kinos/screens/details_screens/components/movie_more_sections.dart';
+import 'package:kinos/stats/history/item_seances.dart';
 import 'package:kinos/stats/watch_date/watch_date_menu.dart';
 
 import 'package:auto_route/auto_route.dart';
@@ -166,10 +167,21 @@ class _ItemDetailScreenState extends ConsumerState<MovieDetailScreen> {
                       .fetchDetails(widget.item);
                 },
               ),
-              footer: switch (details.overview.tmdbId) {
-                final tmdbId? => LetterboxdFriendsSection(tmdbId: tmdbId),
-                null => null,
-              },
+              footer: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (details.overview.tmdbId case final tmdbId?)
+                    LetterboxdFriendsSection(tmdbId: tmdbId),
+                  // Les tickets des séances : avant la distribution.
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.lg),
+                    child: ItemSeancesSection(
+                        item: item,
+                        tmdbId: int.tryParse(details.overview.tmdbId ?? '')),
+                  ),
+                ],
+              ),
             ),
       onPlay: details == null
           ? null
@@ -245,11 +257,11 @@ class _ItemDetailScreenState extends ConsumerState<MovieDetailScreen> {
                         people: details.overview.people,
                         info: info,
                         links: {
-                          context.localized.director(
-                                  details.overview.directors.length):
+                          context.localized
+                                  .director(details.overview.directors.length):
                               details.overview.directors,
-                          context.localized.writer(
-                                  details.overview.writers.length):
+                          context.localized
+                                  .writer(details.overview.writers.length):
                               details.overview.writers,
                         },
                         contentPadding: padding),

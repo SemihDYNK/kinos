@@ -170,7 +170,15 @@ sa sortie et la séance ; au cinéma, c'est une ressortie) prend la
 pellicule ancienne : image passée, rayures, poussières (« Classique »,
 18 décembre). Le verre de chaque ticket reflète les couleurs de
 l'affiche, là où elles s'y trouvent, sous la fenêtre — comme les
-fiches. Jamais de sceau ni de talon spécial (écartés). Le partage
+fiches.
+
+Sur la fiche d'un film ou d'un épisode déjà vu, « Vos séances » (piste A
+de `kinos-fiche-seances-maquette.html`, 18 décembre) : ses tickets sous le
+synopsis, avant la distribution ; revu, une pile qui s'étale au survol ou
+au focus, d'un seul mouvement (jamais refermée entre deux tickets). Ni
+sous-titre ni ligne de raccourcis, ici comme dans l'historique (choix
+utilisateur). Le bouton Lire garde « Lire » ; son halo, sur une fiche,
+est dans la teinte vive. Jamais de sceau ni de talon spécial (écartés). Le partage
 s'ouvre en plein cadre, sans fenêtre : l'image (story 9:16) au centre,
 les réglages dans une capsule — note seule, critique seule, extrait,
 passage choisi phrase par phrase, ou critique entière.

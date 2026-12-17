@@ -327,7 +327,7 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
                           : Padding(
                               padding: const EdgeInsets.only(
                                   right: AppHistoryLayout.gap - AppSpacing.xs),
-                              child: _SeanceTile(
+                              child: SeanceTile(
                                 seance: entry as Seance,
                                 serial: serials[entry.id],
                                 items: widget.items,
@@ -354,14 +354,7 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
               runSpacing: AppSpacing.xs,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text.rich(TextSpan(children: [
-                  TextSpan(text: 'Historique', style: text.headlineMedium),
-                  TextSpan(
-                      text: '  chaque séance, la plus récente d\'abord · '
-                          '${inPeriod.length}',
-                      style: text.bodySmall
-                          ?.copyWith(color: AppColors.textSecondary)),
-                ])),
+                Text('Historique', style: text.headlineMedium),
                 Wrap(
                     spacing: AppSpacing.xxs,
                     runSpacing: AppSpacing.xxs,
@@ -371,10 +364,6 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
                             selected: _filter == f,
                             onTap: () => setState(() => _filter = f)),
                     ]),
-                Text(
-                    '← → parcourir · Entrée ouvrir le ticket · F fiche · '
-                    'L critique · clic droit : menu',
-                    style: meta),
               ],
             ),
           ),
@@ -441,21 +430,38 @@ class _Arrival extends StatelessWidget {
   }
 }
 
-class _SeanceTile extends ConsumerWidget {
-  const _SeanceTile({
+/// Un ticket de séance, avec ses gestes : clic ou Entrée l'ouvre en grand,
+/// P le partage, F ouvre la fiche, L la critique, clic droit le menu.
+class SeanceTile extends ConsumerWidget {
+  const SeanceTile({
     required this.seance,
     required this.serial,
     required this.items,
     required this.chosen,
-    required this.focusedDay,
     required this.onOpen,
+    this.focusedDay,
+    this.compact = false,
+    this.showFiche = true,
+    this.revealOnFocus = true,
+    super.key,
   });
+
+  /// Au focus, faire défiler la bande jusqu'au ticket.
+  final bool revealOnFocus;
 
   final Seance seance;
   final String? serial;
   final Map<String, ItemBaseModel> items;
   final Map<String, SeanceVenue> chosen;
-  final ValueNotifier<DateTime?> focusedDay;
+
+  /// Le jour du ticket, allumé dans « Jour par jour » au survol ou au focus.
+  final ValueNotifier<DateTime?>? focusedDay;
+
+  /// Toujours le petit ticket, même avec une critique (la pile d'une fiche).
+  final bool compact;
+
+  /// Sur la fiche du film elle-même, « Ouvrir la fiche » ne mène nulle part.
+  final bool showFiche;
 
   /// Ouvre le ticket en plein cadre, pour le partager.
   final VoidCallback onOpen;
@@ -500,7 +506,7 @@ class _SeanceTile extends ConsumerWidget {
           minWidth: AppMenu.minWidth, maxWidth: AppMenu.maxWidth),
       items: [
         line('Ouvrir et partager le ticket', onOpen, key: 'Entrée'),
-        if (item != null)
+        if (item != null && showFiche)
           line('Ouvrir la fiche', () => item.navigateTo(context, ref: ref),
               key: 'F'),
         if (review != null)
@@ -527,7 +533,7 @@ class _SeanceTile extends ConsumerWidget {
     final visual = watchSeanceVisual(ref, seance, items: items, chosen: chosen);
     final s = visual.seance;
     final review = s.review;
-    final wide = review != null;
+    final wide = review != null && !compact;
     final size = Size(
         wide ? AppHistoryLayout.wideWidth : AppHistoryLayout.ticketWidth,
         AppHistoryLayout.ticketHeight);
@@ -545,7 +551,8 @@ class _SeanceTile extends ConsumerWidget {
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyP): onOpen,
-        if (item != null) const SingleActivator(LogicalKeyboardKey.keyF): fiche,
+        if (item != null && showFiche)
+          const SingleActivator(LogicalKeyboardKey.keyF): fiche,
         if (review != null)
           const SingleActivator(LogicalKeyboardKey.keyL): read,
         for (final key in _menuKeys) key: atTicket,
@@ -555,21 +562,23 @@ class _SeanceTile extends ConsumerWidget {
         skipTraversal: true,
         onFocusChange: (focused) {
           if (focused) {
-            focusedDay.value = s.event.knowsDay ? day : null;
-            Scrollable.ensureVisible(context,
-                alignment: .3,
-                duration: AppMotion.enabled(context)
-                    ? AppDurations.rowScroll
-                    : Duration.zero,
-                curve: AppMotion.easeOut);
-          } else if (focusedDay.value == day) {
-            focusedDay.value = null;
+            focusedDay?.value = s.event.knowsDay ? day : null;
+            if (revealOnFocus) {
+              Scrollable.ensureVisible(context,
+                  alignment: .3,
+                  duration: AppMotion.enabled(context)
+                      ? AppDurations.rowScroll
+                      : Duration.zero,
+                  curve: AppMotion.easeOut);
+            }
+          } else if (focusedDay?.value == day) {
+            focusedDay?.value = null;
           }
         },
         child: MouseRegion(
-          onEnter: (_) => focusedDay.value = s.event.knowsDay ? day : null,
+          onEnter: (_) => focusedDay?.value = s.event.knowsDay ? day : null,
           onExit: (_) {
-            if (focusedDay.value == day) focusedDay.value = null;
+            if (focusedDay?.value == day) focusedDay?.value = null;
           },
           child: GestureDetector(
             onSecondaryTapDown: (d) =>

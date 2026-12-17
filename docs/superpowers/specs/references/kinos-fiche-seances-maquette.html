@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Kinos — Vos séances sur la fiche</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  Maquette : les tickets d'un film déjà vu, sur sa fiche (MediaDetailScaffold).
+  Trois pistes (A · Rangée, B · Talon, C · Ligne), et cinq cas : vu une
+  fois, revu, pas vu, épisode, série.
+  Les affiches sont des dégradés ; les séances de 2024 et 2025 et les
+  critiques sont inventées. Dune : Deuxième partie, 15/12/2026 ★★★★★,
+  « Coppola serait fier » est réelle.
+  Lien direct : #v=B&c=revu
+-->
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0a0a0a;color:#fafafa;font:15px/1.45 Inter,system-ui,sans-serif;padding:20px}
+nav{display:flex;gap:24px;flex-wrap:wrap;align-items:center;max-width:1600px;margin:0 auto 14px}
+.grp{display:flex;gap:4px;padding:4px;border:1px solid #ffffff1c;border-radius:99px}
+nav button{all:unset;cursor:pointer;padding:7px 16px;border-radius:99px;color:#ffffffb0}
+nav button:hover{color:#fff}nav button:focus-visible{outline:2px solid #fff}
+nav button[aria-pressed=true]{background:#ffffff22;color:#fff}
+#note{max-width:1600px;margin:14px auto 0;color:#ffffffbf}
+#note p{max-width:92ch;margin-bottom:8px}
+#wrap{max-width:1600px;margin:auto;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:10px}
+#s{width:1920px;height:1080px;position:absolute;transform-origin:0 0;overflow:hidden}
+.abs{position:absolute}
+
+/* ---- la fiche teintée ---- */
+.page{position:absolute;inset:0;background:linear-gradient(hsl(var(--h),38%,17%) 0 560px,hsl(var(--h),30%,11%) 820px,hsl(var(--h),24%,7%) 1080px)}
+.mesh{position:absolute;left:0;right:0;top:470px;height:520px;pointer-events:none;
+ background:radial-gradient(28% 36% at 18% 22%,hsla(calc(var(--h) + 8),55%,26%,.7),#0000),radial-gradient(30% 40% at 62% 30%,hsla(calc(var(--h) - 10),60%,22%,.6),#0000),radial-gradient(24% 30% at 86% 52%,hsla(calc(var(--h) + 190),30%,18%,.45),#0000)}
+.banner{position:absolute;left:0;right:0;top:0;height:560px;overflow:hidden}
+.banner .img{position:absolute;inset:0}
+.banner:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0000009a 0,#0000 55%),linear-gradient(#0000 55%,hsl(var(--h),38%,17%))}
+.rail{position:absolute;left:12px;top:228px;width:68px;height:574px;border-radius:99px;background:#1c1e20b8;backdrop-filter:blur(24px);
+ border:1px solid #ffffff14;border-top-color:#ffffff38;display:flex;flex-direction:column;align-items:center;gap:30px;padding-top:28px;color:#ffffffa0;font-size:20px;z-index:5}
+.rail b{font:800 30px Inter,sans-serif;color:#fff}
+.top{position:absolute;left:50%;top:22px;transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:99px;background:#1c1e20a8;backdrop-filter:blur(24px);border:1px solid #ffffff14;border-top-color:#ffffff38;font-size:14px;z-index:5}
+.top span{padding:7px 16px;border-radius:99px;color:#ffffffb0}.top .on{background:#ffffff1f;color:#fff}
+.logo{font-weight:200;letter-spacing:.42em;font-size:74px;line-height:1}
+.logo small{display:block;font-size:15px;letter-spacing:.5em;font-weight:500;margin-top:14px}
+.meta{font-size:15px;color:hsl(var(--h),25%,78%)}
+.meta b{color:#fafafa;font-weight:500}
+.btns{display:flex;gap:12px;align-items:center}
+.btn{height:50px;padding:0 22px;border-radius:99px;display:flex;align-items:center;gap:9px;font-size:15px;font-weight:500;
+ background:hsla(var(--h),60%,80%,.12);border:1px solid hsla(var(--h),60%,85%,.18);border-top-color:hsla(var(--h),70%,88%,.5);color:#fafafa}
+.btn.play{background:hsl(var(--h),70%,90%);color:#140805;border:0;box-shadow:0 0 0 2px #ffffff33,0 0 34px hsla(var(--h),80%,60%,.45)}
+.btn.ic{width:50px;padding:0;justify-content:center;color:hsl(var(--h),70%,85%)}
+.syn{font-size:16px;line-height:1.6;color:#fafafa;max-width:62ch}
+.h2{font-size:22px;font-weight:600}
+.h2 small{font-size:14px;font-weight:400;color:hsl(var(--h),20%,70%);margin-left:10px}
+.sec{color:hsl(var(--h),22%,72%);font-size:13.5px;line-height:1.5}
+.cast{display:flex;gap:22px}
+.cast i{display:block;width:132px;height:132px;border-radius:99px;background:linear-gradient(hsl(var(--h),18%,30%),hsl(var(--h),14%,16%));margin-bottom:10px}
+.cast span{font-size:14px;display:block;width:132px;text-align:center}
+.cast em{font-style:normal;font-size:12.5px;color:hsl(var(--h),20%,68%);display:block;width:132px;text-align:center}
+.kbd{font-size:12px;color:hsl(var(--h),18%,66%)}.kbd b{font-weight:500;border:1px solid #ffffff30;border-radius:5px;padding:0 5px;margin:0 2px;color:#e8e8e8}
+
+/* ---- affiches (dégradés) ---- */
+.art{position:absolute;inset:0;overflow:hidden}
+.dune2{background:radial-gradient(circle at 50% 52%,#fff6df 0 17%,#f6b040 25%,#c4501a 44%,#3a120a 72%),#200805}
+.dune2w{background:radial-gradient(30% 62% at 72% 46%,#fff6df 0 14%,#f6b040 26%,#c4501a 48%,#0000 74%),linear-gradient(#200805,#4a1608 60%,#200805)}
+.sev{background:radial-gradient(70% 40% at 50% 92%,#0f1d23,#0000),linear-gradient(#eef3f4,#bfd0d4 48%,#6a8a92 72%,#1b2a31)}
+.sevw{background:radial-gradient(40% 70% at 70% 70%,#0f1d23,#0000),linear-gradient(#eef3f4,#bfd0d4 40%,#6a8a92 72%,#1b2a31)}
+.lgDune{position:absolute;left:0;right:0;top:11%;text-align:center;font-weight:200;letter-spacing:.45em;font-size:.09em;padding-left:.45em}
+
+/* ---- tickets de verre (repris de l'historique) ---- */
+.tk{position:absolute;--cut:200px;--n:9px;border-radius:14px;overflow:hidden;color:#fafafa;transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .2s;
+ -webkit-mask:radial-gradient(circle var(--n) at 0 var(--cut),#0000 96%,#000),radial-gradient(circle var(--n) at 100% var(--cut),#0000 96%,#000);
+ -webkit-mask-composite:source-in;mask-composite:intersect}
+.tk .fr{position:absolute;inset:-40px;filter:blur(22px) saturate(1.1)}
+.tk .gl{position:absolute;inset:0;background:linear-gradient(hsla(var(--th),55%,30%,.55),hsla(var(--th),50%,16%,.72) 55%,hsla(var(--th),45%,9%,.9))}
+.tk .rim{position:absolute;inset:0;border-radius:14px;border:1.2px solid #ffffff14;border-top-color:#ffffff5c;pointer-events:none;box-shadow:inset 0 -26px 40px -30px hsla(var(--th),70%,75%,.45)}
+.tk .win{position:absolute;left:8px;top:8px;right:8px;border-radius:9px;overflow:hidden;box-shadow:0 8px 20px #00000059;font-size:160px}
+.tk .perf{position:absolute;left:14px;right:14px;top:var(--cut);border-top:2px dashed #ffffff52}
+.tk .stub{position:absolute;left:14px;right:14px;bottom:12px}
+.tk.cine .gl{background:linear-gradient(hsla(var(--th),28%,22%,.88),hsla(var(--th),22%,12%,.95) 55%,hsla(var(--th),20%,8%,.98))}
+.tk.cine .grain{position:absolute;inset:0;background-image:radial-gradient(#ffffff16 .8px,#0000 1px);background-size:3px 3px}
+.tk.cine .perf{border-top:3px dotted #ffffff70}
+.tk.cine:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:8px;z-index:3;background:conic-gradient(from 135deg at 50% 0,var(--bg) 90deg,#0000 0) 0 0/11px 8px repeat-x}
+.tk.sortie .mat{position:absolute;inset:0;background:linear-gradient(100deg,#0000 8%,#ffffff55 30%,#0000 52%),repeating-linear-gradient(0deg,#ffffff10 0 1px,#0000 1px 2px);mix-blend-mode:overlay}
+.tk.sortie .gl{background:linear-gradient(hsla(var(--th),14%,36%,.9),hsla(var(--th),10%,18%,.95) 55%,hsla(var(--th),8%,11%,.98))}
+.tk.sortie .rim{border-color:#ffffff40;border-top-color:#ffffffbb}
+.mark{position:absolute;z-index:2;left:15px;top:15px;font-size:9px;letter-spacing:.18em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:#0a0a0a8c;border:1px solid #ffffff2e}
+.tk.cine .mark{border-style:dashed;background:#0000}
+.lab{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:#ffffffa8}
+.date{font-weight:700;letter-spacing:-.02em;line-height:1}
+.date span{font-weight:300}
+.stars{letter-spacing:.08em;white-space:nowrap}.stars .off{color:#ffffff38}
+.quote{font-size:12.5px;line-height:1.45;font-weight:300;color:#fafafad0}
+.quote:before{content:"« "}.quote:after{content:" »"}
+.clamp{display:-webkit-box;-webkit-line-clamp:var(--l);-webkit-box-orient:vertical;overflow:hidden}
+.bar{height:13px;background:repeating-linear-gradient(90deg,#fafafae6 0 2px,#0000 2px 4px,#fafafae6 4px 5px,#0000 5px 8px,#fafafae6 8px 11px,#0000 11px 13px);opacity:.85}
+.foot{display:flex;justify-content:space-between;white-space:nowrap;font-size:8px;letter-spacing:.12em;color:#ffffffa8;border-top:1px solid #ffffff22;padding-top:6px;margin-top:8px;margin-bottom:5px}
+.tag{display:inline-block;font-size:9px;letter-spacing:.16em;text-transform:uppercase;padding:2px 7px;border-radius:99px;border:1px solid #ffffff52}
+.focus{box-shadow:0 0 0 2px #fafafa,0 0 0 6px #0000}
+.ring{position:absolute;border-radius:17px;outline:2px solid #fafafa;outline-offset:4px;pointer-events:none}
+
+/* la pile : au repos, les anciennes séances dépassent derrière ; au survol
+   ou au focus, elles s'étalent vers la droite */
+.pile{position:absolute}
+.pile .tk{left:0;top:0}
+.pile:hover{width:calc(var(--n) * (var(--w) + 16px))!important}
+.pile:hover .tk,.pile.open .tk{transform:translateX(calc(var(--i) * (var(--w) + 16px))) rotate(0deg)!important}
+.count{position:absolute;font-size:13px;color:hsl(var(--h),22%,74%);white-space:nowrap}
+.count b{display:block;font-size:30px;font-weight:700;color:#fafafa;letter-spacing:-.02em;line-height:1.05}
+
+/* C : la ligne */
+.line{display:flex;align-items:center;gap:14px;font-size:15px;padding:9px 16px 9px 10px;border-radius:99px;
+ background:hsla(var(--h),60%,80%,.09);border:1px solid hsla(var(--h),60%,85%,.14);border-top-color:hsla(var(--h),70%,88%,.4);white-space:nowrap}
+.line .mini{width:26px;height:38px;border-radius:5px;position:relative;overflow:hidden;box-shadow:0 0 0 1px #ffffff33}
+.line .mini:after{content:"";position:absolute;left:3px;right:3px;top:25px;border-top:1.5px dashed #ffffffaa}
+.drawer{position:absolute;border-radius:24px;background:#16100ccc;backdrop-filter:blur(30px);border:1px solid #ffffff1a;border-top-color:#ffffff40;box-shadow:0 30px 80px #000c}
+.menu{position:absolute;width:280px;padding:8px;border-radius:16px;background:#1c1e20eb;border:1px solid #ffffff1a;border-top-color:#ffffff40;box-shadow:0 20px 50px #000a;font-size:14.5px;z-index:9}
+.menu div{padding:9px 12px;border-radius:9px;display:flex;justify-content:space-between}
+.menu div:first-child{background:#ffffff1a}
+.menu i{font-style:normal;color:#8a8a8a;font-size:12.5px}
+.menu hr{border:0;border-top:1px solid #ffffff1a;margin:6px 4px}
+.cap{position:absolute;font-size:13px;color:#ffffffa0;line-height:1.45;z-index:8}
+.cap b{color:#fafafa;font-weight:600}
+</style></head><body>
+<nav>
+ <div class="grp" data-k="v">
+  <button data-x="A">A · Rangée</button><button data-x="B">B · Talon</button><button data-x="C">C · Ligne</button>
+ </div>
+ <div class="grp" data-k="c">
+  <button data-x="une">Vu une fois</button><button data-x="revu">Revu · 3 séances</button><button data-x="pasvu">Pas vu</button><button data-x="ep">Épisode</button><button data-x="serie">Série</button>
+ </div>
+ <div class="grp" data-k="o">
+  <button data-x="repos">Au repos</button><button data-x="survol">Survol / focus</button><button data-x="menu">Clic droit</button>
+ </div>
+</nav>
+<div id="wrap"><div id="s"></div></div>
+<div id="note"></div>
+<script>
+const st={v:'A',c:'revu',o:'repos'};
+const S=document.getElementById('s'),N=document.getElementById('note');
+
+// Les séances (la plus récente d'abord).
+const FILMS={
+ une:[{d:'15 DÉC.',y:2026,lab:'MAR. · 2026 · 11:55',st:5,rev:'Coppola serait fier',kind:'home',m:'KINOS',th:25,art:'dune2'}],
+ revu:[
+  {d:'15 DÉC.',y:2026,lab:'MAR. · 2026 · 11:55',st:5,rev:'Coppola serait fier',kind:'home',m:'KINOS',th:25,art:'dune2'},
+  {d:'4 MAI',y:2025,lab:'DIM. · 2025 · 20:41',st:4.5,rev:'Meilleur au deuxième passage, le dernier acte respire enfin.',kind:'home',m:'KINOS',th:25,art:'dune2',tag:'Revu · 2ᵉ'},
+  {d:'28 FÉVR.',y:2024,lab:'JOUR DE SORTIE',st:5,rev:'Une claque. Le son de la salle fait la moitié du film.',kind:'cine sortie',m:'AU CINÉMA',th:25,art:'dune2'},
+ ],
+ ep:[{d:'3 FÉVR.',y:2026,lab:'LUN. · 2026 · 22:10',st:0,rev:null,kind:'home',m:'KINOS',th:195,art:'sev',ep:'S2 · É4'}],
+};
+const PAGE={
+ film:{h:25,title:'DUNE',sub:'DEUXIÈME PARTIE',meta:'<b>2024</b> · 2 h 46 · Science-fiction · Denis Villeneuve',syn:'Paul Atréides s’allie à Chani et aux Fremen pour mener la révolte contre ceux qui ont anéanti sa famille. Hanté par des visions de l’avenir, il devra choisir entre l’amour de sa vie et le destin de l’univers.',art:'dune2w'},
+ ep:{h:195,title:'SEVERANCE',sub:'S2 · É4 · LE GOUFFRE DES MALHEURS',meta:'<b>2025</b> · 52 min · Apple TV+',syn:'Les innies partent en séminaire d’équipe dans un lieu reculé. Helly découvre une vérité sur Lumon qui pourrait tout changer.',art:'sevw'},
+ serie:{h:195,title:'SEVERANCE',sub:'2 SAISONS',meta:'<b>2022</b> · Drame · Science-fiction · Apple TV+',syn:'Mark dirige une équipe de bureau dont les souvenirs ont été chirurgicalement divisés entre leur vie professionnelle et leur vie personnelle.',art:'sevw'},
+};
+
+function stars(n){let h='';for(let i=1;i<=5;i++)h+=n>=i?'★':n>=i-.5?'½':'<span class="off">★</span>';return h}
+// Un ticket compact : w×h, perforation à cut.
+function ticket(f,{w=176,h=318,x=0,y=0,cls='',z=0,rot=0,i=0}={}){
+ const cut=Math.round(h*.52);
+ const long=f.rev&&f.rev.length>30;
+ return`<div class="tk ${f.kind} ${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--cut:${cut}px;--th:${f.th};z-index:${z};--i:${i};transform:rotate(${rot}deg)">
+  <div class="fr art ${f.art}"></div><div class="gl"></div>${f.kind.includes('cine')?'<div class="grain"></div>':''}
+  <div class="win" style="height:${cut-16}px"><div class="art ${f.art}">${f.art=='dune2'?'<div class="lgDune">DUNE</div>':''}</div></div>
+  <span class="mark">${f.m}</span>
+  <div class="perf"></div>
+  <div class="stub" style="top:${cut+11}px">
+   <div style="display:flex;justify-content:space-between;align-items:center"><span class="lab">${f.lab}</span>${f.tag?`<span class="tag">${f.tag}</span>`:''}</div>
+   <div class="date" style="font-size:25px;margin-top:5px">${f.d.split(' ')[0]} <span>${f.d.split(' ').slice(1).join(' ')}</span></div>
+   ${f.st?`<div class="stars" style="font-size:12px;margin-top:5px">${stars(f.st)}</div>`:`<div class="lab" style="margin-top:6px;text-transform:none;letter-spacing:.04em">${f.ep||''} · sans note</div>`}
+   ${f.rev?`<p class="quote clamp" style="--l:${long?2:1};margin-top:5px">${f.rev}</p>`:''}
+  </div>
+  <div class="abs" style="left:14px;right:14px;bottom:10px"><div class="foot"><span>${f.kind.includes('cine')?'ADMIT ONE':'À LA MAISON'}${f.rev?' · LETTERBOXD':''}</span><span>N° ${f.y}</span></div><div class="bar"></div></div>
+  ${f.kind.includes('sortie')?'<div class="mat"></div>':''}
+  <div class="rim"></div>
+ </div>`}
+
+// Une pile : la plus récente devant, les autres décalées derrière.
+function pile(list,{x,y,w=176,h=318,open=false,focus=false}){
+ let o=`<div class="pile ${open?'open':''}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--w:${w}px;--n:${list.length}">`;
+ list.slice().reverse().forEach((f,k)=>{const i=list.length-1-k;
+  o+=ticket(f,{w,h,x:0,y:0,z:10-i,i,rot:open?0:i*2.2,cls:''}).replace('transform:rotate','transform:translate('+(open?0:i*9)+'px,'+(open?0:i*-6)+'px) rotate')});
+ o+='</div>';
+ if(focus)o+=`<div class="ring" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></div>`;
+ return o}
+
+function cast(y){return`<div class="abs" style="left:132px;top:${y}px"><div class="h2" style="margin-bottom:18px">Distribution</div><div class="cast">
+ ${['Timothée Chalamet|Paul Atréides','Zendaya|Chani','Rebecca Ferguson|Jessica','Javier Bardem|Stilgar','Josh Brolin|Gurney Halleck','Austin Butler|Feyd-Rautha','Florence Pugh|Irulan'].map(s=>{const[a,b]=s.split('|');return`<div><i></i><span>${a}</span><em>${b}</em></div>`}).join('')}</div></div>`}
+
+function draw(){
+ const c=st.c,ep=c=='ep',serie=c=='serie';
+ const P=ep?PAGE.ep:serie?PAGE.serie:PAGE.film;
+ const list=ep?FILMS.ep:serie?[]:(FILMS[c]||[]);
+ const seen=list.length>0||serie;
+ S.style.setProperty('--h',P.h);
+ const bg=`hsl(${P.h},30%,11%)`;S.style.setProperty('--bg',bg);
+ const open=st.o=='survol',menu=st.o=='menu';
+ let h=`<div class="page"></div><div class="mesh"></div>
+ <div class="banner"><div class="img art ${P.art}"></div></div>
+ <div class="rail"><b>K</b><span>⌂</span><span>▦</span><span>◷</span><span>☰</span><span>⚙</span></div>
+ <div class="top"><span>Accueil</span><span class="on">Films</span><span>Séries</span><span>Prochainement</span><span>Statistiques</span></div>
+ <div class="abs" style="left:132px;top:190px"><div class="logo">${P.title}<small>${P.sub}</small></div></div>
+ <div class="abs meta" style="left:132px;top:338px">${P.meta}</div>
+ <div class="abs btns" style="left:132px;top:380px"><span class="btn play">▶ Lire</span>
+  <span class="btn ic">✓</span><span class="btn ic">♡</span><span class="btn">★ ${list[0]?.st?('Ma note · '+stars(list[0].st).replace(/<[^>]+>/g,'')):'Noter'}</span><span class="btn ic">⋯</span></div>
+ <p class="abs syn" style="left:132px;top:462px">${P.syn}</p>`;
+
+ // ---- A · la rangée « Vos séances », avant la distribution ----
+ if(st.v=='A'){
+  if(serie){
+   h+=`<div class="abs" style="left:132px;top:600px"><div class="h2">Vos séances <small>32 épisodes vus · du 3 nov. au 2 déc. 2026</small></div>
+    <div class="kbd" style="margin-top:8px">Les tickets des épisodes sont sur leur fiche, et dans l'historique : <b>H</b> ouvrir l'historique de la série</div></div>`;
+   h+=cast(700).replace('Distribution','Distribution');
+  }else if(seen){
+   h+=`<div class="abs" style="left:132px;top:590px"><div class="h2">Vos séances</div></div>`;
+   const w=180,hh=340,x=132,y=636;
+   if(list.length>1){
+    h+=pile(list,{x,y,w,h:hh,open,focus:open||menu});
+    if(!open)h+=`<div class="count" style="left:${x+w+44}px;top:${y+120}px"><b>×${list.length}</b></div>`;
+   }else{
+    h+=ticket(list[0],{x,y,w,h:hh,cls:open||menu?'focus':''});
+   }
+   h+=`<div class="cap" style="left:1260px;top:${y+10}px;width:520px"><b>A · Rangée.</b> La place des tickets est sous les boutons, avant la distribution : la fiche se lit d'abord (titre, synopsis), le souvenir vient ensuite. Un film revu : une pile, la plus récente devant ; elle s'étale au survol ou au focus. Les tickets sont ceux de l'historique, en petit, avec l'année (la fiche couvre plusieurs années).</div>`;
+   if(menu)h+=menuAt(x+120,y+80);
+   h+=cast(1000);
+  }else{
+   h+=cast(600);
+   h+=`<div class="cap" style="left:1240px;top:610px;width:500px"><b>Pas vu :</b> rien. Ni place vide, ni « pas encore vu ». La distribution remonte.</div>`;
+  }
+ }
+
+ // ---- B · le talon, à droite du synopsis, dans la zone du bandeau ----
+ if(st.v=='B'){
+  if(serie){
+   h+=`<div class="abs" style="right:120px;top:330px;width:330px"><div class="lab" style="color:hsl(${P.h},22%,72%)">VOS SÉANCES</div>
+    <div style="font-size:44px;font-weight:700;letter-spacing:-.02em;margin-top:6px">32 <span style="font-weight:300;font-size:26px">épisodes</span></div>
+    <div class="sec">du 3 nov. au 2 déc. 2026 · la saison 2 en entier</div>
+    <div class="kbd" style="margin-top:12px"><b>H</b> l'historique de la série</div></div>`;
+  }else if(seen){
+   const w=230,hh=410,x=1920-120-w-(list.length>1?30:0),y=250;
+   if(list.length>1)h+=pile(list,{x:open?1920-120-list.length*(w+16)+16:x,y,w,h:hh,open,focus:open||menu});
+   else h+=ticket(list[0],{x,y,w,h:hh,cls:open||menu?'focus':''});
+   if(list.length>1&&!open)h+=`<div class="count" style="left:${x-130}px;top:${y+hh-70}px;text-align:right;width:110px"><b>×${list.length}</b>séances</div>`;
+   h+=`<div class="cap" style="left:1300px;top:${y+hh+40}px;width:500px"><b>B · Talon.</b> Le ticket se tient dans le bandeau, en face du titre, comme une affiche qu'on aurait gardée : on le voit sans défiler. Mais il dispute l'image (le bandeau est fait pour elle), et une pile de trois y prend de la place. Étalée, elle part vers la gauche, sur l'image.</div>`;
+   if(menu)h+=menuAt(x-300,y+120);
+  }
+  h+=cast(seen&&!serie?640:600);
+ }
+
+ // ---- C · une ligne sous le titre, qui ouvre un tiroir ----
+ if(st.v=='C'){
+  if(seen){
+   const last=list[0];
+   const txt=serie?'32 épisodes vus · du 3 nov. au 2 déc. 2026':
+    list.length>1?`Vu ${list.length} fois · la dernière le ${last.d.toLowerCase()} ${last.y} · ${stars(last.st).replace(/<[^>]+>/g,'')}`:
+    `Vu le ${last.d.toLowerCase()} ${last.y}${last.st?' · '+stars(last.st).replace(/<[^>]+>/g,''):''}${last.rev?' · « '+last.rev+' »':''}`;
+   h+=`<div class="abs line ${open||menu?'':''}" style="left:132px;top:600px;${open||menu?'box-shadow:0 0 0 2px #fafafa':''}"><span class="mini art ${serie?'sev':list[0].art}"></span>${txt}<span class="kbd" style="margin-left:6px"><b>Entrée</b></span></div>`;
+   if(open||menu){
+    const n=serie?0:list.length;
+    const w=180,hh=340,W=Math.max(1,n)*(w+20)+44;
+    h+=`<div class="drawer" style="left:132px;top:660px;width:${serie?520:W}px;height:${serie?140:hh+90}px">`;
+    if(serie)h+=`<div class="abs sec" style="left:24px;top:24px;width:470px">Les épisodes ont chacun leur ticket, sur leur fiche. <span class="kbd"><b>H</b> l'historique de la série</span></div>`;
+    else list.forEach((f,i)=>h+=ticket(f,{x:22+i*(w+20),y:22,w,h:hh,cls:i==0&&menu?'focus':''}));
+    h+=`<div class="abs kbd" style="left:24px;bottom:18px">← → séance · <b>Entrée</b> ouvrir · <b>Échap</b> fermer</div></div>`;
+    if(menu&&!serie)h+=menuAt(132+130,660+120);
+   }
+   h+=cast(open||menu?1100:680);
+   h+=`<div class="cap" style="left:1180px;top:600px;width:560px"><b>C · Ligne.</b> Une seule ligne, la plus discrète : la date, la note, la critique si elle tient. Entrée ou clic ouvre un tiroir de verre avec les tickets. La fiche ne change presque pas — mais le ticket, qui fait le charme, est caché derrière un geste.</div>`;
+  }else{
+   h+=cast(600);
+   h+=`<div class="cap" style="left:1240px;top:610px;width:500px"><b>Pas vu :</b> pas de ligne.</div>`;
+  }
+ }
+ S.innerHTML=h;
+ N.innerHTML=notes();
+}
+function menuAt(x,y){return`<div class="menu" style="left:${x}px;top:${y}px">
+ <div>Ouvrir et partager le ticket<i>Entrée</i></div><div>Lire la critique<i>L</i></div><div>Voir dans l'historique<i>H</i></div>
+ <hr><div>Vu à la maison<i>✓</i></div><div>Vu au cinéma</div><div>Vu ailleurs</div><hr><div>Changer la date…</div></div>`}
+function notes(){return`
+ <p><b>A · Rangée</b> : « Vos séances » sous les boutons, avant la distribution. Un ticket compact, ou une pile pour un film revu, qui s'étale au survol, au focus ou à →. C'est ma préférée : le ticket se voit, la fiche reste lisible.</p>
+ <p><b>B · Talon</b> : le ticket dans le bandeau, en face du titre. Il se voit sans défiler, mais il dispute l'image.</p>
+ <p><b>C · Ligne</b> : une ligne sous le synopsis qui ouvre un tiroir de tickets. La plus discrète, et le ticket est caché.</p>
+ <p>Les cinq cas en haut. Dans tous : Entrée ouvre le ticket en grand (le partage de l'historique), P partage, L lit la critique, clic droit donne le même menu que dans la bande (lieu, date). Les séries ne montrent pas leurs tickets d'épisodes, seulement leur nombre. Le verre du ticket garde sa propre matière : il ne prend pas la teinte de la fiche en plus.</p>`}
+
+document.querySelectorAll('.grp').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;st[g.dataset.k]=b.dataset.x;sync();draw();location.hash='v='+st.v+'&c='+st.c+'&o='+st.o});
+function sync(){document.querySelectorAll('.grp').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.x==st[g.dataset.k])))}
+new URLSearchParams(location.hash.slice(1)).forEach((v,k)=>st[k]=v);
+function fit(){const W=document.getElementById('wrap').clientWidth;S.style.transform=`scale(${W/1920})`}
+addEventListener('resize',fit);sync();draw();fit();
+</script></body></html>

@@ -357,9 +357,11 @@ abstract final class AppMaterial {
   static const primaryMountWidth = 2.0;
   static const primaryMount = .38;
   static const primaryMountEdge = .26;
-  static const primaryHalo = .26;
-  static const primaryHaloActive = .38;
-  static const primaryHaloBlur = 22.0;
+  static const primaryHalo = .45;
+  static const primaryHaloActive = .6;
+  static const primaryHaloBlur = 34.0;
+  static const primaryHaloSaturation = .8;
+  static const primaryHaloLightness = .6;
 
   /// Formes rondes : boutons, puces, onglets, segments.
   static const pill = BorderRadius.all(Radius.circular(999));
@@ -1090,6 +1092,17 @@ abstract final class AppHistoryLayout {
   static const storyBarcode = 1.5;
   static const quoteAlpha = .82;
   static const storyHeader = 1.35;
+
+  /// « Vos séances » sur une fiche : le petit ticket réduit, en pile. Au
+  /// repos, chaque ticket plus ancien dépasse de [pilePeek] à droite, monte
+  /// de [pileLift] et penche de [pileTilt] (radians) ; étalés, ils sont
+  /// séparés de [pileGap]. [pileCount] : la taille du « ×3 ».
+  static const ficheScale = .72;
+  static const pilePeek = 10.0;
+  static const pileLift = 6.0;
+  static const pileTilt = .038;
+  static const pileGap = 16.0;
+  static const pileCount = 28.0;
   static const thumbHeight = 72.0;
 
   /// Cinéma présumé : une séance sans lecture à la maison, dans les

@@ -118,6 +118,13 @@ class _GlassFace extends StatelessWidget {
         // monture du bouton principal.
         painter: primary
             ? PrimaryMount(AppMaterial.pill, light ?? AppColors.textPrimary,
+                // Le halo dans la teinte vive, pas dans sa version pâle.
+                haloColor: light == null
+                    ? null
+                    : HSLColor.fromColor(light)
+                        .withSaturation(AppMaterial.primaryHaloSaturation)
+                        .withLightness(AppMaterial.primaryHaloLightness)
+                        .toColor(),
                 halo: light == null
                     ? 0
                     : active

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinos/stats/history/item_seances.dart';
 import 'package:kinos/stats/watch_date/watch_date_menu.dart';
 
 import 'package:auto_route/auto_route.dart';
@@ -162,6 +163,7 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
               trackMemory: seriesId == null
                   ? null
                   : SeriesTrackMemory(seriesId: seriesId),
+              footer: ItemSeancesSection(item: item),
             ),
       onPlay: details == null
           ? null
@@ -178,7 +180,9 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
               item.id,
             );
         if (!mounted || response == null) return;
-        ref.read(providerId.notifier).updateUserData(item, response.bodyOrThrow);
+        ref
+            .read(providerId.notifier)
+            .updateUserData(item, response.bodyOrThrow);
       },
       isPlayed: item.userData.played,
       watchedMenu: (_, close) => WatchDateMenu(

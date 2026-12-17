@@ -294,9 +294,13 @@ class MaterialLight extends m.CustomPainter {
 /// bande de verre bordée d'un trait fin et, avec [halo], un halo de sa
 /// couleur.
 class PrimaryMount extends m.CustomPainter {
-  const PrimaryMount(this.borderRadius, this.color, {this.halo = 0});
+  const PrimaryMount(this.borderRadius, this.color,
+      {this.halo = 0, this.haloColor});
   final m.BorderRadius borderRadius;
   final m.Color color;
+
+  /// La couleur du halo ; [color] par défaut.
+  final m.Color? haloColor;
 
   /// La force du halo ; 0 pour aucun.
   final double halo;
@@ -315,7 +319,7 @@ class PrimaryMount extends m.CustomPainter {
       canvas.drawRRect(
           rrect,
           m.Paint()
-            ..color = color.withValues(alpha: halo)
+            ..color = (haloColor ?? color).withValues(alpha: halo)
             ..maskFilter = m.MaskFilter.blur(
                 m.BlurStyle.normal,
                 m.Shadow.convertRadiusToSigma(
@@ -340,6 +344,7 @@ class PrimaryMount extends m.CustomPainter {
   bool shouldRepaint(PrimaryMount oldDelegate) =>
       oldDelegate.borderRadius != borderRadius ||
       oldDelegate.color != color ||
+      oldDelegate.haloColor != haloColor ||
       oldDelegate.halo != halo;
 }
 
