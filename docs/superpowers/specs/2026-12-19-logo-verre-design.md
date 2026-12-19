@@ -136,11 +136,22 @@ les lames L3 automatiquement, par le point 1.
 640×360 sous Cycles (RX 6700 XT). En 1080p, il faut compter de l'ordre de
 30 à 60 s par image, soit environ 8 à 16 h pour 960 images. Moins si l'on ne
 refait que les images où le K est visible.
-**Décision : reporté.** En attendant, la vidéo garde l'ancien K, soit 8
-unités d'écart sur les plats des lames. C'est à peine visible en
-mouvement. À faire en lot séparé, sans changer l'animation : régénérer avec
-`tools/blender/intro_concepts.py` mis à jour, puis réexporter
-`blade_track.json` si la lame bouge.
+**Décision (19 décembre) : reporté, on laisse comme c'est.** La vidéo garde
+l'ancien K. Contrairement à ce que cette spec supposait, l'écart se voit :
+à la fin de l'intro, Flutter redessine le K exactement sur la dernière image
+figée de la vidéo (`StartupVideo.markSizeFor`), donc chaque plat de lame saute
+d'environ 7 px à 1920 px de large, à chaque lancement sous Galaxie (le style
+par défaut sous Linux et macOS). L'utilisateur l'accepte pour l'instant.
+Les deux sorties, quand on y reviendra : refaire le rendu avec
+`tools/blender/intro_concepts.py` (le K y est déjà en L3 ; même animation, puis
+réexporter `blade_track.json` si la lame bouge), ou garder dans
+`KinosMarkGeometry` un K de secours aux anciennes lames, utilisé seulement
+pour ce raccord, jusqu'au nouveau rendu.
+
+**Icône Windows (19 décembre) :** laissée telle que commitée, K de verre sans
+tuile à 48 px et plus. Il est pâle sur une barre des tâches claire. Si cela
+gêne, la tuile sur toutes les tailles tient en une ligne de
+`tools/icons/render_icons.sh`.
 
 ## Hors périmètre
 
