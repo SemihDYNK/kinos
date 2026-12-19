@@ -14,12 +14,10 @@ import 'history_model.dart';
 
 /// La mise en page d'un ticket.
 enum TicketLayout {
-  /// Vertical, dans la bande : l'affiche en fenêtre, le talon dessous.
-  compact,
-
-  /// Double largeur, quand il y a une critique : l'affiche à gauche, la
-  /// critique à droite, le talon dessous.
-  wide,
+  /// Le verso, dans la bande : une grille fixe (titre, séance, réalisation,
+  /// distribution, note, critique), la même pour toutes les séances ; sous
+  /// la perforation, la ligne du lieu.
+  verso,
 
   /// Vertical, en grand : l'image partagée.
   story,
@@ -402,28 +400,6 @@ class _PosterMesh extends CustomPainter {
       old.top != top || old.wide != wide || old.zones != zones;
 }
 
-/// Un code-barres, tiré de [seed].
-class _Barcode extends CustomPainter {
-  const _Barcode(this.seed, this.color);
-  final int seed;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final ink = Paint()..color = color;
-    var x = 0.0;
-    for (var i = 0; x < size.width; i++) {
-      final w = 1.0 + (seed * 7 + i * 13).abs() % 4;
-      canvas.drawRect(
-          Rect.fromLTWH(x, 0, math.min(w, size.width - x), size.height), ink);
-      x += w + 2;
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Barcode old) => old.seed != seed || old.color != color;
-}
-
 /// Matrice de saturation (1 : inchangée).
 List<double> saturationMatrix(double s) {
   const r = .2126, g = .7152, b = .0722;
@@ -470,6 +446,7 @@ class SeanceTicket extends StatefulWidget {
     required this.size,
     this.cut = AppHistoryLayout.cut,
     this.image,
+    this.originalTitle,
     this.serial,
     this.showStars = true,
     this.bigStars = false,
@@ -496,6 +473,9 @@ class SeanceTicket extends StatefulWidget {
   /// Hauteur de la perforation.
   final double cut;
   final ImageProvider? image;
+
+  /// Le titre original, sous le titre (s'il en diffère).
+  final String? originalTitle;
 
   /// « N° 2026-0112 ».
   final String? serial;
@@ -549,8 +529,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
       _cinema || s.special == SeanceSpecial.classic ? s.special : null;
 
   TicketMetrics get _m => switch (widget.layout) {
-        TicketLayout.compact => AppHistoryLayout.compact,
-        TicketLayout.wide => AppHistoryLayout.wide,
+        TicketLayout.verso => AppHistoryLayout.verso,
         TicketLayout.story => AppHistoryLayout.story,
         TicketLayout.letter => AppHistoryLayout.letter,
       };
@@ -725,14 +704,6 @@ class _SeanceTicketState extends State<SeanceTicket> {
             : '';
   }
 
-  Widget _barcode(double height) => SizedBox(
-        height: height,
-        width: double.infinity,
-        child: CustomPaint(
-            painter: _Barcode(
-                s.id.hashCode, AppColors.textPrimary.withValues(alpha: .85))),
-      );
-
   TextStyle get _reviewStyle => AppTypography.body.copyWith(
       fontSize: _m.review,
       height: 1.5,
@@ -842,121 +813,10 @@ class _SeanceTicketState extends State<SeanceTicket> {
               Text(widget.serial!,
                   style: _label().copyWith(letterSpacing: _m.label * .12)),
           ]),
-          SizedBox(height: _m.gap / 1.5),
-          _barcode(_m.label * AppHistoryLayout.storyBarcode),
         ],
       ],
     );
   }
-
-  Widget _wideContent() {
-    final review = widget.review ?? '';
-    return Positioned(
-      left: AppHistoryLayout.widePosterWidth + AppSpacing.xl,
-      right: _m.inset,
-      top: _m.inset,
-      bottom: widget.size.height - widget.cut + AppSpacing.xs,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          if (_special != null) ...[
-            _chip(_special!.label),
-            const SizedBox(width: AppSpacing.xs),
-            Flexible(
-                child: Text(s.specialDetail ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _label())),
-          ] else ...[
-            if (_tag != null) ...[
-              _chip(_tag!),
-              const SizedBox(width: AppSpacing.xs)
-            ],
-            Text(_topLabel(), style: _label()),
-          ],
-        ]),
-        SizedBox(height: _m.gap * 1.5),
-        Text(seanceTitle(s.event),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.cardTitle.copyWith(
-                fontSize: _m.title, height: 1.2, color: AppColors.textPrimary)),
-        SizedBox(height: _m.gap),
-        Row(children: [
-          _stars(),
-          const SizedBox(width: AppSpacing.sm),
-          Text(_source, style: _label(alpha: .6)),
-        ]),
-        SizedBox(height: _m.gap * 1.5),
-        Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Flexible(
-                child: _review(review, maxLines: AppHistoryLayout.reviewLines)),
-            if (widget.more)
-              Padding(
-                padding: EdgeInsets.only(top: _m.gap),
-                child: MouseRegion(
-                  cursor: widget.onMore == null
-                      ? MouseCursor.defer
-                      : SystemMouseCursors.click,
-                  child: GestureDetector(
-                    onTap: widget.onMore,
-                    child: Text.rich(TextSpan(children: [
-                      TextSpan(
-                          text: 'Lire la suite  ',
-                          style: AppTypography.meta.copyWith(
-                              color: AppColors.textPrimary,
-                              decoration: TextDecoration.underline,
-                              decorationColor:
-                                  AppColors.textPrimary.withValues(alpha: .4))),
-                      TextSpan(text: 'L', style: _label(alpha: .6)),
-                    ])),
-                  ),
-                ),
-              ),
-          ]),
-        ),
-      ]),
-    );
-  }
-
-  Widget _wideStub() => Positioned(
-        left: _m.inset,
-        right: _m.inset,
-        bottom: _m.inset,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                    [
-                      if (s.event.knowsDay)
-                        DateFormat('EEE', 'fr')
-                            .format(s.event.at)
-                            .toUpperCase(),
-                      if (s.timed) DateFormat('HH:mm').format(s.time!),
-                      '${s.event.at.year}',
-                    ].join(' · '),
-                    style: _label()),
-                SizedBox(height: _m.gap),
-                _date(),
-              ]),
-          const Spacer(),
-          SizedBox(
-            width: AppHistoryLayout.widePosterWidth - AppSpacing.lg,
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (widget.serial != null)
-                    Text(widget.serial!, style: _label()),
-                  SizedBox(height: _m.gap),
-                  _barcode(_m.label * 2),
-                ]),
-          ),
-        ]),
-      );
 
   /// Le ticket d'une longue critique : la vignette, puis le texte.
   List<Widget> _letter() {
@@ -1034,9 +894,323 @@ class _SeanceTicketState extends State<SeanceTicket> {
             const Spacer(),
             if (widget.serial != null) Text(widget.serial!, style: _label()),
           ]),
-          SizedBox(height: _m.gap / 1.5),
-          _barcode(_m.label * 2),
         ]),
+      ),
+    ];
+  }
+
+  /// La date de la séance, en clair : « mar. 15 déc. 2026 · 21:04 ».
+  String _seanceLine() {
+    final at = s.event.at;
+    final date = switch (s.event.precision) {
+      DatePrecision.day => DateFormat('EEE d MMM y', 'fr').format(at),
+      DatePrecision.month => DateFormat('MMMM y', 'fr').format(at),
+      DatePrecision.year => '${at.year}',
+    };
+    return s.timed ? '$date · ${DateFormat('HH:mm').format(s.time!)}' : date;
+  }
+
+  /// « 2 h 46 », « 54 min ».
+  static String _hm(int seconds) {
+    final m = (seconds / 60).round();
+    return m >= 60
+        ? '${m ~/ 60} h ${(m % 60).toString().padLeft(2, '0')}'
+        : '$m min';
+  }
+
+  /// Le temps vu, à la maison : « 2 h 46 », ou « 1 h 08 sur 2 h 58 » pour
+  /// une séance arrêtée en route.
+  String? _watched() {
+    final e = s.event;
+    final run = e.runtimeSeconds;
+    if (!e.completed && e.watchedSeconds > 0 && run != null && run > 0) {
+      return '${_hm(e.watchedSeconds)} sur ${_hm(run)}';
+    }
+    return e.seconds > 0 ? _hm(e.seconds) : null;
+  }
+
+  /// La ligne du bas, sous la perforation : ce qu'on sait du lieu. Une
+  /// case sans valeur attend d'être remplie (au cinéma : la salle, la
+  /// place).
+  List<(String, String?)> _cells() {
+    final sources = s.event.sources;
+    switch (s.venue) {
+      case SeanceVenue.home:
+        final reader = sources.contains(ViewingSource.kinos)
+            ? 'Kinos'
+            : sources.contains(ViewingSource.jellyfin) || s.playedAt != null
+                ? 'Jellyfin'
+                : null;
+        final cells = [
+          if (s.timed) ('Début', DateFormat('HH:mm').format(s.time!)),
+          if (_watched() case final watched?) ('Durée', watched),
+          if (reader != null) ('Lu dans', reader),
+        ];
+        return cells.isEmpty ? const [('Lieu', 'À la maison')] : cells;
+      case SeanceVenue.cinema:
+        return const [('Cinéma', null), ('Salle', null), ('Place', null)];
+      case SeanceVenue.elsewhere:
+        return [
+          (
+            'Lieu',
+            sources.contains(ViewingSource.letterboxd)
+                ? 'Inconnu · noté sur Letterboxd'
+                : 'Inconnu'
+          ),
+        ];
+    }
+  }
+
+  /// En haut du verso : la sorte de séance, et son numéro de série.
+  String _versoHead() {
+    final kind = _special?.label ??
+        switch (s.venue) {
+          SeanceVenue.home => 'À la maison',
+          SeanceVenue.cinema => 'Au cinéma',
+          SeanceVenue.elsewhere => 'Ailleurs',
+        };
+    final tag = _tag;
+    return [kind, if (tag != null && tag != kind) tag]
+        .join(' · ')
+        .toUpperCase();
+  }
+
+  Widget _moreLink() => MouseRegion(
+        cursor: widget.onMore == null
+            ? MouseCursor.defer
+            : SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: widget.onMore,
+          child: Text.rich(TextSpan(children: [
+            TextSpan(
+                text: 'Lire la suite  ',
+                style: AppTypography.meta.copyWith(
+                    fontSize: _m.review,
+                    color: AppColors.textPrimary,
+                    decoration: TextDecoration.underline,
+                    decorationColor:
+                        AppColors.textPrimary.withValues(alpha: .4))),
+            TextSpan(text: 'L', style: _label(alpha: .6)),
+          ])),
+        ),
+      );
+
+  /// Le verso : en haut la sorte de séance et le numéro, puis la grille
+  /// (titre, séance, réalisation, distribution, note, critique), et sous
+  /// la perforation la ligne du lieu. La grille ne bouge jamais ; seules
+  /// la matière et la dernière ligne changent d'une séance à l'autre.
+  List<Widget> _verso(double cut) {
+    const inset = AppHistoryLayout.versoInset;
+    const pad = AppHistoryLayout.versoPad;
+    final rule = AppColors.textPrimary
+        .withValues(alpha: AppHistoryLayout.versoRuleAlpha);
+    final side = BorderSide(color: rule);
+    final value = AppTypography.body.copyWith(
+        fontSize: AppHistoryLayout.versoValue,
+        height: 1.3,
+        color: AppColors.textPrimary);
+    final head = _label(alpha: .85);
+    final headHeight = _m.label * 1.2 + pad;
+    final e = s.event;
+    final title = e.isMovie ? e.title : (e.seriesTitle ?? e.title);
+    final original = e.isMovie
+        ? (widget.originalTitle?.trim() ?? '')
+        : [
+            if (e.season != null && e.episode != null)
+              'S${e.season} · É${e.episode}',
+            if (e.seriesTitle != null && e.title.isNotEmpty) e.title,
+          ].join(' · ');
+    final showOriginal =
+        original.isNotEmpty && original.toLowerCase() != title.toLowerCase();
+    final review = widget.review;
+    final source = _source.replaceFirst('Note ', '').toUpperCase();
+
+    Widget line() => Container(height: 1, color: rule);
+    Widget row(String label, Widget child) => Padding(
+          padding:
+              const EdgeInsets.symmetric(horizontal: pad, vertical: pad * .75),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(
+              width: AppHistoryLayout.versoLabelColumn,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(label.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.fade,
+                    softWrap: false,
+                    style: _label(alpha: .65)),
+              ),
+            ),
+            Expanded(child: child),
+          ]),
+        );
+    Widget text(String t, {int lines = 1}) =>
+        Text(t, maxLines: lines, overflow: TextOverflow.ellipsis, style: value);
+
+    final cells = _cells();
+    return [
+      Positioned(
+        left: inset,
+        right: inset,
+        top: inset,
+        child: Row(children: [
+          Expanded(
+              child: Text(_versoHead(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _special != null ? _label(alpha: 1) : head)),
+          if (widget.serial != null)
+            Text(widget.serial!,
+                style: head.copyWith(letterSpacing: _m.label * .12)),
+        ]),
+      ),
+      Positioned(
+        left: inset,
+        right: inset,
+        top: inset + headHeight,
+        bottom: widget.size.height - cut,
+        child: DecoratedBox(
+          decoration:
+              BoxDecoration(border: Border(top: side, left: side, right: side)),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(pad, pad, pad, pad * 1.4),
+              child: Column(children: [
+                Row(children: [
+                  Text('TITRE', style: _label(alpha: .65)),
+                  const Spacer(),
+                  if (e.year != null)
+                    Text('(${e.year})', style: _label(alpha: .65)),
+                ]),
+                const SizedBox(height: pad),
+                Text(title.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    maxLines: AppHistoryLayout.versoTitleLines,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.cardTitle.copyWith(
+                        fontSize: _m.title,
+                        height: 1.15,
+                        letterSpacing: _m.title * .1,
+                        fontWeight: FontWeight.w700,
+                        fontVariations: const [FontVariation('wght', 700)],
+                        color: AppColors.textPrimary)),
+                if (showOriginal) ...[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(original,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: value.copyWith(
+                          color: AppColors.textPrimary.withValues(alpha: .75))),
+                ],
+              ]),
+            ),
+            line(),
+            row('Séance', text(_seanceLine())),
+            if (e.directors.isNotEmpty) ...[
+              line(),
+              row('Réalisation', text(e.directors.join(', '))),
+            ],
+            if (e.cast.isNotEmpty) ...[
+              line(),
+              row('Avec', text(e.cast.join(', '), lines: 2)),
+            ],
+            if (widget.showStars) ...[
+              line(),
+              row(
+                  'Note',
+                  Row(children: [
+                    _stars(size: _m.stars),
+                    if (source.isNotEmpty &&
+                        s.rating != null &&
+                        s.rating! > 0) ...[
+                      const SizedBox(width: AppSpacing.xs),
+                      Flexible(
+                          child: Text(source,
+                              maxLines: 1,
+                              overflow: TextOverflow.fade,
+                              softWrap: false,
+                              style: _label(alpha: .6))),
+                    ],
+                  ])),
+            ],
+            if (review != null && review.isNotEmpty) ...[
+              line(),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(pad),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('CRITIQUE', style: _label(alpha: .65)),
+                        const SizedBox(height: AppSpacing.xxs),
+                        Expanded(
+                          child: LayoutBuilder(builder: (context, c) {
+                            // Autant de lignes que la case en tient.
+                            final probe = TextPainter(
+                                text: TextSpan(text: 'A', style: _reviewStyle),
+                                textDirection: ui.TextDirection.ltr,
+                                textScaler: MediaQuery.textScalerOf(context))
+                              ..layout();
+                            final lines = math.max(
+                                1, (c.maxHeight / probe.height).floor());
+                            probe.dispose();
+                            return Align(
+                                alignment: Alignment.topLeft,
+                                child: _review(review, maxLines: lines));
+                          }),
+                        ),
+                        if (widget.more) ...[
+                          const SizedBox(height: AppSpacing.xxs),
+                          _moreLink(),
+                        ],
+                      ]),
+                ),
+              ),
+            ],
+          ]),
+        ),
+      ),
+      Positioned(
+        left: inset,
+        right: inset,
+        top: cut,
+        bottom: inset + (_cinema ? AppHistoryLayout.toothHeight : 0),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+              border: Border(left: side, right: side, bottom: side)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (i, (label, v)) in cells.indexed) ...[
+              if (i > 0) Container(width: 1, color: rule),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: pad),
+                  child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.clip,
+                            softWrap: false,
+                            style: _label(alpha: .65)),
+                        const SizedBox(height: AppSpacing.xxs),
+                        if (v != null)
+                          text(v)
+                        else
+                          // La case attend d'être remplie.
+                          Padding(
+                            padding: const EdgeInsets.only(
+                                top: AppHistoryLayout.versoValue),
+                            child: line(),
+                          ),
+                      ]),
+                ),
+              ),
+            ],
+          ]),
+        ),
       ),
     ];
   }
@@ -1044,8 +1218,10 @@ class _SeanceTicketState extends State<SeanceTicket> {
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
-    final cut = widget.cut;
     final torn = _cinema;
+    final cut = widget.layout == TicketLayout.verso
+        ? versoCut(size, torn: torn)
+        : widget.cut;
     final image = widget.image;
     final layout = widget.layout;
     final hsl = HSLColor.fromColor(widget.tint);
@@ -1053,10 +1229,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
         ? HSLColor.fromAHSL(.95, (hsl.hue + 150) % 360, .9, .85).toColor()
         : AppColors.textPrimary.withValues(alpha: .9);
     const inset = AppHistoryLayout.windowInset;
-    final windowWidth = switch (layout) {
-      TicketLayout.wide => AppHistoryLayout.widePosterWidth,
-      _ => size.width - inset * 2,
-    };
+    final windowWidth = size.width - inset * 2;
     final ticket = SizedBox.fromSize(
       size: size,
       child: CustomPaint(
@@ -1082,14 +1255,15 @@ class _SeanceTicketState extends State<SeanceTicket> {
               RepaintBoundary(
                 child: CustomPaint(
                     painter: _PosterMesh(widget.zones,
-                        top: layout == TicketLayout.wide ? 0 : cut,
-                        wide: layout == TicketLayout.wide)),
+                        top: layout == TicketLayout.verso ? 0 : cut,
+                        wide: false)),
               ),
             if (_cinema || _special == SeanceSpecial.classic)
               RepaintBoundary(
                   child: CustomPaint(painter: _Grain(s.id.hashCode))),
-            // L'affiche en fenêtre.
-            if (layout != TicketLayout.letter)
+            // L'affiche en fenêtre (le verso n'en a pas : l'image est le
+            // fond du verre).
+            if (layout == TicketLayout.story)
               Positioned(
                 left: inset,
                 top: inset,
@@ -1127,15 +1301,14 @@ class _SeanceTicketState extends State<SeanceTicket> {
                   ),
                 ),
               ),
-            if (widget.showPlace && layout != TicketLayout.letter)
+            if (widget.showPlace && layout == TicketLayout.story)
               Positioned(
                   left: inset + AppSpacing.xs,
                   top: inset + AppSpacing.xs,
                   child: _mark()),
-            if (layout == TicketLayout.wide) ...[
-              _wideContent(),
-              _wideStub(),
-            ] else if (layout == TicketLayout.letter)
+            if (layout == TicketLayout.verso)
+              ..._verso(cut)
+            else if (layout == TicketLayout.letter)
               ..._letter()
             else
               Positioned(
@@ -1178,6 +1351,13 @@ class _SeanceTicketState extends State<SeanceTicket> {
     );
   }
 }
+
+/// La hauteur de la perforation du verso : au-dessus de la ligne du lieu.
+double versoCut(Size size, {bool torn = false}) =>
+    size.height -
+    AppHistoryLayout.versoInset -
+    AppHistoryLayout.versoCells -
+    (torn ? AppHistoryLayout.toothHeight : 0);
 
 /// La hauteur du talon d'un ticket [TicketLayout.story] de largeur
 /// [width] : ce qu'il faut sous la perforation pour tout montrer, la
@@ -1234,13 +1414,8 @@ double storyStubHeight(Seance seance,
                 fontVariations: const [FontVariation('wght', 340)])) +
         m.review * 2;
   }
-  // Pied : filet, mention, numéro, code-barres.
-  height += m.gap * AppHistoryLayout.storyFootGap +
-      1 +
-      m.gap +
-      label +
-      m.gap / 1.5 +
-      m.label * AppHistoryLayout.storyBarcode;
+  // Pied : filet, mention et numéro.
+  height += m.gap * AppHistoryLayout.storyFootGap + 1 + m.gap + label;
   return height + AppSpacing.xs;
 }
 

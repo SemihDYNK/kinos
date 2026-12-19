@@ -33,6 +33,13 @@ Seance _seance(
           episode: episode ? 4 : null,
           at: DateTime(2026, 12, 16, 21, 4),
           year: 2026,
+          runtimeSeconds: 9960,
+          directors: episode ? const [] : const ['Denis Villeneuve'],
+          cast: const [
+            'Timothée Chalamet',
+            'Zendaya',
+            'Robert Pattinson'
+          ],
           sources: {
             venue == SeanceVenue.home
                 ? ViewingSource.kinos
@@ -77,10 +84,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     const tint = Color(0xFF7A3418);
-    const compact =
+    const verso =
         Size(AppHistoryLayout.ticketWidth, AppHistoryLayout.ticketHeight);
-    const wide =
-        Size(AppHistoryLayout.wideWidth, AppHistoryLayout.ticketHeight);
     // Une affiche orange en bas, bleu nuit et pourpre en haut.
     const zones = [
       MeshZone(Color(0xFF6A3010), .2, .8, .9),
@@ -90,15 +95,16 @@ void main() {
       MeshZone(Color(0xFF4A1A48), .7, .3, .7),
     ];
     Widget ticket(Seance s,
-            {Size size = compact,
-            TicketLayout? layout,
+            {Size size = verso,
+            String? originalTitle,
             List<MeshZone> zones = const []}) =>
         SeanceTicket(
             seance: s,
             tint: tint,
             zones: zones,
-            layout: layout ?? TicketLayout.compact,
+            layout: TicketLayout.verso,
             size: size,
+            originalTitle: originalTitle,
             serial: 'N° 2026-0112',
             review: s.review?.excerpt,
             more: s.review != null);
@@ -139,8 +145,7 @@ void main() {
                               venue: SeanceVenue.cinema,
                               special: SeanceSpecial.preview,
                               review: _long),
-                          size: wide,
-                          layout: TicketLayout.wide),
+                          originalTitle: 'Dune: Part Three'),
                     ]),
                     const SizedBox(height: 40),
                     Wrap(spacing: 24, children: [

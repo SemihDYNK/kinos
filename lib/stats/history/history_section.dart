@@ -444,7 +444,6 @@ class SeanceTile extends ConsumerWidget {
     required this.chosen,
     required this.onOpen,
     this.focusedDay,
-    this.compact = false,
     this.showFiche = true,
     this.revealOnFocus = true,
     super.key,
@@ -460,9 +459,6 @@ class SeanceTile extends ConsumerWidget {
 
   /// Le jour du ticket, allumé dans « Jour par jour » au survol ou au focus.
   final ValueNotifier<DateTime?>? focusedDay;
-
-  /// Toujours le petit ticket, même avec une critique (la pile d'une fiche).
-  final bool compact;
 
   /// Sur la fiche du film elle-même, « Ouvrir la fiche » ne mène nulle part.
   final bool showFiche;
@@ -537,10 +533,8 @@ class SeanceTile extends ConsumerWidget {
     final visual = watchSeanceVisual(ref, seance, items: items, chosen: chosen);
     final s = visual.seance;
     final review = s.review;
-    final wide = review != null && !compact;
-    final size = Size(
-        wide ? AppHistoryLayout.wideWidth : AppHistoryLayout.ticketWidth,
-        AppHistoryLayout.ticketHeight);
+    const size =
+        Size(AppHistoryLayout.ticketWidth, AppHistoryLayout.ticketHeight);
     final item = visual.item;
     void fiche() => item?.navigateTo(context, ref: ref);
     void read() => showSeanceReview(context, s);
@@ -603,7 +597,8 @@ class SeanceTile extends ConsumerWidget {
                     tint: visual.tint,
                     zones: visual.zones,
                     image: visual.image,
-                    layout: wide ? TicketLayout.wide : TicketLayout.compact,
+                    originalTitle: item?.originalTitle,
+                    layout: TicketLayout.verso,
                     size: size,
                     serial: serial,
                     review: review?.excerpt,

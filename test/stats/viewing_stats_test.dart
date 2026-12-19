@@ -5,6 +5,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/letterboxd/letterboxd_providers.dart';
 import 'package:kinos/ratings/kinos_ratings.dart';
+import 'package:kinos/stats/history/history_ticket.dart';
 import 'package:kinos/stats/stats_screen.dart';
 import 'package:kinos/stats/viewing_log.dart';
 import 'package:kinos/stats/viewing_stats.dart';
@@ -147,7 +148,12 @@ void main() {
     expect(find.text('films'), findsOneWidget);
     expect(find.bySemanticsLabel('Genre Science-fiction, 2 films'),
         findsOneWidget);
-    expect(find.text('Villeneuve'), findsOneWidget);
+    // Le réalisateur du palmarès ; le verso des tickets le nomme aussi.
+    expect(find.text('Villeneuve'), findsNWidgets(2));
+    expect(
+        find.ancestor(
+            of: find.text('Villeneuve'), matching: find.byType(SeanceTicket)),
+        findsOneWidget);
     // Un jour d'été, après le changement d'heure, a bien sa case.
     expect(
         find.byWidgetPredicate(

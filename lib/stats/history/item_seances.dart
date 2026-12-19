@@ -56,7 +56,6 @@ class ItemSeancesSection extends ConsumerWidget {
               serial: serials[seances[i].id],
               items: items,
               chosen: chosen,
-              compact: true,
               showFiche: false,
               revealOnFocus: false,
               onOpen: () => showSeanceShare(context,

@@ -1018,18 +1018,36 @@ class TicketMetrics {
 /// matières et leur partage. Validé le 17 décembre 2026 (maquette
 /// `kinos-historique-maquette.html`, piste A, matières).
 abstract final class AppHistoryLayout {
-  /// Ticket simple (vertical) et ticket avec critique (double largeur) ;
-  /// [cut] : hauteur de la perforation depuis le haut.
-  static const ticketWidth = 240.0;
-  static const wideWidth = 560.0;
-  static const ticketHeight = 470.0;
+  /// Le ticket de la bande, côté verso (1:2, comme les tickets de
+  /// collection) ; [cut] : hauteur de la perforation de l'image partagée.
+  static const ticketWidth = 256.0;
+  static const ticketHeight = 512.0;
   static const cut = 330.0;
   static const radius = 16.0;
   static const notch = 11.0;
   static const windowInset = 10.0;
   static const windowRadius = 10.0;
   static const stubInset = 18.0;
-  static const widePosterWidth = 200.0;
+
+  /// Le verso (étude du 19 décembre 2026, `kinos-ticket-recto-verso-
+  /// maquette.html`) : une grille fixe, la même pour toutes les séances.
+  /// La marge du ticket, la hauteur de la ligne du bas (sous la
+  /// perforation), la colonne des libellés, le retrait des cases, et
+  /// l'opacité des filets.
+  static const versoInset = 12.0;
+  static const versoCells = 46.0;
+  static const versoLabelColumn = 82.0;
+  static const versoPad = 8.0;
+  static const versoRuleAlpha = .3;
+
+  /// Tailles du verso : libellés en petites capitales, valeurs, titre,
+  /// étoiles, critique ; le titre tient sur [versoTitleLines] lignes.
+  static const versoLabel = 9.0;
+  static const versoValue = 11.5;
+  static const versoTitle = 15.0;
+  static const versoStars = 13.0;
+  static const versoReview = 11.5;
+  static const versoTitleLines = 2;
 
   /// Écart entre deux tickets ; colonne du nom du mois.
   static const gap = 24.0;
@@ -1046,9 +1064,8 @@ abstract final class AppHistoryLayout {
   static const dot = 1.6;
   static const dotGap = 5.0;
 
-  /// Critique dans la bande : coupée à [reviewLines] lignes ; au-delà de
-  /// [longReview] caractères, « Lire la suite ».
-  static const reviewLines = 7;
+  /// Critique dans la bande : au-delà de [longReview] caractères,
+  /// « Lire la suite ».
   static const longReview = 260;
 
   /// Partage : extrait automatique (phrases entières jusqu'à
@@ -1085,11 +1102,10 @@ abstract final class AppHistoryLayout {
   static const sliderLabel = 110.0;
 
   /// Le talon d'une story : l'écart avant le pied (en espaces), son filet,
-  /// le code-barres (en hauteurs de mention), la citation un ton sous le
-  /// titre ; l'en-tête de l'image (en hauteurs de mention).
+  /// la citation un ton sous le titre ; l'en-tête de l'image (en hauteurs
+  /// de mention).
   static const storyFootGap = 2.4;
   static const storyRuleAlpha = .14;
-  static const storyBarcode = 1.5;
   static const quoteAlpha = .82;
   static const storyHeader = 1.35;
 
@@ -1178,10 +1194,14 @@ abstract final class AppHistoryLayout {
   static const frostBlur = 22.0;
 
   /// Tailles des textes d'un ticket selon sa mise en page.
-  static const compact = TicketMetrics(
-      date: 34, title: 13, stars: 15, label: 10, review: 14, inset: 18, gap: 6);
-  static const wide = TicketMetrics(
-      date: 40, title: 22, stars: 18, label: 10, review: 15, inset: 22, gap: 8);
+  static const verso = TicketMetrics(
+      date: versoValue,
+      title: versoTitle,
+      stars: versoStars,
+      label: versoLabel,
+      review: versoReview,
+      inset: versoInset,
+      gap: 6);
   static const story = TicketMetrics(
       date: 64, title: 19, stars: 24, label: 11, review: 17, inset: 24, gap: 10);
   static const letter = TicketMetrics(
