@@ -350,11 +350,85 @@ couleurs).
 
 ## 7. Ce qui reste à décider
 
-- Les festons remplacent-ils le bas déchiré ?
-- Quelle face par défaut dans la pile de « Vos séances » ?
+- Les festons remplacent-ils le bas déchiré ? (Non pour l'instant : le bas
+  déchiré reste.)
+- Quelle face par défaut dans la pile de « Vos séances » ? (Le recto, comme
+  la bande.)
 - Le ruban de la proposition précédente peut devenir une ligne de la grille
   (« Durée »), sous la note. Une étape de plus, une fois les vignettes
   trickplay lues.
+
+## 8. Ce qui a été livré (19 décembre)
+
+Les choix faits en voyant les écrans, qui remplacent ce que proposaient les
+parties 4 et 5 quand ils diffèrent.
+
+**Le ticket**
+
+- La bande montre le recto (l'affiche) par défaut. Une flèche dans le coin
+  haut gauche, R ou le menu au clic droit le retournent.
+- « Lire la suite » couche le ticket d'un quart de tour vers un panneau 2:1
+  sans forme de ticket : les infos à gauche, la critique entière à droite.
+- Au cinéma, la ligne du bas est remplie par Kinos : Sortie, Écart
+  (« Jour J », « J-2 », « +29 ans ») et Durée (celle de TMDB, par Seerr,
+  pour un film que le journal ne chronomètre pas). Plus de cases Cinéma,
+  Salle, Place à remplir.
+- La note : cinq étoiles, les pleines dans les couleurs de l'affiche, les
+  vides en contour blanc pâle. Sur un ticket spécial, elles prennent l'encre
+  de sa matière. La source (« Letterboxd ») n'est plus écrite.
+
+**Les matières** (maquette `references/kinos-ticket-matieres-maquette.html`)
+
+- Avant-première : l'affiche sur métal. L'arc-en-ciel ne prend que sur les
+  clairs de l'affiche et glisse avec la souris ; les ombres restent mates.
+  Fait en fusions simples (un masque de luminance, puis l'arc-en-ciel) :
+  les modes de fusion avancés ne dessinent rien sous Linux.
+- Jour de sortie : le logo du film frappé en dorure sur l'affiche.
+- Ressortie : le vieux tirage, marge blanche et voile d'argent.
+- Classique : la pellicule ancienne, au recto seulement.
+- Fin de série (nouveau) : les affiches des saisons côte à côte,
+  poinçonnées. Il faut que Jellyfin donne la série terminée et que ce soit
+  son dernier épisode.
+- Oscarisé (nouveau) : la tranche dorée et « Meilleur film · année ». La
+  liste des lauréats est celle de `season_lists.dart`.
+- Numéro rond (le N° 0001 et chaque centième) : frappé en grand, en
+  dorure, dans le talon du recto, à gauche. Il se cumule avec toutes les
+  matières.
+- Une seule matière par ticket, la plus rare : Fin de série, Avant-première,
+  Jour de sortie, Oscarisé, Ressortie, Classique.
+- Écartés : Anniversaire (peu utile), la carte lenticulaire et l'épreuve
+  d'imprimeur pour l'avant-première (elles ne marchent que sur un objet
+  physique). Les 5 étoiles comme marque cumulable : à rediscuter.
+- Dans l'app, l'or a son reflet qui suit la souris ; dans l'image exportée,
+  il reste d'or d'un bout à l'autre (`foilFlat`).
+
+**Le partage**
+
+- Image : Les deux faces (par défaut), Recto, Verso, Toutes vos séances
+  (en éventail, au plus quatre, seulement pour un film revu), Affiche plein
+  cadre. Devant : Recto ou Verso ; R fait passer l'autre devant.
+- Les deux faces : celle de derrière légèrement assombrie, dans l'ombre de
+  celle de devant. Quand le recto est devant, la note du verso passe juste
+  sous le titre, la seule partie visible.
+- Une critique courte grandit pour remplir sa case (au plus 2,6 fois sa
+  taille), sauf sur la face de derrière.
+- Copier (Ctrl C), gélule blanche, est l'action principale. Il passe par
+  l'outil du système (`wl-copy` ou `xclip`, `osascript`, PowerShell), sans
+  nouveau paquet. Enregistrer (Ctrl S) reste à côté.
+- Étoiles est dans le panneau Critique ; Lieu et Mon nom sous Fond.
+- L'affiche et le cadrage choisis sont retenus pour la séance (table
+  `Settings`, sans migration) : la bande, la fiche et le partage montrent
+  la même.
+- Plus d'affiches pour un film hors bibliothèque : une clé TMDB facultative
+  (réglages du profil, « Affiches TMDB », gardée dans le coffre du
+  système). Seerr ne donne qu'une affiche et un fond par film.
+
+**Reste**
+
+- La critique « Entière » ne fait pas encore grandir le ticket des deux
+  faces : elle est coupée dans sa case.
+- L'ancien ticket à talon n'est plus proposé au partage ; son code reste.
+- Le retournement en vidéo (boucle MP4) : plus tard.
 
 ## Sources
 
