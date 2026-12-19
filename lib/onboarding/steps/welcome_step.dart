@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:kinos/onboarding/onboarding_steps.dart';
 import 'package:kinos/onboarding/onboarding_strings.dart';
 import 'package:kinos/onboarding/steps/onboarding_page.dart';
-import 'package:kinos/screens/shared/kinos_icon.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/screens/shared/kinos_glass_mark.dart';
 
 class WelcomeStep extends StatelessWidget {
   const WelcomeStep({required this.steps, super.key});
@@ -16,7 +16,7 @@ class WelcomeStep extends StatelessWidget {
         // Le logo complet, pas le nom en toutes lettres.
         header: const Padding(
           padding: EdgeInsets.only(bottom: AppSpacing.xl),
-          child: KinosWordmark(width: AppOnboardingLayout.wordmarkWidth),
+          child: KinosGlassWordmark(width: AppOnboardingLayout.wordmarkWidth),
         ),
         title: OnboardingStrings.welcomeTitle,
         lead: OnboardingStrings.welcomeLead,

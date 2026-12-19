@@ -7,7 +7,8 @@ import 'dart:ui';
 abstract final class KinosMarkGeometry {
   static const double extent = 256;
 
-  static final Path stem = Path()..addRect(const Rect.fromLTRB(20, 26, 80, 230));
+  static final Path stem = Path()
+    ..addRect(const Rect.fromLTRB(20, 26, 80, 230));
 
   static final Path upperBlade = Path()
     ..moveTo(80, 123)

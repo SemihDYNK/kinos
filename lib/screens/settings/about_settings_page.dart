@@ -7,13 +7,13 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:kinos/screens/crash_screen/crash_screen.dart';
 import 'package:kinos/screens/settings/settings_scaffold.dart';
 import 'package:kinos/screens/settings/widgets/settings_update_information.dart';
-import 'package:kinos/screens/shared/kinos_icon.dart';
 import 'package:kinos/screens/shared/kinos_logo.dart';
 import 'package:kinos/screens/shared/media/external_urls.dart';
 import 'package:kinos/util/application_info.dart';
 import 'package:kinos/util/list_padding.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/screens/shared/kinos_glass_mark.dart';
 
 class _Socials {
   final String label;
@@ -79,7 +79,7 @@ class AboutSettingsPage extends ConsumerWidget {
             OutlinedButton(
               onPressed: () => showLicensePage(
                 context: context,
-                applicationIcon: const KinosIcon(size: 55),
+                applicationIcon: const KinosGlassMark(size: 55),
                 applicationVersion: applicationInfo.versionPlatformBuild,
                 applicationLegalese: "Kinos — fork de Fladder par DonutWare",
                 useRootNavigator: true,

@@ -151,6 +151,23 @@ abstract final class AppBrand {
   static const startupVideoBladeTrail = .28;
   static const startupVideoBladeTrailGlow = .22;
   static const startupVideoBladeTint = .45;
+
+  // Le K de verre clair (KinosGlassMark), dans le repère de 256 unités du
+  // signe. En dessous de cette taille la matière se brouille : le K plat.
+  static const glassMarkMinSize = 32.0;
+  static const glassBodyTop = Color(0xFFF7F7F9);
+  static const glassBodyBottom = Color(0xFFB9B9C2);
+  static const glassRimTop = Color(0xFFFFFFFF);
+  static const glassRimMid = Color(0x598D8D96);
+  static const glassRimBottom = Color(0x996D6D76);
+  static const glassRimWidth = 6.0;
+  static const glassSpot = Color(0xF2FFFFFF);
+  static const glassGlow = Color(0x4DFFFFFF);
+  static const glassGlowBlur = 18.0;
+  // Les lames sont posées un cran devant le fût : ombre fine à la jonction.
+  static const glassSeam = Color(0xA6000000);
+  static const glassSeamOffset = Offset(-2.5, 2);
+  static const glassSeamBlur = 2.4;
 }
 
 abstract final class AppNavigation {
