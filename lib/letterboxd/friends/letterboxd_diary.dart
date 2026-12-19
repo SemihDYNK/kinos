@@ -235,6 +235,10 @@ class LetterboxdDiarySync {
   /// Fiche d'un film hors bibliothèque (Seerr), si un service est relié.
   final Future<LetterboxdWork?> Function(int tmdbId)? resolve;
 
+  /// Le nombre d'entrées du journal vues pour la première fois lors de la
+  /// dernière lecture (pour dire à l'utilisateur ce qu'elle a trouvé).
+  int freshEntries = 0;
+
   Future<void> _keepReviews(
       String username, List<LetterboxdDiaryEntry> entries) async {
     final cached = await friends.reviews(username);
@@ -269,6 +273,7 @@ class LetterboxdDiarySync {
     final fresh =
         entries.where((e) => !known.seen.contains(e.id)).toList().reversed;
     final at = now ?? DateTime.now();
+    freshEntries = fresh.length;
     if (cancelled()) return 0;
     var marked = 0;
     if (fresh.isNotEmpty) {

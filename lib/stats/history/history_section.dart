@@ -8,6 +8,9 @@ import 'package:intl/intl.dart';
 
 import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
     show
+        DiaryRefresh,
+        DiaryRefreshKind,
+        letterboxdDiaryRefreshProvider,
         letterboxdDiarySyncProvider,
         letterboxdFriendsAccountProvider,
         letterboxdReviewTextProvider;
@@ -436,6 +439,7 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
             Padding(
               padding: const EdgeInsets.only(right: AppSpacing.sm),
               child: _RefreshChip(
+                  result: ref.watch(letterboxdDiaryRefreshProvider),
                   busy: ref.watch(letterboxdDiarySyncProvider),
                   onTap: () => ref
                       .read(letterboxdDiarySyncProvider.notifier)
@@ -770,12 +774,63 @@ class _FlipButtonState extends State<_FlipButton> {
 /// Une puce de filtre.
 /// « Relire Letterboxd » : seulement le flux de son journal, pas les amis.
 class _RefreshChip extends StatelessWidget {
-  const _RefreshChip({required this.busy, required this.onTap});
+  const _RefreshChip(
+      {required this.busy, required this.onTap, required this.result});
   final bool busy;
   final VoidCallback onTap;
 
+  /// Ce que la dernière relecture a trouvé, lu à côté du bouton.
+  final DiaryRefresh? result;
+
+  /// Le résultat en une ligne : ce qui est arrivé, ou pourquoi rien.
+  String? _line() {
+    final r = result;
+    if (r == null) return null;
+    return switch (r.kind) {
+      DiaryRefreshKind.found => r.count == 1
+          ? '1 nouvelle séance lue'
+          : '${r.count} nouvelles séances lues',
+      DiaryRefreshKind.upToDate => 'Déjà à jour',
+      DiaryRefreshKind.offline => 'Hors ligne',
+      DiaryRefreshKind.failed => 'Lecture impossible, réessayez plus tard',
+      DiaryRefreshKind.paused => 'Letterboxd demande de patienter, jusqu\'à '
+          '${DateFormat('HH:mm', 'fr').format(r.until ?? DateTime.now())}',
+    };
+  }
+
   @override
-  Widget build(BuildContext context) => Semantics(
+  Widget build(BuildContext context) {
+    final line = _line();
+    final failed = result?.kind == DiaryRefreshKind.failed ||
+        result?.kind == DiaryRefreshKind.paused;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      // Le résultat se lit à gauche du bouton : un fondu, jamais deux
+      // textes superposés.
+      AnimatedSwitcher(
+        duration:
+            AppMotion.enabled(context) ? AppDurations.pageSwap : Duration.zero,
+        switchInCurve: AppMotion.swapIn,
+        switchOutCurve: AppMotion.swapOut,
+        child: line == null
+            ? const SizedBox.shrink(key: ValueKey('none'))
+            : Padding(
+                key: ValueKey(line),
+                padding: const EdgeInsets.only(right: AppSpacing.sm),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(line,
+                      style: AppTypography.meta.copyWith(
+                          color: failed
+                              ? AppColors.textSecondary
+                              : AppColors.textPrimary)),
+                ),
+              ),
+      ),
+      _button(context),
+    ]);
+  }
+
+  Widget _button(BuildContext context) => Semantics(
         button: true,
         enabled: !busy,
         child: Tooltip(

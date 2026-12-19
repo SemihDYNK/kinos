@@ -399,6 +399,24 @@ final letterboxdDiarySyncProvider =
   return LetterboxdDiarySyncController(ref);
 });
 
+/// Ce que la dernière relecture du journal a trouvé, pour le dire à côté
+/// du bouton « Relire Letterboxd ».
+enum DiaryRefreshKind { found, upToDate, paused, offline, failed }
+
+class DiaryRefresh {
+  const DiaryRefresh(this.kind, {this.count = 0, this.until});
+  final DiaryRefreshKind kind;
+
+  /// Les nouvelles entrées du journal (pour [DiaryRefreshKind.found]).
+  final int count;
+
+  /// La fin de la pause de Letterboxd (pour [DiaryRefreshKind.paused]).
+  final DateTime? until;
+}
+
+final letterboxdDiaryRefreshProvider =
+    StateProvider<DiaryRefresh?>((ref) => null);
+
 class LetterboxdDiarySyncController extends StateNotifier<bool> {
   LetterboxdDiarySyncController(this.ref) : super(false) {
     ref.listen(letterboxdScopeProvider, (previous, next) {
@@ -413,7 +431,11 @@ class LetterboxdDiarySyncController extends StateNotifier<bool> {
   /// journal date de plus de [letterboxdFriendsRefresh] (ou toujours, si
   /// [force]).
   Future<void> sync({bool force = false}) async {
-    if (state || ref.read(offlineStateProvider)) return;
+    if (state) return;
+    if (ref.read(offlineStateProvider)) {
+      if (force) _report(const DiaryRefresh(DiaryRefreshKind.offline));
+      return;
+    }
     final store = ref.read(letterboxdFriendsStoreProvider);
     final scope = ref.read(letterboxdScopeProvider);
     final account = await store?.account();
@@ -427,27 +449,59 @@ class LetterboxdDiarySyncController extends StateNotifier<bool> {
     final generation = ++_generation;
     bool cancelled() => !mounted || generation != _generation;
     state = true;
+    ref.read(letterboxdDiaryRefreshProvider.notifier).state = null;
     final seerr = letterboxdDiscoveryClient(
         ref.read(userProvider.select((u) => u?.seerrCredentials)));
     final resolver = seerr == null ? null : LetterboxdResolver(seerr);
     try {
-      await LetterboxdDiarySync(
-              fetch: ref.read(letterboxdFriendsClientProvider).diary,
-              friends: store,
-              snapshots: LetterboxdStore(ref.read(appDatabaseProvider), scope),
-              library: _JellyfinDiaryLibrary(ref),
-              resolve: resolver?.details)
-          .run(account.username, cancelled: cancelled);
+      final sync = LetterboxdDiarySync(
+          fetch: ref.read(letterboxdFriendsClientProvider).diary,
+          friends: store,
+          snapshots: LetterboxdStore(ref.read(appDatabaseProvider), scope),
+          library: _JellyfinDiaryLibrary(ref),
+          resolve: resolver?.details);
+      await sync.run(account.username, cancelled: cancelled);
+      _report(sync.freshEntries > 0
+          ? DiaryRefresh(DiaryRefreshKind.found, count: sync.freshEntries)
+          : const DiaryRefresh(DiaryRefreshKind.upToDate));
       // Ses critiques du journal se lisent tout de suite.
       ref.invalidate(letterboxdReviewsIndexProvider);
       // Les nouvelles séances du journal vont dans les statistiques.
       await ref.read(viewingBackfillProvider).rebuild();
+    } on LetterboxdPaused catch (paused) {
+      _report(DiaryRefresh(DiaryRefreshKind.paused, until: paused.until));
     } catch (_) {
       // Réessayé à la prochaine synchronisation.
+      _report(const DiaryRefresh(DiaryRefreshKind.failed));
     } finally {
       seerr?.close();
       if (mounted) state = false;
     }
+  }
+
+  Timer? _clear;
+
+  /// Le résultat se lit quelques secondes à côté du bouton, puis s'efface
+  /// (la pause de Letterboxd reste lisible plus longtemps).
+  void _report(DiaryRefresh result) {
+    if (!mounted) return;
+    ref.read(letterboxdDiaryRefreshProvider.notifier).state = result;
+    _clear?.cancel();
+    _clear = Timer(
+        result.kind == DiaryRefreshKind.paused
+            ? const Duration(seconds: 20)
+            : const Duration(seconds: 8), () {
+      if (mounted &&
+          ref.read(letterboxdDiaryRefreshProvider.notifier).state == result) {
+        ref.read(letterboxdDiaryRefreshProvider.notifier).state = null;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _clear?.cancel();
+    super.dispose();
   }
 }
 

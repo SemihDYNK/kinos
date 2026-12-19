@@ -161,7 +161,10 @@ void main() {
             return LetterboxdWork(title: 'S$id', tmdbId: id, traits: const []);
           });
 
-      expect(await sync().run('me', cancelled: () => false), 1);
+      final first = sync();
+      expect(await first.run('me', cancelled: () => false), 1);
+      // Trois entrées vues pour la première fois : de quoi le dire au bouton.
+      expect(first.freshEntries, 3);
       expect(library.marked, [('cinema', DateTime(2026, 11, 14))]);
       expect(resolved, [3]);
       final saved = await snapshots.read();
@@ -169,7 +172,9 @@ void main() {
 
       // Même flux : rien à refaire, même si on démarque ensuite le film.
       library.library[1] = (id: 'cinema', played: false);
-      expect(await sync().run('me', cancelled: () => false), 0);
+      final second = sync();
+      expect(await second.run('me', cancelled: () => false), 0);
+      expect(second.freshEntries, 0);
       expect(library.marked.length, 1);
       expect((await snapshots.read()).records.length, 3);
 
