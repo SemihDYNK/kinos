@@ -312,7 +312,12 @@ enregistre sans rien changer entre les deux.
 
 Par étapes, chacune livrable seule :
 
-1. **Le verso en grille.** `history_ticket.dart` : un widget `_Verso`
+1. **Le verso en grille.** Livré le 19 décembre (237632f9), avec deux
+   écarts. Le titre original vient de la fiche de la bibliothèque
+   (`item.originalTitle`), sans rien ajouter au journal : une séance sans
+   fiche (Letterboxd seul) n'en a pas. À la maison, la ligne du bas donne
+   Début, Durée et Lu dans (Kinos ou Jellyfin) : le journal ne connaît ni
+   l'heure de fin ni les pauses. Prévu à l'origine : `history_ticket.dart` : un widget `_Verso`
    (grille fixe, filets peints), qui remplace le talon libre. Retrait de
    `_Barcode`, numéro de série remonté en haut. Ajout de `originalTitle`
    à `ViewingEvent` (champ JSON facultatif, rempli par
