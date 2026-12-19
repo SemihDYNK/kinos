@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
     show letterboxdReviewTextProvider;
 import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/theme/app_theme.dart';
@@ -30,8 +33,21 @@ class SeanceVisual {
       this.item,
       this.posters = const [],
       this.backdrops = const [],
-      this.zones = const []});
+      this.zones = const [],
+      this.logo,
+      this.seasonPosters = const [],
+      this.posterKeys = const [],
+      this.backdropKeys = const [],
+      this.posterKey,
+      this.frame = Alignment.center});
   final Seance seance;
+
+  /// Les chemins de [posters] et [backdrops], dans le même ordre ; celui de
+  /// l'affiche montrée, et son cadrage (choisis au partage).
+  final List<String> posterKeys;
+  final List<String> backdropKeys;
+  final String? posterKey;
+  final Alignment frame;
   final Color tint;
   final ImageProvider? image;
   final ItemBaseModel? item;
@@ -45,13 +61,20 @@ class SeanceVisual {
   /// Les couleurs de l'image, là où elles se trouvent : le verre du ticket
   /// les reflète.
   final List<MeshZone> zones;
+
+  /// Le logo du film (la dorure du jour de sortie).
+  final ImageProvider? logo;
+
+  /// Les affiches des saisons, dans l'ordre (le dernier épisode d'une
+  /// série terminée).
+  final List<ImageProvider> seasonPosters;
 }
 
-List<ImageProvider> _distinct(Iterable<ImageData?> images) {
+List<ImageData> _distinct(Iterable<ImageData?> images) {
   final seen = <String>{};
   return [
     for (final image in images.nonNulls)
-      if (seen.add(image.path)) image.imageProvider,
+      if (seen.add(image.path)) image,
   ];
 }
 
@@ -81,19 +104,40 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
   final venue = home
       ? SeanceVenue.home
       : venueOf(event, chosen: chosen[event.key], release: film?.release);
-  final special = venue == SeanceVenue.cinema
-      ? specialOf(event, release: film?.release, year: event.year)
-      : classicOf(event, release: film?.release, year: event.year);
+  // La fin d'une série terminée : son dernier épisode.
+  final seriesId = item is EpisodeModel ? item.parentId : null;
+  final finale = seriesId == null
+      ? null
+      : ref.watch(seriesFinaleProvider(seriesId)).valueOrNull;
+  final isFinale = finale != null &&
+      event.season == finale.season &&
+      event.episode == finale.episode;
+  final special = pickSpecial([
+    if (isFinale) (SeanceSpecial.seriesFinale, 'dernier épisode'),
+    if (venue == SeanceVenue.cinema)
+      specialOf(event, release: film?.release, year: event.year)
+    else
+      classicOf(event, release: film?.release, year: event.year),
+    oscarOf(event, original: item?.originalTitle),
+  ]);
   final resolved = seance.copyWith(
       venue: venue,
       special: special?.$1,
       specialDetail: special?.$2,
+      release: film?.release,
+      runtimeMinutes: film?.runtime,
       clearSpecial: special == null);
   ImageData? tmdb(String? path) =>
       path == null ? null : ImageData(path: path, key: path);
-  final remote = allImages && item != null
-      ? ref.watch(seanceRemoteImagesProvider(item.id)).valueOrNull
-      : null;
+  // Toutes les images au choix (partage) : par Jellyfin pour un film de la
+  // bibliothèque, par TMDB (clé facultative) pour un film qui n'y est pas.
+  final remote = !allImages
+      ? null
+      : item != null
+          ? ref.watch(seanceRemoteImagesProvider(item.id)).valueOrNull
+          : event.isMovie && event.tmdbId != null
+              ? ref.watch(seanceTmdbImagesProvider(event.tmdbId!)).valueOrNull
+              : null;
   final posters = _distinct([
     item?.getPosters?.primary,
     item?.images?.primary,
@@ -106,7 +150,12 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
     tmdb(film?.backdrop),
     ...?remote?.backdrops.map(tmdb),
   ]);
-  final image = posters.firstOrNull;
+  final look = ref.watch(seanceLooksProvider).valueOrNull?[seance.id];
+  final chosenPoster = look?.poster;
+  final shown = chosenPoster != null
+      ? ImageData(path: chosenPoster, key: chosenPoster)
+      : posters.firstOrNull;
+  final image = shown?.imageProvider;
   final key = (
     id: 'seance:${id ?? event.tmdbId ?? event.identity}',
     image: image,
@@ -127,8 +176,16 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
       zones: zones,
       image: image,
       item: item,
-      posters: posters,
-      backdrops: backdrops);
+      posters: [for (final p in posters) p.imageProvider],
+      backdrops: [for (final b in backdrops) b.imageProvider],
+      posterKeys: [for (final p in posters) p.path],
+      backdropKeys: [for (final b in backdrops) b.path],
+      posterKey: shown?.path,
+      frame: look?.frame ?? Alignment.center,
+      logo: item?.images?.logo?.imageProvider,
+      seasonPosters: isFinale
+          ? [for (final p in finale.posters) p.imageProvider]
+          : const []);
 }
 
 /// Les filtres de l'historique.
@@ -561,10 +618,14 @@ class SeanceTile extends ConsumerWidget {
           tint: visual.tint,
           zones: visual.zones,
           image: visual.image,
+          imageAlignment: visual.frame,
           originalTitle: item?.originalTitle,
           layout: layout,
           size: size,
           serial: serial,
+          headIndent: AppHistoryLayout.flipButton,
+          logo: visual.logo,
+          seasonPosters: visual.seasonPosters,
           review: review?.excerpt,
           more: review != null &&
               (review.truncated ||
@@ -623,15 +684,22 @@ class SeanceTile extends ConsumerWidget {
                     BorderRadius.circular(AppHistoryLayout.radius + 2),
                 posterMotion: true,
                 onActivate: onOpen,
-                child: Hero(
-                  tag: seanceHeroTag(s),
-                  flightShuttleBuilder: seanceHeroShuttle,
-                  child: TicketFlip(
-                    verso: verso,
-                    recto: face(TicketLayout.recto),
-                    back: face(TicketLayout.verso),
+                child: Stack(children: [
+                  Hero(
+                    tag: seanceHeroTag(s),
+                    flightShuttleBuilder: seanceHeroShuttle,
+                    child: TicketFlip(
+                      verso: verso,
+                      recto: face(TicketLayout.recto),
+                      back: face(TicketLayout.verso),
+                    ),
                   ),
-                ),
+                  Positioned(
+                    left: AppHistoryLayout.flipInset,
+                    top: AppHistoryLayout.flipInset,
+                    child: _FlipButton(onTap: () => _flip(ref)),
+                  ),
+                ]),
               ),
             ),
           ),
@@ -639,6 +707,49 @@ class SeanceTile extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// La flèche du coin : retourne le ticket (R au clavier, sur le ticket
+/// choisi).
+class _FlipButton extends StatefulWidget {
+  const _FlipButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  State<_FlipButton> createState() => _FlipButtonState();
+}
+
+class _FlipButtonState extends State<_FlipButton> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: 'Retourner  R',
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hover = true),
+          onExit: (_) => setState(() => _hover = false),
+          child: GestureDetector(
+            onTap: widget.onTap,
+            child: AnimatedContainer(
+              duration: AppDurations.hover,
+              width: AppHistoryLayout.flipButton,
+              height: AppHistoryLayout.flipButton,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.scrim.withValues(alpha: _hover ? .7 : .45),
+                border: Border.all(
+                    color: AppColors.textPrimary
+                        .withValues(alpha: _hover ? .5 : .2)),
+              ),
+              child: Icon(Icons.redo_rounded,
+                  size: AppHistoryLayout.flipIcon,
+                  color: AppColors.textPrimary
+                      .withValues(alpha: _hover ? 1 : .85)),
+            ),
+          ),
+        ),
+      );
 }
 
 /// Une puce de filtre.
@@ -740,64 +851,134 @@ class _SeanceReaderState extends ConsumerState<_SeanceReader> {
     final review = s.review!;
     final text = ref.watch(letterboxdReviewTextProvider(review)).valueOrNull ??
         review.excerpt;
-    const base =
-        Size(AppHistoryLayout.ticketWidth, AppHistoryLayout.ticketHeight);
     final screen = MediaQuery.sizeOf(context);
-    final height = (screen.height * AppHistoryLayout.readerHeight)
-        .clamp(base.height, base.height * AppHistoryLayout.readerMaxScale)
-        .toDouble();
-    final size = Size(height * base.width / base.height, height);
+    // Un panneau 2:1 : le ticket couché.
+    final width = math.min(screen.width * AppHistoryLayout.readerWidthShare,
+        screen.height * AppHistoryLayout.readerHeightShare * 2);
+    final size = Size(width, width / 2);
+    SeanceTicket panel() => SeanceTicket(
+          seance: s,
+          tint: visual.tint,
+          zones: visual.zones,
+          image: visual.image,
+          originalTitle: visual.item?.originalTitle,
+          layout: TicketLayout.reader,
+          size: size,
+          serial: widget.serial,
+          review: text,
+          reviewScroll: _scroll,
+        );
+    final ticket = SeanceTicket(
+      seance: s,
+      tint: visual.tint,
+      zones: visual.zones,
+      image: visual.image,
+      originalTitle: visual.item?.originalTitle,
+      layout: TicketLayout.verso,
+      size: const Size(
+          AppHistoryLayout.ticketWidth, AppHistoryLayout.ticketHeight),
+      serial: widget.serial,
+      review: review.excerpt,
+    );
     void close() => Navigator.of(context).pop();
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): close,
-        const SingleActivator(LogicalKeyboardKey.arrowDown): () => _by(3),
-        const SingleActivator(LogicalKeyboardKey.arrowUp): () => _by(-3),
-        const SingleActivator(LogicalKeyboardKey.pageDown): () => _by(15),
-        const SingleActivator(LogicalKeyboardKey.pageUp): () => _by(-15),
-      },
-      child: GestureDetector(
-        // Un clic à côté du ticket le renvoie à sa place.
-        behavior: HitTestBehavior.opaque,
-        onTap: close,
-        child: Center(
-          child: GestureDetector(
-            onTap: () {},
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Hero(
-                tag: seanceHeroTag(s),
-                flightShuttleBuilder: seanceHeroShuttle,
-                child: SizedBox.fromSize(
-                  size: size,
-                  child: FittedBox(
-                    child: SizedBox.fromSize(
-                      size: base,
-                      child: SeanceTicket(
-                        seance: s,
-                        tint: visual.tint,
-                        zones: visual.zones,
-                        image: visual.image,
-                        originalTitle: visual.item?.originalTitle,
-                        layout: TicketLayout.verso,
-                        size: base,
-                        serial: widget.serial,
-                        review: text,
-                        fullReview: true,
-                        reviewScroll: _scroll,
-                      ),
-                    ),
+    return Material(
+      type: MaterialType.transparency,
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): close,
+          const SingleActivator(LogicalKeyboardKey.arrowDown): () => _by(3),
+          const SingleActivator(LogicalKeyboardKey.arrowUp): () => _by(-3),
+          const SingleActivator(LogicalKeyboardKey.pageDown): () => _by(15),
+          const SingleActivator(LogicalKeyboardKey.pageUp): () => _by(-15),
+        },
+        child: GestureDetector(
+          // Un clic à côté du panneau renvoie le ticket à sa place.
+          behavior: HitTestBehavior.opaque,
+          onTap: close,
+          child: Center(
+            child: GestureDetector(
+              onTap: () {},
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Hero(
+                  tag: seanceHeroTag(s),
+                  flightShuttleBuilder: seanceHeroShuttle,
+                  child: SeanceFlight(
+                    flight: (animation) => _TurnFlight(
+                        animation: animation,
+                        ticket: ticket,
+                        panel: panel(),
+                        size: size),
+                    child: SizedBox.fromSize(size: size, child: panel()),
                   ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextButton(
-                  autofocus: true,
-                  onPressed: close,
-                  child: const Text('Fermer (Échap)')),
-            ]),
+                const SizedBox(height: AppSpacing.md),
+                TextButton(
+                    autofocus: true,
+                    onPressed: close,
+                    child: const Text('Fermer (Échap)')),
+              ]),
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Le vol vers la lecture : le ticket debout tourne d'un quart de tour
+/// (son haut part à gauche, là où seront les infos) et s'efface ; puis le
+/// panneau entre. Jamais les deux à la fois. Au retour, l'inverse.
+class _TurnFlight extends StatelessWidget {
+  const _TurnFlight(
+      {required this.animation,
+      required this.ticket,
+      required this.panel,
+      required this.size});
+  final Animation<double> animation;
+  final SeanceTicket ticket;
+  final SeanceTicket panel;
+  final Size size;
+
+  static final double _split = AppHistoryLayout.flipOut.inMicroseconds /
+      (AppHistoryLayout.flipOut + AppHistoryLayout.flipIn).inMicroseconds;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: animation,
+        builder: (context, _) => LayoutBuilder(builder: (context, box) {
+          final t = animation.value;
+          if (t >= _split) {
+            final a =
+                AppMotion.enterCurve.transform((t - _split) / (1 - _split));
+            return Opacity(
+              opacity: a,
+              child:
+                  FittedBox(child: SizedBox.fromSize(size: size, child: panel)),
+            );
+          }
+          final a = t / _split;
+          final angle = -math.pi / 2 * AppMotion.easeOut.transform(a);
+          final w = ticket.size.width, h = ticket.size.height;
+          final c = math.cos(angle).abs(), sn = math.sin(angle).abs();
+          final scale = math.min(box.maxWidth / (w * c + h * sn),
+              box.maxHeight / (w * sn + h * c));
+          return Opacity(
+            // Il s'efface à la fin de son quart de tour.
+            opacity:
+                1 - AppMotion.exitCurve.transform(((a - .6) / .4).clamp(0, 1)),
+            child: OverflowBox(
+              minWidth: 0,
+              minHeight: 0,
+              maxWidth: double.infinity,
+              maxHeight: double.infinity,
+              child: Transform.scale(
+                scale: scale,
+                child: Transform.rotate(
+                    angle: angle,
+                    child: SizedBox.fromSize(size: ticket.size, child: ticket)),
+              ),
+            ),
+          );
+        }),
+      );
 }

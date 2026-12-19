@@ -18,6 +18,11 @@ enum TicketLayout {
   /// de la séance. La face montrée par défaut.
   recto,
 
+  /// La critique entière : le ticket à l'horizontale, sans sa forme
+  /// (ni encoches ni perforation) ; les infos à gauche, la critique à
+  /// droite, qui défile.
+  reader,
+
   /// Le verso, dans la bande : une grille fixe (titre, séance, réalisation,
   /// distribution, note, critique), la même pour toutes les séances ; sous
   /// la perforation, la ligne du lieu.
@@ -58,6 +63,8 @@ Path ticketPath(Size size, double cut, {bool torn = false}) {
       ..lineTo(0, size.height)
       ..close();
   }
+  // Sans découpe (le panneau de lecture) : ni encoches.
+  if (cut <= 0) return body;
   final notches = Path()
     ..addOval(
         Rect.fromCircle(center: Offset(0, cut), radius: AppHistoryLayout.notch))
@@ -338,6 +345,8 @@ class _Material extends CustomPainter {
                 ],
                 stops: const [.6, 1],
               ).createShader(rect));
+      case SeanceSpecial.seriesFinale || SeanceSpecial.oscar:
+        break;
       case SeanceSpecial.rerelease:
         canvas.drawRect(
             rect,
@@ -467,9 +476,15 @@ class SeanceTicket extends StatefulWidget {
     this.more = false,
     this.fullReview = false,
     this.reviewScroll,
+    this.headIndent = 0,
+    this.logo,
+    this.seasonPosters = const [],
     this.onMore,
     this.followMouse = true,
     this.imageAlignment = Alignment.center,
+    this.fillReview = false,
+    this.exported = false,
+    this.noteFirst = false,
     this.onReframe,
     super.key,
   });
@@ -515,11 +530,31 @@ class SeanceTicket extends StatefulWidget {
   /// mènent).
   final ScrollController? reviewScroll;
 
+  /// Le retrait de la ligne du haut du verso (la place de la flèche qui
+  /// retourne le ticket).
+  final double headIndent;
+
+  /// Le logo du film, frappé en dorure au recto (jour de sortie).
+  final ImageProvider? logo;
+
+  /// Les affiches des saisons, côte à côte au recto (fin de série).
+  final List<ImageProvider> seasonPosters;
+
   /// Un clic sur « Lire la suite ».
   final VoidCallback? onMore;
 
   /// Le cadrage de l'affiche dans sa fenêtre.
   final Alignment imageAlignment;
+
+  /// La critique grandit pour remplir sa case (le partage).
+  final bool fillReview;
+
+  /// L'image exportée : la dorure y reste d'or d'un bout à l'autre.
+  final bool exported;
+
+  /// La note juste sous le titre : le verso derrière le recto (partage),
+  /// dont seul le haut se voit.
+  final bool noteFirst;
 
   /// L'affiche se glisse dans sa fenêtre : le déplacement, en part de la
   /// fenêtre (le partage s'en sert pour recadrer).
@@ -547,10 +582,336 @@ class _SeanceTicketState extends State<SeanceTicket> {
   /// La matière de la séance : au cinéma ses séances spéciales, partout
   /// les classiques.
   SeanceSpecial? get _special =>
-      _cinema || s.special == SeanceSpecial.classic ? s.special : null;
+      s.special != null && (!s.special!.cinemaOnly || _cinema)
+          ? s.special
+          : null;
+
+  /// Le premier ticket de l'année, et chaque centième : son numéro est
+  /// frappé en dorure. Se cumule avec les matières.
+  int? get _round {
+    final match = RegExp(r'(\d+)$').firstMatch(widget.serial ?? '');
+    final n = match == null ? null : int.parse(match.group(1)!);
+    return n != null && (n == 1 || n % 100 == 0) ? n : null;
+  }
+
+  /// La matière peinte par-dessus tout le ticket : celle des images
+  /// partagées, et au recto la pellicule ancienne. Les autres sont dans
+  /// l'affiche ou dans l'encre.
+  bool get _paintsMaterial => switch (widget.layout) {
+        TicketLayout.story || TicketLayout.letter => true,
+        TicketLayout.recto => _special == SeanceSpecial.classic,
+        _ => false,
+      };
+
+  /// La dorure : un dégradé de métal dont le point de lumière suit la
+  /// souris.
+  List<Color> get _foilColors =>
+      widget.exported ? AppHistoryLayout.foilFlat : AppHistoryLayout.foil;
+
+  Widget _foil(Widget child) => ValueListenableBuilder<double>(
+        valueListenable: _sheen,
+        builder: (context, c, child) => ShaderMask(
+          blendMode: BlendMode.srcIn,
+          shaderCallback: (r) => LinearGradient(
+                  begin: const Alignment(-1, -.4),
+                  end: const Alignment(1, .4),
+                  colors: _foilColors,
+                  stops: foilStops(c))
+              .createShader(r),
+          child: child,
+        ),
+        child: child,
+      );
+
+  /// L'encre holographique : l'arc-en-ciel glisse avec la souris.
+  Widget _holo(Widget child) => ValueListenableBuilder<double>(
+        valueListenable: _sheen,
+        builder: (context, c, child) => ShaderMask(
+          blendMode: BlendMode.srcIn,
+          shaderCallback: (r) => LinearGradient(
+                  colors: AppHistoryLayout.holoInk,
+                  tileMode: TileMode.mirror,
+                  transform: _Slide(c))
+              .createShader(r),
+          child: child,
+        ),
+        child: child,
+      );
+
+  /// L'encre du verso selon la matière.
+  Widget _ink(Widget child) => switch (_special) {
+        SeanceSpecial.preview => _holo(child),
+        SeanceSpecial.openingDay || SeanceSpecial.oscar => _foil(child),
+        SeanceSpecial.rerelease => ColorFiltered(
+            colorFilter: const ColorFilter.mode(
+                AppHistoryLayout.sepiaInk, BlendMode.srcIn),
+            child: child),
+        _ => child,
+      };
+
+  /// Le voile sombre sous un texte posé sur l'image.
+  Widget _scrim() => Align(
+        alignment: Alignment.bottomCenter,
+        child: FractionallySizedBox(
+          heightFactor: .6,
+          widthFactor: 1,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  AppColors.scrim.withValues(alpha: 0),
+                  AppColors.scrim.withValues(alpha: .85),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+  /// Le bas du recto, au-dessus des dents du cinéma.
+  Widget _rectoFoot(Widget child) => Positioned(
+        left: AppHistoryLayout.versoInset * 1.4,
+        right: AppHistoryLayout.versoInset * 1.4,
+        bottom: AppHistoryLayout.versoInset * 1.6 +
+            (_cinema ? AppHistoryLayout.toothHeight : 0),
+        child: child,
+      );
+
+  TextStyle get _rectoTitle => AppTypography.cardTitle.copyWith(
+      fontSize: AppHistoryLayout.versoTitle * 1.25,
+      height: 1.1,
+      letterSpacing: AppHistoryLayout.versoTitle * .06,
+      fontWeight: FontWeight.w800,
+      fontVariations: const [FontVariation('wght', 800)],
+      color: AppColors.textPrimary);
+
+  /// Le recto : l'affiche, et la matière de la séance dans l'affiche
+  /// même.
+  Widget _recto(ImageProvider? image) {
+    final picture = image != null ? _picture(image) : _rectoFallback();
+    switch (_special) {
+      case SeanceSpecial.preview:
+        // L'affiche sur métal : l'arc-en-ciel ne prend que sur ses clairs
+        // (l'affiche redessinée, ses seuls clairs en alpha) ; les ombres
+        // restent mates.
+        if (image == null) return picture;
+        return Stack(fit: StackFit.expand, children: [
+          picture,
+          ValueListenableBuilder<double>(
+            valueListenable: _sheen,
+            builder: (context, c, child) => ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (r) => LinearGradient(
+                      begin: const Alignment(-1, -.5),
+                      end: const Alignment(1, .5),
+                      colors: AppHistoryLayout.metal,
+                      tileMode: TileMode.mirror,
+                      transform: _Slide(c))
+                  .createShader(r),
+              child: child,
+            ),
+            child: Opacity(
+              opacity: AppHistoryLayout.metalAlpha,
+              child: ColorFiltered(
+                  colorFilter:
+                      const ColorFilter.matrix(AppHistoryLayout.metalMask),
+                  child: _picture(image)),
+            ),
+          ),
+        ]);
+      case SeanceSpecial.openingDay:
+        final logo = widget.logo;
+        return Stack(fit: StackFit.expand, children: [
+          picture,
+          _scrim(),
+          _rectoFoot(_foil(logo != null
+              ? SizedBox(
+                  height: widget.size.height * AppHistoryLayout.logoHeight,
+                  child: Image(
+                      image: logo, fit: BoxFit.contain, gaplessPlayback: true))
+              : Text(seanceTitle(s.event).toUpperCase(),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: _rectoTitle))),
+        ]);
+      case SeanceSpecial.oscar:
+        return Stack(fit: StackFit.expand, children: [
+          picture,
+          _scrim(),
+          _rectoFoot(Center(
+            child: _foil(Text(
+                (s.specialDetail ?? 'Meilleur film').toUpperCase(),
+                style: _label(alpha: 1).copyWith(
+                    letterSpacing: _m.label * .32,
+                    fontWeight: FontWeight.w700,
+                    fontVariations: const [FontVariation('wght', 700)]))),
+          )),
+        ]);
+      case SeanceSpecial.rerelease:
+        return _print(image);
+      case SeanceSpecial.seriesFinale:
+        return _seasons(picture);
+      default:
+        return picture;
+    }
+  }
+
+  /// La ressortie : l'affiche tirée sur papier baryté, marge blanche, le
+  /// voile d'argent qui gagne les bords (il suit la souris).
+  Widget _print(ImageProvider? image) {
+    const margin = AppHistoryLayout.printMargin;
+    final tooth = _cinema ? AppHistoryLayout.toothHeight : 0.0;
+    const silver = AppHistoryLayout.silver;
+    return ColoredBox(
+      color: AppHistoryLayout.printPaper,
+      child: Stack(children: [
+        Positioned(
+          left: margin,
+          right: margin,
+          top: margin,
+          bottom: AppHistoryLayout.printFoot + tooth,
+          child: Stack(fit: StackFit.expand, children: [
+            image != null ? _picture(image) : ColoredBox(color: widget.tint),
+            ValueListenableBuilder<double>(
+              valueListenable: _sheen,
+              builder: (context, c, _) => DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    radius: .9,
+                    colors: [
+                      silver.withValues(alpha: 0),
+                      silver.withValues(
+                          alpha: AppHistoryLayout.silverAlpha * (.3 + c * .7)),
+                    ],
+                    stops: const [.6, 1],
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        ),
+        Positioned(
+          left: margin + 2,
+          right: margin,
+          bottom: margin * .9 + tooth,
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('RESSORTIE · ${s.event.at.year}',
+                    style: _label(alpha: 1)
+                        .copyWith(color: AppHistoryLayout.printInkSoft)),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                    [
+                      seanceTitle(s.event),
+                      if (s.event.year != null) '${s.event.year}',
+                    ].join(', '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.body.copyWith(
+                        fontSize: AppHistoryLayout.versoValue + 1.5,
+                        fontStyle: FontStyle.italic,
+                        color: AppHistoryLayout.printInk)),
+              ]),
+        ),
+      ]),
+    );
+  }
+
+  /// La fin de série : l'affiche de chaque saison côte à côte, poinçonnée
+  /// une fois, et le titre du dernier épisode.
+  Widget _seasons(Widget picture) {
+    final posters = widget.seasonPosters;
+    return Stack(fit: StackFit.expand, children: [
+      if (posters.length < 2)
+        picture
+      else
+        ColoredBox(
+          color: AppColors.background,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (i, poster) in posters.indexed) ...[
+              if (i > 0) const SizedBox(width: AppHistoryLayout.seasonGap),
+              Expanded(
+                  child: Image(
+                      image: poster, fit: BoxFit.cover, gaplessPlayback: true)),
+            ],
+          ]),
+        ),
+      Align(
+        alignment: const Alignment(0, -.4),
+        child: Container(
+          width: AppHistoryLayout.punch,
+          height: AppHistoryLayout.punch,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.background,
+            border:
+                Border.all(color: AppColors.textPrimary.withValues(alpha: .18)),
+          ),
+        ),
+      ),
+      _scrim(),
+      _rectoFoot(Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('DERNIER ÉPISODE', style: _label(alpha: .85)),
+            const SizedBox(height: AppSpacing.xxs),
+            Text(s.event.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: _rectoTitle),
+          ])),
+    ]);
+  }
+
+  /// Le numéro rond, frappé en grand et en dorure sur le recto : « N° »
+  /// en petit devant, sur une ligne (le talon), ou au-dessus.
+  Widget _roundMark(int n, {bool inline = false}) {
+    final label = _foil(
+        Text('N°', style: _label().copyWith(color: AppColors.textPrimary)));
+    final number = _foil(Text(n.toString().padLeft(4, '0'),
+        style: AppTypography.cardTitle.copyWith(
+            fontSize: AppHistoryLayout.roundSize,
+            height: 1,
+            letterSpacing: AppHistoryLayout.roundSize * .04,
+            fontWeight: FontWeight.w800,
+            fontVariations: const [FontVariation('wght', 800)],
+            color: AppColors.textPrimary)));
+    return inline
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+                Padding(
+                    padding: const EdgeInsets.only(
+                        right: AppSpacing.xxs, bottom: AppSpacing.xxs),
+                    child: label),
+                number,
+              ])
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [label, number]);
+  }
+
+  /// Le recto porte déjà, en bas, ce qu'y frappe sa matière.
+  bool get _rectoFootTaken => switch (_special) {
+        SeanceSpecial.openingDay ||
+        SeanceSpecial.oscar ||
+        SeanceSpecial.rerelease ||
+        SeanceSpecial.seriesFinale =>
+          true,
+        _ => false,
+      };
 
   TicketMetrics get _m => switch (widget.layout) {
         TicketLayout.recto || TicketLayout.verso => AppHistoryLayout.verso,
+        TicketLayout.reader => AppHistoryLayout.reader,
         TicketLayout.story => AppHistoryLayout.story,
         TicketLayout.letter => AppHistoryLayout.letter,
       };
@@ -708,7 +1069,39 @@ class _SeanceTicketState extends State<SeanceTicket> {
               fontSize: _m.label + 1,
               color: AppColors.textPrimary.withValues(alpha: .6)));
     }
-    return StarRow(value: rating, size: size ?? _m.stars);
+    // Une séance spéciale : les étoiles dans l'encre de sa matière ;
+    // sinon, aux couleurs de l'affiche.
+    final inked = switch (_special) {
+      SeanceSpecial.preview ||
+      SeanceSpecial.openingDay ||
+      SeanceSpecial.oscar ||
+      SeanceSpecial.rerelease =>
+        true,
+      _ => false,
+    };
+    if (inked) return _ink(StarRow(value: rating, size: size ?? _m.stars));
+    return StarRow(value: rating, size: size ?? _m.stars, colors: _starColors);
+  }
+
+  /// Les étoiles aux couleurs de l'affiche, de gauche à droite, éclaircies
+  /// pour ne pas passer pour des étoiles vides ; blanches sans couleurs.
+  List<Color>? get _starColors {
+    final zones = [...widget.zones]..sort((a, b) => a.x.compareTo(b.x));
+    if (zones.isEmpty) return null;
+    return [
+      for (var i = 0; i < 5; i++)
+        () {
+          final hsl = HSLColor.fromColor(
+              zones[(i * zones.length / 5).floor().clamp(0, zones.length - 1)]
+                  .color);
+          return hsl
+              .withLightness(
+                  math.max(hsl.lightness, AppHistoryLayout.starLightness))
+              .withSaturation(
+                  math.min(hsl.saturation, AppHistoryLayout.starSaturation))
+              .toColor();
+        }(),
+    ];
   }
 
   /// La note ou la critique viennent de Letterboxd.
@@ -732,6 +1125,46 @@ class _SeanceTicketState extends State<SeanceTicket> {
       fontVariations: const [FontVariation('wght', 340)],
       color:
           AppColors.textPrimary.withValues(alpha: AppHistoryLayout.quoteAlpha));
+
+  /// Une critique courte grandit jusqu'à remplir sa case (le partage),
+  /// comme une citation en exergue, sans dépasser
+  /// [AppHistoryLayout.reviewGrowth] fois sa taille.
+  Widget _filledReview(BuildContext context, String text, BoxConstraints room) {
+    final quoted = '« $text »';
+    final scaler = MediaQuery.textScalerOf(context);
+    bool fits(double size) {
+      final painter = TextPainter(
+          text: TextSpan(
+              text: quoted, style: _reviewStyle.copyWith(fontSize: size)),
+          textDirection: ui.TextDirection.ltr,
+          textScaler: scaler)
+        ..layout(maxWidth: room.maxWidth);
+      final ok = painter.height <= room.maxHeight;
+      painter.dispose();
+      return ok;
+    }
+
+    var low = _m.review;
+    var high = _m.review * AppHistoryLayout.reviewGrowth;
+    if (fits(high)) {
+      low = high;
+    } else {
+      for (var i = 0; i < 10; i++) {
+        final mid = (low + high) / 2;
+        fits(mid) ? low = mid : high = mid;
+      }
+    }
+    final grown = low > _m.review * 1.15;
+    final whole = fits(low);
+    return Text(quoted,
+        overflow: whole ? null : TextOverflow.ellipsis,
+        maxLines: whole ? null : 1,
+        style: _reviewStyle.copyWith(
+            fontSize: low,
+            height: grown ? 1.25 : 1.5,
+            fontWeight: grown ? FontWeight.w400 : null,
+            fontVariations: grown ? const [FontVariation('wght', 420)] : null));
+  }
 
   Widget _review(String text, {int? maxLines}) => Text(
         '« $text »',
@@ -920,6 +1353,138 @@ class _SeanceTicketState extends State<SeanceTicket> {
     ];
   }
 
+  /// Le panneau de lecture : les infos du verso en colonne à gauche, la
+  /// critique entière à droite, qui défile (barre visible).
+  List<Widget> _reader() {
+    final m = _m;
+    final rule = AppColors.textPrimary
+        .withValues(alpha: AppHistoryLayout.versoRuleAlpha);
+    final value = AppTypography.body
+        .copyWith(fontSize: m.date, height: 1.35, color: AppColors.textPrimary);
+    final e = s.event;
+    final title = e.isMovie ? e.title : (e.seriesTitle ?? e.title);
+    final original = e.isMovie
+        ? (widget.originalTitle?.trim() ?? '')
+        : [
+            if (e.season != null && e.episode != null)
+              'S${e.season} · É${e.episode}',
+            if (e.seriesTitle != null && e.title.isNotEmpty) e.title,
+          ].join(' · ');
+    final showOriginal =
+        original.isNotEmpty && original.toLowerCase() != title.toLowerCase();
+    final place = [
+      for (final (label, v) in _cells())
+        if (v != null) label == 'Lieu' ? v : '$label $v',
+    ].join(' · ');
+    Widget line() => Container(height: 1, color: rule);
+    Widget cell(String label, Widget child) => Padding(
+          padding: EdgeInsets.symmetric(vertical: m.gap * .8),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label.toUpperCase(), style: _label(alpha: .65)),
+                const SizedBox(height: AppSpacing.xxs),
+                child,
+              ]),
+        );
+    Widget text(String t, {int lines = 1}) =>
+        Text(t, maxLines: lines, overflow: TextOverflow.ellipsis, style: value);
+    final review = widget.review ?? '';
+    final infos = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(children: [
+          Expanded(
+              child: Text(_versoHead(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _label(alpha: _special != null ? 1 : .85))),
+          if (widget.serial != null)
+            Text(widget.serial!, style: _label(alpha: .85)),
+        ]),
+        SizedBox(height: m.gap * 1.5),
+        Text(title.toUpperCase(),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.cardTitle.copyWith(
+                fontSize: m.title,
+                height: 1.1,
+                letterSpacing: m.title * .06,
+                fontWeight: FontWeight.w700,
+                fontVariations: const [FontVariation('wght', 700)],
+                color: AppColors.textPrimary)),
+        SizedBox(height: m.gap * .5),
+        Text(
+            [
+              if (showOriginal) original,
+              if (e.year != null) '${e.year}',
+            ].join(' · '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: value.copyWith(
+                color: AppColors.textPrimary.withValues(alpha: .75))),
+        SizedBox(height: m.gap),
+        line(),
+        cell('Séance', text(_seanceLine(), lines: 2)),
+        if (place.isNotEmpty) ...[line(), cell('Lieu', text(place, lines: 2))],
+        if (widget.showStars) ...[
+          line(),
+          cell('Note', Row(children: [_stars(size: m.stars)])),
+        ],
+        if (e.directors.isNotEmpty) ...[
+          line(),
+          cell('Réalisation', text(e.directors.join(', '))),
+        ],
+        if (e.cast.isNotEmpty) ...[
+          line(),
+          cell('Avec', text(e.cast.join(', '), lines: 2)),
+        ],
+      ],
+    );
+    final scroll = widget.reviewScroll;
+    return [
+      Positioned.fill(
+        child: Padding(
+          padding: EdgeInsets.all(m.inset),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(
+              width:
+                  widget.size.width * AppHistoryLayout.readerColumn - m.inset,
+              child: ClipRect(
+                  child: SingleChildScrollView(
+                      physics: const NeverScrollableScrollPhysics(),
+                      child: infos)),
+            ),
+            SizedBox(width: m.inset),
+            Container(width: 1, color: rule),
+            SizedBox(width: m.inset),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('CRITIQUE', style: _label(alpha: .65)),
+                    SizedBox(height: m.gap),
+                    Expanded(
+                      child: Scrollbar(
+                        controller: scroll,
+                        thumbVisibility: true,
+                        child: SingleChildScrollView(
+                          controller: scroll,
+                          padding: EdgeInsets.only(right: m.inset),
+                          child: Text(review,
+                              style: _reviewStyle.copyWith(height: 1.55)),
+                        ),
+                      ),
+                    ),
+                  ]),
+            ),
+          ]),
+        ),
+      ),
+    ];
+  }
+
   /// Le recto sans affiche : la teinte, et le titre en grand.
   Widget _rectoFallback() => ColoredBox(
         color: widget.tint,
@@ -985,7 +1550,19 @@ class _SeanceTicketState extends State<SeanceTicket> {
         ];
         return cells.isEmpty ? const [('Lieu', 'À la maison')] : cells;
       case SeanceVenue.cinema:
-        return const [('Cinéma', null), ('Salle', null), ('Place', null)];
+        // Ce que Kinos sait de la séance en salle : la sortie, l'écart
+        // entre la sortie et la séance, la durée du film.
+        final release = s.release;
+        final run = s.event.runtimeSeconds ??
+            (s.runtimeMinutes == null ? null : s.runtimeMinutes! * 60);
+        final cells = [
+          if (release != null) ...[
+            ('Sortie', DateFormat('d MMM y', 'fr').format(release)),
+            if (s.event.knowsDay) ('Écart', releaseGap(s.event.at, release)),
+          ],
+          if (run != null && run > 0) ('Durée', _hm(run)),
+        ];
+        return cells.isEmpty ? const [('Lieu', 'Au cinéma')] : cells;
       case SeanceVenue.elsewhere:
         return [
           (
@@ -1060,7 +1637,6 @@ class _SeanceTicketState extends State<SeanceTicket> {
     final showOriginal =
         original.isNotEmpty && original.toLowerCase() != title.toLowerCase();
     final review = widget.review;
-    final source = _source.replaceFirst('Note ', '').toUpperCase();
 
     Widget line() => Container(height: 1, color: rule);
     Widget row(String label, Widget child) => Padding(
@@ -1084,21 +1660,32 @@ class _SeanceTicketState extends State<SeanceTicket> {
     Widget text(String t, {int lines = 1}) =>
         Text(t, maxLines: lines, overflow: TextOverflow.ellipsis, style: value);
 
-    final cells = _cells();
+    // Sans le lieu (partage) : la ligne du bas reste vide.
+    final cells = widget.showPlace ? _cells() : const <(String, String?)>[];
     return [
       Positioned(
-        left: inset,
+        left: inset + widget.headIndent,
         right: inset,
         top: inset,
         child: Row(children: [
           Expanded(
-              child: Text(_versoHead(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _special != null ? _label(alpha: 1) : head)),
+              child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _ink(Text(_versoHead(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _special != null ? _label(alpha: 1) : head)))),
           if (widget.serial != null)
-            Text(widget.serial!,
-                style: head.copyWith(letterSpacing: _m.label * .12)),
+            _round != null
+                ? _foil(Text(widget.serial!,
+                    style: head.copyWith(
+                        fontSize: head.fontSize! * 1.2,
+                        height: 1,
+                        letterSpacing: _m.label * .12,
+                        fontWeight: FontWeight.w800,
+                        fontVariations: const [FontVariation('wght', 800)])))
+                : Text(widget.serial!,
+                    style: head.copyWith(letterSpacing: _m.label * .12)),
         ]),
       ),
       Positioned(
@@ -1121,7 +1708,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
                     Text('(${e.year})', style: _label(alpha: .65)),
                 ]),
                 const SizedBox(height: pad),
-                Text(title.toUpperCase(),
+                _ink(Text(title.toUpperCase(),
                     textAlign: TextAlign.center,
                     maxLines: AppHistoryLayout.versoTitleLines,
                     overflow: TextOverflow.ellipsis,
@@ -1131,7 +1718,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
                         letterSpacing: _m.title * .1,
                         fontWeight: FontWeight.w700,
                         fontVariations: const [FontVariation('wght', 700)],
-                        color: AppColors.textPrimary)),
+                        color: AppColors.textPrimary))),
                 if (showOriginal) ...[
                   const SizedBox(height: AppSpacing.xxs),
                   Text(original,
@@ -1143,34 +1730,23 @@ class _SeanceTicketState extends State<SeanceTicket> {
                 ],
               ]),
             ),
+            if (widget.showStars && widget.noteFirst) ...[
+              line(),
+              row('Note', Row(children: [_stars(size: _m.stars)])),
+            ],
             line(),
             row('Séance', text(_seanceLine(), lines: 2)),
             if (e.directors.isNotEmpty) ...[
               line(),
-              row('Réalisation', text(e.directors.join(', '))),
+              row('Réalisation', text(e.directors.join(', '), lines: 2)),
             ],
             if (e.cast.isNotEmpty) ...[
               line(),
               row('Avec', text(e.cast.join(', '), lines: 2)),
             ],
-            if (widget.showStars) ...[
+            if (widget.showStars && !widget.noteFirst) ...[
               line(),
-              row(
-                  'Note',
-                  Row(children: [
-                    _stars(size: _m.stars),
-                    if (source.isNotEmpty &&
-                        s.rating != null &&
-                        s.rating! > 0) ...[
-                      const SizedBox(width: AppSpacing.xs),
-                      Flexible(
-                          child: Text(source,
-                              maxLines: 1,
-                              overflow: TextOverflow.fade,
-                              softWrap: false,
-                              style: _label(alpha: .6))),
-                    ],
-                  ])),
+              row('Note', Row(children: [_stars(size: _m.stars)])),
             ],
             if (review != null && review.isNotEmpty) ...[
               line(),
@@ -1192,6 +1768,11 @@ class _SeanceTicketState extends State<SeanceTicket> {
                         else
                           Expanded(
                             child: LayoutBuilder(builder: (context, c) {
+                              if (widget.fillReview) {
+                                return Align(
+                                    alignment: Alignment.topLeft,
+                                    child: _filledReview(context, review, c));
+                              }
                               // Autant de lignes que la case en tient.
                               final probe = TextPainter(
                                   text:
@@ -1264,10 +1845,15 @@ class _SeanceTicketState extends State<SeanceTicket> {
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
-    final torn = _cinema;
+    final plain = widget.layout == TicketLayout.reader;
+    final torn = _cinema && !plain;
     final face = widget.layout == TicketLayout.recto ||
         widget.layout == TicketLayout.verso;
-    final cut = face ? versoCut(size, torn: torn) : widget.cut;
+    final cut = plain
+        ? 0.0
+        : face
+            ? versoCut(size, torn: torn)
+            : widget.cut;
     final image = widget.image;
     final layout = widget.layout;
     final hsl = HSLColor.fromColor(widget.tint);
@@ -1286,7 +1872,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
             // Le recto : l'affiche en plein cadre, rien par-dessus que la
             // matière de la séance.
             if (layout == TicketLayout.recto)
-              image != null ? _picture(image) : _rectoFallback()
+              _recto(image)
             // L'image floutée sous le verre.
             else if (image != null)
               ImageFiltered(
@@ -1307,7 +1893,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
               RepaintBoundary(
                 child: CustomPaint(
                     painter: _PosterMesh(widget.zones,
-                        top: layout == TicketLayout.verso ? 0 : cut,
+                        top: layout == TicketLayout.verso || plain ? 0 : cut,
                         wide: false)),
               ),
             if (_cinema || _special == SeanceSpecial.classic)
@@ -1360,6 +1946,8 @@ class _SeanceTicketState extends State<SeanceTicket> {
                   child: _mark()),
             if (layout == TicketLayout.verso)
               ..._verso(cut)
+            else if (plain)
+              ..._reader()
             else if (layout == TicketLayout.letter)
               ..._letter()
             else if (layout == TicketLayout.story)
@@ -1370,7 +1958,28 @@ class _SeanceTicketState extends State<SeanceTicket> {
                 bottom: _m.inset * (torn ? 1.2 : .9),
                 child: _stub(),
               ),
-            if (_special != null)
+            if (layout == TicketLayout.recto && _round != null) ...[
+              // Dans le talon, sous la perforation, sur un voile ; en haut
+              // si la matière y frappe déjà son titre.
+              if (!_rectoFootTaken) IgnorePointer(child: _scrim()),
+              if (_rectoFootTaken)
+                Positioned(
+                  right: _m.inset,
+                  top: AppHistoryLayout.flipInset,
+                  child: _roundMark(_round!),
+                )
+              else
+                Positioned(
+                  left: _m.inset,
+                  right: _m.inset,
+                  top: cut,
+                  bottom: torn ? AppHistoryLayout.toothHeight : 0,
+                  child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _roundMark(_round!, inline: true)),
+                ),
+            ],
+            if (_special != null && _paintsMaterial)
               IgnorePointer(
                 child: RepaintBoundary(
                   child: CustomPaint(
@@ -1380,13 +1989,17 @@ class _SeanceTicketState extends State<SeanceTicket> {
             if (_special == SeanceSpecial.rerelease)
               IgnorePointer(
                   child: CustomPaint(painter: _Grain(s.id.hashCode ^ 7))),
+            if (_special == SeanceSpecial.oscar && !plain)
+              IgnorePointer(
+                  child: CustomPaint(
+                      painter: _Gilt(cut, torn, _sheen, _foilColors))),
             IgnorePointer(
               child: CustomPaint(
                 painter: _Lines(
                     cut: cut,
                     torn: torn,
                     dotted: _cinema,
-                    perforated: layout != TicketLayout.recto,
+                    perforated: layout != TicketLayout.recto && !plain,
                     highlight: highlight,
                     strong: _special == SeanceSpecial.openingDay),
               ),
@@ -1395,7 +2008,9 @@ class _SeanceTicketState extends State<SeanceTicket> {
         ),
       ),
     );
-    if (!widget.followMouse || _special == null) return ticket;
+    if (!widget.followMouse || (_special == null && _round == null)) {
+      return ticket;
+    }
     return MouseRegion(
       onHover: (e) => _sheen.value =
           (e.localPosition.dx / size.width).clamp(0.0, 1.0).toDouble(),
@@ -1403,6 +2018,20 @@ class _SeanceTicketState extends State<SeanceTicket> {
       child: ticket,
     );
   }
+}
+
+/// L'écart entre la sortie en salle et la séance : « J-2 », « Jour J »,
+/// « J+5 », « +3 mois », « +29 ans ».
+String releaseGap(DateTime at, DateTime release) {
+  final days = DateTime(at.year, at.month, at.day)
+      .difference(DateTime(release.year, release.month, release.day))
+      .inDays;
+  if (days == 0) return 'Jour J';
+  if (days < 0) return 'J$days';
+  if (days < 60) return 'J+$days';
+  if (days < 365) return '+${days ~/ 30} mois';
+  final years = days ~/ 365;
+  return '+$years an${years > 1 ? 's' : ''}';
 }
 
 /// La hauteur de la perforation du verso : au-dessus de la ligne du lieu.
@@ -1562,4 +2191,50 @@ class _TicketFlipState extends State<TicketFlip>
           );
         },
       );
+}
+
+/// Les arrêts d'un dégradé de métal autour du point de lumière [c].
+List<double> foilStops(double c) {
+  final stops = [0.0, c - .28, c, c + .16, 1.0];
+  for (var i = 1; i < stops.length; i++) {
+    stops[i] = stops[i].clamp(stops[i - 1], 1.0);
+  }
+  return stops;
+}
+
+/// Un dégradé qui glisse avec le reflet (0 à 1).
+class _Slide extends GradientTransform {
+  const _Slide(this.c);
+  final double c;
+
+  @override
+  Matrix4? transform(Rect bounds, {ui.TextDirection? textDirection}) =>
+      Matrix4.translationValues((c - .5) * bounds.width * 1.2, 0, 0);
+}
+
+/// La tranche dorée (oscarisé) : le contour du ticket en métal, dont le
+/// point de lumière suit la souris.
+class _Gilt extends CustomPainter {
+  _Gilt(this.cut, this.torn, this.sheen, this.colors) : super(repaint: sheen);
+  final double cut;
+  final bool torn;
+  final ValueNotifier<double> sheen;
+  final List<Color> colors;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawPath(
+      ticketPath(size, cut, torn: torn),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = AppHistoryLayout.giltWidth * 2
+        ..shader = LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: colors,
+                stops: foilStops(sheen.value))
+            .createShader(Offset.zero & size));
+
+  @override
+  bool shouldRepaint(_Gilt old) =>
+      old.cut != cut || old.torn != torn || old.sheen != sheen;
 }

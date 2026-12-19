@@ -6,10 +6,8 @@
 /// chaque cérémonie.
 library;
 
-/// Oscar du meilleur film : tous les lauréats depuis 1970, tous les nommés
-/// des cérémonies 2020 à 2026.
-const oscarBestPicture = <(int, String)>[
-  // Lauréats
+/// Oscar du meilleur film : les lauréats depuis 1970.
+const oscarBestPictureWinners = <(int, String)>[
   (1970, 'Patton'),
   (1971, 'The French Connection|French Connection'),
   (1972, 'The Godfather|Le Parrain'),
@@ -63,8 +61,18 @@ const oscarBestPicture = <(int, String)>[
   (2016, 'Moonlight'),
   (2017, "The Shape of Water|La Forme de l'eau"),
   (2018, 'Green Book|Green Book : Sur les routes du sud'),
-  // 2020
   (2019, 'Parasite|기생충'),
+  (2020, 'Nomadland'),
+  (2021, 'CODA'),
+  (2022, 'Everything Everywhere All at Once'),
+  (2023, 'Oppenheimer'),
+  (2024, 'Anora'),
+  (2025, 'One Battle After Another|Une bataille après l\'autre'),
+];
+
+/// Les autres nommés au meilleur film, cérémonies 2020 à 2026.
+const oscarBestPictureNominees = <(int, String)>[
+  // 2020
   (2019, 'Ford v Ferrari|Le Mans 66'),
   (2019, 'The Irishman'),
   (2019, 'Jojo Rabbit'),
@@ -74,7 +82,6 @@ const oscarBestPicture = <(int, String)>[
   (2019, '1917'),
   (2019, 'Once Upon a Time... in Hollywood|Once Upon a Time… in Hollywood'),
   // 2021
-  (2020, 'Nomadland'),
   (2020, 'The Father'),
   (2021, 'Judas and the Black Messiah'),
   (2020, 'Mank'),
@@ -83,7 +90,6 @@ const oscarBestPicture = <(int, String)>[
   (2019, 'Sound of Metal'),
   (2020, 'The Trial of the Chicago 7|Les Sept de Chicago'),
   // 2022
-  (2021, 'CODA'),
   (2021, 'Belfast'),
   (2021, "Don't Look Up|Don't Look Up : Déni cosmique"),
   (2021, 'Drive My Car|ドライブ・マイ・カー'),
@@ -94,7 +100,6 @@ const oscarBestPicture = <(int, String)>[
   (2021, 'The Power of the Dog'),
   (2021, 'West Side Story'),
   // 2023
-  (2022, 'Everything Everywhere All at Once'),
   (2022, "All Quiet on the Western Front|À l'Ouest, rien de nouveau"),
   (2022, "Avatar: The Way of Water|Avatar : La Voie de l'eau"),
   (2022, "The Banshees of Inisherin|Les Banshees d'Inisherin"),
@@ -105,7 +110,6 @@ const oscarBestPicture = <(int, String)>[
   (2022, 'Triangle of Sadness|Sans filtre'),
   (2022, 'Women Talking'),
   // 2024
-  (2023, 'Oppenheimer'),
   (2023, 'American Fiction'),
   (2023, "Anatomy of a Fall|Anatomie d'une chute"),
   (2023, 'Barbie'),
@@ -116,7 +120,6 @@ const oscarBestPicture = <(int, String)>[
   (2023, 'Poor Things|Pauvres créatures'),
   (2023, "The Zone of Interest|La Zone d'intérêt"),
   // 2025
-  (2024, 'Anora'),
   (2024, 'The Brutalist'),
   (2024, 'A Complete Unknown|Un parfait inconnu'),
   (2024, 'Conclave'),
@@ -127,7 +130,6 @@ const oscarBestPicture = <(int, String)>[
   (2024, 'The Substance'),
   (2024, 'Wicked'),
   // 2026
-  (2025, 'One Battle After Another|Une bataille après l\'autre'),
   (2025, 'Bugonia'),
   (2025, 'F1|F1 : Le Film'),
   (2025, 'Frankenstein'),
@@ -137,6 +139,13 @@ const oscarBestPicture = <(int, String)>[
   (2025, 'Sentimental Value|Valeur sentimentale|Affeksjonsverdi'),
   (2025, 'Sinners'),
   (2025, 'Train Dreams'),
+];
+
+/// Oscar du meilleur film : tous les lauréats depuis 1970, tous les nommés
+/// des cérémonies 2020 à 2026.
+const oscarBestPicture = <(int, String)>[
+  ...oscarBestPictureWinners,
+  ...oscarBestPictureNominees,
 ];
 
 /// Palmes d'or (ex Grand Prix) depuis 1970.

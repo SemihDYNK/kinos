@@ -93,11 +93,17 @@ class StarRow extends StatelessWidget {
   const StarRow(
       {required this.value,
       this.size = AppDetailLayout.ratingStarSize,
+      this.colors,
       super.key});
 
   /// Sur 10 ; 0 pour aucune.
   final int value;
   final double size;
+
+  /// Une couleur par étoile (les tickets : celles de l'affiche) ; blanc
+  /// sinon. Une étoile vide garde un contour blanc pâle, lisible sur toute
+  /// couleur.
+  final List<Color>? colors;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -111,9 +117,14 @@ class StarRow extends StatelessWidget {
                         ? Icons.star_half_rounded
                         : Icons.star_outline_rounded,
                 size: size,
-                color: value >= i * 2 - 1
-                    ? AppColors.textPrimary
-                    : AppColors.textSecondary),
+                color: switch (colors) {
+                  final c? when c.length >= 5 => value >= i * 2 - 1
+                      ? c[i - 1].withValues(alpha: 1)
+                      : AppColors.textPrimary.withValues(alpha: .38),
+                  _ => value >= i * 2 - 1
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
+                }),
         ],
       );
 }

@@ -1,4 +1,5 @@
 import 'package:kinos/letterboxd/friends/letterboxd_reviews.dart';
+import 'package:kinos/seasonal/season_lists.dart';
 import 'package:kinos/theme/app_theme.dart';
 
 import '../viewing_log.dart';
@@ -21,26 +22,49 @@ enum SeanceVenue {
       };
 }
 
-/// Une séance au cinéma qui sort de l'ordinaire ; chacune a sa matière.
+/// Une séance qui sort de l'ordinaire ; chacune a sa matière, une seule
+/// par ticket, la plus rare d'abord (cf. [pickSpecial]).
 enum SeanceSpecial {
-  /// Vue avant la sortie en salle : verre irisé.
+  /// Le dernier épisode d'une série terminée : les affiches des saisons.
+  seriesFinale,
+
+  /// Vue en salle avant la sortie : l'affiche sur métal holographique.
   preview,
 
-  /// Vue le jour de la sortie : métal satiné.
+  /// Vue en salle le jour de la sortie : le logo en dorure à chaud.
   openingDay,
 
-  /// Vue en salle des années après la sortie : tirage argentique.
+  /// Lauréat de l'Oscar du meilleur film : la tranche dorée.
+  oscar,
+
+  /// Vue en salle des années après la sortie : un vieux tirage.
   rerelease,
 
   /// Un vieux film, vu ailleurs qu'en salle : pellicule ancienne.
   classic;
 
   String get label => switch (this) {
+        seriesFinale => 'Fin de série',
         preview => 'Avant-première',
         openingDay => 'Jour de sortie',
+        oscar => 'Oscarisé',
         rerelease => 'Ressortie',
         classic => 'Classique',
       };
+
+  /// Celles qui ne valent qu'en salle.
+  bool get cinemaOnly =>
+      this == preview || this == openingDay || this == rerelease;
+}
+
+/// La matière d'une séance parmi celles qui s'y appliquent : la plus rare
+/// (l'ordre de [SeanceSpecial]).
+(SeanceSpecial, String)? pickSpecial(Iterable<(SeanceSpecial, String)?> all) {
+  (SeanceSpecial, String)? best;
+  for (final one in all.nonNulls) {
+    if (best == null || one.$1.index < best.$1.index) best = one;
+  }
+  return best;
 }
 
 /// Une séance du journal, avec ce qu'en montre son ticket.
@@ -54,6 +78,8 @@ class Seance {
     this.rating,
     this.review,
     this.playedAt,
+    this.release,
+    this.runtimeMinutes,
   });
 
   final ViewingEvent event;
@@ -61,6 +87,13 @@ class Seance {
   /// L'heure de la lecture dans Jellyfin, quand le journal ne la donne
   /// pas (une séance notée sur Letterboxd, lue à la maison).
   final DateTime? playedAt;
+
+  /// La sortie en salle en France (TMDB, par Seerr), quand on la connaît.
+  final DateTime? release;
+
+  /// La durée du film selon TMDB (par Seerr), pour une séance que le
+  /// journal ne chronomètre pas (au cinéma).
+  final int? runtimeMinutes;
   final SeanceVenue venue;
   final SeanceSpecial? special;
 
@@ -93,6 +126,8 @@ class Seance {
     SeanceVenue? venue,
     SeanceSpecial? special,
     String? specialDetail,
+    DateTime? release,
+    int? runtimeMinutes,
     bool clearSpecial = false,
   }) =>
       Seance(
@@ -105,6 +140,8 @@ class Seance {
         rating: rating,
         review: review,
         playedAt: playedAt,
+        release: release ?? this.release,
+        runtimeMinutes: runtimeMinutes ?? this.runtimeMinutes,
       );
 }
 
@@ -340,4 +377,47 @@ String passageOf(List<ReviewUnit> units, Set<int> picked) {
   }
   if (kept.last < units.length - 1) out.write(' […]');
   return '$out';
+}
+
+/// Un lauréat de l'Oscar du meilleur film ([oscarBestPictureWinners]),
+/// reconnu par titre (anglais, français ou original) et année de sortie,
+/// à un an près.
+(SeanceSpecial, String)? oscarOf(ViewingEvent event, {String? original}) {
+  if (!event.isMovie || event.year == null) return null;
+  for (final title in [event.title, if (original != null) original]) {
+    final years = _oscarWinners[foldTitle(title)];
+    if (years == null) continue;
+    for (final year in years) {
+      if ((year - event.year!).abs() <= 1) {
+        return (SeanceSpecial.oscar, 'Meilleur film · ${year + 1}');
+      }
+    }
+  }
+  return null;
+}
+
+final _oscarWinners = () {
+  final map = <String, List<int>>{};
+  for (final (year, titles) in oscarBestPictureWinners) {
+    for (final title in titles.split('|')) {
+      (map[foldTitle(title)] ??= []).add(year);
+    }
+  }
+  return map;
+}();
+
+/// Un titre sans casse, accents ni ponctuation, pour comparer.
+String foldTitle(String title) {
+  const from = 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿœæ';
+  const to = 'aaaaaaceeeeiiiinooooouuuuyyoa';
+  final buffer = StringBuffer();
+  for (final rune in title.toLowerCase().runes) {
+    final c = String.fromCharCode(rune);
+    final i = from.indexOf(c);
+    final folded = i < 0 ? c : to[i];
+    if (RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(folded)) {
+      buffer.write(folded);
+    }
+  }
+  return buffer.toString();
 }

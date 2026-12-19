@@ -1056,10 +1056,107 @@ abstract final class AppHistoryLayout {
   static const flipIn = Duration(milliseconds: 240);
   static const flipPerspective = .0012;
 
-  /// La critique entière : le ticket grandit jusqu'à cette part de la
-  /// hauteur de la fenêtre, sans dépasser [readerMaxScale] fois sa taille.
-  static const readerHeight = .86;
-  static const readerMaxScale = 2.2;
+  /// La critique entière : le ticket tourne à l'horizontale et devient un
+  /// panneau 2:1, sans sa forme de ticket ; les infos à gauche (cette part
+  /// de la largeur), la critique à droite. Au plus cette part de la
+  /// largeur et de la hauteur de la fenêtre.
+  static const readerColumn = .32;
+  static const readerWidthShare = .86;
+  static const readerHeightShare = .66;
+
+  /// Les matières des séances spéciales. La dorure (jour de sortie,
+  /// oscarisé, numéros ronds) : du métal sombre au point de lumière.
+  static const foil = [
+    Color(0xFF6B4A12),
+    Color(0xFFC9993F),
+    Color(0xFFFFF6D6),
+    Color(0xFFD9A646),
+    Color(0xFF5E4313),
+  ];
+
+  /// La dorure de l'image exportée : le reflet y est figé, alors elle reste
+  /// de l'or d'un bout à l'autre, sans blanc ni brun éteint, pour que le
+  /// titre entier se lise doré.
+  static const foilFlat = [
+    Color(0xFFA9792A),
+    Color(0xFFD2A24A),
+    Color(0xFFF4DC97),
+    Color(0xFFD9A646),
+    Color(0xFFA0722A),
+  ];
+
+  /// L'encre holographique du verso (avant-première).
+  static const holoInk = [
+    Color(0xFFFF8FD0),
+    Color(0xFF8FD8FF),
+    Color(0xFFA8FFB4),
+    Color(0xFFFFF08F),
+    Color(0xFFFFB08F),
+    Color(0xFFFF8FD0),
+  ];
+
+  /// L'affiche sur métal (avant-première) : un arc-en-ciel en densité
+  /// couleur, qui ne prend que sur les clairs de l'affiche.
+  static const metal = [
+    Color(0xFFFF4FB0),
+    Color(0xFF4FC3FF),
+    Color(0xFF4FFFA0),
+    Color(0xFFFFE14F),
+    Color(0xFFFF7A4F),
+    Color(0xFFFF4FB0),
+  ];
+  static const metalAlpha = .7;
+
+  /// Ne garde de l'affiche que ses clairs, en alpha (le masque du métal).
+  static const metalMask = <double>[
+    0, 0, 0, 0, 255, //
+    0, 0, 0, 0, 255, //
+    0, 0, 0, 0, 255, //
+    .51, 1.716, .173, 0, -306,
+  ];
+
+  /// Le vieux tirage (ressortie) : papier baryté, encres, voile d'argent.
+  static const printPaper = Color(0xFFECE8DF);
+  static const printInk = Color(0xFF3A3226);
+  static const printInkSoft = Color(0xFF6B6354);
+  static const sepiaInk = Color(0xFFE3CAA0);
+  static const silver = Color(0xFFC9D3DD);
+  static const silverAlpha = .6;
+  static const printMargin = 12.0;
+  static const printFoot = 54.0;
+
+  /// Le logo frappé (part de la hauteur), le poinçon de la fin de série,
+  /// l'écart entre ses saisons, la tranche dorée, le numéro rond.
+  static const logoHeight = .14;
+  static const punch = 20.0;
+  static const seasonGap = 2.0;
+  static const giltWidth = 3.0;
+  static const roundSize = 30.0;
+
+  /// Le partage des faces (image composée en [storyDesign]) : leur agrandissement
+  /// côte à côte, seule, en éventail ; l'éventail au plus [shareFanMax]
+  /// séances, sa portée et son angle.
+  static const shareFacesScale = 1.31;
+  static const shareFaceScale = 1.65;
+  static const shareFanScale = 1.15;
+  static const shareFanMax = 4;
+  static const shareFanReach = 96.0;
+  static const shareFanAngle = 7.0;
+
+  /// La face de derrière, assombrie ; une critique courte grandit au plus
+  /// de ce facteur pour remplir sa case.
+  static const shareBackLight = .86;
+  static const reviewGrowth = 2.6;
+
+  /// Les étoiles aux couleurs de l'affiche : assez claires pour se lire
+  /// pleines, sans crier.
+  static const starLightness = .62;
+  static const starSaturation = .6;
+
+  /// La flèche du coin, qui retourne le ticket.
+  static const flipButton = 26.0;
+  static const flipIcon = 15.0;
+  static const flipInset = 8.0;
 
   /// Écart entre deux tickets ; colonne du nom du mois.
   static const gap = 24.0;
@@ -1214,6 +1311,8 @@ abstract final class AppHistoryLayout {
       review: versoReview,
       inset: versoInset,
       gap: 6);
+  static const reader = TicketMetrics(
+      date: 15, title: 26, stars: 18, label: 11, review: 16.5, inset: 28, gap: 12);
   static const story = TicketMetrics(
       date: 64, title: 19, stars: 24, label: 11, review: 17, inset: 24, gap: 10);
   static const letter = TicketMetrics(

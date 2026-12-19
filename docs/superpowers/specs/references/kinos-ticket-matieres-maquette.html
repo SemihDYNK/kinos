@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Kinos — Matières des tickets</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  Maquette : les matières spéciales des tickets (étude 2026-12-19).
+  Chaque ticket réagit à la souris (angle de lumière) ; au clavier, le
+  ticket qui a le focus balaie seul. R ou la flèche du coin retourne un
+  ticket ; « Recto / Verso » retourne tout. ←/→ déplacent le focus.
+  Affiches en dégradés ; séances, dates et numéros inventés.
+-->
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0a0a0a;color:#fafafa;font:15px/1.45 Inter,system-ui,sans-serif;padding:28px 36px 60px}
+h1{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1;margin-bottom:6px}
+.sub{color:#8a8a8a;max-width:90ch;margin-bottom:18px}
+nav{display:flex;gap:18px;align-items:center;margin-bottom:26px}
+.grp{display:flex;gap:4px;padding:4px;border:1px solid #ffffff1c;border-radius:99px}
+nav button{all:unset;cursor:pointer;padding:7px 16px;border-radius:99px;color:#ffffffb0}
+nav button:hover{color:#fff}nav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+nav button[aria-pressed=true]{background:#ffffff22;color:#fff}
+nav kbd,.cap kbd{font:600 11px Inter,sans-serif;border:1px solid #ffffff30;border-radius:4px;padding:1px 5px;color:#ffffffb0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,232px);gap:48px 40px}
+.cell{display:flex;flex-direction:column;gap:12px}
+.cap{font-size:13px;color:#8a8a8a;line-height:1.45}
+.cap b{display:block;color:#fafafa;font-size:15px;font-weight:600;margin-bottom:2px}
+.cap i{font-style:normal;color:#ffffffa0}
+
+/* ---- ticket ---- */
+.slot{position:relative;width:232px;height:464px;perspective:1400px;outline:none}
+.slot:focus-visible .ring{opacity:1}
+.ring{position:absolute;inset:-6px;border-radius:19px;box-shadow:0 0 0 2px #fafafa;opacity:0;pointer-events:none;z-index:20}
+.tk{position:absolute;inset:0;border-radius:14px;overflow:hidden;--x:.3;transform-style:preserve-3d;box-shadow:0 18px 30px -12px #000c}
+.tk.out{transition:transform 140ms cubic-bezier(.4,0,1,1);transform:rotateY(90deg)}
+.tk.pre{transform:rotateY(-90deg)}
+.tk.in{transition:transform 240ms cubic-bezier(0,0,.2,1);transform:none}
+.face{position:absolute;inset:0}
+.rim{position:absolute;inset:0;border-radius:inherit;border:1.2px solid #ffffff14;border-top-color:#ffffff5c;pointer-events:none;z-index:9}
+.flip{position:absolute;left:8px;top:8px;z-index:12;width:26px;height:26px;border-radius:50%;background:#0a0a0a73;border:1px solid #ffffff33;display:grid;place-items:center;cursor:pointer;color:#fff;font-size:14px;transition:background .12s}
+.flip:hover{background:#0a0a0ab3;border-color:#ffffff80}
+.flip[data-tip]:hover:after{content:attr(data-tip);position:absolute;left:32px;top:2px;white-space:nowrap;font-size:12px;background:#1c1e20;border:1px solid #ffffff22;border-radius:6px;padding:2px 8px}
+.cine{border-radius:6px;-webkit-mask:radial-gradient(circle 6px at 9px 100%,#0000 96%,#000) 0 100%/18px 51% repeat-x,linear-gradient(#000,#000) 0 0/100% 51% no-repeat}
+.grain{position:absolute;inset:0;background-image:radial-gradient(#ffffff12 .8px,#0000 1px);background-size:3px 3px;pointer-events:none;z-index:8}
+
+/* affiches (dégradés) */
+.art{position:absolute;inset:0}
+.p-dune{background:var(--pd)}
+:root{--pd:radial-gradient(circle at 50% 38%,#f3d9b0 0 8%,#d06a35 9% 13%,#0000 30%),linear-gradient(#120505,#4a150a 48%,#a8461d 70%,#5a1d0b 86%,#1a0805)}
+.b-dune{background:radial-gradient(60% 18% at 30% 70%,#1a0b06,#0000),linear-gradient(100deg,#e9b77a,#c46a2c 40%,#6b2810 70%,#2b0f07)}
+.p-av{background:radial-gradient(50% 30% at 50% 35%,#9fd3a2aa,#0000),linear-gradient(#0d1a12,#21402b 45%,#0f1d14 80%,#060a07)}
+.p-ht{background:radial-gradient(30% 9% at 30% 22%,#f4f6f0,#0000),radial-gradient(40% 12% at 70% 40%,#e9eee6dd,#0000),linear-gradient(#2f8f86,#58b0a2 50%,#3c7a62 78%,#2a3a24)}
+.p-taxi{background:radial-gradient(40% 20% at 50% 75%,#f4c64f,#0000),linear-gradient(#0d0f1c,#1d2342 40%,#7a2b1c 70%,#1a0b08)}
+.p-pan{background:radial-gradient(35% 25% at 50% 45%,#c9a35e,#0000),linear-gradient(#0e0f0b,#2c3320 45%,#4a3a1f 75%,#120d07)}
+.p-para{background:linear-gradient(#e7e2d4 0 40%,#9aa58f 41% 62%,#3b4a3a 63%,#101410)}
+.p-days{background:radial-gradient(60% 30% at 70% 30%,#e6c682aa,#0000),linear-gradient(#0e2626,#1f5a52 48%,#c9a66a 78%,#2a2010)}
+.p-sun{background:radial-gradient(50% 30% at 50% 30%,#bfe1f2,#0000),linear-gradient(#5aa0c4,#2c6f93 50%,#123247 80%,#08141c)}
+.s1{background:linear-gradient(#f2d36b,#8a6a1a 60%,#1f1806)}.s2{background:linear-gradient(#9cc8a0,#3e6b44 60%,#0f1a10)}
+.s3{background:linear-gradient(#e7a35b,#8a4a1a 60%,#1f1006)}.s4{background:linear-gradient(#7fb0c9,#2c5a72 60%,#0a1820)}
+.s5{background:linear-gradient(#d9d2c3,#6b6252 60%,#16130e)}
+
+/* légende posée sur l'image (voile sombre) */
+.scrim{position:absolute;left:0;right:0;bottom:0;height:58%;background:linear-gradient(#0000,#0a0a0ad9);z-index:5}
+.tag{position:absolute;left:16px;right:16px;bottom:18px;z-index:7;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#ffffffbf}
+.tag strong{display:block;font-size:19px;letter-spacing:.06em;color:#fff;margin-top:4px;line-height:1.15}
+
+/* 1. lenticulaire : l'affiche et l'image de fond par bandes, selon l'angle */
+.lent .b{position:absolute;inset:0;-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(var(--x)*6px),#0000 calc(var(--x)*6px) 6px);mask:repeating-linear-gradient(90deg,#000 0 calc(var(--x)*6px),#0000 calc(var(--x)*6px) 6px)}
+.lent .ridge{position:absolute;inset:0;z-index:6;background:repeating-linear-gradient(90deg,#ffffff10 0 1px,#0000 1px 3px,#00000022 3px 5px,#0000 5px 6px);pointer-events:none}
+.lent .edge{position:absolute;inset:0;z-index:7;border-radius:inherit;padding:1.5px;background:linear-gradient(calc(var(--x)*180deg + 90deg),#ff9ad5,#8fd3ff,#b7ffb0,#ffd58f,#ff9ad5);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.8}
+
+/* 1. épreuve d'imprimeur : couches décalées, calées quand la souris est au centre */
+.proof{position:absolute;inset:0;background:#111214}
+.proof .pp{position:absolute;left:18px;right:18px;top:18px;bottom:64px;overflow:hidden;isolation:isolate}
+.proof .pp .art{inset:0}
+.proof .pp{background:#000}
+.proof .ch{position:absolute;inset:0;mix-blend-mode:screen}
+.proof .r{filter:url(#fr);transform:translate(calc((var(--x) - .5)*-14px),calc((var(--x) - .5)*5px))}
+.proof .g{filter:url(#fg)}
+.proof .b{filter:url(#fb);transform:translate(calc((var(--x) - .5)*14px),calc((var(--x) - .5)*-4px))}
+.dunes{background:linear-gradient(170deg,#0000 58%,#2a0c05 58.4%),linear-gradient(195deg,#0000 66%,#140603 66.3%),radial-gradient(circle at 50% 34%,#fff1d0 0 11%,#0000 11.4%),linear-gradient(#170604,#5a1a0b 45%,#c4561f 62%,#7a2a10)}
+.crop{position:absolute;width:12px;height:12px;border-color:#ffffffb3;border-style:solid;border-width:0}
+.crop.tl{left:6px;top:6px;border-right-width:1px;border-bottom-width:1px}.crop.tr{right:6px;top:6px;border-left-width:1px;border-bottom-width:1px}
+.crop.bl{left:6px;bottom:52px;border-right-width:1px;border-top-width:1px}.crop.br{right:6px;bottom:52px;border-left-width:1px;border-top-width:1px}
+.bar{position:absolute;left:18px;bottom:30px;display:flex;gap:2px}.bar b{width:12px;height:10px}
+.slug{position:absolute;left:18px;bottom:12px;font:600 8px Inter,sans-serif;letter-spacing:.2em;color:#ffffff99}
+.ink-proof{color:#ffffffe6;text-shadow:calc((var(--x) - .5)*-3px) 0 #00a3e0aa,calc((var(--x) - .5)*3px) 0 #e0007aaa}
+
+/* A. bande de sécurité holographique */
+.strip{position:absolute;top:0;bottom:0;right:26px;width:30px;z-index:6;overflow:hidden;
+ background:linear-gradient(180deg,#ff8fd0,#8fd8ff,#a8ffb4,#fff08f,#ffb08f,#ff8fd0,#8fd8ff,#a8ffb4) 0 calc(var(--x)*-200%)/100% 300%;
+ box-shadow:inset 1px 0 #ffffffaa,inset -1px 0 #0006,0 0 12px #0007;opacity:.92}
+.strip .guil{position:absolute;inset:0;background:repeating-radial-gradient(circle at 50% 30%,#ffffff55 0 .6px,#0000 .6px 3px),repeating-linear-gradient(calc(30deg + var(--x)*40deg),#00000022 0 1px,#0000 1px 4px);mix-blend-mode:overlay}
+.strip .micro{position:absolute;left:9px;top:0;writing-mode:vertical-rl;font:700 6.5px/1 Inter,sans-serif;letter-spacing:.12em;color:#0000004d;white-space:nowrap}
+/* B. l'affiche sur métal : un arc-en-ciel en densité couleur, qui ne prend que sur les clairs */
+.rh{position:absolute;inset:0;z-index:5;mix-blend-mode:color-dodge;opacity:1;
+ -webkit-mask-image:var(--pd);mask-image:var(--pd);mask-mode:luminance;
+ background:linear-gradient(calc(115deg + var(--x)*50deg),#ff4fb0,#4fc3ff 20%,#4fffa0 40%,#ffe14f 60%,#ff7a4f 80%,#ff4fb0) calc(var(--x)*100%) 0/300% 100%}
+.rh.lines{mix-blend-mode:overlay;opacity:.5;background:repeating-linear-gradient(60deg,#ffffff40 0 1px,#0000 1px 3px)}
+/* C. verre dichroïque : de la teinte à sa complémentaire, selon l'angle */
+.dich{position:absolute;inset:0;z-index:5;mix-blend-mode:soft-light;
+ background:linear-gradient(calc(120deg + var(--x)*90deg),hsla(22,90%,60%,.9),hsla(200,90%,60%,.9) 70%)}
+.dich:after{content:"";position:absolute;inset:0;background:radial-gradient(40% 25% at calc(var(--x)*100%) 18%,color-mix(in oklch,hsl(22 90% 75%) calc((1 - var(--x))*100%),hsl(200 90% 75%)) ,#0000);mix-blend-mode:screen;opacity:.55}
+.dich-rim{position:absolute;inset:0;z-index:9;border-radius:inherit;padding:2px;background:linear-gradient(calc(90deg + var(--x)*180deg),hsl(22 90% 65%),hsl(200 90% 65%),hsl(22 90% 65%));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.ink-dich{color:color-mix(in oklch,hsl(22 90% 72%) calc((1 - var(--x))*100%),hsl(200 90% 72%))!important}
+
+/* 2. dorure à chaud : le titre frappé en métal */
+.foil{background:linear-gradient(105deg,#6b4a12,#c9993f calc(var(--x)*100% - 26%),#fff6d6 calc(var(--x)*100%),#d9a646 calc(var(--x)*100% + 14%),#5e4313 calc(var(--x)*100% + 40%));-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 1px 0 #000a)}
+.logo{position:absolute;left:0;right:0;bottom:44px;z-index:7;text-align:center;font:900 36px/0.95 Inter,sans-serif;letter-spacing:.04em}
+.logo small{display:block;font-size:11px;letter-spacing:.4em;font-weight:700;margin-top:6px}
+
+/* 3. vieux tirage : marge blanche, papier baryté, voile argenté aux bords */
+.print{position:absolute;inset:0;background:#ece8df}
+.print .ph{position:absolute;left:14px;right:14px;top:14px;bottom:62px;overflow:hidden;filter:grayscale(.85) sepia(.35) contrast(1.05) brightness(.95)}
+.print .silver{position:absolute;left:14px;right:14px;top:14px;bottom:62px;z-index:3;background:radial-gradient(120% 90% at 50% 50%,#0000 58%,hsla(210,25%,80%,calc(.15 + var(--x)*.55)) 100%);mix-blend-mode:screen}
+.print .hand{position:absolute;left:16px;bottom:18px;z-index:4;font:italic 500 13px Georgia,serif;color:#3a3226}
+.print .hand span{display:block;font:600 9px Inter,sans-serif;letter-spacing:.2em;color:#6b6354;font-style:normal}
+
+/* 4. pellicule ancienne */
+.old .art{filter:sepia(.45) saturate(.7) contrast(.95) brightness(.92)}
+.old .scr{position:absolute;inset:0;z-index:6;pointer-events:none;background:linear-gradient(90deg,#0000 21%,#fff3 21.3%,#0000 21.6%,#0000 63%,#fff2 63.2%,#0000 63.5%),radial-gradient(1.2px 1.2px at 30% 20%,#fffc,#0000),radial-gradient(1px 1px at 70% 55%,#fffa,#0000),radial-gradient(1.6px 1px at 45% 80%,#000c,#0000),radial-gradient(1px 1px at 82% 12%,#fff9,#0000);animation:flick .18s steps(2) infinite}
+@keyframes flick{50%{opacity:.75;transform:translateX(1px)}}
+
+/* 5. anniversaire : un tampon gaufré, sans encre */
+.emb{position:absolute;right:14px;top:46px;z-index:7;width:112px;height:112px}
+.emb text{font:700 9.5px Inter,sans-serif;letter-spacing:.18em}
+
+/* 6. fin de série : les saisons, côte à côte */
+.seasons{position:absolute;inset:0;display:flex;gap:2px;background:#000}
+.seasons div{flex:1}
+.punch{position:absolute;z-index:8;left:50%;top:30%;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#0a0a0a;box-shadow:inset 0 2px 3px #000,0 1px 0 #ffffff30}
+
+/* 7. oscarisé : la tranche dorée */
+.gilt{position:absolute;inset:0;border-radius:inherit;padding:3px;z-index:9;pointer-events:none;background:linear-gradient(calc(120deg + var(--x)*80deg),#5e4313,#d9a646 30%,#fff3c4 50%,#b8862e 65%,#5e4313);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.engr{position:absolute;left:0;right:0;bottom:20px;z-index:7;text-align:center;font:600 9.5px Inter,sans-serif;letter-spacing:.32em}
+
+/* ---- verso ---- */
+.verso{position:absolute;inset:0;padding:12px;display:flex;flex-direction:column}
+.verso .fr{position:absolute;inset:-40px;filter:blur(26px)}
+.verso .gl{position:absolute;inset:0;background:linear-gradient(#0a0a0a99,#0a0a0ad9 55%,#0a0a0af2)}
+.verso>*:not(.fr):not(.gl){position:relative;z-index:2}
+.vh{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#ffffffd9;padding-left:30px;min-height:14px}
+.box{border:1px solid #ffffff4d;margin-top:8px;flex:1;display:flex;flex-direction:column}
+.box .t{padding:9px 8px 12px;text-align:center;border-bottom:1px solid #ffffff4d}
+.box .t span{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.18em;color:#ffffffa6}
+.box .t strong{display:block;font-size:15px;letter-spacing:.1em;text-transform:uppercase;margin-top:6px;line-height:1.15}
+.row{display:flex;gap:8px;padding:7px 8px;border-bottom:1px solid #ffffff4d;font-size:11px}
+.row em{font-style:normal;width:74px;flex:none;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#ffffffa6;padding-top:2px}
+.foot{display:flex;border:1px solid #ffffff4d;border-top:1px dashed #ffffff80;margin-top:-1px;height:54px}
+.foot div{flex:1;padding:8px;font-size:11px;border-left:1px solid #ffffff4d}.foot div:first-child{border:0}
+.foot em{display:block;font-style:normal;font-size:9px;letter-spacing:.16em;color:#ffffffa6;text-transform:uppercase}
+.stars{letter-spacing:2px}
+.ink-holo{background:linear-gradient(calc(var(--x)*120deg + 60deg),#ff9ad5,#8fd3ff,#b7ffb0,#ffd58f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ink-sepia,.ink-sepia *{color:#e3caa0!important}
+.big{font:900 30px/1 Inter,sans-serif;letter-spacing:.02em}
+@media (prefers-reduced-motion:reduce){.old .scr{animation:none}.tk.out,.tk.in{transition:none}}
+</style></head><body>
+<h1>Matières des tickets</h1>
+<p class="sub">Recto par défaut. La souris donne l'angle de la lumière (au clavier, le ticket qui a le focus balaie seul). Une seule matière par ticket, dans cet ordre : Fin de série, Avant-première, Jour de sortie, Oscarisé, Ressortie, Classique. Le numéro rond, lui, se cumule.</p>
+<nav>
+  <div class="grp" id="faces"><button data-f="recto" aria-pressed="true">Recto</button><button data-f="verso" aria-pressed="false">Verso</button></div>
+  <span class="cap"><kbd>R</kbd> retourner le ticket choisi · <kbd>←</kbd> <kbd>→</kbd> passer au suivant</span>
+</nav>
+<svg width="0" height="0" style="position:absolute"><filter id="fr"><feColorMatrix values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter><filter id="fg"><feColorMatrix values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter><filter id="fb"><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter></svg>
+<div class="grid" id="grid"></div>
+
+<script>
+const T=[
+ {id:'normal',name:'À la maison',why:'La référence : verre teinté, sans matière.',kind:'À la maison',title:'Aftersun',year:2022,seance:'mar. 8 déc. 2026 · 22:10',stars:'★★★★☆',foot:[['Début','22:10'],['Durée','1 h 42'],['Lu dans','Kinos']],
+  recto:`<div class="art p-sun"></div>`},
+ {id:'strip',name:'Avant-première A · bande de sécurité',why:'Comme sur les billets de concert : une bande holographique fine, guillochée, le titre en micro-lettres. L\'arc-en-ciel y défile avec la souris ; l\'affiche reste intacte.',kind:'Avant-première',cine:1,title:'Dune : Troisième partie',year:2026,seance:'lun. 14 déc. 2026 · 20:00',stars:'★★★★☆',foot:[['Sortie','16 déc. 2026'],['Écart','J-2'],['Durée','2 h 46']],ink:'ink-holo',
+  recto:`<div class="art p-dune"></div><div class="strip"><div class="guil"></div><div class="micro">${'DUNE · TROISIÈME PARTIE · AVANT-PREMIÈRE · '.repeat(6)}</div></div>`},
+ {id:'rholo',name:'Avant-première B · affiche sur métal',why:'Comme une carte « reverse holo » : les lumières de l\'affiche deviennent métal arc-en-ciel, les ombres restent mates. Chaque affiche brille à sa façon.',kind:'Avant-première',cine:1,title:'Dune : Troisième partie',year:2026,seance:'lun. 14 déc. 2026 · 20:00',stars:'★★★★☆',foot:[['Sortie','16 déc. 2026'],['Écart','J-2'],['Durée','2 h 46']],ink:'ink-holo',
+  recto:`<div class="art p-dune"></div><div class="rh"></div><div class="rh lines"></div>`},
+ {id:'dich',name:'Avant-première C · verre dichroïque',why:'Un verre qui change de couleur selon l\'angle : de la couleur de l\'affiche à sa complémentaire. Le verre de Kinos, poussé plus loin ; le plus discret des trois.',kind:'Avant-première',cine:1,title:'Dune : Troisième partie',year:2026,seance:'lun. 14 déc. 2026 · 20:00',stars:'★★★★☆',foot:[['Sortie','16 déc. 2026'],['Écart','J-2'],['Durée','2 h 46']],ink:'ink-dich',
+  recto:`<div class="art p-dune"></div><div class="dich"></div><div class="dich-rim"></div>`},
+ {id:'foil',name:'Jour de sortie · dorure à chaud',why:'Le logo du film frappé en métal sur l\'affiche ; au verso, titre et filets dans le même métal.',kind:'Jour de sortie',cine:1,title:'Avengers: Doomsday',year:2026,seance:'ven. 18 déc. 2026 · 14:15',stars:'★★☆☆☆',ink:'foil',foot:[['Sortie','18 déc. 2026'],['Écart','Jour J'],['Durée','2 h 30']],
+  recto:`<div class="art p-av"></div><div class="scrim"></div><div class="logo foil">AVENGERS<small class="foil">DOOMSDAY</small></div>`},
+ {id:'print',name:'Ressortie · vieux tirage',why:'L\'affiche tirée sur papier baryté, marge blanche, et le voile d\'argent qui gagne les bords des vieilles photos.',kind:'Ressortie',cine:1,title:'Happy Together',year:1997,seance:'sam. 5 déc. 2026 · 18:30',stars:'★★★★½',ink:'ink-sepia',foot:[['Sortie','3 déc. 1997'],['Écart','+29 ans'],['Durée','1 h 36']],
+  recto:`<div class="print"><div class="ph art p-ht"></div><div class="silver"></div><div class="hand"><span>RESSORTIE · 2026</span>Happy Together, 1997</div></div>`},
+ {id:'old',name:'Classique · pellicule ancienne',why:'Image passée, rayures, poussières. Au recto seulement : le verso reste lisible.',kind:'Classique',title:'Taxi Driver',year:1976,seance:'dim. 6 déc. 2026 · 23:40',stars:'★★★★★',foot:[['Début','23:40'],['Durée','1 h 54'],['Lu dans','Kinos']],
+  recto:`<div class="old"><div class="art p-taxi"></div><div class="scr"></div></div>`},
+ {id:'fin',name:'Fin de série · les saisons',why:'Le dernier épisode d\'une série terminée : l\'affiche de chaque saison, côte à côte, poinçonnée une fois.',kind:'Fin de série · S5 É16',title:'Breaking Bad',year:2013,seance:'jeu. 10 déc. 2026 · 21:30',stars:'★★★★★',foot:[['Début','21:30'],['Durée','55 min'],['Lu dans','Kinos']],
+  recto:`<div class="seasons"><div class="s1"></div><div class="s2"></div><div class="s3"></div><div class="s4"></div><div class="s5"></div></div><div class="punch"></div><div class="scrim"></div><div class="tag">Dernier épisode<strong>Felina</strong></div>`},
+ {id:'gilt',name:'Oscarisé · tranche dorée',why:'Lauréat de l\'Oscar du meilleur film (liste déjà embarquée). Une tranche dorée, comme un livre de prestige, et une ligne gravée. Ni statuette ni logo.',kind:'Oscarisé',title:'Parasite',year:2019,seance:'mer. 2 déc. 2026 · 20:45',stars:'★★★★½',ink:'foil',foot:[['Début','20:45'],['Durée','2 h 12'],['Lu dans','Kinos']],
+  recto:`<div class="art p-para"></div><div class="scrim"></div><div class="engr foil">MEILLEUR FILM · 2020</div><div class="gilt"></div>`},
+ {id:'num',name:'Numéro rond · N° 0100',why:'Le 100ᵉ ticket de l\'année. La matière ne change pas : seul le numéro est frappé en grand, en métal. Se cumule avec les autres.',kind:'À la maison',title:'Perfect Days',year:2023,seance:'mar. 15 déc. 2026 · 21:04',stars:'★★★★☆',num:1,foot:[['Début','21:04'],['Durée','2 h 04'],['Lu dans','Jellyfin']],
+  recto:`<div class="art p-days"></div><div class="scrim"></div><div class="tag">N°<strong class="big foil">0100</strong></div>`},
+];
+const art={normal:'p-sun',strip:'p-dune',rholo:'p-dune',dich:'p-dune',foil:'p-av',print:'p-ht',old:'p-taxi',fin:'s2',gilt:'p-para',num:'p-days'};
+const grid=document.getElementById('grid');
+function verso(t){
+  const ink=t.ink||'';
+  const serial=t.num?`<span class="foil" style="font-weight:800;font-size:12px">N° 2026-0100</span>`:'N° 2026-0'+(40+T.indexOf(t)*7);
+  return `<div class="verso"><div class="fr art ${art[t.id]}"></div><div class="gl"></div>
+   <div class="vh"><span class="${ink}">${t.kind}</span><span>${serial}</span></div>
+   <div class="box ${t.ink==='ink-sepia'?'ink-sepia':''}">
+    <div class="t"><span><i class="${ink}">TITRE</i><i class="${ink}">(${t.year})</i></span><strong class="${ink}">${t.title}</strong></div>
+    <div class="row"><em class="${ink}">Séance</em><span>${t.seance}</span></div>
+    <div class="row"><em class="${ink}">Note</em><span class="stars ${ink}">${t.stars}</span></div>
+    ${t.id==='emb'?'<div class="row"><em>Sortie</em><span>il y a 20 ans, jour pour jour</span></div>':''}
+    ${t.id==='fin'?'<div class="row"><em>Série</em><span>5 saisons · 62 épisodes · 2008–2013</span></div>':''}
+    ${t.id==='gilt'?'<div class="row"><em class="foil">Oscar</em><span>Meilleur film, 92ᵉ cérémonie</span></div>':''}
+    <div style="flex:1"></div></div>
+   <div class="foot ${t.ink==='ink-sepia'?'ink-sepia':''}" style="${t.cine?'margin-bottom:6px':''}">${t.foot.map(([l,v])=>`<div><em class="${ink}">${l}</em>${v}</div>`).join('')}</div></div>`;
+}
+T.forEach((t,i)=>{
+  const c=document.createElement('div');c.className='cell';
+  c.innerHTML=`<div class="slot" tabindex="0" data-i="${i}" aria-label="${t.title}, ${t.name}"><div class="tk ${t.cine?'cine':''}"><div class="face"></div><div class="rim"></div>${t.cine||t.id==='old'||t.id==='print'?'<div class="grain"></div>':''}</div><button class="flip" tabindex="-1" data-tip="Retourner  R" aria-label="Retourner">↻</button><div class="ring"></div></div>
+  <div class="cap"><b>${t.name}</b>${t.why}</div>`;
+  grid.appendChild(c);
+  t.el=c.querySelector('.tk');t.v=false;render(t);
+  const slot=c.querySelector('.slot');
+  slot.addEventListener('mousemove',e=>{const r=slot.getBoundingClientRect();t.el.style.setProperty('--x',((e.clientX-r.left)/r.width).toFixed(3));});
+  slot.addEventListener('mouseleave',()=>t.el.style.setProperty('--x',.3));
+  c.querySelector('.flip').addEventListener('click',()=>flip(t));
+  slot.addEventListener('focus',()=>sweep(t,true));slot.addEventListener('blur',()=>sweep(t,false));
+});
+function render(t){
+  t.el.querySelector('.face').innerHTML=t.v?verso(t):t.recto;
+  if(!t.v&&t.id==='emb')emboss(t.el.querySelector('#embsvg'));
+}
+function emboss(svg){
+  // Le tampon : pressé dans l'affiche, il n'a pas d'encre ; une ombre en
+  // haut à gauche, un reflet en bas à droite.
+  const ring=(cls,dx,dy)=>`<g transform="translate(${dx} ${dy})" fill="none" stroke="${cls}">
+    <circle cx="56" cy="56" r="50" stroke-width="2"/><circle cx="56" cy="56" r="36" stroke-width="1"/>
+    <text fill="${cls}" stroke="none"><textPath href="#arc" startOffset="0">1 NOV. 2006 · 1 NOV. 2026 · JOUR POUR JOUR ·</textPath></text>
+    <text x="56" y="54" text-anchor="middle" fill="${cls}" stroke="none" style="font:800 22px Inter,sans-serif">20</text>
+    <text x="56" y="70" text-anchor="middle" fill="${cls}" stroke="none" style="font:700 9px Inter,sans-serif;letter-spacing:.3em">ANS</text></g>`;
+  svg.innerHTML=`<defs><path id="arc" d="M56 56 m-43 0 a43 43 0 1 1 86 0 a43 43 0 1 1 -86 0"/></defs>
+   ${ring('#00000099',-1,-1)}${ring('#ffffff59',1,1)}${ring('#3a2f18',0,0)}`;
+}
+let sweeps=new Map();
+function sweep(t,on){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(!on){cancelAnimationFrame(sweeps.get(t));t.el.style.setProperty('--x',.3);return;}
+  const t0=performance.now();
+  const step=n=>{t.el.style.setProperty('--x',(.5+.5*Math.sin((n-t0)/700)).toFixed(3));sweeps.set(t,requestAnimationFrame(step));};
+  sweeps.set(t,requestAnimationFrame(step));
+}
+function flip(t,to){
+  const target=to===undefined?!t.v:to;if(target===t.v)return;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce){t.v=target;render(t);return;}
+  t.el.classList.add('out');
+  setTimeout(()=>{t.v=target;render(t);t.el.classList.remove('out');t.el.classList.add('pre');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{t.el.classList.remove('pre');t.el.classList.add('in');setTimeout(()=>t.el.classList.remove('in'),260);}));},140);
+}
+document.getElementById('faces').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('#faces button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  T.forEach(t=>flip(t,b.dataset.f==='verso'));
+});
+document.addEventListener('keydown',e=>{
+  const s=document.activeElement.closest?.('.slot');
+  if(e.key==='r'||e.key==='R'){if(s){flip(T[+s.dataset.i]);e.preventDefault();}}
+  if(s&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){
+    const n=document.querySelector(`.slot[data-i="${+s.dataset.i+(e.key==='ArrowRight'?1:-1)}"]`);if(n){n.focus();e.preventDefault();}}
+});
+</script>
+</body></html>
