@@ -1150,6 +1150,9 @@ abstract final class AppHistoryLayout {
   static const giltWidth = 3.0;
   static const roundSize = 30.0;
 
+  /// L'icône du bouton « Relire Letterboxd » de l'historique.
+  static const refreshIcon = 14.0;
+
   /// Le partage des faces (image composée en [storyDesign]) : leur agrandissement
   /// côte à côte, seule, en éventail ; l'éventail au plus [shareFanMax]
   /// séances, sa portée et son angle.

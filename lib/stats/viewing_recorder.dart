@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart';
 import 'package:kinos/letterboxd/letterboxd_providers.dart'
     show letterboxdScopeProvider;
+import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
+    show letterboxdDiarySyncProvider;
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/models/items/movie_model.dart';
@@ -78,6 +82,12 @@ class ViewingRecorder {
 
   final _sessions = <String, ({int startTicks, DateTime at})>{};
 
+  /// Le temps de noter le film sur Letterboxd après l'avoir vu : le journal
+  /// est relu alors, pour que la note et la critique rejoignent le ticket
+  /// sans attendre la relecture habituelle (toutes les 12 h).
+  static const letterboxdDelay = Duration(minutes: 15);
+  Timer? _letterboxd;
+
   void started(String? itemId, int positionTicks) {
     if (itemId == null) return;
     _sessions[itemId] = (startTicks: positionTicks, at: DateTime.now());
@@ -132,6 +142,15 @@ class ViewingRecorder {
       }
     }
     final movie = item is MovieModel;
+    // Letterboxd ne tient que les films. Un second film vu dans le quart
+    // d'heure repousse la relecture : une seule requête pour les deux.
+    if (movie) {
+      _letterboxd?.cancel();
+      _letterboxd = Timer(
+          letterboxdDelay,
+          () =>
+              ref.read(letterboxdDiarySyncProvider.notifier).sync(force: true));
+    }
     await store.add(ViewingEvent(
       identity: movie && meta.tmdbId != null
           ? 'tmdb:movie:${meta.tmdbId}'

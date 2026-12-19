@@ -7,7 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
-    show letterboxdReviewTextProvider;
+    show
+        letterboxdDiarySyncProvider,
+        letterboxdFriendsAccountProvider,
+        letterboxdReviewTextProvider;
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/models/items/images_models.dart';
@@ -426,6 +429,18 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
               ],
             ),
           ),
+          // Relire son journal Letterboxd tout de suite : un film vu au
+          // cinéma et noté en sortant de la salle a son ticket sans
+          // attendre la relecture habituelle.
+          if (ref.watch(letterboxdFriendsAccountProvider).valueOrNull != null)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
+              child: _RefreshChip(
+                  busy: ref.watch(letterboxdDiarySyncProvider),
+                  onTap: () => ref
+                      .read(letterboxdDiarySyncProvider.notifier)
+                      .sync(force: true)),
+            ),
           if (shown.isNotEmpty)
             for (final direction in [-1, 1])
               FocusRing(
@@ -753,6 +768,51 @@ class _FlipButtonState extends State<_FlipButton> {
 }
 
 /// Une puce de filtre.
+/// « Relire Letterboxd » : seulement le flux de son journal, pas les amis.
+class _RefreshChip extends StatelessWidget {
+  const _RefreshChip({required this.busy, required this.onTap});
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        enabled: !busy,
+        child: Tooltip(
+          message: 'Lire tout de suite les films notés sur Letterboxd',
+          child: FocusRing(
+            borderRadius: AppRadii.controlBorder,
+            onActivate: busy ? null : onTap,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.borderStrong),
+                borderRadius: AppRadii.controlBorder,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  SizedBox.square(
+                    dimension: AppHistoryLayout.refreshIcon,
+                    child: busy
+                        ? const CircularProgressIndicator(
+                            strokeWidth: 1.5, color: AppColors.textPrimary)
+                        : const Icon(Icons.refresh_rounded,
+                            size: AppHistoryLayout.refreshIcon,
+                            color: AppColors.textPrimary),
+                  ),
+                  const SizedBox(width: AppSpacing.xxs),
+                  Text(busy ? 'Lecture de Letterboxd…' : 'Relire Letterboxd',
+                      style: AppTypography.meta
+                          .copyWith(color: AppColors.textPrimary)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 class _FilterChip extends StatelessWidget {
   const _FilterChip(this.label, {required this.selected, required this.onTap});
   final String label;
