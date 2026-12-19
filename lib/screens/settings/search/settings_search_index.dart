@@ -164,6 +164,7 @@ List<SettingsSearchEntry> settingsSearchEntries(
       (l10n.anilistTitle, 'anime'),
       (l10n.letterboxdTitle, 'import journal notes'),
       ('Amis Letterboxd', 'notes'),
+      ('Affiches TMDB', 'clé api images partage séance'),
       (OnboardingStrings.replay, OnboardingStrings.replayHint),
       (l10n.settingsLocalUrlTitle, 'adresse serveur réseau'),
       (l10n.incognitoModeLocal, l10n.incognitoModeDesc),

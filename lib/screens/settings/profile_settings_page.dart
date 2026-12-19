@@ -31,6 +31,8 @@ import 'package:kinos/screens/settings/settings_scaffold.dart';
 import 'package:kinos/screens/settings/widgets/home_preferences_editors.dart';
 import 'package:kinos/screens/settings/widgets/password_reset_dialog.dart';
 import 'package:kinos/screens/settings/widgets/seerr_connection_dialog.dart';
+import 'package:kinos/screens/settings/widgets/tmdb_key_dialog.dart';
+import 'package:kinos/services/tmdb_key_store.dart';
 import 'package:kinos/screens/settings/widgets/settings_label_divider.dart';
 import 'package:kinos/screens/settings/widgets/settings_list_group.dart';
 import 'package:kinos/screens/settings/widgets/settings_message_box.dart';
@@ -424,6 +426,13 @@ class _UserSettingsPageState extends ConsumerState<ProfileSettingsPage> with Wid
           label: const Text('Amis Letterboxd'),
           subLabel: const Text('Notes des comptes que vous suivez, sur les fiches des films'),
           onTap: () => showLetterboxdFriendsDialog(context),
+        ),
+        SettingsListTile(
+          label: const Text('Affiches TMDB'),
+          subLabel: Text(ref.watch(tmdbApiKeyProvider).valueOrNull != null
+              ? 'Clé enregistrée : toutes les affiches au partage d\'une séance'
+              : 'Facultatif : toutes les affiches d\'un film hors bibliothèque'),
+          onTap: () => showTmdbKeyDialog(context),
         ),
         const LibraryOrderEditor(),
         SettingsListTile(
