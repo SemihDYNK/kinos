@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Kinos — Refonte des tickets de séance</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  Maquette : refonte des tickets de l'historique (Statistiques › Jour par jour).
+  Trois pistes : A · Le ruban, B · La réplique, C · Le ticket nettoyé.
+  Les affiches sont des dégradés, les couleurs des rubans sont simulées
+  (elles viendraient des vignettes trickplay de Jellyfin), les heures, pauses,
+  critiques et répliques sont inventées.
+  Clavier : 1/2/3 changent de piste, ←/→ déplacent le focus dans la bande.
+  Lien direct : #v=A, #v=B, #v=C
+-->
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0a0a0a;color:#fafafa;font:15px/1.45 Inter,system-ui,sans-serif;padding:20px}
+nav{display:flex;gap:24px;flex-wrap:wrap;align-items:center;max-width:1600px;margin:0 auto 14px}
+.grp{display:flex;gap:4px;padding:4px;border:1px solid #ffffff1c;border-radius:99px}
+nav button{all:unset;cursor:pointer;padding:7px 16px;border-radius:99px;color:#ffffffb0}
+nav button:hover{color:#fff}nav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+nav button[aria-pressed=true]{background:#ffffff22;color:#fff}
+nav .k{color:#8a8a8a;font-size:12px}
+#note{max-width:1600px;margin:16px auto 0;color:#ffffffbf}
+#note p{max-width:95ch;margin-bottom:8px}
+#wrap{max-width:1600px;margin:auto;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:10px}
+#s{width:1920px;height:1080px;position:absolute;transform-origin:0 0;background:#0a0a0a;overflow:hidden}
+.abs{position:absolute}
+
+/* page */
+.rail{position:absolute;z-index:8;left:12px;top:228px;width:68px;height:574px;border-radius:99px;background:#1c1e20cc;border:1px solid #ffffff14;border-top-color:#ffffff38;display:flex;flex-direction:column;align-items:center;gap:30px;padding-top:28px;color:#ffffffa0;font-size:20px}
+.rail b{font:800 30px Inter,sans-serif;color:#fff}
+.rail .on{color:#fff;background:#ffffff1f;border-radius:99px;width:46px;height:46px;display:grid;place-items:center;margin:-11px 0}
+.h1{font-size:64px;font-weight:700;letter-spacing:-.035em;line-height:1}
+.h2{font-size:22px;font-weight:600}.h2 small{font-size:14px;font-weight:400;color:#8a8a8a;margin-left:10px}
+.month{font-size:13px;letter-spacing:.22em;color:#8a8a8a;text-transform:uppercase}
+.kbd{font-size:12px;color:#8a8a8a}.kbd b{font-weight:500;border:1px solid #ffffff30;border-radius:5px;padding:0 5px;margin:0 2px;color:#cfcfcf}
+#band{position:absolute;left:140px;top:300px;right:0;height:600px}
+.fade{position:absolute;top:290px;right:0;width:220px;height:620px;background:linear-gradient(90deg,#0a0a0a00,#0a0a0a);pointer-events:none;z-index:5}
+.cap{position:absolute;font-size:14px;color:#8a8a8a;line-height:1.5;width:380px}.cap b{color:#fafafa;font-weight:600;display:block;font-size:15px;margin-bottom:4px}
+
+/* affiches (dégradés) */
+.art{position:absolute;inset:0;overflow:hidden}
+.dune3{background:radial-gradient(circle at 50% 36%,#f3d9b0 0 8%,#d06a35 9% 13%,#0000 30%),linear-gradient(#120505,#4a150a 48%,#a8461d 70%,#5a1d0b 86%,#1a0805)}
+.dune2{background:radial-gradient(circle at 50% 52%,#fff6df 0 17%,#f6b040 25%,#c4501a 44%,#3a120a 72%),#200805}
+.dune1{background:linear-gradient(#6f7f88,#b9a98d 44%,#b07a44 58%,#6a3b1b 76%,#22140b)}
+.sev{background:radial-gradient(70% 40% at 50% 92%,#0f1d23,#0000),linear-gradient(#eef3f4,#bfd0d4 48%,#6a8a92 72%,#1b2a31)}
+.pdays{background:radial-gradient(60% 30% at 70% 30%,#e6c682aa,#0000),linear-gradient(#0e2626,#1f5a52 48%,#c9a66a 78%,#2a2010)}
+.monte{background:radial-gradient(40% 25% at 50% 30%,#d8b36a99,#0000),linear-gradient(#071418,#123238 40%,#3c3a2a 70%,#0b0b08)}
+
+/* verre commun */
+.tk{position:absolute;border-radius:16px;overflow:hidden;color:#fafafa;outline:none;transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+.tk:hover{transform:translateY(-4px)}
+.tk:focus-visible:after{content:"";position:absolute;inset:0;border-radius:16px;box-shadow:inset 0 0 0 2px #fafafa;z-index:9}
+.tk .fr{position:absolute;inset:-40px;filter:blur(24px) saturate(1.1)}
+.tk .gl{position:absolute;inset:0;background:linear-gradient(hsla(var(--h),50%,26%,.6),hsla(var(--h),45%,14%,.78) 55%,hsla(var(--h),40%,8%,.92))}
+.tk .rim{position:absolute;inset:0;border-radius:16px;border:1.2px solid #ffffff14;border-top-color:#ffffff5c;pointer-events:none;box-shadow:inset 0 -26px 40px -30px hsla(var(--h),70%,75%,.4)}
+.tk .rim:before{content:"";position:absolute;left:8%;top:-1px;width:30%;height:2px;border-radius:2px;background:radial-gradient(closest-side,hsla(var(--h),90%,85%,.95),#0000)}
+.tk.else .gl{background:linear-gradient(#26262ad0,#161618ee 55%,#0e0e10f5)}
+.tk.cine .gl{background:linear-gradient(hsla(var(--h),26%,20%,.9),hsla(var(--h),20%,11%,.96) 55%,hsla(var(--h),18%,7%,.98))}
+.tk.cine .grain{position:absolute;inset:0;background-image:radial-gradient(#ffffff14 .8px,#0000 1px);background-size:3px 3px;pointer-events:none}
+.lab{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#ffffffa8}
+.ttl{font-weight:650;letter-spacing:-.01em;line-height:1.2}
+.stars{letter-spacing:.08em;white-space:nowrap}.stars .off{color:#ffffff38}
+.src{font-size:11px;color:#ffffffbf}
+.quote{line-height:1.5}
+.clamp{display:-webkit-box;-webkit-line-clamp:var(--l);-webkit-box-orient:vertical;overflow:hidden}
+.tag{display:inline-block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;padding:3px 8px;border-radius:99px;border:1px solid #ffffff52}
+
+/* A · ruban */
+.rb{height:430px}
+.rb .strip{position:absolute;left:12px;right:12px;top:12px;height:200px;border-radius:9px;overflow:hidden;background:#0a0a0a}
+.rb .strip canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+.rb .strata{position:absolute;left:12px;right:12px;height:7px;border-radius:3px;overflow:hidden;opacity:.9}
+.rb .strata canvas{width:100%;height:100%;display:block}
+.rb.cine .strip:after{content:"";position:absolute;inset:0;background-image:radial-gradient(#ffffff1c .8px,#0000 1.1px);background-size:3px 3px}
+.rb .head{position:absolute;top:0;bottom:0;width:1px;background:#fafafa;display:none;pointer-events:none}
+.rb .head span{position:absolute;top:6px;left:6px;font-size:11px;white-space:nowrap;background:#0a0a0acc;padding:2px 6px;border-radius:6px}
+.rb .strip:hover .head{display:block}
+.rb .end{position:absolute;top:0;bottom:0;width:0;border-left:1.5px solid #fafafa}
+.rb .end span{position:absolute;bottom:8px;left:6px;font-size:11px;white-space:nowrap;color:#fafafa;text-shadow:0 1px 4px #000}
+.rb .body{position:absolute;left:12px;right:16px;top:226px;bottom:14px;display:grid;grid-template-columns:54px 1fr;column-gap:14px;align-content:start}
+.rb .thumb{position:relative;width:54px;height:81px;border-radius:6px;overflow:hidden;box-shadow:0 6px 16px #0007}
+.rb .meta{min-width:0}
+.rb .ttl{font-size:17px;margin:4px 0 4px}
+.rb .dur{font-size:12px;color:#ffffffbf;margin-top:6px}
+.rb .rev{grid-column:1/3;margin-top:12px;font-size:14px;--l:4}
+.rb.cine:before{content:"";position:absolute;left:0;right:0;bottom:-1px;height:9px;z-index:3;background:conic-gradient(from 135deg at 50% 0,#0a0a0a 90deg,#0000 0) 0 0/12px 9px repeat-x}
+
+/* B, C · tickets verticaux */
+.vt{--cut:350px;height:600px;-webkit-mask:radial-gradient(circle 11px at 0 var(--cut),#0000 96%,#000),radial-gradient(circle 11px at 100% var(--cut),#0000 96%,#000);-webkit-mask-composite:source-in;mask-composite:intersect}
+.vt .win{position:absolute;left:10px;top:10px;right:10px;height:330px;border-radius:10px;overflow:hidden;box-shadow:0 10px 24px #00000059}
+.vt.wide .win{right:auto;width:220px}
+.vt .perf{position:absolute;left:18px;right:18px;top:var(--cut);border-top:2px dashed #ffffff52}
+.vt.cine .perf{border-top:3px dotted #ffffff70}
+.vt.cine:before{content:"";position:absolute;left:0;right:0;bottom:-1px;height:9px;z-index:3;background:conic-gradient(from 135deg at 50% 0,#0a0a0a 90deg,#0000 0) 0 0/12px 9px repeat-x}
+.vt .stub{position:absolute;left:18px;right:18px;top:calc(var(--cut) + 18px);bottom:18px;display:flex;flex-direction:column}
+.vt .date{font-weight:700;letter-spacing:-.02em;font-size:26px;line-height:1;margin:6px 0 6px}
+.vt .ttl{font-size:15px}
+.vt .side{position:absolute;left:250px;right:22px;top:26px;height:300px}
+.vt .side .quote{font-size:15px;--l:9}
+.vt .foot{margin-top:auto}
+/* B */
+.line{font-size:21px;font-weight:300;line-height:1.25;letter-spacing:-.01em;margin-top:12px}
+.line:before{content:"« "}.line:after{content:" »"}
+.line.big{font-size:24px;line-height:1.2}
+.lwhere{font-size:11px;color:#ffffffa8;margin-top:8px}
+.pick{margin-top:14px;border:1px dashed #ffffff52;border-radius:99px;padding:8px 14px;font-size:13px;color:#fafafa;align-self:flex-start}
+/* C */
+.pl{height:2px;background:#ffffff26;border-radius:2px;margin:10px 0 7px;position:relative}
+.pl i{position:absolute;left:0;top:0;bottom:0;background:#fafafa;border-radius:2px}
+.facts{font-size:12px;color:#ffffffd0;line-height:1.5}
+.facts span{color:#ffffff8a}
+</style></head>
+<body>
+<nav>
+ <div class="grp" role="group" aria-label="Piste">
+  <button data-v="A">A · Le ruban <span class="k">1</span></button>
+  <button data-v="B">B · La réplique <span class="k">2</span></button>
+  <button data-v="C">C · Le ticket nettoyé <span class="k">3</span></button>
+ </div>
+</nav>
+<div id="wrap"><div id="s">
+ <div class="rail"><b>K</b><span>⌂</span><span>▦</span><span class="on">◔</span><span>⌕</span><span>⚙</span></div>
+ <div class="abs h1" style="left:140px;top:70px">Statistiques</div>
+ <div class="abs h2" style="left:140px;top:190px">Jour par jour<small>décembre 2026 · 7 séances</small></div>
+ <div class="abs kbd" style="right:60px;top:196px"><b>←</b><b>→</b> parcourir · <b>Entrée</b> ouvrir · <b>Menu</b> partager</div>
+ <div class="abs month" style="left:140px;top:262px">Décembre</div>
+ <div id="band"></div>
+ <div class="fade"></div>
+ <div id="caps"></div>
+</div></div>
+<div id="note"></div>
+
+<script>
+const F={
+ dune3:{t:'Dune : Troisième partie',a:'dune3',h:18,rt:166,
+  k:['#140806','#d0703a','#f0c58a','#3a0f08','#a8461d','#0c0c0e','#e8d0a8','#5a1d0b','#f6b040','#1a0805']},
+ dune2:{t:'Dune : Deuxième partie',a:'dune2',h:24,rt:166,
+  k:['#24120a','#c4501a','#f6b040','#2b2b2b','#e8e8e8','#111','#d08a3a','#40302a','#f3d0a0','#7a3010','#1a0805']},
+ sev4:{t:'Severance · S2 · É4',a:'sev',h:192,rt:54,
+  k:['#dfe8ea','#9fb8be','#e9efe9','#30474e','#cfdcdf','#1b2a31','#f0f3f4','#6a8a92']},
+ sev3:{t:'Severance · S2 · É3',a:'sev',h:192,rt:47,
+  k:['#cfdcdf','#1b2a31','#e9efe9','#6a8a92','#f0f3f4','#30474e','#9fb8be']},
+ dune1:{t:'Dune',a:'dune1',h:30,rt:155,
+  k:['#3a4a52','#6f7f88','#b9a98d','#121212','#b07a44','#d8b680','#6a3b1b','#30383c','#e0c89a','#22140b']},
+ monte:{t:'Le Comte de Monte-Cristo',a:'monte',h:186,rt:178,
+  k:['#123238','#0b0b08','#3c3a2a','#d8b36a','#071418','#5a6a5a','#1c2a2c','#c09a5a','#0a0a0a']},
+ pdays:{t:'Perfect Days',a:'pdays',h:170,rt:124,
+  k:['#0e2626','#1f5a52','#c9a66a','#2a2010']}
+};
+// séances, la plus récente d'abord (fictives)
+const S=[
+ {f:'dune3',venue:'cine',day:'MER.',date:'16 DÉC.',time:'20:15',r:8,src:'Letterboxd',special:'Avant-première · 2 jours avant la sortie',
+  rev:"La dernière heure tient tout le film. On sort de la salle sans parler, et c'est la première fois depuis longtemps qu'un générique se regarde jusqu'au bout.",
+  line:"Il n'y a plus de désert à traverser.",lwhere:'choisie par vous'},
+ {f:'dune2',venue:'home',day:'MAR.',date:'15 DÉC.',time:'21:04',end:'23:58',r:10,src:'Kinos',n:2,watched:[0,166],pauses:[71,118],prev:{venue:'cine',watched:[0,166]},
+  line:"Tu marches sans rythme, ils ne t'entendront pas.",lwhere:'à 2 h 46, dernière réplique avant le générique'},
+ {f:'sev4',venue:'home',day:'LUN.',date:'14 DÉC.',time:'22:31',end:'23:25',watched:[0,54],pauses:[],
+  line:"Le couloir est plus long que la dernière fois.",lwhere:'à 54 min, dernière réplique'},
+ {f:'sev3',venue:'home',day:'LUN.',date:'14 DÉC.',time:'21:40',end:'22:29',watched:[0,47],pauses:[29],
+  line:"Personne ne quitte l'étage avant six heures.",lwhere:'à 29 min, là où vous avez mis pause'},
+ {f:'dune1',venue:'home',day:'SAM.',date:'12 DÉC.',time:'20:47',end:'23:40',r:8,src:'Kinos',watched:[0,155],pauses:[39,88,131],
+  line:"La peur est une petite mort qu'on porte sur soi.",lwhere:'à 1 h 28, votre plus longue pause'},
+ {f:'monte',venue:'home',day:'MAR.',date:'8 DÉC.',time:'21:12',stop:'22:20',watched:[0,68],pauses:[44],
+  line:"Je reviendrai quand ils auront oublié mon nom.",lwhere:'à 1 h 08, là où vous vous êtes arrêté'},
+ {f:'pdays',venue:'else',day:'',date:'5 DÉC.',r:9,src:'Letterboxd',
+  line:null}
+];
+const hm=m=>m>=60?`${Math.floor(m/60)} h ${String(Math.round(m%60)).padStart(2,'0')}`:`${Math.round(m)} min`;
+const stars=r=>{if(r==null)return'';const f=Math.floor(r/2),h=r%2;return`<span class="stars">${'★'.repeat(f)}${h?'½':''}<span class="off">${'★'.repeat(5-f-h)}</span></span>`};
+function rng(seed){let x=seed|0||1;return()=>((x=Math.imul(x^x>>>15,2246822519)^Math.imul(x^x>>>13,3266489917))>>>0)/4294967296}
+const hx=c=>{c=c.replace('#','');if(c.length==3)c=[...c].map(d=>d+d).join('');return[0,2,4].map(i=>parseInt(c.substr(i,2),16))};
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+
+/* Couleurs d'un film dans l'ordre : des plans de durée inégale, chacun
+   pris dans la palette du moment, comme le donneraient les vignettes trickplay. */
+function shots(f){
+ const r=rng([...f.t].reduce((a,c)=>a*31+c.charCodeAt(0),7));const out=[];let t=0;
+ while(t<f.rt){const d=.3+r()*r()*5;const p=t/f.rt*(f.k.length-1);const i=Math.floor(p);
+  let c=mix(hx(f.k[i]),hx(f.k[Math.min(i+1,f.k.length-1)]),p-i);
+  const near=hx(f.k[Math.floor(r()*f.k.length)]);if(r()<.18)c=mix(c,near,.6);
+  const l=.78+r()*.44;c=c.map(v=>Math.min(255,v*l));if(r()<.04)c=[8,8,9];
+  out.push([t,Math.min(f.rt,t+d),c]);t+=d}
+ return out}
+function drawStrip(cv,s,mode){
+ const f=F[s.f],W=cv.width,H=cv.height,g=cv.getContext('2d');
+ if(s.venue=='else'&&mode!=='prev'){ // pas d'images : les couleurs de l'affiche, étirées et floues
+  const gr=g.createLinearGradient(0,0,W,0);f.k.forEach((c,i)=>gr.addColorStop(i/(f.k.length-1),c));
+  g.fillStyle=gr;g.fillRect(0,0,W,H);const v=g.createLinearGradient(0,0,0,H);v.addColorStop(0,'#0a0a0a55');v.addColorStop(.5,'#0000');v.addColorStop(1,'#0a0a0a88');g.fillStyle=v;g.fillRect(0,0,W,H);return}
+ for(const[a,b,c] of shots(f)){g.fillStyle=`rgb(${c.map(Math.round)})`;const x=a/f.rt*W;g.fillRect(Math.floor(x),0,Math.ceil((b-a)/f.rt*W)+1,H)}
+ // lumière douce du haut, comme une vignette réduite
+ const v=g.createLinearGradient(0,0,0,H);v.addColorStop(0,'#ffffff10');v.addColorStop(.6,'#0000');v.addColorStop(1,'#00000040');g.fillStyle=v;g.fillRect(0,0,W,H);
+ const w=s.watched||[0,f.rt];
+ if(w[1]<f.rt){const x=w[1]/f.rt*W;g.fillStyle='#0a0a0ad8';g.fillRect(x,0,W-x,H);
+  g.globalCompositeOperation='saturation';g.fillStyle='#808080';g.fillRect(x,0,W-x,H);g.globalCompositeOperation='source-over'}
+ for(const p of (s.pauses||[])){const x=Math.round(p/f.rt*W);g.fillStyle='#0a0a0a';g.fillRect(x-3,0,5,H)}
+}
+
+function tickA(s,x){
+ const f=F[s.f],w=Math.round(150+f.rt*1.55);
+ const el=document.createElement('div');el.className=`tk rb ${s.venue}`;el.tabIndex=0;
+ el.style.cssText=`left:${x}px;top:${s.prev?0:0}px;width:${w}px;--h:${f.h}`;
+ const lieu={home:`${s.time}–${s.end||s.stop}`,cine:`Au cinéma · ${s.time}`,else:'Ailleurs'}[s.venue];
+ let dur='';
+ if(s.venue=='home'){const wm=s.watched[1]-s.watched[0];dur=wm<f.rt?`${hm(wm)} sur ${hm(f.rt)} · arrêté`:`${hm(f.rt)}${s.pauses.length?` · ${s.pauses.length} pause${s.pauses.length>1?'s':''}`:' d\'une traite'}`}
+ else if(s.venue=='cine')dur=`${hm(f.rt)} · sans pause`;
+ else dur='Notée sur Letterboxd · sans images';
+ el.innerHTML=`<div class="fr art ${f.a}"></div><div class="gl"></div>${s.venue=='cine'?'<div class="grain"></div>':''}
+  <div class="strip" ${s.prev?'style="top:24px;height:188px"':''}><canvas></canvas>${s.watched&&s.watched[1]<f.rt?`<div class="end" style="left:${s.watched[1]/f.rt*100}%"><span>arrêté à ${hm(s.watched[1])}</span></div>`:''}<div class="head"><span></span></div></div>
+  ${s.prev?'<div class="strata" style="top:12px"><canvas></canvas></div>':''}
+  <div class="body"><div class="thumb"><div class="art ${f.a}"></div></div>
+   <div class="meta"><div class="lab">${s.special?s.special:(s.day?s.day+' '+s.date:s.date)} ${s.n?'· 2ᵉ séance':''}</div>
+    <div class="ttl">${f.t}</div><div>${stars(s.r)} ${s.special?`<span class="src">${s.date}</span>`:''}</div>
+    <div class="dur">${lieu} · ${dur}</div></div>
+   ${s.rev?`<div class="quote rev clamp">${s.rev}</div>`:''}</div><div class="rim"></div>`;
+ requestAnimationFrame(()=>{
+  const st=el.querySelector('.strip'),cv=st.querySelector('canvas');cv.width=st.clientWidth;cv.height=st.clientHeight;drawStrip(cv,s);
+  if(s.prev){const sc=el.querySelector('.strata canvas');sc.width=w-24;sc.height=7;drawStrip(sc,{...s,...s.prev,pauses:[]},'prev')}
+  const head=st.querySelector('.head');st.onmousemove=e=>{const b=st.getBoundingClientRect(),p=(e.clientX-b.left)/b.width;head.style.left=p*100+'%';
+   const m=p*f.rt;let t=hm(m);if(s.watched&&m>s.watched[1])t+=' · pas encore vu';head.firstChild.textContent=t}});
+ return[el,w]}
+
+function tickV(s,x,mode){
+ const f=F[s.f],wide=mode=='B'?false:!!s.rev,w=wide?520:250;
+ const el=document.createElement('div');el.className=`tk vt ${s.venue}${wide?' wide':''}`;el.tabIndex=0;
+ el.style.cssText=`left:${x}px;top:0;width:${w}px;--h:${f.h}`;
+ const lab=s.special?s.special.split(' · ')[0]:({home:'À la maison',cine:'Au cinéma',else:'Ailleurs'}[s.venue]+(s.time?' · '+s.time:''));
+ let stub=`<div class="lab">${lab}${s.n?' · 2ᵉ séance':''}</div><div class="date">${s.date}</div><div class="ttl">${f.t}</div><div style="margin-top:4px">${stars(s.r)}</div>`;
+ if(mode=='B'){
+  if(s.line)stub+=`<div class="line${!s.r?' big':''}">${s.line}</div><div class="lwhere">${s.lwhere}</div>`;
+  else stub+=`<div class="pick">Choisir une réplique</div><div class="lwhere">Séance notée sur Letterboxd : pas de film à lire.</div>`;
+ }else{
+  let facts='',pl='';
+  if(s.venue=='home'){const wm=s.watched[1];pl=`<div class="pl"><i style="width:${wm/f.rt*100}%"></i></div>`;
+   facts=wm<f.rt?`${hm(wm)} vues sur ${hm(f.rt)}<br><span>arrêté à ${s.stop}</span>`:`${hm(f.rt)} · fini à ${s.end}<br><span>${s.pauses.length?s.pauses.length+' pause'+(s.pauses.length>1?'s':''):'d\'une traite'}</span>`}
+  else if(s.venue=='cine'){facts=`${hm(f.rt)} · séance de ${s.time}<br><span>${s.special.split(' · ')[1]||''}</span>`}
+  else facts=`Notée le ${s.date.toLowerCase()}<br><span>lieu et heure inconnus</span>`;
+  stub+=`<div class="foot">${pl}<div class="facts">${facts}</div>${s.src?`<div class="src" style="margin-top:6px">Note : ${s.src}</div>`:''}</div>`;
+ }
+ el.innerHTML=`<div class="fr art ${f.a}"></div><div class="gl"></div>${s.venue=='cine'?'<div class="grain"></div>':''}
+  <div class="win"><div class="art ${f.a}" ${s.venue=='else'?'style="filter:saturate(.55) brightness(.85)"':''}></div></div>
+  ${wide?`<div class="side"><div class="lab">Critique</div><div class="quote clamp" style="margin-top:10px">« ${s.rev} »</div></div>`:''}
+  <div class="perf"></div><div class="stub">${stub}</div><div class="rim"></div>`;
+ return[el,w]}
+
+const CAPS={
+ A:[['Le vrai code-barres','Chaque colonne du ruban est une image du film, du début au générique. À la maison, ce qui n’a pas été vu s’éteint ; les pauses font des fentes. Survolez un ruban : la tête de lecture donne l’instant.'],
+    ['La largeur, c’est la durée','Un épisode est étroit, un film de trois heures est long. La période se lit sans un chiffre. La critique passe sous le ruban, le ticket ne double plus.'],
+    ['Trois sortes sans étiquette','Au cinéma : ruban entier, sans fente, grain et bas déchiré. Ailleurs : pas d’images, les couleurs de l’affiche étirées. Revu : la séance d’avant en strate fine au-dessus.']],
+ B:[['Une ligne du film','Le talon cite le sous-titre affiché là où vous vous êtes arrêté, à votre plus longue pause, ou la dernière réplique avant le générique. Le code-barres et le numéro disparaissent.'],
+    ['Au cinéma, vous choisissez','Kinos n’a rien lu : la réplique se choisit dans les sous-titres du film, comme le passage choisi du partage. Ailleurs, le bouton reste en pointillés.'],
+    ['Limite','Il faut un fichier de sous-titres et une demande au serveur par séance. Répliques inventées pour la maquette.']],
+ C:[['La forme validée','Matières, perforation, bas déchiré et critique en double largeur restent tels que validés les 17 et 18 décembre.'],
+    ['Un pied qui dit vrai','Le faux code-barres et le « N° » sont retirés. À leur place : la durée vue, l’heure de fin, les pauses, et un trait blanc pour ce qui a été vu (jamais teint).'],
+    ['La piste sûre','Le moins de travail, le moins de surprise : pas de nouvelle donnée, sauf les pauses.']]
+};
+const NOTE={
+ A:'<p><b>A · Le ruban</b> (recommandée). Les couleurs viendraient des vignettes trickplay de Jellyfin, calculées une fois par film et gardées en base (migration Drift) ; sans trickplay, repli sur les couleurs de l’affiche. Les pauses demandent un ajout à <code>viewing_recorder.dart</code>.</p>',
+ B:'<p><b>B · La réplique</b>. La forme du ticket ne change pas ; le talon devient une citation. Sur une séance sans critique, la réplique prend la place en grand.</p>',
+ C:'<p><b>C · Le ticket nettoyé</b>. Rien de neuf à concevoir : le pied du billet affiche ce que le journal sait déjà.</p>'
+};
+
+function render(v){
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==v));
+ const band=document.getElementById('band');band.innerHTML='';band.style.transform='';let x=0;
+ for(const s of S){const[el,w]=v=='A'?tickA(s,x):tickV(s,x,v);band.appendChild(el);x+=w+16}
+ document.getElementById('caps').innerHTML=CAPS[v].map((c,i)=>`<div class="cap" style="left:${140+i*430}px;top:${v=='A'?780:940}px"><b>${c[0]}</b>${c[1]}</div>`).join('');
+ document.getElementById('note').innerHTML=NOTE[v];
+ history.replaceState(null,'','#v='+v);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>render(b.dataset.v));
+addEventListener('keydown',e=>{
+ if(['1','2','3'].includes(e.key))render('ABC'[+e.key-1]);
+ if(e.key=='ArrowRight'||e.key=='ArrowLeft'){const t=[...document.querySelectorAll('#band .tk')];let i=t.indexOf(document.activeElement);
+  i=i<0?0:Math.max(0,Math.min(t.length-1,i+(e.key=='ArrowRight'?1:-1)));t[i].focus();
+  const band=document.getElementById('band');const off=t[i].offsetLeft;band.style.transform=`translateX(${-Math.max(0,off-900)}px)`;band.style.transition='transform .24s cubic-bezier(.2,.8,.2,1)';e.preventDefault()}
+});
+function fit(){const w=document.getElementById('wrap');document.getElementById('s').style.transform=`scale(${w.clientWidth/1920})`}
+addEventListener('resize',fit);fit();
+render((location.hash.match(/v=([ABC])/)||[])[1]||'A');
+</script>
+</body></html>
