@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:kinos/screens/shared/classic/startup_aurora.dart';
 import 'package:kinos/screens/shared/wordmark_letters.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/screens/shared/kinos_mark_geometry.dart';
 
 /// The signature's three original paths, assembled without changing the brand.
 class StartupMark extends StatelessWidget {
@@ -55,28 +56,9 @@ class _StartupMarkPainter extends CustomPainter {
   static const _extent = 256.0;
   // Bord gauche de la hampe du K.
   static const _kLeft = 20.0;
-  static final _parts = <Path>[
-    Path()..addRect(const Rect.fromLTRB(20, 26, 80, 230)),
-    Path()
-      ..moveTo(80, 123)
-      ..cubicTo(118, 80, 124, 15, 198, 15)
-      ..lineTo(239, 15)
-      ..lineTo(168, 95)
-      ..cubicTo(145, 123, 113, 123, 80, 123)
-      ..close(),
-    Path()
-      ..moveTo(80, 133)
-      ..cubicTo(118, 176, 124, 241, 198, 241)
-      ..lineTo(239, 241)
-      ..lineTo(168, 161)
-      ..cubicTo(145, 133, 113, 133, 80, 133)
-      ..close(),
-  ];
+  static final _parts = KinosMarkGeometry.parts;
   static final _metrics = _parts.map((p) => p.computeMetrics().first).toList();
-  static final _signature = Path()
-    ..addPath(_parts[0], Offset.zero)
-    ..addPath(_parts[1], Offset.zero)
-    ..addPath(_parts[2], Offset.zero);
+  static final _signature = KinosMarkGeometry.signature;
 
   @override
   void paint(Canvas canvas, Size size) {
