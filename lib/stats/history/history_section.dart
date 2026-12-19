@@ -118,8 +118,7 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
   // À la maison (lue dans Kinos ou Jellyfin, ou choisie) : rien à deviner.
   final venue = !home
       ? venueOf(event, chosen: chosen[event.key], release: film?.release)
-      : doubtful &&
-              venueOf(event, release: film?.release) == SeanceVenue.cinema
+      : doubtful && venueOf(event, release: film?.release) == SeanceVenue.cinema
           ? SeanceVenue.cinema
           : SeanceVenue.home;
   // La fin d'une série terminée : son dernier épisode.
@@ -138,7 +137,13 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
       classicOf(event, release: film?.release, year: event.year),
     oscarOf(event, original: item?.originalTitle),
   ]);
+  // Le ticket de fin de série porte la note de la série entière : un
+  // épisode n'a pas de note à lui.
+  final seriesRating = isFinale
+      ? ref.watch(kinosRatingsProvider)[finale.ratingIdentity]?.value
+      : null;
   final resolved = seance.copyWith(
+      rating: seriesRating,
       venue: venue,
       special: special?.$1,
       specialDetail: special?.$2,

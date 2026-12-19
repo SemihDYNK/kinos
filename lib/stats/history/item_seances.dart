@@ -68,6 +68,70 @@ class ItemSeancesSection extends ConsumerWidget {
   }
 }
 
+/// « Fin de série » sur la page d'une série terminée : le ticket du dernier
+/// épisode, avec la note de la série entière. Rien si la série n'est pas
+/// terminée, ou si son dernier épisode n'a pas été vu.
+class SeriesFinaleSection extends ConsumerWidget {
+  const SeriesFinaleSection(
+      {required this.series, required this.padding, super.key});
+
+  final ItemBaseModel series;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final events = ref.watch(viewingEventsProvider).valueOrNull;
+    final finale = ref.watch(seriesFinaleProvider(series.id)).valueOrNull;
+    if (events == null || events.isEmpty || finale == null) {
+      return const SizedBox.shrink();
+    }
+    final all = watchSeances(ref, events);
+    final name = series.name.trim().toLowerCase();
+    final seances = [
+      for (final s in all)
+        if (!s.event.isMovie &&
+            s.event.season == finale.season &&
+            s.event.episode == finale.episode &&
+            s.event.seriesTitle?.trim().toLowerCase() == name)
+          s,
+    ];
+    if (seances.isEmpty) return const SizedBox.shrink();
+    final serials = seanceSerials(all);
+    final chosen = ref.watch(seanceVenuesProvider).valueOrNull ?? const {};
+    final text = Theme.of(context).textTheme;
+    return AppearIn(
+      child: Padding(
+        padding: padding.copyWith(top: AppSpacing.xl, bottom: 0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Fin de série',
+                style: text.titleSmall?.copyWith(color: AppColors.textPrimary)),
+            const SizedBox(height: AppSpacing.sm),
+            SeancePile(
+              count: seances.length,
+              builder: (i) => SeanceTile(
+                key: ValueKey(seances[i].id),
+                seance: seances[i],
+                serial: serials[seances[i].id],
+                items: const {},
+                chosen: chosen,
+                revealOnFocus: false,
+                onOpen: () => showSeanceShare(context,
+                    seances: seances,
+                    index: i,
+                    items: const {},
+                    serials: serials),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Les tickets en pile : au repos, les plus anciens dépassent derrière le
 /// plus récent, un peu de biais ; au survol ou au focus, ils s'étalent
 /// côte à côte. Un seul mouvement, d'un bout à l'autre : la zone survolée

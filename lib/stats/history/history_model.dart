@@ -130,6 +130,7 @@ class Seance {
     String? specialDetail,
     DateTime? release,
     int? runtimeMinutes,
+    int? rating,
     bool clearSpecial = false,
   }) =>
       Seance(
@@ -139,7 +140,7 @@ class Seance {
         special: clearSpecial ? null : special ?? this.special,
         specialDetail:
             clearSpecial ? null : specialDetail ?? this.specialDetail,
-        rating: rating,
+        rating: rating ?? this.rating,
         review: review,
         playedAt: playedAt,
         release: release ?? this.release,

@@ -3,6 +3,7 @@ import 'package:kinos/ratings/kinos_rating_button.dart';
 import 'package:kinos/ratings/kinos_ratings.dart' show ratingIdentity;
 import 'package:kinos/upcoming/upcoming_follow_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:kinos/stats/history/item_seances.dart';
 import 'package:kinos/stats/watch_date/watch_date_menu.dart';
 
 import 'package:auto_route/auto_route.dart';
@@ -290,6 +291,9 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                     ),
                   ),
                 ),
+              // Le ticket du dernier épisode d'une série terminée.
+              SliverToBoxAdapter(
+                  child: SeriesFinaleSection(series: item, padding: padding)),
               if (details.overview.people.isNotEmpty || info.isNotEmpty)
                 SliverPadding(
                   padding: const EdgeInsets.only(top: AppSpacing.xl),

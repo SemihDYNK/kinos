@@ -21,6 +21,7 @@ import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/seerr_api_provider.dart';
 import 'package:kinos/providers/theme/palette_service_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/services/tmdb_key_store.dart';
 
 import 'package:kinos/theme/app_theme.dart';
@@ -305,10 +306,16 @@ final seanceTintProvider = FutureProvider.autoDispose
 /// dernier épisode). Null si la série continue. Une fois par série.
 class SeriesFinale {
   const SeriesFinale(
-      {required this.season, required this.episode, required this.posters});
+      {required this.season,
+      required this.episode,
+      required this.posters,
+      required this.ratingIdentity});
   final int season;
   final int episode;
   final List<ImageData> posters;
+
+  /// L'identité de la note de la série entière (celle de sa fiche).
+  final String ratingIdentity;
 }
 
 final seriesFinaleProvider = FutureProvider.autoDispose
@@ -345,7 +352,12 @@ final seriesFinaleProvider = FutureProvider.autoDispose
       SeasonModel.fromBaseDto(dto, ref).images?.primary,
   ].nonNulls.toList();
   ref.keepAlive();
-  return SeriesFinale(season: last.$1, episode: last.$2, posters: posters);
+  return SeriesFinale(
+      season: last.$1,
+      episode: last.$2,
+      posters: posters,
+      ratingIdentity: ratingIdentity(
+          movie: false, tmdbId: series.overview.tmdbId, jellyfinId: seriesId));
 });
 
 extension on (int, int) {
