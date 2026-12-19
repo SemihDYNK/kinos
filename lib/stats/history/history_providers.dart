@@ -52,6 +52,10 @@ final seanceVenueStoreProvider = Provider.autoDispose<SeanceVenueStore?>((ref) {
           scope.replaceFirst('letterboxd:', 'kinos:'));
 });
 
+/// Les séances dont le ticket montre son verso ; les autres montrent le
+/// recto, l'affiche (par défaut). Le temps de la session seulement.
+final flippedSeancesProvider = StateProvider<Set<String>>((ref) => const {});
+
 final seanceVenuesProvider =
     FutureProvider.autoDispose<Map<String, SeanceVenue>>((ref) async =>
         await ref.watch(seanceVenueStoreProvider)?.all() ?? const {});

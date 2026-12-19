@@ -6,10 +6,8 @@ import 'package:intl/intl.dart';
 
 import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
     show letterboxdReviewTextProvider;
-import 'package:kinos/letterboxd/friends/letterboxd_reviews.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/images_models.dart';
-import 'package:kinos/ratings/kinos_rating_button.dart' show StarRow;
 import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/palette_service.dart' show MeshZone;
@@ -471,6 +469,21 @@ class SeanceTile extends ConsumerWidget {
     SingleActivator(LogicalKeyboardKey.f10, shift: true),
   ];
 
+  /// Retourne le ticket : du recto (l'affiche) au verso, et retour.
+  void _flip(WidgetRef ref) => ref.read(flippedSeancesProvider.notifier).update(
+      (ids) => ids.contains(seance.id)
+          ? ({...ids}..remove(seance.id))
+          : {...ids, seance.id});
+
+  /// La critique entière : le ticket se retourne côté verso (c'est lui qui
+  /// grandit, et lui qui revient), puis s'agrandit pour la lire.
+  void _read(BuildContext context, WidgetRef ref, SeanceVisual visual) {
+    ref
+        .read(flippedSeancesProvider.notifier)
+        .update((ids) => {...ids, seance.id});
+    showSeanceReview(context, visual, serial: serial);
+  }
+
   Future<void> _setVenue(WidgetRef ref, SeanceVenue? venue) async {
     await ref.read(seanceVenueStoreProvider)?.set(seance.id, venue);
     ref.invalidate(seanceVenuesProvider);
@@ -482,6 +495,7 @@ class SeanceTile extends ConsumerWidget {
     final item = visual.item;
     final review = s.review;
     final manual = chosen.containsKey(s.id);
+    final flipped = ref.read(flippedSeancesProvider).contains(s.id);
     PopupMenuItem<VoidCallback> line(String label, VoidCallback action,
             {String? key, bool checked = false}) =>
         PopupMenuItem<VoidCallback>(
@@ -506,12 +520,14 @@ class SeanceTile extends ConsumerWidget {
           minWidth: AppMenu.minWidth, maxWidth: AppMenu.maxWidth),
       items: [
         line('Ouvrir et partager le ticket', onOpen, key: 'Entrée'),
+        line(
+            flipped ? 'Montrer le recto' : 'Montrer le verso', () => _flip(ref),
+            key: 'R'),
         if (item != null && showFiche)
           line('Ouvrir la fiche', () => item.navigateTo(context, ref: ref),
               key: 'F'),
         if (review != null)
-          line('Lire la critique', () => showSeanceReview(context, s),
-              key: 'L'),
+          line('Lire la critique', () => _read(context, ref, visual), key: 'L'),
         const PopupMenuDivider(height: 3),
         for (final venue in SeanceVenue.values)
           line(
@@ -537,7 +553,24 @@ class SeanceTile extends ConsumerWidget {
         Size(AppHistoryLayout.ticketWidth, AppHistoryLayout.ticketHeight);
     final item = visual.item;
     void fiche() => item?.navigateTo(context, ref: ref);
-    void read() => showSeanceReview(context, s);
+    void read() => _read(context, ref, visual);
+    final verso =
+        ref.watch(flippedSeancesProvider.select((ids) => ids.contains(s.id)));
+    SeanceTicket face(TicketLayout layout) => SeanceTicket(
+          seance: s,
+          tint: visual.tint,
+          zones: visual.zones,
+          image: visual.image,
+          originalTitle: item?.originalTitle,
+          layout: layout,
+          size: size,
+          serial: serial,
+          review: review?.excerpt,
+          more: review != null &&
+              (review.truncated ||
+                  review.excerpt.length > AppHistoryLayout.longReview),
+          onMore: read,
+        );
     void atTicket() {
       final box = context.findRenderObject() as RenderBox?;
       if (box == null || !box.hasSize) return;
@@ -549,6 +582,7 @@ class SeanceTile extends ConsumerWidget {
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyP): onOpen,
+        const SingleActivator(LogicalKeyboardKey.keyR): () => _flip(ref),
         if (item != null && showFiche)
           const SingleActivator(LogicalKeyboardKey.keyF): fiche,
         if (review != null)
@@ -592,21 +626,10 @@ class SeanceTile extends ConsumerWidget {
                 child: Hero(
                   tag: seanceHeroTag(s),
                   flightShuttleBuilder: seanceHeroShuttle,
-                  child: SeanceTicket(
-                    seance: s,
-                    tint: visual.tint,
-                    zones: visual.zones,
-                    image: visual.image,
-                    originalTitle: item?.originalTitle,
-                    layout: TicketLayout.verso,
-                    size: size,
-                    serial: serial,
-                    review: review?.excerpt,
-                    more: review != null &&
-                        (review.truncated ||
-                            review.excerpt.length >
-                                AppHistoryLayout.longReview),
-                    onMore: read,
+                  child: TicketFlip(
+                    verso: verso,
+                    recto: face(TicketLayout.recto),
+                    back: face(TicketLayout.verso),
                   ),
                 ),
               ),
@@ -655,66 +678,126 @@ class _FilterChip extends StatelessWidget {
       );
 }
 
-/// La critique entière, dans une fenêtre de verre.
-Future<void> showSeanceReview(BuildContext context, Seance seance) {
-  final review = seance.review;
-  if (review == null) return Future.value();
-  return showDialog<void>(
-    context: context,
-    builder: (context) => GlassDialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-            maxWidth: AppHistoryLayout.sharePanelWidth * 1.6),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: _ReviewBody(seance: seance, review: review),
-        ),
-      ),
-    ),
-  );
+/// La critique entière : le ticket de la bande grandit (héros) jusqu'à la
+/// fenêtre de lecture, son verso agrandi, la critique qui défile dans sa
+/// case. Échap, un clic à côté ou « Fermer » le renvoie à sa place.
+Future<void> showSeanceReview(BuildContext context, SeanceVisual visual,
+    {String? serial}) {
+  if (visual.seance.review == null) return Future.value();
+  final motion = AppMotion.enabled(context);
+  return Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
+    opaque: false,
+    barrierColor: AppColors.scrim.withValues(alpha: .6),
+    transitionDuration: motion ? AppDurations.pageSwap : Duration.zero,
+    reverseTransitionDuration: motion ? AppDurations.selection : Duration.zero,
+    pageBuilder: (_, __, ___) => _SeanceReader(visual: visual, serial: serial),
+    // Le bouton se fond ; le ticket vole (héros).
+    transitionsBuilder: (_, animation, __, child) => FadeTransition(
+        opacity: CurvedAnimation(
+            parent: animation,
+            curve: AppMotion.enterCurve,
+            reverseCurve: AppMotion.exitCurve),
+        child: child),
+  ));
 }
 
-class _ReviewBody extends ConsumerWidget {
-  const _ReviewBody({required this.seance, required this.review});
-  final Seance seance;
-  final LetterboxdReview review;
+class _SeanceReader extends ConsumerStatefulWidget {
+  const _SeanceReader({required this.visual, this.serial});
+  final SeanceVisual visual;
+  final String? serial;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final text = ref.watch(letterboxdReviewTextProvider(review));
-    final theme = Theme.of(context).textTheme;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(seanceTitle(seance.event), style: theme.headlineSmall),
-        const SizedBox(height: AppSpacing.xxs),
-        Row(children: [
-          if (seance.rating case final rating?) ...[
-            StarRow(value: rating),
-            const SizedBox(width: AppSpacing.sm),
-          ],
-          Text(
-              'Letterboxd · ${DateFormat('d MMMM y', 'fr').format(seance.event.at)}',
-              style:
-                  AppTypography.meta.copyWith(color: AppColors.textSecondary)),
-        ]),
-        const SizedBox(height: AppSpacing.lg),
-        Flexible(
-          child: SingleChildScrollView(
-            child: Text(text.valueOrNull ?? review.excerpt,
-                style: AppTypography.body.copyWith(height: 1.6)),
+  ConsumerState<_SeanceReader> createState() => _SeanceReaderState();
+}
+
+class _SeanceReaderState extends ConsumerState<_SeanceReader> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Les flèches et les pages font défiler la critique.
+  void _by(double lines) {
+    if (!_scroll.hasClients) return;
+    final p = _scroll.position;
+    final to = (p.pixels + lines * AppHistoryLayout.versoReview * 1.5)
+        .clamp(p.minScrollExtent, p.maxScrollExtent);
+    if (AppMotion.enabled(context)) {
+      _scroll.animateTo(to,
+          duration: AppDurations.hover, curve: AppMotion.enterCurve);
+    } else {
+      _scroll.jumpTo(to);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visual = widget.visual;
+    final s = visual.seance;
+    final review = s.review!;
+    final text = ref.watch(letterboxdReviewTextProvider(review)).valueOrNull ??
+        review.excerpt;
+    const base =
+        Size(AppHistoryLayout.ticketWidth, AppHistoryLayout.ticketHeight);
+    final screen = MediaQuery.sizeOf(context);
+    final height = (screen.height * AppHistoryLayout.readerHeight)
+        .clamp(base.height, base.height * AppHistoryLayout.readerMaxScale)
+        .toDouble();
+    final size = Size(height * base.width / base.height, height);
+    void close() => Navigator.of(context).pop();
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): close,
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () => _by(3),
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () => _by(-3),
+        const SingleActivator(LogicalKeyboardKey.pageDown): () => _by(15),
+        const SingleActivator(LogicalKeyboardKey.pageUp): () => _by(-15),
+      },
+      child: GestureDetector(
+        // Un clic à côté du ticket le renvoie à sa place.
+        behavior: HitTestBehavior.opaque,
+        onTap: close,
+        child: Center(
+          child: GestureDetector(
+            onTap: () {},
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Hero(
+                tag: seanceHeroTag(s),
+                flightShuttleBuilder: seanceHeroShuttle,
+                child: SizedBox.fromSize(
+                  size: size,
+                  child: FittedBox(
+                    child: SizedBox.fromSize(
+                      size: base,
+                      child: SeanceTicket(
+                        seance: s,
+                        tint: visual.tint,
+                        zones: visual.zones,
+                        image: visual.image,
+                        originalTitle: visual.item?.originalTitle,
+                        layout: TicketLayout.verso,
+                        size: base,
+                        serial: widget.serial,
+                        review: text,
+                        fullReview: true,
+                        reviewScroll: _scroll,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextButton(
+                  autofocus: true,
+                  onPressed: close,
+                  child: const Text('Fermer (Échap)')),
+            ]),
           ),
         ),
-        const SizedBox(height: AppSpacing.lg),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-              autofocus: true,
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Fermer (Échap)')),
-        ),
-      ],
+      ),
     );
   }
 }

@@ -1049,6 +1049,18 @@ abstract final class AppHistoryLayout {
   static const versoReview = 11.5;
   static const versoTitleLines = 2;
 
+  /// Le retournement d'un ticket : la face sort (accélère), puis l'autre
+  /// entre (décélère) ; jamais les deux à la fois. La perspective de la
+  /// rotation.
+  static const flipOut = Duration(milliseconds: 140);
+  static const flipIn = Duration(milliseconds: 240);
+  static const flipPerspective = .0012;
+
+  /// La critique entière : le ticket grandit jusqu'à cette part de la
+  /// hauteur de la fenêtre, sans dépasser [readerMaxScale] fois sa taille.
+  static const readerHeight = .86;
+  static const readerMaxScale = 2.2;
+
   /// Écart entre deux tickets ; colonne du nom du mois.
   static const gap = 24.0;
   static const monthColumn = 28.0;

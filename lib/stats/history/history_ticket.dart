@@ -14,6 +14,10 @@ import 'history_model.dart';
 
 /// La mise en page d'un ticket.
 enum TicketLayout {
+  /// Le recto, dans la bande : l'affiche en plein cadre, avec la matière
+  /// de la séance. La face montrée par défaut.
+  recto,
+
   /// Le verso, dans la bande : une grille fixe (titre, séance, réalisation,
   /// distribution, note, critique), la même pour toutes les séances ; sous
   /// la perforation, la ligne du lieu.
@@ -99,11 +103,16 @@ class _Lines extends CustomPainter {
       {required this.cut,
       required this.torn,
       required this.dotted,
+      this.perforated = true,
       required this.highlight,
       required this.strong});
   final double cut;
   final bool torn;
   final bool dotted;
+
+  /// La perforation dessinée (le recto n'en a pas : l'affiche reste
+  /// entière).
+  final bool perforated;
   final Color highlight;
 
   /// Le métal satiné : un liseré plus franc.
@@ -144,6 +153,7 @@ class _Lines extends CustomPainter {
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
     const inset = AppHistoryLayout.stubInset;
+    if (!perforated) return;
     if (dotted) {
       for (var x = inset;
           x < size.width - inset;
@@ -168,6 +178,7 @@ class _Lines extends CustomPainter {
       old.cut != cut ||
       old.torn != torn ||
       old.dotted != dotted ||
+      old.perforated != perforated ||
       old.highlight != highlight ||
       old.strong != strong;
 }
@@ -454,6 +465,8 @@ class SeanceTicket extends StatefulWidget {
     this.reviewCut = false,
     this.showPlace = true,
     this.more = false,
+    this.fullReview = false,
+    this.reviewScroll,
     this.onMore,
     this.followMouse = true,
     this.imageAlignment = Alignment.center,
@@ -494,6 +507,14 @@ class SeanceTicket extends StatefulWidget {
   /// « Lire la suite » sous la critique.
   final bool more;
 
+  /// La critique entière, qui défile dans sa case (le ticket agrandi pour
+  /// la lire).
+  final bool fullReview;
+
+  /// Le défilement de la critique entière (les flèches du clavier le
+  /// mènent).
+  final ScrollController? reviewScroll;
+
   /// Un clic sur « Lire la suite ».
   final VoidCallback? onMore;
 
@@ -529,7 +550,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
       _cinema || s.special == SeanceSpecial.classic ? s.special : null;
 
   TicketMetrics get _m => switch (widget.layout) {
-        TicketLayout.verso => AppHistoryLayout.verso,
+        TicketLayout.recto || TicketLayout.verso => AppHistoryLayout.verso,
         TicketLayout.story => AppHistoryLayout.story,
         TicketLayout.letter => AppHistoryLayout.letter,
       };
@@ -899,6 +920,22 @@ class _SeanceTicketState extends State<SeanceTicket> {
     ];
   }
 
+  /// Le recto sans affiche : la teinte, et le titre en grand.
+  Widget _rectoFallback() => ColoredBox(
+        color: widget.tint,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Text(seanceTitle(s.event).toUpperCase(),
+                textAlign: TextAlign.center,
+                style: AppTypography.cardTitle.copyWith(
+                    fontSize: AppHistoryLayout.versoTitle * 1.6,
+                    letterSpacing: AppHistoryLayout.versoTitle * .16,
+                    color: AppColors.textPrimary)),
+          ),
+        ),
+      );
+
   /// La date de la séance, en clair : « mar. 15 déc. 2026 · 21:04 ».
   String _seanceLine() {
     final at = s.event.at;
@@ -1107,7 +1144,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
               ]),
             ),
             line(),
-            row('Séance', text(_seanceLine())),
+            row('Séance', text(_seanceLine(), lines: 2)),
             if (e.directors.isNotEmpty) ...[
               line(),
               row('Réalisation', text(e.directors.join(', '))),
@@ -1145,23 +1182,32 @@ class _SeanceTicketState extends State<SeanceTicket> {
                       children: [
                         Text('CRITIQUE', style: _label(alpha: .65)),
                         const SizedBox(height: AppSpacing.xxs),
-                        Expanded(
-                          child: LayoutBuilder(builder: (context, c) {
-                            // Autant de lignes que la case en tient.
-                            final probe = TextPainter(
-                                text: TextSpan(text: 'A', style: _reviewStyle),
-                                textDirection: ui.TextDirection.ltr,
-                                textScaler: MediaQuery.textScalerOf(context))
-                              ..layout();
-                            final lines = math.max(
-                                1, (c.maxHeight / probe.height).floor());
-                            probe.dispose();
-                            return Align(
-                                alignment: Alignment.topLeft,
-                                child: _review(review, maxLines: lines));
-                          }),
-                        ),
-                        if (widget.more) ...[
+                        if (widget.fullReview)
+                          Expanded(
+                            child: SingleChildScrollView(
+                              controller: widget.reviewScroll,
+                              child: Text(review, style: _reviewStyle),
+                            ),
+                          )
+                        else
+                          Expanded(
+                            child: LayoutBuilder(builder: (context, c) {
+                              // Autant de lignes que la case en tient.
+                              final probe = TextPainter(
+                                  text:
+                                      TextSpan(text: 'A', style: _reviewStyle),
+                                  textDirection: ui.TextDirection.ltr,
+                                  textScaler: MediaQuery.textScalerOf(context))
+                                ..layout();
+                              final lines = math.max(
+                                  1, (c.maxHeight / probe.height).floor());
+                              probe.dispose();
+                              return Align(
+                                  alignment: Alignment.topLeft,
+                                  child: _review(review, maxLines: lines));
+                            }),
+                          ),
+                        if (widget.more && !widget.fullReview) ...[
                           const SizedBox(height: AppSpacing.xxs),
                           _moreLink(),
                         ],
@@ -1219,9 +1265,9 @@ class _SeanceTicketState extends State<SeanceTicket> {
   Widget build(BuildContext context) {
     final size = widget.size;
     final torn = _cinema;
-    final cut = widget.layout == TicketLayout.verso
-        ? versoCut(size, torn: torn)
-        : widget.cut;
+    final face = widget.layout == TicketLayout.recto ||
+        widget.layout == TicketLayout.verso;
+    final cut = face ? versoCut(size, torn: torn) : widget.cut;
     final image = widget.image;
     final layout = widget.layout;
     final hsl = HSLColor.fromColor(widget.tint);
@@ -1237,8 +1283,12 @@ class _SeanceTicketState extends State<SeanceTicket> {
         child: ClipPath(
           clipper: _TicketClip(cut, torn),
           child: Stack(fit: StackFit.expand, children: [
+            // Le recto : l'affiche en plein cadre, rien par-dessus que la
+            // matière de la séance.
+            if (layout == TicketLayout.recto)
+              image != null ? _picture(image) : _rectoFallback()
             // L'image floutée sous le verre.
-            if (image != null)
+            else if (image != null)
               ImageFiltered(
                 imageFilter: ui.ImageFilter.blur(
                     sigmaX: AppHistoryLayout.frostBlur,
@@ -1248,10 +1298,12 @@ class _SeanceTicketState extends State<SeanceTicket> {
               )
             else
               ColoredBox(color: widget.tint),
-            _glass(),
+            if (layout != TicketLayout.recto) _glass(),
             // L'affiche se reflète dans le verre : ses couleurs, là où
             // elles s'y trouvent, sous la fenêtre.
-            if (widget.zones.isNotEmpty && layout != TicketLayout.letter)
+            if (widget.zones.isNotEmpty &&
+                layout != TicketLayout.letter &&
+                layout != TicketLayout.recto)
               RepaintBoundary(
                 child: CustomPaint(
                     painter: _PosterMesh(widget.zones,
@@ -1310,7 +1362,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
               ..._verso(cut)
             else if (layout == TicketLayout.letter)
               ..._letter()
-            else
+            else if (layout == TicketLayout.story)
               Positioned(
                 left: _m.inset,
                 right: _m.inset,
@@ -1334,6 +1386,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
                     cut: cut,
                     torn: torn,
                     dotted: _cinema,
+                    perforated: layout != TicketLayout.recto,
                     highlight: highlight,
                     strong: _special == SeanceSpecial.openingDay),
               ),
@@ -1425,3 +1478,88 @@ double naturalTicketCut(double width) =>
     AppHistoryLayout.windowInset +
     (width - AppHistoryLayout.windowInset * 2) * AppMedia.posterHeightRatio +
     AppSpacing.sm;
+
+/// Le retournement d'un ticket : quand [verso] change, la face montrée
+/// tourne jusqu'à la tranche en [AppHistoryLayout.flipOut] (accélère), puis
+/// l'autre face arrive de l'autre tranche en [AppHistoryLayout.flipIn]
+/// (décélère). On ne voit jamais les deux faces à la fois. Sans
+/// animations, la face change d'un coup.
+class TicketFlip extends StatefulWidget {
+  const TicketFlip(
+      {required this.verso,
+      required this.recto,
+      required this.back,
+      super.key});
+
+  final bool verso;
+  final Widget recto;
+  final Widget back;
+
+  @override
+  State<TicketFlip> createState() => _TicketFlipState();
+}
+
+class _TicketFlipState extends State<TicketFlip>
+    with SingleTickerProviderStateMixin {
+  static final _total = AppHistoryLayout.flipOut + AppHistoryLayout.flipIn;
+  late final _controller = AnimationController(vsync: this, duration: _total);
+
+  /// La face d'avant le retournement en cours.
+  late bool _from = widget.verso;
+
+  static final double _split =
+      AppHistoryLayout.flipOut.inMicroseconds / _total.inMicroseconds;
+
+  bool get _visible => _controller.isAnimating && _controller.value < _split
+      ? _from
+      : widget.verso;
+
+  @override
+  void didUpdateWidget(TicketFlip old) {
+    super.didUpdateWidget(old);
+    if (old.verso == widget.verso) return;
+    if (!AppMotion.enabled(context)) {
+      _controller.value = 1;
+      _from = widget.verso;
+      return;
+    }
+    // Un retournement repris en route repart de la face visible.
+    _from = _controller.isAnimating
+        ? (_controller.value < _split ? _from : old.verso)
+        : old.verso;
+    _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final t = _controller.value;
+          var angle = 0.0;
+          if (_controller.isAnimating) {
+            angle = t < _split
+                ? AppMotion.exitCurve.transform(t / _split) * math.pi / 2
+                : -(1 -
+                        AppMotion.enterCurve
+                            .transform((t - _split) / (1 - _split))) *
+                    math.pi /
+                    2;
+          }
+          final face = _visible ? widget.back : widget.recto;
+          if (angle == 0) return face;
+          return Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()
+              ..setEntry(3, 2, AppHistoryLayout.flipPerspective)
+              ..rotateY(angle),
+            child: face,
+          );
+        },
+      );
+}

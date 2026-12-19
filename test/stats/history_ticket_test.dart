@@ -123,6 +123,12 @@ void main() {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Wrap(spacing: 24, runSpacing: 40, children: [
+                      for (final venue in SeanceVenue.values)
+                        SeanceTicket(
+                            seance: _seance(venue: venue),
+                            tint: tint,
+                            layout: TicketLayout.recto,
+                            size: verso),
                       ticket(_seance()),
                       ticket(_seance(episode: true)),
                       ticket(_seance(venue: SeanceVenue.elsewhere)),
@@ -265,5 +271,30 @@ void main() {
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       await File(out).writeAsBytes(bytes!.buffer.asUint8List());
     });
+  });
+
+  testWidgets('le ticket se retourne : une face sort, puis l\'autre entre',
+      (tester) async {
+    Widget flip(bool verso) => MaterialApp(
+        home: Center(
+            child: TicketFlip(
+                verso: verso,
+                recto: const Text('recto'),
+                back: const Text('verso'))));
+    await tester.pumpWidget(flip(false));
+    expect(find.text('recto'), findsOneWidget);
+    await tester.pumpWidget(flip(true));
+    // La face montrée sort d'abord, seule.
+    await tester.pump(AppHistoryLayout.flipOut ~/ 2);
+    expect(find.text('recto'), findsOneWidget);
+    expect(find.text('verso'), findsNothing);
+    // Puis l'autre entre, seule.
+    await tester.pump(AppHistoryLayout.flipOut);
+    expect(find.text('recto'), findsNothing);
+    expect(find.text('verso'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('verso'), findsOneWidget);
+    expect(tester.widget<AnimatedBuilder>(find.byType(AnimatedBuilder).last),
+        isNotNull);
   });
 }
