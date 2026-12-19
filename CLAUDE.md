@@ -156,21 +156,32 @@ première demande fait lire tout le fichier au serveur.
 
 ### Historique des séances
 
-Validé le 17 décembre 2026 (maquette `kinos-historique-maquette.html`,
-piste A, matières) : sous « Jour par jour », une bande de tickets de la
-période, la plus récente d'abord (`lib/stats/history/`). Un ticket avec
-critique Letterboxd passe en double largeur, critique coupée (« Lire la
-suite »). La sorte se lit à la matière : verre à la maison, billet de
-cinéma (grain, perforation en points, bas déchiré), verre éteint
-ailleurs. Au cinéma seulement, les séances spéciales changent de
-matière : avant-première en verre irisé, jour de sortie en métal satiné,
-ressortie en tirage argentique ; le reflet suit la souris, figé à
-l'export. Partout, un vieux film (40 ans ou plus entre
-sa sortie et la séance ; au cinéma, c'est une ressortie) prend la
-pellicule ancienne : image passée, rayures, poussières (« Classique »,
-18 décembre). Le verre de chaque ticket reflète les couleurs de
-l'affiche, là où elles s'y trouvent, sous la fenêtre — comme les
-fiches.
+Validé le 17 décembre 2026, refondu le 19 (études et maquettes
+`kinos-ticket-*` dans `docs/superpowers/specs/references/`, étude
+`2026-12-19-tickets-collection-etude.md`) : sous « Jour par jour », une
+bande de tickets de la période, la plus récente d'abord
+(`lib/stats/history/`). Chaque ticket a deux faces, jamais deux largeurs :
+le recto est l'affiche en plein cadre avec sa matière, le verso une grille
+fixe (titre, séance, réalisation, distribution, note, critique, lieu) ;
+on les retourne au R ou à la flèche du coin, et « Lire la suite » ouvre la
+critique entière dans un panneau couché. La sorte se lit à la matière :
+verre à la maison, billet de cinéma (grain, perforation en points, bas
+déchiré), verre éteint ailleurs. Une seule matière spéciale par ticket, la
+plus rare l'emporte : fin de série, avant-première (affiche sur métal),
+jour de sortie (dorure du logo), oscarisé (tranche dorée), ressortie
+(vieux tirage), classique. Classique : 50 ans ou plus entre la sortie et la
+séance, hors des salles (au cinéma, c'est une ressortie) ; matière « papier
+qui vieillit », où l'image reste intacte et seul le papier vieillit
+(contour irrégulier propre à la séance, bords jaunis, rousseurs) — la
+pellicule sépia qui dénaturait l'affiche est écartée. Une séance Letterboxd
+lue par Jellyfin dans les 45 jours de la sortie en salle est au cinéma. Le
+N° 1 de l'année et chaque centième sont frappés en or. Un 5/5 est un
+modificateur, jamais une matière de plus : nacre sur les clairs de l'affiche
+sans matière, or relevé sur les autres, relief et reflet dans la teinte du
+film sur les matières déjà dorées ; jamais de bande ni de cadre ajouté, le
+platine est écarté. Les effets qui suivent la souris sont figés à l'export
+(l'or reste uni). Le verre de chaque ticket reflète les couleurs de
+l'affiche, là où elles s'y trouvent — comme les fiches.
 
 Sur la fiche d'un film ou d'un épisode déjà vu, « Vos séances » (piste A
 de `kinos-fiche-seances-maquette.html`, 18 décembre) : ses tickets sous le
@@ -180,8 +191,11 @@ sous-titre ni ligne de raccourcis, ici comme dans l'historique (choix
 utilisateur). Le bouton Lire garde « Lire » ; son halo, sur une fiche,
 est dans la teinte vive. Jamais de sceau ni de talon spécial (écartés). Le partage
 s'ouvre en plein cadre, sans fenêtre : l'image (story 9:16) au centre,
-les réglages dans une capsule — note seule, critique seule, extrait,
-passage choisi phrase par phrase, ou critique entière.
+les réglages dans une capsule — les deux faces (au choix celle de devant),
+recto ou verso seul, toutes les séances d'un film, ou l'affiche plein cadre ;
+critique choisie dans la case du verso ; Copier (Ctrl C) met l'image dans le
+presse-papiers sans la sauvegarder, Enregistrer (Ctrl S) garde un fichier.
+L'affiche choisie est retenue pour la séance.
 
 ### Mouvement
 
@@ -293,6 +307,10 @@ serveur et fiabilise la mise à jour Windows — détail dans `PROJET.md`.
 v0.23.0 (15 décembre) ajoute le recalage automatique des sous-titres, leurs
 réglages dans le menu du lecteur et la reprise au clic dans « Continuer à
 regarder » — détail dans `PROJET.md`.
+v0.24.0 (19 décembre) ajoute les tickets du journal refaits (recto-verso,
+matières, 5/5, papier qui vieillit), le partage à deux faces avec copie, une
+clé TMDB facultative, la relecture du journal Letterboxd et le K en verre —
+détail dans `PROJET.md`.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 

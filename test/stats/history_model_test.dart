@@ -92,6 +92,18 @@ void main() {
       expect(venueOf(_movie(DateTime(2026, 12, 16))), SeanceVenue.elsewhere);
     });
 
+    test('lu dans Jellyfin, mais daté le jour de la sortie : au cinéma', () {
+      final event = _movie(DateTime(2026, 12, 18),
+          sources: {ViewingSource.letterboxd, ViewingSource.jellyfin});
+      expect(venueOf(event, release: release), SeanceVenue.cinema);
+      // Sans date de sortie connue, la lecture Jellyfin fait foi.
+      expect(venueOf(event), SeanceVenue.home);
+      // Longtemps après la sortie en salle : une vraie lecture.
+      final later = _movie(DateTime(2027, 3, 1),
+          sources: {ViewingSource.letterboxd, ViewingSource.jellyfin});
+      expect(venueOf(later, release: release), SeanceVenue.home);
+    });
+
     test('Letterboxd seul, mais lu dans Jellyfin ce jour-là : à la maison', () {
       final event = _movie(DateTime(2026, 12, 15));
       expect(venueOf(event, playedAt: DateTime(2026, 12, 14, 22, 40)),
@@ -142,6 +154,20 @@ void main() {
           (SeanceSpecial.rerelease, '5 ans après la sortie'));
       expect(
           specialOf(_movie(DateTime(2027, 1, 10)), release: release), isNull);
+    });
+
+    test('classique : l\'âge se compte depuis la plus ancienne année connue',
+        () {
+      // Yojimbo (1961) : la sortie de Seerr est celle de France, une
+      // ressortie de 2014 — le film reste un classique.
+      expect(
+          classicOf(_movie(DateTime(2026, 8, 3), year: 1961),
+              release: DateTime(2014, 6, 4), year: 1961),
+          (SeanceSpecial.classic, 'film de 1961'));
+      expect(
+          classicOf(_movie(DateTime(2026, 8, 3), year: 1990),
+              release: DateTime(1990, 5, 1), year: 1990),
+          isNull);
     });
   });
 

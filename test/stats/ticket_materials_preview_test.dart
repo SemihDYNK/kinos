@@ -13,6 +13,7 @@ import 'package:kinos/stats/history/history_share.dart';
 import 'package:kinos/stats/history/history_ticket.dart';
 import 'package:kinos/stats/viewing_log.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/theme/palette_service.dart' show MeshZone;
 
 /// Rend les matières des tickets sur de vraies images (pour les regarder) :
 /// MATERIALS_PNG=chemin.png.
@@ -35,7 +36,8 @@ void main() {
         Size(AppHistoryLayout.ticketWidth, AppHistoryLayout.ticketHeight);
     final poster = FileImage(File('assets/marketing/banner.png'));
     final logo = FileImage(File('assets/marketing/play_store_icon.png'));
-    final other = FileImage(File('assets/macos-dmg/Fladder-DMG-Background.jpg'));
+    final other =
+        FileImage(File('assets/macos-dmg/Fladder-DMG-Background.jpg'));
     Seance seance(SeanceSpecial? special, SeanceVenue venue,
             {bool episode = false}) =>
         Seance(
@@ -60,7 +62,8 @@ void main() {
               special == SeanceSpecial.oscar ? 'Meilleur film · 2020' : null,
           rating: 8,
         );
-    Widget ticket(Seance s, {TicketLayout layout = TicketLayout.recto,
+    Widget ticket(Seance s,
+            {TicketLayout layout = TicketLayout.recto,
             String serial = 'N° 2026-0042'}) =>
         SizedBox.fromSize(
           size: size,
@@ -132,8 +135,9 @@ void main() {
     final poster = FileImage(File('assets/marketing/banner.png'));
     await tester.runAsync(() async {
       final c = Completer<void>();
-      poster.resolve(ImageConfiguration.empty).addListener(
-          ImageStreamListener((_, __) => c.complete()));
+      poster
+          .resolve(ImageConfiguration.empty)
+          .addListener(ImageStreamListener((_, __) => c.complete()));
       await c.future;
     });
     Seance seance(int day) => Seance(
@@ -186,6 +190,119 @@ void main() {
             story(ShareLayout.verso),
             story(ShareLayout.all),
           ]),
+        ),
+      ),
+    ));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    if (out == null) return;
+    await tester.runAsync(() async {
+      final boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage();
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      await File(out).writeAsBytes(bytes!.buffer.asUint8List());
+    });
+  });
+
+  testWidgets('les 5 étoiles, modificateur des matières', (tester) async {
+    final out = Platform.environment['FIVE_PNG'];
+    tester.view.physicalSize = const Size(2400, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const size =
+        Size(AppHistoryLayout.ticketWidth, AppHistoryLayout.ticketHeight);
+    final poster = FileImage(File('assets/marketing/banner.png'));
+    final logo = FileImage(File('assets/marketing/play_store_icon.png'));
+    final other =
+        FileImage(File('assets/macos-dmg/Fladder-DMG-Background.jpg'));
+    Seance seance(SeanceSpecial? special, SeanceVenue venue, int rating,
+            {bool episode = false}) =>
+        Seance(
+          event: ViewingEvent(
+              identity: 'tmdb:movie:1',
+              kind: episode ? 'episode' : 'movie',
+              title: episode ? 'Felina' : 'Dune : Troisième partie',
+              seriesTitle: episode ? 'Breaking Bad' : null,
+              season: episode ? 5 : null,
+              episode: episode ? 16 : null,
+              at: DateTime(2026, 12, 16, 21, 4),
+              year: 2019,
+              directors: const [
+                'Denis Villeneuve'
+              ],
+              sources: {
+                venue == SeanceVenue.home
+                    ? ViewingSource.kinos
+                    : ViewingSource.letterboxd
+              }),
+          venue: venue,
+          number: 1,
+          special: special,
+          specialDetail:
+              special == SeanceSpecial.oscar ? 'Meilleur film · 2020' : null,
+          rating: rating,
+        );
+    Widget ticket(Seance s, TicketLayout layout, {bool exported = false}) =>
+        SizedBox.fromSize(
+          size: size,
+          child: SeanceTicket(
+            seance: s,
+            tint: const Color(0xFF3A5A48),
+            zones: const [
+              MeshZone(Color(0xFF2FA37A), .3, .5, 1),
+              MeshZone(Color(0xFF8A4A2A), .7, .5, 1),
+            ],
+            image: poster,
+            logo: logo,
+            seasonPosters: [poster, other, poster, other, poster],
+            layout: layout,
+            size: size,
+            serial: 'N° 2026-0042',
+            exported: exported,
+          ),
+        );
+    await tester.runAsync(() async {
+      for (final image in [poster, logo, other]) {
+        final c = Completer<void>();
+        image
+            .resolve(ImageConfiguration.empty)
+            .addListener(ImageStreamListener((_, __) => c.complete()));
+        await c.future;
+      }
+    });
+    final cases = [
+      (null, SeanceVenue.home, false),
+      (SeanceSpecial.preview, SeanceVenue.cinema, false),
+      (SeanceSpecial.openingDay, SeanceVenue.cinema, false),
+      (SeanceSpecial.oscar, SeanceVenue.home, false),
+      (SeanceSpecial.rerelease, SeanceVenue.cinema, false),
+      (SeanceSpecial.classic, SeanceVenue.home, false),
+      (SeanceSpecial.seriesFinale, SeanceVenue.home, true),
+    ];
+    final key = GlobalKey();
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: AppColors.background,
+        body: RepaintBoundary(
+          key: key,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Wrap(spacing: 16, runSpacing: 16, children: [
+              for (final (special, venue, episode) in cases) ...[
+                ticket(seance(special, venue, 8, episode: episode),
+                    TicketLayout.recto),
+                ticket(seance(special, venue, 10, episode: episode),
+                    TicketLayout.recto),
+                ticket(seance(special, venue, 10, episode: episode),
+                    TicketLayout.verso),
+              ],
+              ticket(seance(SeanceSpecial.oscar, SeanceVenue.home, 10),
+                  TicketLayout.recto,
+                  exported: true),
+            ]),
+          ),
         ),
       ),
     ));

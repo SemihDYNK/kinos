@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Kinos · Classique, le papier qui vieillit</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Maquette : la matière « Classique » (film de 50 ans ou plus, vu hors des
+     salles), piste E retenue et poussée : le papier vieillit sur ses bords,
+     le centre de l'affiche reste intact. À droite, le même ticket noté 5/5 :
+     la tranche du papier est dorée, comme celle d'un vieux livre. Affiches en
+     dégradés, séances inventées. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0a0a0a;color:#fafafa;font:15px/1.45 Inter,system-ui,sans-serif;padding:28px 36px 60px}
+h1{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1;margin-bottom:6px}
+.sub{color:#8a8a8a;max-width:92ch}
+nav{display:flex;gap:18px;align-items:center;margin:18px 0 26px;flex-wrap:wrap}
+.grp{display:flex;gap:4px;padding:4px;border:1px solid #ffffff1c;border-radius:99px}
+nav button{all:unset;cursor:pointer;padding:7px 16px;border-radius:99px;color:#ffffffb0}
+nav button:hover{color:#fff}nav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+nav button[aria-pressed=true]{background:#ffffff22;color:#fff}
+kbd{font:600 11px Inter,sans-serif;border:1px solid #ffffff30;border-radius:4px;padding:1px 5px;color:#ffffffb0}
+.hint{color:#8a8a8a;font-size:13px}
+.row{display:flex;gap:36px;flex-wrap:wrap;margin-top:8px}
+.cell{display:flex;flex-direction:column;gap:10px;width:232px}
+.cap{font-size:13px;color:#8a8a8a}.cap b{color:#fafafa;font-weight:600}
+h2{font-size:20px;font-weight:700;margin:34px 0 2px}
+.why{color:#8a8a8a;font-size:13px;max-width:70ch;margin-bottom:14px}
+
+/* ---- ticket (recto) ---- */
+.slot{position:relative;width:232px;height:464px;outline:none;--x:.3;--y:.35;--glow:0}
+.slot:focus-visible .ring{opacity:1}
+.ring{position:absolute;inset:-8px;border-radius:19px;box-shadow:0 0 0 2px #fafafa;opacity:0;pointer-events:none;z-index:30}
+.tk{position:absolute;inset:0;overflow:hidden}
+.shadow{position:absolute;inset:0;filter:drop-shadow(0 16px 14px #000a)}
+.flip{position:absolute;left:10px;top:10px;z-index:22;width:26px;height:26px;border-radius:50%;background:#0a0a0a73;border:1px solid #ffffff33;display:grid;place-items:center;color:#fff;font-size:14px}
+.art{position:absolute;inset:0}
+.p-taxi{background:radial-gradient(40% 20% at 50% 75%,#f4c64f,#0000),radial-gradient(30% 14% at 28% 30%,#6fb6ff88,#0000),linear-gradient(#0d0f1c,#1d2342 40%,#7a2b1c 70%,#1a0b08)}
+.p-sun{background:radial-gradient(50% 30% at 50% 30%,#fff3d0,#0000),linear-gradient(#e8b86a,#d77a3a 45%,#7a3418 78%,#2a1208)}
+.scrim{position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(#0000,#0a0a0acc);z-index:5}
+.title{position:absolute;left:18px;right:18px;bottom:30px;z-index:6;font:800 20px/1.1 Inter,sans-serif;letter-spacing:.06em;text-shadow:0 1px 2px #000a}
+.title small{display:block;font:600 9px Inter,sans-serif;letter-spacing:.28em;color:#ffffffbf;margin-top:6px}
+
+/* ---- le papier qui vieillit : seuls les bords sont touchés ---- */
+.age{position:absolute;inset:0;z-index:8;pointer-events:none}
+/* bord jauni, plus fort en bas et à gauche (là où le papier a le plus traîné) */
+.age.edge{box-shadow:inset 0 0 18px #c9954a66,inset 0 -14px 22px #b57a3a55,inset 10px 0 18px #b57a3a33,inset 0 0 2px #f0d6a0aa}
+/* la ligne claire des fibres, juste dans l'épaisseur du papier */
+.age.fibre{box-shadow:inset 0 0 0 1px #f4e3bb55}
+/* rousseurs : de petites taches brunes, semées près des bords, et une auréole d'humidité */
+.age.fox{
+  background:
+    radial-gradient(circle at 84% 90%,#0000 26px,#a4682a22 27px,#a4682a12 33px,#0000 36px),
+    radial-gradient(38px 30px at 7% 7%,#b7783077,#0000),
+    radial-gradient(28px 24px at 95% 88%,#a4682a66,#0000),
+    radial-gradient(22px 18px at 6% 92%,#a4682a55,#0000),
+    radial-gradient(3px 3px at 13% 11%,#8a561fa0,#0000),radial-gradient(2px 2px at 9% 17%,#8a561f88,#0000),
+    radial-gradient(2.5px 2.5px at 89% 19%,#8a561f80,#0000),radial-gradient(1.8px 1.8px at 93% 27%,#8a561f77,#0000),
+    radial-gradient(2.5px 2.5px at 8% 76%,#8a561f77,#0000),radial-gradient(2px 2px at 12% 84%,#8a561f88,#0000),
+    radial-gradient(2.2px 2.2px at 91% 74%,#8a561f80,#0000),radial-gradient(1.6px 1.6px at 86% 95%,#8a561f77,#0000),
+    radial-gradient(2px 2px at 46% 3%,#8a561f66,#0000),radial-gradient(1.6px 1.6px at 62% 97%,#8a561f66,#0000)}
+/* un peu de lumière sur le papier, qui suit la souris */
+.age.light{background:radial-gradient(70% 26% at calc(var(--x)*100%) calc(var(--y)*100%),#fff2cf1a,#0000)}
+
+
+/* la tranche dorée du 5/5 : la ligne du papier, dorée comme celle d'un vieux livre */
+svg.gold{position:absolute;inset:0;z-index:10;pointer-events:none;overflow:visible}
+svg.gold path{fill:none;stroke-linejoin:round}
+
+body.export .slot{--glow:.45 !important;--x:.42 !important;--y:.45 !important}
+</style>
+</head>
+<body>
+<h1>Classique : le papier qui vieillit</h1>
+<p class="sub">La piste « bord ébarbé et rousseurs », poussée. Le centre de l'affiche n'est pas touché : tout se passe dans l'épaisseur du papier. Le contour est irrégulier à deux échelles (une ondulation lente, un grain fin), le bord jaunit plus en bas et à gauche, des rousseurs et une auréole d'humidité marquent les coins. À droite, le même ticket noté 5/5 : la tranche du papier est dorée, comme celle d'un vieux livre, avec un reflet qui suit la souris.</p>
+<nav>
+  <div class="grp" role="group" aria-label="Rendu">
+    <button data-mode="live" aria-pressed="true">Dans l'app</button>
+    <button data-mode="export" aria-pressed="false">Figé à l'export</button>
+  </div>
+  <span class="hint"><kbd>Tab</kbd> un ticket, la lumière y glisse seule · <kbd>←</kbd><kbd>→</kbd> le voisin</span>
+</nav>
+
+<h2>Le ticket</h2>
+<p class="why">Sur une affiche sombre et sur une affiche claire ; à gauche tel qu'il serait pour un film de 4 étoiles, à droite noté 5/5.</p>
+<div class="row" id="row"></div>
+
+<script>
+const W=232,H=464,C=28;            // ticket, taille du coin plié
+const T={taxi:{p:'p-taxi',t:'TAXI DRIVER',y:1976},sun:{p:'p-sun',t:'LAWRENCE D\'ARABIE',y:1962}};
+// le contour : deux échelles de bruit (une ondulation lente, un grain fin), un coin coupé
+function outline(seed){
+  let s=seed;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  const wave=()=>({a:.8+r()*.9,f:.05+r()*.04,p:r()*6.28,a2:.5+r()*.6,f2:.17+r()*.08,p2:r()*6.28});
+  const ws=[wave(),wave(),wave(),wave()];
+  const off=(w,t)=>1.3+w.a*Math.sin(t*w.f+w.p)+w.a2*Math.sin(t*w.f2+w.p2)+r()*.9;
+  const pts=[];
+  for(let x=0;x<=W;x+=3)pts.push([x,off(ws[0],x)]);
+  for(let y=0;y<=H;y+=3)pts.push([W-off(ws[1],y),y]);
+  for(let x=W;x>=0;x-=3)pts.push([x,H-off(ws[2],x)]);
+  for(let y=H;y>=0;y-=3)pts.push([off(ws[3],y),y]);
+  return pts;
+}
+const poly=pts=>pts.map(p=>p[0].toFixed(1)+'px '+p[1].toFixed(1)+'px').join(',');
+const pathD=pts=>'M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+'Z';
+let uid=0;
+function ticket(k,five){
+  const pts=outline(five?31:17),id='g'+(uid++);
+  const art=`<div class="art ${T[k].p}"></div><div class="scrim"></div><div class="title">${T[k].t}<small>${T[k].y}</small></div>`;
+  const age=`<div class="age fox"></div><div class="age edge"></div><div class="age fibre"></div><div class="age light"></div>`;
+  const gold=five?`<svg class="gold" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    <defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="${H*.55}">
+      <stop offset="0" stop-color="#6b4a12"/><stop class="s1" offset=".2" stop-color="#b98a35"/><stop class="s2" offset=".3" stop-color="#fff3c4"/><stop class="s3" offset=".4" stop-color="#d9a646"/><stop offset="1" stop-color="#5e4313"/></linearGradient></defs>
+    <path d="${pathD(pts)}" stroke="url(#${id})" stroke-width="3.4"/>
+    <path d="${pathD(pts)}" stroke="#2b1d0688" stroke-width="1" transform="translate(.4 .7)"/></svg>`:'';
+  return `<div class="slot" tabindex="0" data-g="${five?id:''}">
+    <div class="ring"></div>
+    <div class="shadow"><div class="tk" style="clip-path:polygon(${poly(pts)})">${art}${age}</div></div>
+    ${gold}
+    <div class="flip">↻</div>
+  </div>`;
+}
+const host=document.getElementById('row');
+for(const [five,k,l] of [[false,'taxi','4★ · affiche sombre'],[false,'sun','4★ · affiche claire'],[true,'taxi','5/5 · affiche sombre'],[true,'sun','5/5 · affiche claire']]){
+  const c=document.createElement('div');c.className='cell';
+  c.innerHTML=ticket(k,five)+`<div class="cap"><b>${l}</b></div>`;host.appendChild(c);
+}
+// le reflet de la tranche dorée suit la souris
+function shine(s){
+  const id=s.dataset.g;if(!id)return;
+  const g=document.getElementById(id),x=+s.style.getPropertyValue('--x')||.3;
+  const set=(c,o)=>g.querySelector('.'+c).setAttribute('offset',Math.min(.98,Math.max(.02,o)).toFixed(3));
+  set('s1',x-.22);set('s2',x);set('s3',x+.14);
+}
+const slots=[...document.querySelectorAll('.slot')];let anim=null;
+const rest=s=>{s.style.setProperty('--x',.3);s.style.setProperty('--y',.35);s.style.setProperty('--glow',0);shine(s)};
+for(const s of slots){
+  shine(s);
+  s.addEventListener('pointermove',e=>{const r=s.getBoundingClientRect();s.style.setProperty('--x',((e.clientX-r.left)/r.width).toFixed(3));s.style.setProperty('--y',((e.clientY-r.top)/r.height).toFixed(3));s.style.setProperty('--glow',1);shine(s)});
+  s.addEventListener('pointerleave',()=>rest(s));
+  s.addEventListener('focus',()=>{cancelAnimationFrame(anim);const t0=performance.now();const step=t=>{const k=(t-t0)/2600;s.style.setProperty('--x',(.5+.42*Math.sin(k*Math.PI*2)).toFixed(3));s.style.setProperty('--y',(.5+.3*Math.cos(k*Math.PI*2)).toFixed(3));s.style.setProperty('--glow',.9);shine(s);anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)});
+  s.addEventListener('blur',()=>{cancelAnimationFrame(anim);rest(s)});
+  s.addEventListener('keydown',e=>{const i=slots.indexOf(s);if(e.key==='ArrowRight'&&slots[i+1]){slots[i+1].focus();e.preventDefault()}if(e.key==='ArrowLeft'&&slots[i-1]){slots[i-1].focus();e.preventDefault()}});
+}
+for(const b of document.querySelectorAll('[data-mode]')) b.onclick=()=>{
+  const ex=b.dataset.mode==='export';document.body.classList.toggle('export',ex);
+  for(const o of document.querySelectorAll('[data-mode]')) o.setAttribute('aria-pressed',o===b);
+  for(const s of slots){if(ex){s.style.setProperty('--x',.42);s.style.setProperty('--y',.45)}else rest(s);shine(s)}
+};
+</script>
+</body>
+</html>

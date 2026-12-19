@@ -1124,6 +1124,69 @@ abstract final class AppHistoryLayout {
   ];
   static const metalAlpha = .7;
 
+  /// Les 5 étoiles (note 10/10) : un modificateur, jamais une matière. Sans
+  /// matière, un voile de nacre et cinq étoiles nacrées ; l'avant-première
+  /// passe en holo champagne ; la ressortie et la classique virent à l'or ;
+  /// l'or du jour de sortie et de l'Oscar prend du relief et un reflet de la
+  /// couleur du film.
+  static const nacre = [
+    Color(0xFFFFB3D6),
+    Color(0xFFB3FFE2),
+    Color(0xFFCDB8FF),
+    Color(0xFFFFE2B3),
+    Color(0xFFB3E2FF),
+    Color(0xFFFFB3D6),
+  ];
+  static const nacreStars = [
+    Color(0xFFFF9FCC),
+    Color(0xFF8FF0CF),
+    Color(0xFFB49BFF),
+    Color(0xFFFFD38F),
+    Color(0xFF8FD0FF),
+    Color(0xFFFF9FCC),
+  ];
+  static const nacreAlpha = .7;
+
+  /// Les cinq étoiles, dans le talon du recto, au centre, sous le titre
+  /// (le numéro rond est à gauche) : place (fractions du ticket) et taille
+  /// (part de la largeur).
+  static const nacreSpots = [
+    (x: .32, y: .955, size: .06),
+    (x: .41, y: .945, size: .075),
+    (x: .5, y: .935, size: .09),
+    (x: .59, y: .945, size: .075),
+    (x: .68, y: .955, size: .06),
+  ];
+  static const metalGold = [
+    Color(0xFFFFD58A),
+    Color(0xFFFFF3CF),
+    Color(0xFFE2A94A),
+    Color(0xFFFFF8E0),
+    Color(0xFFC98A34),
+    Color(0xFFFFD58A),
+  ];
+
+  /// La ressortie en tirage viré à l'or, la classique en ambre.
+  static const goldPaper = Color(0xFFEFE6D2);
+  static const goldVeil = Color(0xFFE3B55E);
+  static const sepiaGold = <double>[
+    .55, .62, .15, 0, 4, //
+    .42, .52, .12, 0, -2, //
+    .2, .36, .09, 0, -8, //
+    0, 0, 0, 1, 0,
+  ];
+
+  /// La note 5/5 : étoiles du verso plus grandes, leur halo ; le relief de
+  /// l'or (décalage de l'ombre, flou) et la largeur du reflet coloré.
+  static const perfectStars = 1.25;
+  static const perfectGlowAlpha = .55;
+  static const perfectGlowBlur = 5.0;
+  static const reliefShift = 5.0;
+  static const reliefBlur = 2.5;
+  static const hlWidth = .09;
+  static const hlLightness = .68;
+  static const hlSaturation = .7;
+
   /// Ne garde de l'affiche que ses clairs, en alpha (le masque du métal).
   static const metalMask = <double>[
     0, 0, 0, 0, 255, //
@@ -1255,23 +1318,33 @@ abstract final class AppHistoryLayout {
   /// chronologie des médias française n'ouvre pas la VOD avant quatre
   /// mois). Ressortie : vu en salle [rereleaseYears] ans après la sortie.
   static const cinemaWindowDays = 120;
+
+  /// Les premiers jours de la sortie en salle : un film n'est pas encore
+  /// dans une bibliothèque, donc une « lecture » Jellyfin ce jour-là n'est
+  /// qu'un marquage et ne fait pas d'une séance du journal Letterboxd une
+  /// séance à la maison.
+  static const cinemaOnlyDays = 45;
   static const rereleaseYears = 2;
 
   /// Classique : un film vu [classicYears] ans ou plus après sa sortie, à
   /// la maison ou ailleurs (au cinéma, c'est une ressortie).
-  static const classicYears = 40;
+  static const classicYears = 50;
 
-  /// Pellicule ancienne (classique) : l'image passée, rayures et poussières.
-  static const faded = <double>[
-    0.655, 0.274, 0.028, 0, 14, //
-    0.078, 0.815, 0.027, 0, 10, //
-    0.067, 0.226, 0.498, 0, 4, //
-    0, 0, 0, 1, 0,
-  ];
-  static const scratchCount = 9;
-  static const scratchAlpha = .09;
-  static const dustCount = 26;
-  static const dustAlpha = .16;
+  /// Papier ancien (classique) : le centre de l'affiche reste intact, tout
+  /// se passe dans l'épaisseur du papier. Un contour irrégulier à deux
+  /// échelles (une ondulation lente, un grain fin), un bord jauni, des
+  /// rousseurs près des bords et une auréole d'humidité.
+  static const deckleStep = 3.0;
+  static const deckleBase = 1.3;
+  static const deckleWave = .8;
+  static const deckleNoise = .9;
+  static const paperReach = 22.0;
+  static const paperYellow = Color(0xFFC9954A);
+  static const paperDeep = Color(0xFFB57A3A);
+  static const paperFox = Color(0xFF8A561F);
+  static const paperLight = Color(0xFFFFF2CF);
+  static const foxDots = 12;
+  static const foxBlobs = 3;
 
   /// Le reflet de l'affiche dans le verre : ses couleurs, là où elles se
   /// trouvent, sous la fenêtre ; leur rayon en part de la largeur.
@@ -1332,9 +1405,21 @@ abstract final class AppHistoryLayout {
       inset: versoInset,
       gap: 6);
   static const reader = TicketMetrics(
-      date: 15, title: 26, stars: 18, label: 11, review: 16.5, inset: 28, gap: 12);
+      date: 15,
+      title: 26,
+      stars: 18,
+      label: 11,
+      review: 16.5,
+      inset: 28,
+      gap: 12);
   static const story = TicketMetrics(
-      date: 64, title: 19, stars: 24, label: 11, review: 17, inset: 24, gap: 10);
+      date: 64,
+      title: 19,
+      stars: 24,
+      label: 11,
+      review: 17,
+      inset: 24,
+      gap: 10);
   static const letter = TicketMetrics(
       date: 30, title: 18, stars: 16, label: 10, review: 15, inset: 22, gap: 8);
 
@@ -1544,6 +1629,7 @@ abstract final class AppDurations {
   static const hover = Duration(milliseconds: 120);
   static const selection = Duration(milliseconds: 240);
   static const favourite = Duration(milliseconds: 400);
+
   /// Glissement d’une rangée de jaquettes à l’appui sur un chevron.
   static const rowScroll = Duration(milliseconds: 360);
   static const posterHover = Duration(milliseconds: 260);

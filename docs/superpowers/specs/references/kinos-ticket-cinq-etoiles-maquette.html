@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Kinos · la marque des 5 étoiles</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Maquette : trois marques pour une séance notée 5/5. Une marque se
+     cumule avec la matière, ne la remplace pas. Affiches en dégradés,
+     séances inventées. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0a0a0a;color:#fafafa;font:15px/1.45 Inter,system-ui,sans-serif;padding:28px 36px 60px}
+h1{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1;margin-bottom:6px}
+h2{font-size:24px;font-weight:700;letter-spacing:-.01em;margin:44px 0 4px}
+.sub{color:#8a8a8a;max-width:92ch}
+nav{display:flex;gap:18px;align-items:center;margin:18px 0 6px;flex-wrap:wrap}
+.grp{display:flex;gap:4px;padding:4px;border:1px solid #ffffff1c;border-radius:99px}
+nav button{all:unset;cursor:pointer;padding:7px 16px;border-radius:99px;color:#ffffffb0}
+nav button:hover{color:#fff}nav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+nav button[aria-pressed=true]{background:#ffffff22;color:#fff}
+kbd{font:600 11px Inter,sans-serif;border:1px solid #ffffff30;border-radius:4px;padding:1px 5px;color:#ffffffb0}
+.hint{color:#8a8a8a;font-size:13px}
+.row{display:flex;gap:40px;flex-wrap:wrap;margin-top:18px}
+.cell{display:flex;flex-direction:column;gap:12px;width:232px}
+.cap{font-size:13px;color:#8a8a8a;line-height:1.45}
+.cap b{display:block;color:#fafafa;font-size:15px;font-weight:600;margin-bottom:2px}
+
+/* ---- ticket ---- */
+.slot{position:relative;width:232px;height:464px;outline:none;--x:.3;--y:.35;--glow:0}
+.slot:focus-visible .ring{opacity:1}
+.ring{position:absolute;inset:-6px;border-radius:19px;box-shadow:0 0 0 2px #fafafa;opacity:0;pointer-events:none;z-index:30}
+.tk{position:absolute;inset:0;border-radius:14px;overflow:hidden;box-shadow:0 18px 30px -12px #000c;
+  /* les encoches de la perforation, de chaque côté */
+  -webkit-mask:radial-gradient(circle 9px at 0 400px,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 400px,#0000 98%,#000) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 9px at 0 400px,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 400px,#0000 98%,#000) right/51% 100% no-repeat}
+.rim{position:absolute;inset:0;border-radius:inherit;border:1.2px solid #ffffff14;border-top-color:#ffffff5c;pointer-events:none;z-index:9}
+.flip{position:absolute;left:8px;top:8px;z-index:12;width:26px;height:26px;border-radius:50%;background:#0a0a0a73;border:1px solid #ffffff33;display:grid;place-items:center;color:#fff;font-size:14px}
+.art{position:absolute;inset:0}
+.p-ht{background:radial-gradient(30% 9% at 30% 22%,#f4f6f0,#0000),radial-gradient(40% 12% at 70% 40%,#e9eee6dd,#0000),linear-gradient(#2f8f86,#58b0a2 50%,#3c7a62 78%,#2a3a24)}
+.p-para{background:radial-gradient(40% 16% at 50% 30%,#f1ead6,#0000),linear-gradient(#e7e2d4 0 36%,#9aa58f 37% 60%,#3b4a3a 61%,#101410)}
+.scrim{position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(#0000,#0a0a0ae0);z-index:5}
+
+/* la dorure : le reflet suit la souris */
+.foil{background:linear-gradient(110deg,#6b4a12,#c9993f calc(var(--x)*100% - 18%),#fff6d6 calc(var(--x)*100%),#d9a646 calc(var(--x)*100% + 14%),#5e4313);-webkit-background-clip:text;background-clip:text;color:transparent}
+.foot{position:absolute;left:16px;right:16px;bottom:22px;z-index:7;text-align:center;font:800 10px/1 Inter,sans-serif;letter-spacing:.24em}
+.gilt{position:absolute;inset:0;border-radius:inherit;padding:3px;z-index:10;pointer-events:none;
+  background:linear-gradient(135deg,#6b4a12,#c9993f calc(var(--x)*100% - 20%),#fff6d6 calc(var(--x)*100%),#d9a646 calc(var(--x)*100% + 16%),#5e4313);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+
+/* verso : la grille */
+.verso{position:absolute;inset:0;background:radial-gradient(70% 40% at 30% 20%,#ffffff10,#0000),linear-gradient(#2a2622,#1a1714);}
+.verso.green{background:radial-gradient(70% 40% at 70% 20%,#5aa0901a,#0000),linear-gradient(#1f2a28,#151b1a)}
+.head{position:absolute;left:14px;right:14px;top:12px;display:flex;justify-content:space-between;font:700 8.5px/1 Inter,sans-serif;letter-spacing:.2em;color:#ffffffb8}
+.grid{position:absolute;left:12px;right:12px;top:30px;bottom:64px;border:1px solid #ffffff30;border-bottom:0}
+.r{border-bottom:1px solid #ffffff22;padding:7px 9px;display:flex;gap:8px;font-size:11px;color:#fafafa}
+.r .l{width:62px;flex:none;font:700 7.5px/1.6 Inter,sans-serif;letter-spacing:.18em;color:#ffffff9a}
+.title{padding:8px 9px 10px;border-bottom:1px solid #ffffff22;text-align:center}
+.title .l{display:flex;justify-content:space-between;font:700 7.5px/1 Inter,sans-serif;letter-spacing:.18em;color:#ffffff9a;margin-bottom:8px}
+.title .t{font:800 13px/1.15 Inter,sans-serif;letter-spacing:.1em;color:#fff}
+.stars{letter-spacing:2px;color:#e9d9b8}
+.crit{padding:7px 9px;font-size:11px;color:#ffffffc8;font-weight:300}
+.crit .l{display:block;font:700 7.5px/1.6 Inter,sans-serif;letter-spacing:.18em;color:#ffffff9a;margin-bottom:3px}
+.cells{position:absolute;left:12px;right:12px;bottom:12px;height:46px;border:1px solid #ffffff30;display:flex}
+.cells div{flex:1;padding:6px 8px;border-right:1px solid #ffffff22;font-size:11px}
+.cells div:last-child{border-right:0}
+.cells small{display:block;font:700 7.5px/1.6 Inter,sans-serif;letter-spacing:.18em;color:#ffffff9a}
+.dash{position:absolute;left:12px;right:12px;top:399px;border-top:1.5px dashed #ffffff40;z-index:6}
+
+/* ---- 1. la perforation en étoiles ---- */
+.sperf{position:absolute;left:14px;right:14px;top:393px;height:13px;z-index:11;
+  background:linear-gradient(110deg,#6b4a12,#c9993f calc(var(--x)*100% - 18%),#fff6d6 calc(var(--x)*100%),#d9a646 calc(var(--x)*100% + 14%),#5e4313);
+  -webkit-mask:var(--star) 0 50%/13px 11px space;mask:var(--star) 0 50%/13px 11px space}
+:root{--star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z'/%3E%3C/svg%3E")}
+
+/* ---- 2. le poinçon en étoile : un trou qui traverse le ticket ---- */
+.punched .tk{-webkit-mask:var(--star) var(--px) var(--py)/24px 24px no-repeat exclude,radial-gradient(circle 9px at 0 400px,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 400px,#0000 98%,#000) right/51% 100% no-repeat;
+  -webkit-mask-composite:xor,source-over;mask:var(--star) var(--px) var(--py)/24px 24px no-repeat,radial-gradient(circle 9px at 0 400px,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 400px,#0000 98%,#000) right/51% 100% no-repeat;mask-composite:exclude,add}
+.hole-rim{position:absolute;z-index:25;width:24px;height:24px;pointer-events:none;left:var(--px);top:var(--py)}
+.hole-rim svg{display:block;overflow:visible}
+
+/* ---- 3. le filigrane : cinq étoiles dans la matière, que la lumière révèle ---- */
+.wm{position:absolute;inset:0;z-index:8;pointer-events:none;
+  background:var(--star) 50% 37%/30px 28px no-repeat,var(--star) 26% 43%/22px 20px no-repeat,var(--star) 74% 43%/22px 20px no-repeat,var(--star) 12% 51%/16px 15px no-repeat,var(--star) 88% 51%/16px 15px no-repeat}
+.wm.light{background-color:transparent;opacity:calc(.07 + var(--glow)*.5);
+  -webkit-mask:radial-gradient(circle 120px at calc(var(--x)*232px) calc(var(--y)*464px),#000,#0006 60%,#0003);mask:radial-gradient(circle 120px at calc(var(--x)*232px) calc(var(--y)*464px),#000,#0006 60%,#0003)}
+.wm-img{position:absolute;inset:0;z-index:8;pointer-events:none;opacity:calc(.08 + var(--glow)*.55);
+  background:radial-gradient(circle 120px at calc(var(--x)*232px) calc(var(--y)*464px),#fff,#ffffff80 50%,#ffffff40);
+  -webkit-mask:var(--star) 50% 37%/30px 28px no-repeat,var(--star) 26% 43%/22px 20px no-repeat,var(--star) 74% 43%/22px 20px no-repeat,var(--star) 12% 51%/16px 15px no-repeat,var(--star) 88% 51%/16px 15px no-repeat;
+  mask:var(--star) 50% 37%/30px 28px no-repeat,var(--star) 26% 43%/22px 20px no-repeat,var(--star) 74% 43%/22px 20px no-repeat,var(--star) 12% 51%/16px 15px no-repeat,var(--star) 88% 51%/16px 15px no-repeat;mix-blend-mode:overlay}
+.wm-back{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:calc(var(--glow)*.35);
+  background:radial-gradient(circle 140px at calc(var(--x)*232px) calc(var(--y)*464px),#ffffff40,#0000 70%)}
+body.export .slot{--glow:.45 !important;--x:.42 !important;--y:.45 !important}
+</style>
+</head>
+<body>
+<h1>La marque des 5 étoiles</h1>
+<p class="sub">Une séance notée 5/5, pas 4,5. La marque se cumule avec la matière sans la remplacer : à gauche un ticket sans matière (à la maison), à droite un Oscarisé, chacun en recto et en verso. La souris donne la lumière ; au clavier, le ticket qui a le focus la fait varier seul.</p>
+<nav>
+  <div class="grp" role="group" aria-label="Rendu">
+    <button data-mode="live" aria-pressed="true">Dans l'app</button>
+    <button data-mode="export" aria-pressed="false">Figé à l'export</button>
+  </div>
+  <span class="hint"><kbd>Tab</kbd> un ticket · <kbd>←</kbd><kbd>→</kbd> le voisin</span>
+</nav>
+
+<h2>1 · La perforation en étoiles</h2>
+<p class="sub">La ligne de perforation devient une rangée de petites étoiles dorées, sur les deux faces. Au recto, elle passe juste au-dessus du talon, entre les encoches.</p>
+<div class="row" id="r1"></div>
+
+<h2>2 · Le poinçon en étoile</h2>
+<p class="sub">Le ticket est troué d'une étoile, comme un billet poinçonné : on voit le fond à travers. Le trou traverse, il est donc au même endroit des deux côtés, en miroir. Ici, au milieu de la ligne de perforation : centré, son miroir tombe au même endroit sur l'autre face, et il ne couvre aucun texte.</p>
+<div class="row" id="r2"></div>
+
+<h2>3 · Le filigrane</h2>
+<p class="sub">Cinq étoiles prises dans la matière, sans encre. À peine visibles au repos ; la lumière qui suit la souris les révèle. Figé à l'export, à mi-chemin.</p>
+<div class="row" id="r3"></div>
+
+<script>
+const STAR='M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z';
+const films={
+  home:{art:'p-ht',title:'Le Voyage de Chihiro',year:2001,head:'À LA MAISON',n:'N° 2026-0087',dir:'Hayao Miyazaki',seance:'sam. 12 déc. 2026 · 20:40',cells:[['Début','20:40'],['Durée','2 h 05'],['Lu dans','Kinos']],crit:'« Chaque plan pourrait être accroché au mur. »',green:true,oscar:false},
+  oscar:{art:'p-para',title:'Parasite',year:2019,head:'OSCARISÉ',n:'N° 2026-0042',dir:'Bong Joon-ho',seance:'mer. 9 déc. 2026 · 21:10',cells:[['Début','21:10'],['Durée','2 h 12'],['Lu dans','Jellyfin']],crit:'« La maison est un personnage. »',green:false,oscar:true},
+};
+function recto(f,mark){
+  let h=`<div class="art ${f.art}"></div>`;
+  if(f.oscar) h+=`<div class="scrim"></div><div class="foot foil">MEILLEUR FILM · 2020</div>`;
+  if(mark==='perf') h+=`<div class="sperf"></div>`;
+  if(mark==='wm') h+=`<div class="wm-back"></div><div class="wm-img"></div>`;
+  return h;
+}
+function verso(f,mark){
+  const ink=f.oscar?'foil':'';
+  return `<div class="verso ${f.green?'green':''}"></div>
+  <div class="head"><span class="${ink}">${f.head}</span><span>${f.n}</span></div>
+  <div class="grid">
+    <div class="title"><div class="l"><span>TITRE</span><span>(${f.year})</span></div><div class="t ${ink}">${f.title.toUpperCase()}</div></div>
+    <div class="r"><span class="l">SÉANCE</span><span>${f.seance}</span></div>
+    <div class="r"><span class="l">RÉALISATION</span><span>${f.dir}</span></div>
+    <div class="r"><span class="l">NOTE</span><span class="stars ${ink}">★★★★★</span></div>
+    <div class="crit"><span class="l">CRITIQUE</span>${f.crit}</div>
+  </div>
+  ${mark==='perf'?'<div class="sperf"></div>':'<div class="dash"></div>'}
+  <div class="cells">${f.cells.map(([a,b])=>`<div><small>${a.toUpperCase()}</small>${b}</div>`).join('')}</div>
+  ${mark==='wm'?'<div class="wm-back"></div><div class="wm-img"></div>':''}`;
+}
+function ticket(f,face,mark){
+  const punched=mark==='punch';
+  // le trou : au milieu de la ligne de perforation, centré, donc au même
+  // endroit sur les deux faces
+  const px='104px', py='388px';
+  const holeRim=punched?`<div class="hole-rim"><svg width="24" height="24" viewBox="0 0 24 24"><path d="${STAR}" fill="none" stroke="#ffffff99" stroke-width="1.1"/><path d="${STAR}" fill="none" stroke="#0008" stroke-width=".6" transform="translate(.4 .6)"/></svg></div>`:'';
+  return `<div class="slot ${punched?'punched':''}" tabindex="0" style="--px:${px};--py:${py}">
+    <div class="ring"></div>
+    <div class="tk">${face==='recto'?recto(f,mark):verso(f,mark)}
+      <div class="rim"></div>${f.oscar?'<div class="gilt"></div>':''}
+      ${face==='recto'?'<div class="flip">↻</div>':''}
+    </div>${holeRim}
+  </div>`;
+}
+const marks={r1:'perf',r2:'punch',r3:'wm'};
+for(const [id,mark] of Object.entries(marks)){
+  const el=document.getElementById(id);
+  for(const [key,f] of Object.entries(films)) for(const face of ['recto','verso']){
+    const c=document.createElement('div');c.className='cell';
+    c.innerHTML=ticket(f,face,mark)+`<div class="cap"><b>${f.oscar?'Oscarisé':'Sans matière'} · ${face==='recto'?'recto':'verso'}</b>${f.title}, 5/5</div>`;
+    el.appendChild(c);
+  }
+}
+// la lumière suit la souris ; au focus, elle glisse seule
+const slots=[...document.querySelectorAll('.slot')];
+let anim=null,t0=0;
+for(const s of slots){
+  s.addEventListener('pointermove',e=>{const r=s.getBoundingClientRect();s.style.setProperty('--x',((e.clientX-r.left)/r.width).toFixed(3));s.style.setProperty('--y',((e.clientY-r.top)/r.height).toFixed(3));s.style.setProperty('--glow',1)});
+  s.addEventListener('pointerleave',()=>{s.style.setProperty('--x',.3);s.style.setProperty('--y',.35);s.style.setProperty('--glow',0)});
+  s.addEventListener('focus',()=>{cancelAnimationFrame(anim);t0=performance.now();const step=t=>{const k=(t-t0)/2400;s.style.setProperty('--x',(.5+.4*Math.sin(k*Math.PI*2)).toFixed(3));s.style.setProperty('--y',(.45+.2*Math.cos(k*Math.PI*2)).toFixed(3));s.style.setProperty('--glow',.9);anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)});
+  s.addEventListener('blur',()=>{cancelAnimationFrame(anim);s.style.setProperty('--x',.3);s.style.setProperty('--y',.35);s.style.setProperty('--glow',0)});
+  s.addEventListener('keydown',e=>{const i=slots.indexOf(s);if(e.key==='ArrowRight'&&slots[i+1]){slots[i+1].focus();e.preventDefault()}if(e.key==='ArrowLeft'&&slots[i-1]){slots[i-1].focus();e.preventDefault()}});
+}
+for(const b of document.querySelectorAll('[data-mode]')) b.onclick=()=>{
+  document.body.classList.toggle('export',b.dataset.mode==='export');
+  for(const o of document.querySelectorAll('[data-mode]')) o.setAttribute('aria-pressed',o===b);
+};
+</script>
+</body>
+</html>

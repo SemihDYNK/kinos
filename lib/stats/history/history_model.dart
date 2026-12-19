@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:kinos/letterboxd/friends/letterboxd_reviews.dart';
 import 'package:kinos/seasonal/season_lists.dart';
 import 'package:kinos/theme/app_theme.dart';
@@ -162,14 +164,21 @@ bool playedNear(ViewingEvent event, DateTime? playedAt) =>
 SeanceVenue venueOf(ViewingEvent event,
     {SeanceVenue? chosen, DateTime? release, DateTime? playedAt}) {
   if (chosen != null) return chosen;
-  if (event.sources.contains(ViewingSource.kinos) ||
-      event.sources.contains(ViewingSource.jellyfin) ||
-      playedNear(event, playedAt)) {
-    return SeanceVenue.home;
-  }
-  if (event.isMovie && event.knowsDay && release != null) {
-    final days = _day(event.at).difference(_day(release)).inDays;
-    if (days <= AppHistoryLayout.cinemaWindowDays) return SeanceVenue.cinema;
+  final days = event.isMovie && event.knowsDay && release != null
+      ? _day(event.at).difference(_day(release)).inDays
+      : null;
+  // Lue dans Kinos : à la maison, sans doute. Lue dans Jellyfin seulement :
+  // à la maison, sauf si le journal Letterboxd la date dans les premiers
+  // jours de la sortie en salle (la « lecture » n'est alors qu'un marquage).
+  if (event.sources.contains(ViewingSource.kinos)) return SeanceVenue.home;
+  final jellyfinRead = event.sources.contains(ViewingSource.jellyfin) ||
+      playedNear(event, playedAt);
+  final inTheaters = event.sources.contains(ViewingSource.letterboxd) &&
+      days != null &&
+      days <= AppHistoryLayout.cinemaOnlyDays;
+  if (jellyfinRead && !inTheaters) return SeanceVenue.home;
+  if (days != null && days <= AppHistoryLayout.cinemaWindowDays) {
+    return SeanceVenue.cinema;
   }
   return SeanceVenue.elsewhere;
 }
@@ -200,14 +209,17 @@ SeanceVenue venueOf(ViewingEvent event,
 }
 
 /// Un vieux film vu hors des salles : [AppHistoryLayout.classicYears] ans
-/// ou plus entre sa sortie ([release], ou l'année [year]) et la séance.
+/// ou plus entre sa sortie et la séance. L'âge se compte depuis la plus
+/// ancienne année connue : la « sortie » de Seerr est celle de France, qui
+/// peut être une ressortie (Yojimbo, 1961, sorti en salle en France bien
+/// plus tard).
 (SeanceSpecial, String)? classicOf(ViewingEvent event,
     {DateTime? release, int? year}) {
   if (!event.isMovie) return null;
-  final from = release?.year ?? year ?? event.year;
-  if (from == null || event.at.year - from < AppHistoryLayout.classicYears) {
-    return null;
-  }
+  final years = [release?.year, year, event.year].nonNulls;
+  if (years.isEmpty) return null;
+  final from = years.reduce(math.min);
+  if (event.at.year - from < AppHistoryLayout.classicYears) return null;
   return (SeanceSpecial.classic, 'film de $from');
 }
 

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Kinos · les 5 étoiles, modificateur des matières</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Maquette : une séance notée 5/5 ne reçoit pas de deuxième matière ; elle
+     rend la sienne plus précieuse. La règle : les 5 étoiles ajoutent de l'or.
+     Sur une matière déjà dorée, l'or est gravé d'étoiles. Sans matière, un
+     filigrane discret. Affiches en dégradés, séances inventées. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0a0a0a;color:#fafafa;font:15px/1.45 Inter,system-ui,sans-serif;padding:28px 36px 60px}
+h1{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1;margin-bottom:6px}
+.sub{color:#8a8a8a;max-width:92ch}
+nav{display:flex;gap:18px;align-items:center;margin:18px 0 26px;flex-wrap:wrap}
+.grp{display:flex;gap:4px;padding:4px;border:1px solid #ffffff1c;border-radius:99px}
+nav button{all:unset;cursor:pointer;padding:7px 16px;border-radius:99px;color:#ffffffb0}
+nav button:hover{color:#fff}nav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+nav button[aria-pressed=true]{background:#ffffff22;color:#fff}
+kbd{font:600 11px Inter,sans-serif;border:1px solid #ffffff30;border-radius:4px;padding:1px 5px;color:#ffffffb0}
+.hint{color:#8a8a8a;font-size:13px}
+.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:52px 56px}
+.pair h2{font-size:20px;font-weight:700;margin-bottom:2px}
+.pair p{color:#8a8a8a;font-size:13px;max-width:60ch;margin-bottom:14px}
+.duo{display:flex;gap:32px;flex-wrap:wrap}
+.pair.wide{grid-column:1/-1}
+.cell{display:flex;flex-direction:column;gap:10px;width:232px}
+.cap{font-size:13px;color:#8a8a8a}
+.cap b{color:#fafafa;font-weight:600}
+
+/* ---- ticket (recto) ---- */
+.slot{position:relative;width:232px;height:464px;outline:none;--x:.3;--y:.35;--glow:0}
+.slot:focus-visible .ring{opacity:1}
+.ring{position:absolute;inset:-6px;border-radius:19px;box-shadow:0 0 0 2px #fafafa;opacity:0;pointer-events:none;z-index:30}
+.tk{position:absolute;inset:0;border-radius:14px;overflow:hidden;box-shadow:0 18px 30px -12px #000c;
+  -webkit-mask:radial-gradient(circle 9px at 0 400px,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 400px,#0000 98%,#000) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 9px at 0 400px,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 400px,#0000 98%,#000) right/51% 100% no-repeat}
+.rim{position:absolute;inset:0;border-radius:inherit;border:1.2px solid #ffffff14;border-top-color:#ffffff5c;pointer-events:none;z-index:9}
+.flip{position:absolute;left:8px;top:8px;z-index:12;width:26px;height:26px;border-radius:50%;background:#0a0a0a73;border:1px solid #ffffff33;display:grid;place-items:center;color:#fff;font-size:14px}
+.art{position:absolute;inset:0}
+:root{--pd:radial-gradient(circle at 50% 38%,#f3d9b0 0 8%,#d06a35 9% 13%,#0000 30%),linear-gradient(#120505,#4a150a 48%,#a8461d 70%,#5a1d0b 86%,#1a0805);
+  --star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z'/%3E%3C/svg%3E")}
+.p-dune{background:var(--pd)}
+.p-av{background:radial-gradient(50% 30% at 50% 35%,#9fd3a2aa,#0000),linear-gradient(#0d1a12,#21402b 45%,#0f1d14 80%,#060a07)}
+.p-ht{background:radial-gradient(30% 9% at 30% 22%,#f4f6f0,#0000),radial-gradient(40% 12% at 70% 40%,#e9eee6dd,#0000),linear-gradient(#2f8f86,#58b0a2 50%,#3c7a62 78%,#2a3a24)}
+.p-taxi{background:radial-gradient(40% 20% at 50% 75%,#f4c64f,#0000),linear-gradient(#0d0f1c,#1d2342 40%,#7a2b1c 70%,#1a0b08)}
+.p-para{background:radial-gradient(40% 16% at 50% 30%,#f1ead6,#0000),linear-gradient(#e7e2d4 0 36%,#9aa58f 37% 60%,#3b4a3a 61%,#101410)}
+.s1{background:linear-gradient(#f2d36b,#8a6a1a 60%,#1f1806)}.s2{background:linear-gradient(#9cc8a0,#3e6b44 60%,#0f1a10)}
+.s3{background:linear-gradient(#e7a35b,#8a4a1a 60%,#1f1006)}.s4{background:linear-gradient(#7fb0c9,#2c5a72 60%,#0a1820)}
+.s5{background:linear-gradient(#d9d2c3,#6b6252 60%,#16130e)}
+.scrim{position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(#0000,#0a0a0ae0);z-index:5}
+.foil{background:linear-gradient(105deg,#6b4a12,#c9993f calc(var(--x)*100% - 26%),#fff6d6 calc(var(--x)*100%),#d9a646 calc(var(--x)*100% + 14%),#5e4313 calc(var(--x)*100% + 40%));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #000a)}
+
+.logo{position:absolute;left:0;right:0;bottom:70px;z-index:7;text-align:center;font:900 40px/0.95 Inter,sans-serif;letter-spacing:.04em}
+.logo small{display:block;font-size:11px;letter-spacing:.4em;font-weight:700;margin-top:6px}
+.logo-wrap{position:absolute;left:0;right:0;bottom:70px;height:60px;z-index:7}
+
+/* 2. avant-première : l'affiche sur métal, arc-en-ciel ou champagne */
+.rh{position:absolute;inset:0;z-index:5;mix-blend-mode:color-dodge;
+  -webkit-mask-image:var(--pd);mask-image:var(--pd);mask-mode:luminance;
+  background:linear-gradient(calc(115deg + var(--x)*50deg),#ff4fb0,#4fc3ff 20%,#4fffa0 40%,#ffe14f 60%,#ff7a4f 80%,#ff4fb0) calc(var(--x)*100%) 0/300% 100%}
+.rh.gold{background:linear-gradient(calc(115deg + var(--x)*50deg),#ffd58a,#fff3cf 18%,#e2a94a 36%,#fff8e0 54%,#c98a34 72%,#ffe2a6 88%,#ffd58a) calc(var(--x)*100%) 0/300% 100%}
+
+/* 4. ressortie : le vieux tirage, argentique ou viré à l'or */
+.print{position:absolute;inset:0;background:#ece8df}
+.print .ph{position:absolute;left:14px;right:14px;top:14px;bottom:62px;overflow:hidden;filter:grayscale(.85) sepia(.35) contrast(1.05) brightness(.95)}
+.print .veil{position:absolute;left:14px;right:14px;top:14px;bottom:62px;z-index:3;mix-blend-mode:screen;
+  background:radial-gradient(120% 90% at 50% 50%,#0000 58%,hsla(210,25%,80%,calc(.15 + var(--x)*.55)) 100%)}
+.print.gold{background:#efe6d2}
+.print.gold .ph{filter:grayscale(.9) sepia(.75) saturate(1.5) hue-rotate(-8deg) contrast(1.18) brightness(.88)}
+.print.gold .veil{background:radial-gradient(120% 90% at 50% 50%,#0000 56%,hsla(40,75%,62%,calc(.2 + var(--x)*.55)) 100%)}
+.print .hand{position:absolute;left:16px;bottom:18px;z-index:4;font:italic 500 13px Georgia,serif;color:#3a3226}
+.print .hand span{display:block;font:600 9px Inter,sans-serif;letter-spacing:.2em;color:#6b6354;font-style:normal}
+
+/* 5. classique : la pellicule ancienne, passée ou ambre doré */
+.old .art{filter:sepia(.45) saturate(.7) contrast(.95) brightness(.92)}
+.old.gold .art{filter:sepia(.85) saturate(1.35) hue-rotate(-6deg) contrast(1.05) brightness(.95)}
+.scr{position:absolute;inset:0;z-index:6;pointer-events:none;background:linear-gradient(90deg,#0000 21%,#fff3 21.3%,#0000 21.6%,#0000 63%,#fff2 63.2%,#0000 63.5%),radial-gradient(1.2px 1.2px at 30% 20%,#fffc,#0000),radial-gradient(1px 1px at 70% 55%,#fffa,#0000),radial-gradient(1.6px 1px at 45% 80%,#000c,#0000),radial-gradient(1px 1px at 82% 12%,#fff9,#0000);animation:flick .18s steps(2) infinite}
+.old.gold .scr{background:linear-gradient(90deg,#0000 21%,#ffd98a44 21.3%,#0000 21.6%,#0000 63%,#ffd98a33 63.2%,#0000 63.5%),radial-gradient(1.4px 1.4px at 30% 20%,#ffe3a0,#0000),radial-gradient(1.2px 1.2px at 70% 55%,#f6cf7a,#0000),radial-gradient(1.6px 1px at 45% 80%,#000c,#0000),radial-gradient(1.2px 1.2px at 82% 12%,#ffe9b8,#0000),radial-gradient(1px 1px at 18% 66%,#f6cf7a,#0000)}
+@keyframes flick{50%{opacity:.75;transform:translateX(1px)}}
+
+/* 6. fin de série : les saisons poinçonnées */
+.seasons{position:absolute;inset:0;display:flex;gap:2px;background:#000}
+.seasons div{flex:1}
+.seasons.gold{background:linear-gradient(180deg,#5e4313,#d9a646 calc(var(--y)*100% - 10%),#fff3c4 calc(var(--y)*100%),#b8862e calc(var(--y)*100% + 12%),#5e4313)}
+.punch{position:absolute;z-index:8;left:50%;top:30%;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#0a0a0a;box-shadow:inset 0 2px 3px #000,0 1px 0 #ffffff30}
+.punch.gold{box-shadow:inset 0 2px 3px #000,0 0 0 2px #d9a646,0 0 0 3px #5e4313,0 1px 6px #000a}
+.fin{position:absolute;left:16px;right:16px;bottom:22px;z-index:7}
+.fin span{display:block;font:700 9px Inter,sans-serif;letter-spacing:.22em;color:#ffffffbf}
+.fin strong{font-size:19px;letter-spacing:.02em}
+
+/* 7. oscarisé : la tranche dorée */
+.gilt{position:absolute;inset:0;border-radius:inherit;padding:3px;z-index:9;pointer-events:none;background:linear-gradient(calc(120deg + var(--x)*80deg),#5e4313,#d9a646 30%,#fff3c4 50%,#b8862e 65%,#5e4313);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+
+.engr{position:absolute;left:0;right:0;bottom:22px;z-index:7;text-align:center;font:600 9.5px Inter,sans-serif;letter-spacing:.32em}
+/* la nacre : un voile irisé pâle sur tout le verre, qui glisse avec la
+   souris ; les cinq étoiles y concentrent l'irisation */
+.nacre{position:absolute;inset:0;z-index:7;pointer-events:none;mix-blend-mode:soft-light;opacity:1;
+  background:linear-gradient(calc(125deg + var(--x)*60deg),#ffb3d6,#b3ffe2 22%,#cdb8ff 44%,#ffe2b3 66%,#b3e2ff 86%,#ffb3d6) calc(var(--x)*100%) calc(var(--y)*100%)/260% 260%}
+.nacre-sheen{position:absolute;inset:0;z-index:7;pointer-events:none;mix-blend-mode:screen;opacity:calc(.10 + var(--glow)*.14);
+  background:radial-gradient(60% 40% at calc(var(--x)*100%) calc(var(--y)*100%),#fff,#0000 70%)}
+.nacre-stars{position:absolute;inset:0;z-index:8;pointer-events:none;opacity:calc(.85 + var(--glow)*.15);
+  background:linear-gradient(calc(140deg + var(--x)*120deg),#ff9fcc,#8ff0cf 25%,#b49bff 50%,#ffd38f 75%,#8fd0ff) calc(var(--x)*100%) 0/300% 100%;
+  -webkit-mask:var(--star) 50% 37%/30px 28px no-repeat,var(--star) 26% 43%/22px 20px no-repeat,var(--star) 74% 43%/22px 20px no-repeat,var(--star) 12% 51%/16px 15px no-repeat,var(--star) 88% 51%/16px 15px no-repeat;mask:var(--star) 50% 37%/30px 28px no-repeat,var(--star) 26% 43%/22px 20px no-repeat,var(--star) 74% 43%/22px 20px no-repeat,var(--star) 12% 51%/16px 15px no-repeat,var(--star) 88% 51%/16px 15px no-repeat;filter:drop-shadow(0 0 1px #fff8)}
+
+
+/* A. la dorure en relief : l'or a une épaisseur ; la lumière en accroche
+   l'arête, son ombre portée se déplace avec elle */
+.relief{filter:drop-shadow(calc((.5 - var(--x))*-1.4px) calc((.5 - var(--y))*-1.4px) 0 #fff7d0aa) drop-shadow(calc((.5 - var(--x))*5px + 1px) calc((.5 - var(--y))*5px + 2px) 2.5px #000d)}
+.bevel{position:absolute;inset:3px;border-radius:11px;z-index:9;pointer-events:none;
+  box-shadow:inset calc((.5 - var(--x))*6px + 1px) calc((.5 - var(--y))*6px + 2px) 7px #000c}
+.bevel-hi{position:absolute;inset:0;border-radius:inherit;z-index:10;pointer-events:none;border:3px solid #0000;
+  border-top-color:#fff5c855;border-left-color:#fff5c833;border-bottom-color:#2b1d0688;border-right-color:#2b1d0666}
+
+/* B. le velours de l'écrin : un fond qui boit la lumière ; son reflet est
+   inversé, plus sombre face à la lumière, plus clair sur les bords */
+.velvet{position:absolute;left:0;right:0;bottom:0;height:44%;z-index:5;
+  -webkit-mask:linear-gradient(#0000,#000 22%);mask:linear-gradient(#0000,#000 22%);
+  background:radial-gradient(circle 70px at calc(var(--x)*100%) calc(var(--y)*100% + 40%),#040305,#0000 80%),
+    radial-gradient(130% 120% at 50% 60%,#0000 45%,#3b3342cc 100%),
+    radial-gradient(#ffffff0a .5px,#0000 .8px) 0 0/2px 2px,#121014}
+
+/* C. la laque profonde : l'image passe sous un vernis épais, plus sombre
+   et plus dense, où glisse un reflet net comme dans un miroir */
+.lacq .art,.art.lacq{filter:saturate(1.18) contrast(1.16) brightness(.82)}
+.lacquer{position:absolute;inset:0;z-index:6;pointer-events:none;
+  background:linear-gradient(112deg,#0000 calc(var(--x)*100% - 22%),#ffffff26 calc(var(--x)*100% - 21.4%),#ffffff12 calc(var(--x)*100% - 4%),#0000 calc(var(--x)*100% - 3.4%)),
+    linear-gradient(#ffffff22,#0000 9%),radial-gradient(120% 70% at 50% 110%,#0008,#0000 60%)}
+
+/* le relief doré à reflet coloré : l'or reste de l'or, seul le trait de
+   lumière qui suit la souris prend --hl (étroit, jamais large) */
+.foil.hl{background:linear-gradient(105deg,#6b4a12,#b98a35 calc(var(--x)*100% - 24%),var(--hl) calc(var(--x)*100% - 7%),#fff calc(var(--x)*100% - 2%),var(--hl) calc(var(--x)*100% + 5%),#b98a35 calc(var(--x)*100% + 22%),#5e4313);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gilt.hl{background:linear-gradient(calc(120deg + var(--x)*80deg),#5e4313,#b98a35 calc(var(--x)*100% - 24%),var(--hl) calc(var(--x)*100% - 7%),#fff calc(var(--x)*100% - 2%),var(--hl) calc(var(--x)*100% + 5%),#b98a35 calc(var(--x)*100% + 24%),#5e4313)}
+.hl-film{--hl:#7be0a8}.hl-cold{--hl:#b9d8ff}.hl-rose{--hl:#ffb7c8}
+body.export .slot{--glow:.45 !important;--x:.42 !important;--y:.45 !important}
+body.export .scr{animation:none}
+@media (prefers-reduced-motion:reduce){.scr{animation:none}}
+</style>
+</head>
+<body>
+<h1>Les 5 étoiles, modificateur des matières</h1>
+<p class="sub">Une séance notée 5/5 ne reçoit pas une deuxième matière : elle rend la sienne plus précieuse. Les 5 étoiles rendent la matière plus précieuse : de l'or là où il n'y en a pas. Sur une matière déjà dorée, un relief et un reflet coloré. Sans matière, un voile de nacre et cinq étoiles nacrées. À gauche le ticket tel qu'aujourd'hui, à droite le même noté 5/5.</p>
+<nav>
+  <div class="grp" role="group" aria-label="Rendu">
+    <button data-mode="live" aria-pressed="true">Dans l'app</button>
+    <button data-mode="export" aria-pressed="false">Figé à l'export</button>
+  </div>
+  <span class="hint">La souris donne la lumière · <kbd>Tab</kbd> un ticket, la lumière y glisse seule · <kbd>←</kbd><kbd>→</kbd> le voisin</span>
+</nav>
+<div class="pairs" id="pairs"></div>
+
+<script>
+const pairs=[
+ {name:'Sans matière',why:'À la maison, sans séance spéciale : un voile de nacre pâle sur tout le verre, qui glisse avec la souris, et cinq étoiles plus nacrées que le reste, visibles dès le repos.',
+  base:()=>`<div class="art p-ht"></div>`,
+  five:()=>`<div class="art p-ht"></div><div class="nacre"></div><div class="nacre-sheen"></div><div class="nacre-stars"></div>`},
+ {name:'Avant-première',why:'L\'affiche sur métal : l\'arc-en-ciel passe en holo champagne. Les reflets changent toujours avec la souris, mais restent dans les ors.',
+  base:()=>`<div class="art p-dune"></div><div class="rh"></div>`,
+  five:()=>`<div class="art p-dune"></div><div class="rh gold"></div>`},
+ {name:'Jour de sortie',why:'Le logo a un relief, et seul le trait de lumière qui suit la souris prend une couleur : l\'or du reste ne bouge pas.',
+  base:()=>`<div class="art p-av"></div><div class="scrim"></div><div class="logo foil">DUNE<small>PART THREE</small></div>`,
+  variants:[
+   ['Reflet couleur du film','Le trait de lumière prend la teinte vive de l\'affiche (ici le vert d\'eau).',
+    ()=>`<div class="art p-av"></div><div class="scrim"></div><div class="logo foil hl hl-film relief">DUNE<small>PART THREE</small></div>`],
+   ['Reflet blanc froid','Toujours le même, quel que soit le film : un blanc bleuté.',
+    ()=>`<div class="art p-av"></div><div class="scrim"></div><div class="logo foil hl hl-cold relief">DUNE<small>PART THREE</small></div>`],
+   ['Reflet rose champagne','Toujours le même, plus chaud : un rose de joaillerie.',
+    ()=>`<div class="art p-av"></div><div class="scrim"></div><div class="logo foil hl hl-rose relief">DUNE<small>PART THREE</small></div>`]]},
+ {name:'Oscarisé',why:'Relief gardé, et seul le trait de lumière prend une couleur : l\'or du reste ne bouge pas.',
+  base:()=>`<div class="art p-para"></div><div class="scrim"></div><div class="engr foil">MEILLEUR FILM · 2020</div><div class="gilt"></div>`,
+  variants:[
+   ['Reflet couleur du film','La tranche et la mention prennent la teinte vive de l\'affiche (ici le vert d\'eau).',
+    ()=>`<div class="art p-para"></div><div class="scrim"></div><div class="engr foil hl hl-film relief">MEILLEUR FILM · 2020</div><div class="bevel"></div><div class="gilt hl hl-film"></div><div class="bevel-hi"></div>`],
+   ['Reflet blanc froid','Toujours le même : un blanc bleuté.',
+    ()=>`<div class="art p-para"></div><div class="scrim"></div><div class="engr foil hl hl-cold relief">MEILLEUR FILM · 2020</div><div class="bevel"></div><div class="gilt hl hl-cold"></div><div class="bevel-hi"></div>`],
+   ['Reflet rose champagne','Toujours le même, plus chaud.',
+    ()=>`<div class="art p-para"></div><div class="scrim"></div><div class="engr foil hl hl-rose relief">MEILLEUR FILM · 2020</div><div class="bevel"></div><div class="gilt hl hl-rose"></div><div class="bevel-hi"></div>`]]},
+ {name:'Ressortie',why:'Le vieux tirage est viré à l\'or, comme en chambre noire : les noirs se réchauffent, le voile d\'argent devient doré.',
+  base:()=>`<div class="print"><div class="ph"><div class="art p-taxi"></div></div><div class="veil"></div><div class="hand"><span>RESSORTIE · 2026</span>Taxi Driver, 1976</div></div>`,
+  five:()=>`<div class="print gold"><div class="ph"><div class="art p-taxi"></div></div><div class="veil"></div><div class="hand"><span>RESSORTIE · 2026</span>Taxi Driver, 1976</div></div>`},
+ {name:'Classique',why:'La pellicule ancienne passe à l\'ambre doré, et ses poussières attrapent la lumière en or.',
+  base:()=>`<div class="old"><div class="art p-taxi"></div><div class="scr"></div></div>`,
+  five:()=>`<div class="old gold"><div class="art p-taxi"></div><div class="scr"></div></div>`},
+ {name:'Fin de série',why:'Les saisons sont séparées d\'un filet d\'or, et le poinçon est cerclé d\'or.',
+  base:()=>`<div class="seasons"><div class="s1"></div><div class="s2"></div><div class="s3"></div><div class="s4"></div><div class="s5"></div></div><div class="punch"></div><div class="scrim"></div><div class="fin"><span>DERNIER ÉPISODE</span><strong>Felina</strong></div>`,
+  five:()=>`<div class="seasons gold"><div class="s1"></div><div class="s2"></div><div class="s3"></div><div class="s4"></div><div class="s5"></div></div><div class="punch gold"></div><div class="scrim"></div><div class="fin"><span>DERNIER ÉPISODE</span><strong>Felina</strong></div>`},
+];
+const slot=inner=>`<div class="slot" tabindex="0"><div class="ring"></div><div class="tk">${inner}<div class="rim"></div><div class="flip">↻</div></div></div>`;
+const host=document.getElementById('pairs');
+for(const p of pairs){
+  const el=document.createElement('section');el.className='pair';
+  if(p.variants) el.classList.add('wide');
+  const fives=p.variants?p.variants.map(([l,d,f])=>`<div class="cell">${slot(f())}<div class="cap"><b>${l}</b><br>${d}</div></div>`).join('')
+    :`<div class="cell">${slot(p.five())}<div class="cap"><b>Noté 5/5</b></div></div>`;
+  el.innerHTML=`<h2>${p.name}</h2><p>${p.why}</p><div class="duo">
+    <div class="cell">${slot(p.base())}<div class="cap"><b>Aujourd'hui</b> · 4 étoiles</div></div>${fives}</div>`;
+  host.appendChild(el);
+}
+const slots=[...document.querySelectorAll('.slot')];
+let anim=null;
+const rest=s=>{s.style.setProperty('--x',.3);s.style.setProperty('--y',.35);s.style.setProperty('--glow',0)};
+for(const s of slots){
+  s.addEventListener('pointermove',e=>{const r=s.getBoundingClientRect();s.style.setProperty('--x',((e.clientX-r.left)/r.width).toFixed(3));s.style.setProperty('--y',((e.clientY-r.top)/r.height).toFixed(3));s.style.setProperty('--glow',1)});
+  s.addEventListener('pointerleave',()=>rest(s));
+  s.addEventListener('focus',()=>{cancelAnimationFrame(anim);const t0=performance.now();const step=t=>{const k=(t-t0)/2400;s.style.setProperty('--x',(.5+.4*Math.sin(k*Math.PI*2)).toFixed(3));s.style.setProperty('--y',(.45+.2*Math.cos(k*Math.PI*2)).toFixed(3));s.style.setProperty('--glow',.9);anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)});
+  s.addEventListener('blur',()=>{cancelAnimationFrame(anim);rest(s)});
+  s.addEventListener('keydown',e=>{const i=slots.indexOf(s);if(e.key==='ArrowRight'&&slots[i+1]){slots[i+1].focus();e.preventDefault()}if(e.key==='ArrowLeft'&&slots[i-1]){slots[i-1].focus();e.preventDefault()}});
+}
+for(const b of document.querySelectorAll('[data-mode]')) b.onclick=()=>{
+  document.body.classList.toggle('export',b.dataset.mode==='export');
+  for(const o of document.querySelectorAll('[data-mode]')) o.setAttribute('aria-pressed',o===b);
+};
+</script>
+</body>
+</html>

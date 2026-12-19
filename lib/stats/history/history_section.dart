@@ -101,15 +101,27 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
           : null)
       : items[id] ?? ref.watch(seanceItemProvider(id)).valueOrNull;
   final home = seance.venue == SeanceVenue.home;
+  // Une séance du journal Letterboxd que Jellyfin a « lue » : à la maison
+  // d'après la source, mais au cinéma si elle date des premiers jours de la
+  // sortie en salle. Il faut alors la date de sortie.
+  final doubtful = home &&
+      chosen[event.key] == null &&
+      event.isMovie &&
+      event.tmdbId != null &&
+      event.sources.contains(ViewingSource.letterboxd) &&
+      !event.sources.contains(ViewingSource.kinos);
   final film = event.isMovie &&
           event.tmdbId != null &&
-          (!home || item == null || allImages)
+          (!home || doubtful || item == null || allImages)
       ? ref.watch(seanceFilmProvider(event.tmdbId!)).valueOrNull
       : null;
   // À la maison (lue dans Kinos ou Jellyfin, ou choisie) : rien à deviner.
-  final venue = home
-      ? SeanceVenue.home
-      : venueOf(event, chosen: chosen[event.key], release: film?.release);
+  final venue = !home
+      ? venueOf(event, chosen: chosen[event.key], release: film?.release)
+      : doubtful &&
+              venueOf(event, release: film?.release) == SeanceVenue.cinema
+          ? SeanceVenue.cinema
+          : SeanceVenue.home;
   // La fin d'une série terminée : son dernier épisode.
   final seriesId = item is EpisodeModel ? item.parentId : null;
   final finale = seriesId == null

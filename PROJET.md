@@ -1,6 +1,6 @@
 # État des lieux — Kinos
 
-Dernière mise à jour : 2026-12-15 (v0.23.0). Les
+Dernière mise à jour : 2026-12-19 (v0.24.0). Les
 sections par module datent en partie du 2026-10-08 ; les sections de version
 qui suivent disent ce qui a changé depuis. Ce document est un instantané factuel
 pour reprendre le travail sans repartir de zéro. Il ne répète pas les
@@ -72,6 +72,33 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
 - Le lot découverte Seerr, non committé au 2026-10-08, a été intégré
   depuis (`1c0d0942` / `35216f93`). `AGENTS.md` est une copie de
   `CLAUDE.md`.
+
+## v0.24.0 (19 décembre)
+
+- **Tickets du journal** (`lib/stats/history/`) : recto (affiche + matière) et
+  verso (grille fixe : titre, séance, réalisation, distribution, note,
+  critique, lieu), retournement au R ou à la flèche du coin, critique entière
+  dans un panneau couché. Fini le faux code-barres et les tickets larges.
+  Étude : `docs/superpowers/specs/2026-12-19-tickets-collection-etude.md` ;
+  maquettes dans `docs/superpowers/specs/references/kinos-ticket-*`.
+- **Matières** : avant-première (affiche sur métal, masque de luminance),
+  jour de sortie (dorure du logo), ressortie (vieux tirage), classique à
+  50 ans (`AppHistoryLayout.classicYears` : papier qui vieillit, contour
+  irrégulier tiré de la séance), fin de série (saisons poinçonnées), oscarisé
+  (tranche dorée, liste dans `lib/seasonal/`). Une seule matière par ticket,
+  la plus rare l'emporte. N° 1 et centièmes frappés en or.
+- **5/5** : modificateur, pas une matière (nacre sans matière, holo champagne,
+  tirage doré, tranche dorée, relief et reflet couleur du film sur or).
+- **Lieu** : une séance Letterboxd lue par Jellyfin dans les
+  `cinemaOnlyDays` (45) après la sortie en salle est au cinéma ; la ligne du
+  cinéma donne sortie, écart et durée (Seerr).
+- **Partage** : deux faces, Devant, éventail « Toutes vos séances », Copier
+  (Ctrl C : `wl-copy`/`xclip`, `osascript`, PowerShell), affiche et cadrage
+  gardés par séance, clé TMDB facultative (`tmdb_key_store.dart`).
+- **Letterboxd** : relecture du journal 15 minutes après un film, bouton
+  « Relire Letterboxd ».
+- **Marque** : K en verre (`KinosGlassMark`), icônes depuis
+  `tools/icons/render_icons.sh`.
 
 ## v0.23.0 (15 décembre)
 

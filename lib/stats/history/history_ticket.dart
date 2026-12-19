@@ -39,10 +39,13 @@ enum TicketLayout {
 /// Le contour d'un ticket : coins arrondis, une encoche de chaque côté à la
 /// hauteur [cut] de la perforation et, déchiré au contrôle, un bas en dents
 /// de scie pour un billet de cinéma.
-Path ticketPath(Size size, double cut, {bool torn = false}) {
+Path ticketPath(Size size, double cut,
+    {bool torn = false, int? deckle, bool notches = true}) {
   const r = Radius.circular(AppHistoryLayout.radius);
   Path body;
-  if (!torn) {
+  if (deckle != null) {
+    body = _deckle(size, deckle);
+  } else if (!torn) {
     body = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, r));
   } else {
     body = Path()
@@ -64,42 +67,94 @@ Path ticketPath(Size size, double cut, {bool torn = false}) {
       ..close();
   }
   // Sans découpe (le panneau de lecture) : ni encoches.
-  if (cut <= 0) return body;
-  final notches = Path()
+  if (cut <= 0 || !notches) return body;
+  final holes = Path()
     ..addOval(
         Rect.fromCircle(center: Offset(0, cut), radius: AppHistoryLayout.notch))
     ..addOval(Rect.fromCircle(
         center: Offset(size.width, cut), radius: AppHistoryLayout.notch));
-  return Path.combine(PathOperation.difference, body, notches);
+  return Path.combine(PathOperation.difference, body, holes);
+}
+
+/// Le contour du papier ancien : chaque bord ondule lentement et s'effrite
+/// finement, tiré d'une graine propre à la séance pour rester le même d'un
+/// affichage à l'autre.
+Path _deckle(Size size, int seed) {
+  final random = math.Random(seed);
+  double Function(double) edge() {
+    final amp = AppHistoryLayout.deckleWave * (1 + random.nextDouble());
+    final freq = .05 + random.nextDouble() * .04;
+    final phase = random.nextDouble() * math.pi * 2;
+    final amp2 = AppHistoryLayout.deckleWave * (.6 + random.nextDouble() * .7);
+    final freq2 = .17 + random.nextDouble() * .08;
+    final phase2 = random.nextDouble() * math.pi * 2;
+    return (t) =>
+        AppHistoryLayout.deckleBase +
+        amp * math.sin(t * freq + phase) +
+        amp2 * math.sin(t * freq2 + phase2) +
+        random.nextDouble() * AppHistoryLayout.deckleNoise;
+  }
+
+  final top = edge(), right = edge(), bottom = edge(), left = edge();
+  const step = AppHistoryLayout.deckleStep;
+  final w = size.width, h = size.height;
+  final path = Path()..moveTo(0, top(0));
+  for (var x = step; x <= w; x += step) {
+    path.lineTo(x, top(x));
+  }
+  for (var y = 0.0; y <= h; y += step) {
+    path.lineTo(w - right(y), y);
+  }
+  for (var x = w; x >= 0; x -= step) {
+    path.lineTo(x, h - bottom(x));
+  }
+  for (var y = h; y >= 0; y -= step) {
+    path.lineTo(left(y), y);
+  }
+  return path..close();
 }
 
 class _TicketClip extends CustomClipper<Path> {
-  const _TicketClip(this.cut, this.torn);
+  const _TicketClip(this.cut, this.torn, {this.deckle, this.notches = true});
   final double cut;
   final bool torn;
+  final int? deckle;
+  final bool notches;
 
   @override
-  Path getClip(Size size) => ticketPath(size, cut, torn: torn);
+  Path getClip(Size size) =>
+      ticketPath(size, cut, torn: torn, deckle: deckle, notches: notches);
 
   @override
-  bool shouldReclip(_TicketClip old) => old.cut != cut || old.torn != torn;
+  bool shouldReclip(_TicketClip old) =>
+      old.cut != cut ||
+      old.torn != torn ||
+      old.deckle != deckle ||
+      old.notches != notches;
 }
 
 /// L'ombre portée, sous la découpe.
 class _Shadow extends CustomPainter {
-  const _Shadow(this.cut, this.torn);
+  const _Shadow(this.cut, this.torn, {this.deckle, this.notches = true});
   final double cut;
   final bool torn;
+  final int? deckle;
+  final bool notches;
 
   @override
   void paint(Canvas canvas, Size size) => canvas.drawPath(
-      ticketPath(size, cut, torn: torn).shift(const Offset(0, AppSpacing.md)),
+      ticketPath(size, cut, torn: torn, deckle: deckle, notches: notches)
+          .shift(const Offset(0, AppSpacing.md)),
       Paint()
         ..color = AppColors.scrim.withValues(alpha: .5)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, AppSpacing.lg));
 
   @override
-  bool shouldRepaint(_Shadow old) => old.cut != cut || old.torn != torn;
+  bool shouldRepaint(_Shadow old) =>
+      old.cut != cut ||
+      old.torn != torn ||
+      old.deckle != deckle ||
+      old.notches != notches;
 }
 
 /// Le liseré du verre (clair en haut, éteint en bas), son point de
@@ -111,11 +166,15 @@ class _Lines extends CustomPainter {
       required this.torn,
       required this.dotted,
       this.perforated = true,
+      this.deckle,
+      this.notches = true,
       required this.highlight,
       required this.strong});
   final double cut;
   final bool torn;
   final bool dotted;
+  final int? deckle;
+  final bool notches;
 
   /// La perforation dessinée (le recto n'en a pas : l'affiche reste
   /// entière).
@@ -143,7 +202,7 @@ class _Lines extends CustomPainter {
       ).createShader(Offset.zero & size);
     canvas.drawPath(
         ticketPath(Size(size.width - 1.2, size.height - 1.2), cut - .6,
-                torn: torn)
+                torn: torn, deckle: deckle, notches: notches)
             .shift(const Offset(.6, .6)),
         rim);
     // Le point de brillance du liseré, vers 10 h.
@@ -186,6 +245,8 @@ class _Lines extends CustomPainter {
       old.torn != torn ||
       old.dotted != dotted ||
       old.perforated != perforated ||
+      old.deckle != deckle ||
+      old.notches != notches ||
       old.highlight != highlight ||
       old.strong != strong;
 }
@@ -306,44 +367,100 @@ class _Material extends CustomPainter {
               ).createShader(rect));
       case SeanceSpecial.classic:
         final random = math.Random(tint.toARGB32());
-        // Rayures de pellicule, de haut en bas, plus ou moins longues.
-        for (var i = 0; i < AppHistoryLayout.scratchCount; i++) {
-          final x = random.nextDouble() * size.width;
-          final from = random.nextDouble() * size.height * .6;
-          final to = from + size.height * (.2 + random.nextDouble() * .8);
-          canvas.drawLine(
-              Offset(x, from),
-              Offset(
-                  x + random.nextDouble() * 2 - 1, math.min(to, size.height)),
-              Paint()
-                ..color = AppColors.textPrimary.withValues(
-                    alpha: AppHistoryLayout.scratchAlpha *
-                        (.5 + random.nextDouble() * .5))
-                ..strokeWidth = random.nextDouble() < .3 ? 1.4 : .8);
+        final w = size.width, h = size.height;
+        // Le bord jauni : plus fort en bas et à gauche, là où le papier a le
+        // plus traîné.
+        void yellow(Rect r, Alignment from, Alignment to, Color color,
+                double alpha) =>
+            canvas.drawRect(
+                r,
+                Paint()
+                  ..shader = LinearGradient(begin: from, end: to, colors: [
+                    color.withValues(alpha: alpha),
+                    color.withValues(alpha: 0),
+                  ]).createShader(r));
+        const reach = AppHistoryLayout.paperReach;
+        yellow(Rect.fromLTWH(0, 0, w, reach), Alignment.topCenter,
+            Alignment.bottomCenter, AppHistoryLayout.paperYellow, .4);
+        yellow(
+            Rect.fromLTWH(0, h - reach * 1.2, w, reach * 1.2),
+            Alignment.bottomCenter,
+            Alignment.topCenter,
+            AppHistoryLayout.paperDeep,
+            .45);
+        yellow(Rect.fromLTWH(0, 0, reach, h), Alignment.centerLeft,
+            Alignment.centerRight, AppHistoryLayout.paperDeep, .3);
+        yellow(
+            Rect.fromLTWH(w - reach * .8, 0, reach * .8, h),
+            Alignment.centerRight,
+            Alignment.centerLeft,
+            AppHistoryLayout.paperYellow,
+            .25);
+        // Rousseurs : des taches et de petits points, toujours près d'un
+        // bord, jamais au centre de l'image.
+        Offset nearEdge(double depth) {
+          final along = random.nextDouble(), d = random.nextDouble() * depth;
+          return switch (random.nextInt(4)) {
+            0 => Offset(along * w, d),
+            1 => Offset(w - d, along * h),
+            2 => Offset(along * w, h - d),
+            _ => Offset(d, along * h),
+          };
         }
-        // Poussières.
-        for (var i = 0; i < AppHistoryLayout.dustCount; i++) {
+
+        for (var i = 0; i < AppHistoryLayout.foxBlobs; i++) {
+          final center = nearEdge(w * .1),
+              radius = 22 + random.nextDouble() * 16;
           canvas.drawCircle(
-              Offset(random.nextDouble() * size.width,
-                  random.nextDouble() * size.height),
-              .5 + random.nextDouble() * 1.2,
+              center,
+              radius,
               Paint()
-                ..color = (random.nextBool()
-                        ? AppColors.textPrimary
-                        : AppColors.scrim)
-                    .withValues(alpha: AppHistoryLayout.dustAlpha));
+                ..shader = RadialGradient(colors: [
+                  AppHistoryLayout.paperFox.withValues(alpha: .3),
+                  AppHistoryLayout.paperFox.withValues(alpha: 0),
+                ]).createShader(
+                    Rect.fromCircle(center: center, radius: radius)));
         }
+        for (var i = 0; i < AppHistoryLayout.foxDots; i++) {
+          canvas.drawCircle(
+              nearEdge(w * .16),
+              1 + random.nextDouble() * 1.4,
+              Paint()
+                ..color = AppHistoryLayout.paperFox
+                    .withValues(alpha: .35 + random.nextDouble() * .25));
+        }
+        // L'auréole d'humidité : un anneau qui déborde du bord.
+        final left = random.nextBool();
+        final halo =
+            Offset(left ? 4 : w - 4, h * (.55 + random.nextDouble() * .2));
+        final radius = 22 + random.nextDouble() * 6;
+        canvas
+          ..drawCircle(
+              halo,
+              radius,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 5
+                ..color = AppHistoryLayout.paperFox.withValues(alpha: .13)
+                ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2))
+          ..drawCircle(
+              halo,
+              radius + 2.5,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 1
+                ..color = AppHistoryLayout.paperFox.withValues(alpha: .2));
+        // Un peu de lumière sur le papier, qui suit la souris.
         canvas.drawRect(
             rect,
             Paint()
               ..shader = RadialGradient(
-                radius: .95,
+                center: Alignment(sheen.value * 2 - 1, -.1),
+                radius: .75,
                 colors: [
-                  AppColors.scrim.withValues(alpha: 0),
-                  AppColors.scrim
-                      .withValues(alpha: AppHistoryLayout.vignetteAlpha * .8),
+                  AppHistoryLayout.paperLight.withValues(alpha: .1),
+                  AppHistoryLayout.paperLight.withValues(alpha: 0),
                 ],
-                stops: const [.6, 1],
               ).createShader(rect));
       case SeanceSpecial.seriesFinale || SeanceSpecial.oscar:
         break;
@@ -594,12 +711,37 @@ class _SeanceTicketState extends State<SeanceTicket> {
     return n != null && (n == 1 || n % 100 == 0) ? n : null;
   }
 
+  /// Une note de 5 étoiles (10/10) : un modificateur qui rend la matière
+  /// plus précieuse, jamais une matière de plus.
+  bool get _perfect => s.rating == 10;
+
+  /// Le reflet du 5/5 sur l'or : la teinte vive de l'affiche, prise dans sa
+  /// couleur la plus saturée ; nul si l'image n'a pas de couleur.
+  Color? get _hl {
+    Color? best;
+    var bestSaturation = 0.0;
+    for (final color in [...widget.zones.map((z) => z.color), widget.tint]) {
+      final saturation = HSLColor.fromColor(color).saturation;
+      if (saturation > bestSaturation) {
+        bestSaturation = saturation;
+        best = color;
+      }
+    }
+    if (best == null || bestSaturation < .12) return null;
+    return HSLColor.fromColor(best)
+        .withSaturation(AppHistoryLayout.hlSaturation)
+        .withLightness(AppHistoryLayout.hlLightness)
+        .toColor();
+  }
+
   /// La matière peinte par-dessus tout le ticket : celle des images
   /// partagées, et au recto la pellicule ancienne. Les autres sont dans
   /// l'affiche ou dans l'encre.
   bool get _paintsMaterial => switch (widget.layout) {
         TicketLayout.story || TicketLayout.letter => true,
-        TicketLayout.recto => _special == SeanceSpecial.classic,
+        TicketLayout.recto ||
+        TicketLayout.verso =>
+          _special == SeanceSpecial.classic,
         _ => false,
       };
 
@@ -608,15 +750,113 @@ class _SeanceTicketState extends State<SeanceTicket> {
   List<Color> get _foilColors =>
       widget.exported ? AppHistoryLayout.foilFlat : AppHistoryLayout.foil;
 
-  Widget _foil(Widget child) => ValueListenableBuilder<double>(
+  /// [relief] : à 5/5, l'or prend de l'épaisseur (ombre portée et arête
+  /// claire qui suivent la souris) ; le reflet est de la couleur du film.
+  Widget _foil(Widget child, {bool relief = false}) {
+    final hl = _perfect ? _hl : null;
+    final foiled = ValueListenableBuilder<double>(
+      valueListenable: _sheen,
+      builder: (context, c, child) => ShaderMask(
+        blendMode: BlendMode.srcIn,
+        shaderCallback: (r) => LinearGradient(
+                begin: const Alignment(-1, -.4),
+                end: const Alignment(1, .4),
+                colors: hl == null ? _foilColors : hlColors(_foilColors, hl),
+                stops: hl == null ? foilStops(c) : hlStops(c))
+            .createShader(r),
+        child: child,
+      ),
+      child: child,
+    );
+    if (!relief || !_perfect) return foiled;
+    return ValueListenableBuilder<double>(
+      valueListenable: _sheen,
+      builder: (context, c, foiled) {
+        final dx = (.5 - c) * AppHistoryLayout.reliefShift;
+        Widget copy(Color color, Offset offset, double blur) =>
+            Transform.translate(
+              offset: offset,
+              child: ImageFiltered(
+                enabled: blur > 0,
+                imageFilter: ui.ImageFilter.blur(
+                    sigmaX: blur, sigmaY: blur, tileMode: TileMode.decal),
+                child: ColorFiltered(
+                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                    child: child),
+              ),
+            );
+        return Stack(clipBehavior: Clip.none, children: [
+          copy(AppColors.scrim.withValues(alpha: .85), Offset(dx + 1, 2),
+              AppHistoryLayout.reliefBlur),
+          copy(const Color(0xFFFFF5C8).withValues(alpha: .7),
+              Offset(-dx * .3 - .6, -1), 0),
+          foiled!,
+        ]);
+      },
+      child: foiled,
+    );
+  }
+
+  /// La nacre du 5/5 sans matière, posée comme l'holo de l'avant-première :
+  /// elle ne prend que sur les clairs de l'affiche (l'affiche redessinée, ses
+  /// seuls clairs en alpha), les ombres restent mates. Plus cinq étoiles
+  /// nacrées, visibles dès le repos.
+  Widget _nacre(ImageProvider? image) => IgnorePointer(
+        child: ValueListenableBuilder<double>(
+          valueListenable: _sheen,
+          builder: (context, c, _) => Stack(fit: StackFit.expand, children: [
+            if (image != null)
+              ShaderMask(
+                blendMode: BlendMode.srcIn,
+                shaderCallback: (r) => LinearGradient(
+                        begin: const Alignment(-1, -.5),
+                        end: const Alignment(1, .5),
+                        colors: AppHistoryLayout.nacreStars,
+                        tileMode: TileMode.mirror,
+                        transform: _Slide(c))
+                    .createShader(r),
+                child: Opacity(
+                  opacity: AppHistoryLayout.nacreAlpha,
+                  child: ColorFiltered(
+                      colorFilter:
+                          const ColorFilter.matrix(AppHistoryLayout.metalMask),
+                      child: _picture(image)),
+                ),
+              ),
+            ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (r) => LinearGradient(
+                      colors: AppHistoryLayout.nacreStars,
+                      tileMode: TileMode.mirror,
+                      transform: _Slide(c))
+                  .createShader(r),
+              child: LayoutBuilder(
+                builder: (context, box) => Stack(children: [
+                  for (final spot in AppHistoryLayout.nacreSpots)
+                    Positioned(
+                      left: box.maxWidth * (spot.x - spot.size / 2),
+                      top:
+                          box.maxHeight * spot.y - box.maxWidth * spot.size / 2,
+                      child: Icon(Icons.star_rounded,
+                          size: box.maxWidth * spot.size,
+                          color: AppColors.textPrimary),
+                    ),
+                ]),
+              ),
+            ),
+          ]),
+        ),
+      );
+
+  /// L'encre nacrée des étoiles du verso, sans matière.
+  Widget _nacreInk(Widget child) => ValueListenableBuilder<double>(
         valueListenable: _sheen,
         builder: (context, c, child) => ShaderMask(
           blendMode: BlendMode.srcIn,
           shaderCallback: (r) => LinearGradient(
-                  begin: const Alignment(-1, -.4),
-                  end: const Alignment(1, .4),
-                  colors: _foilColors,
-                  stops: foilStops(c))
+                  colors: AppHistoryLayout.nacreStars,
+                  tileMode: TileMode.mirror,
+                  transform: _Slide(c))
               .createShader(r),
           child: child,
         ),
@@ -706,7 +946,9 @@ class _SeanceTicketState extends State<SeanceTicket> {
               shaderCallback: (r) => LinearGradient(
                       begin: const Alignment(-1, -.5),
                       end: const Alignment(1, .5),
-                      colors: AppHistoryLayout.metal,
+                      colors: _perfect
+                          ? AppHistoryLayout.metalGold
+                          : AppHistoryLayout.metal,
                       tileMode: TileMode.mirror,
                       transform: _Slide(c))
                   .createShader(r),
@@ -726,28 +968,33 @@ class _SeanceTicketState extends State<SeanceTicket> {
         return Stack(fit: StackFit.expand, children: [
           picture,
           _scrim(),
-          _rectoFoot(_foil(logo != null
-              ? SizedBox(
-                  height: widget.size.height * AppHistoryLayout.logoHeight,
-                  child: Image(
-                      image: logo, fit: BoxFit.contain, gaplessPlayback: true))
-              : Text(seanceTitle(s.event).toUpperCase(),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: _rectoTitle))),
+          _rectoFoot(_foil(
+              logo != null
+                  ? SizedBox(
+                      height: widget.size.height * AppHistoryLayout.logoHeight,
+                      child: Image(
+                          image: logo,
+                          fit: BoxFit.contain,
+                          gaplessPlayback: true))
+                  : Text(seanceTitle(s.event).toUpperCase(),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _rectoTitle),
+              relief: true)),
         ]);
       case SeanceSpecial.oscar:
         return Stack(fit: StackFit.expand, children: [
           picture,
           _scrim(),
           _rectoFoot(Center(
-            child: _foil(Text(
-                (s.specialDetail ?? 'Meilleur film').toUpperCase(),
-                style: _label(alpha: 1).copyWith(
-                    letterSpacing: _m.label * .32,
-                    fontWeight: FontWeight.w700,
-                    fontVariations: const [FontVariation('wght', 700)]))),
+            child: _foil(
+                Text((s.specialDetail ?? 'Meilleur film').toUpperCase(),
+                    style: _label(alpha: 1).copyWith(
+                        letterSpacing: _m.label * .32,
+                        fontWeight: FontWeight.w700,
+                        fontVariations: const [FontVariation('wght', 700)])),
+                relief: true),
           )),
         ]);
       case SeanceSpecial.rerelease:
@@ -755,7 +1002,13 @@ class _SeanceTicketState extends State<SeanceTicket> {
       case SeanceSpecial.seriesFinale:
         return _seasons(picture);
       default:
-        return picture;
+        if (_special != null || !_perfect) return picture;
+        return Stack(fit: StackFit.expand, children: [
+          picture,
+          // Le voile sous les étoiles du talon (le numéro rond a le sien).
+          if (_round == null) IgnorePointer(child: _scrim()),
+          _nacre(image),
+        ]);
     }
   }
 
@@ -764,9 +1017,11 @@ class _SeanceTicketState extends State<SeanceTicket> {
   Widget _print(ImageProvider? image) {
     const margin = AppHistoryLayout.printMargin;
     final tooth = _cinema ? AppHistoryLayout.toothHeight : 0.0;
-    const silver = AppHistoryLayout.silver;
+    final silver =
+        _perfect ? AppHistoryLayout.goldVeil : AppHistoryLayout.silver;
     return ColoredBox(
-      color: AppHistoryLayout.printPaper,
+      color:
+          _perfect ? AppHistoryLayout.goldPaper : AppHistoryLayout.printPaper,
       child: Stack(children: [
         Positioned(
           left: margin,
@@ -830,11 +1085,25 @@ class _SeanceTicketState extends State<SeanceTicket> {
       if (posters.length < 2)
         picture
       else
-        ColoredBox(
-          color: AppColors.background,
+        ValueListenableBuilder<double>(
+          valueListenable: _sheen,
+          // À 5/5, un filet d'or sépare les saisons (il suit la souris).
+          builder: (context, c, child) => DecoratedBox(
+            decoration: _perfect
+                ? BoxDecoration(
+                    gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: _foilColors,
+                        stops: foilStops(c)))
+                : const BoxDecoration(color: AppColors.background),
+            child: child,
+          ),
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (final (i, poster) in posters.indexed) ...[
-              if (i > 0) const SizedBox(width: AppHistoryLayout.seasonGap),
+              if (i > 0)
+                SizedBox(
+                    width: AppHistoryLayout.seasonGap * (_perfect ? 1.5 : 1)),
               Expanded(
                   child: Image(
                       image: poster, fit: BoxFit.cover, gaplessPlayback: true)),
@@ -849,8 +1118,10 @@ class _SeanceTicketState extends State<SeanceTicket> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: AppColors.background,
-            border:
-                Border.all(color: AppColors.textPrimary.withValues(alpha: .18)),
+            border: _perfect
+                ? Border.all(color: _foilColors[1], width: 2)
+                : Border.all(
+                    color: AppColors.textPrimary.withValues(alpha: .18)),
           ),
         ),
       ),
@@ -956,11 +1227,8 @@ class _SeanceTicketState extends State<SeanceTicket> {
         gaplessPlayback: true);
     if (_special == SeanceSpecial.rerelease) {
       picture = ColorFiltered(
-          colorFilter: const ColorFilter.matrix(AppHistoryLayout.sepia),
-          child: picture);
-    } else if (_special == SeanceSpecial.classic) {
-      picture = ColorFiltered(
-          colorFilter: const ColorFilter.matrix(AppHistoryLayout.faded),
+          colorFilter: ColorFilter.matrix(
+              _perfect ? AppHistoryLayout.sepiaGold : AppHistoryLayout.sepia),
           child: picture);
     } else if (s.venue == SeanceVenue.elsewhere) {
       picture = ColorFiltered(
@@ -1069,6 +1337,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
               fontSize: _m.label + 1,
               color: AppColors.textPrimary.withValues(alpha: .6)));
     }
+    if (_perfect) return _perfectStars(rating, size ?? _m.stars);
     // Une séance spéciale : les étoiles dans l'encre de sa matière ;
     // sinon, aux couleurs de l'affiche.
     final inked = switch (_special) {
@@ -1081,6 +1350,31 @@ class _SeanceTicketState extends State<SeanceTicket> {
     };
     if (inked) return _ink(StarRow(value: rating, size: size ?? _m.stars));
     return StarRow(value: rating, size: size ?? _m.stars, colors: _starColors);
+  }
+
+  /// 5/5 : les cinq étoiles plus grandes, dans l'encre du modificateur de la
+  /// matière (nacre sans matière, holo champagne, or au reflet du film), et
+  /// leur halo.
+  Widget _perfectStars(int rating, double size) {
+    Widget ink(Widget child) => switch (_special) {
+          null => _nacreInk(child),
+          SeanceSpecial.preview => _holo(child),
+          _ => _foil(child),
+        };
+    final row =
+        StarRow(value: rating, size: size * AppHistoryLayout.perfectStars);
+    return Stack(clipBehavior: Clip.none, children: [
+      Positioned.fill(
+        child: ImageFiltered(
+          imageFilter: ui.ImageFilter.blur(
+              sigmaX: AppHistoryLayout.perfectGlowBlur,
+              sigmaY: AppHistoryLayout.perfectGlowBlur),
+          child: Opacity(
+              opacity: AppHistoryLayout.perfectGlowAlpha, child: ink(row)),
+        ),
+      ),
+      ink(row),
+    ]);
   }
 
   /// Les étoiles aux couleurs de l'affiche, de gauche à droite, éclaircies
@@ -1847,6 +2141,10 @@ class _SeanceTicketState extends State<SeanceTicket> {
     final size = widget.size;
     final plain = widget.layout == TicketLayout.reader;
     final torn = _cinema && !plain;
+    // Le papier ancien : un contour irrégulier, propre à la séance.
+    final paper = _special == SeanceSpecial.classic && !plain;
+    final deckle = paper ? s.id.hashCode : null;
+    final notches = !(paper && widget.layout == TicketLayout.recto);
     final face = widget.layout == TicketLayout.recto ||
         widget.layout == TicketLayout.verso;
     final cut = plain
@@ -1865,9 +2163,9 @@ class _SeanceTicketState extends State<SeanceTicket> {
     final ticket = SizedBox.fromSize(
       size: size,
       child: CustomPaint(
-        painter: _Shadow(cut, torn),
+        painter: _Shadow(cut, torn, deckle: deckle, notches: notches),
         child: ClipPath(
-          clipper: _TicketClip(cut, torn),
+          clipper: _TicketClip(cut, torn, deckle: deckle, notches: notches),
           child: Stack(fit: StackFit.expand, children: [
             // Le recto : l'affiche en plein cadre, rien par-dessus que la
             // matière de la séance.
@@ -1896,7 +2194,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
                         top: layout == TicketLayout.verso || plain ? 0 : cut,
                         wide: false)),
               ),
-            if (_cinema || _special == SeanceSpecial.classic)
+            if (_cinema)
               RepaintBoundary(
                   child: CustomPaint(painter: _Grain(s.id.hashCode))),
             // L'affiche en fenêtre (le verso n'en a pas : l'image est le
@@ -1989,10 +2287,18 @@ class _SeanceTicketState extends State<SeanceTicket> {
             if (_special == SeanceSpecial.rerelease)
               IgnorePointer(
                   child: CustomPaint(painter: _Grain(s.id.hashCode ^ 7))),
+            // La tranche dorée du 5/5 sur le papier ancien, comme celle d'un
+            // vieux livre.
+            if (paper && _perfect)
+              IgnorePointer(
+                  child: CustomPaint(
+                      painter: _Gilt(cut, torn, _sheen, _foilColors,
+                          deckle: deckle, notches: notches))),
             if (_special == SeanceSpecial.oscar && !plain)
               IgnorePointer(
                   child: CustomPaint(
-                      painter: _Gilt(cut, torn, _sheen, _foilColors))),
+                      painter: _Gilt(cut, torn, _sheen, _foilColors,
+                          hl: _perfect ? _hl : null, perfect: _perfect))),
             IgnorePointer(
               child: CustomPaint(
                 painter: _Lines(
@@ -2000,6 +2306,8 @@ class _SeanceTicketState extends State<SeanceTicket> {
                     torn: torn,
                     dotted: _cinema,
                     perforated: layout != TicketLayout.recto && !plain,
+                    deckle: deckle,
+                    notches: notches,
                     highlight: highlight,
                     strong: _special == SeanceSpecial.openingDay),
               ),
@@ -2008,7 +2316,8 @@ class _SeanceTicketState extends State<SeanceTicket> {
         ),
       ),
     );
-    if (!widget.followMouse || (_special == null && _round == null)) {
+    if (!widget.followMouse ||
+        (_special == null && _round == null && !_perfect)) {
       return ticket;
     }
     return MouseRegion(
@@ -2202,6 +2511,21 @@ List<double> foilStops(double c) {
   return stops;
 }
 
+/// L'or au reflet coloré (5/5) : le trait de lumière prend [hl] de part et
+/// d'autre d'un cœur blanc ; le reste du métal ne change pas.
+List<Color> hlColors(List<Color> foil, Color hl) =>
+    [foil[0], foil[1], hl, const Color(0xFFFFFFFF), hl, foil[3], foil[4]];
+
+/// Les arrêts de [hlColors] autour du point de lumière [c] : un trait étroit.
+List<double> hlStops(double c) {
+  const w = AppHistoryLayout.hlWidth;
+  final stops = [0.0, c - .3, c - w, c, c + w, c + .28, 1.0];
+  for (var i = 1; i < stops.length; i++) {
+    stops[i] = stops[i].clamp(stops[i - 1], 1.0);
+  }
+  return stops;
+}
+
 /// Un dégradé qui glisse avec le reflet (0 à 1).
 class _Slide extends GradientTransform {
   const _Slide(this.c);
@@ -2215,26 +2539,60 @@ class _Slide extends GradientTransform {
 /// La tranche dorée (oscarisé) : le contour du ticket en métal, dont le
 /// point de lumière suit la souris.
 class _Gilt extends CustomPainter {
-  _Gilt(this.cut, this.torn, this.sheen, this.colors) : super(repaint: sheen);
+  _Gilt(this.cut, this.torn, this.sheen, this.colors,
+      {this.hl, this.perfect = false, this.deckle, this.notches = true})
+      : super(repaint: sheen);
   final double cut;
   final bool torn;
+  final int? deckle;
+  final bool notches;
   final ValueNotifier<double> sheen;
   final List<Color> colors;
 
+  /// 5/5 : la tranche prend du relief (ombre vers l'intérieur, qui suit la
+  /// souris) et son reflet est de la couleur du film.
+  final Color? hl;
+  final bool perfect;
+
   @override
-  void paint(Canvas canvas, Size size) => canvas.drawPath(
-      ticketPath(size, cut, torn: torn),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = AppHistoryLayout.giltWidth * 2
-        ..shader = LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: colors,
-                stops: foilStops(sheen.value))
-            .createShader(Offset.zero & size));
+  void paint(Canvas canvas, Size size) {
+    final path =
+        ticketPath(size, cut, torn: torn, deckle: deckle, notches: notches);
+    final c = sheen.value;
+    if (perfect) {
+      canvas
+        ..save()
+        ..clipPath(path);
+      canvas.drawPath(
+          path.shift(Offset((.5 - c) * AppHistoryLayout.reliefShift * .6, 1)),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = AppHistoryLayout.giltWidth * 4
+            ..color = AppColors.scrim.withValues(alpha: .6)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
+      canvas.restore();
+    }
+    final h = hl;
+    canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = AppHistoryLayout.giltWidth * (perfect ? 2.6 : 2)
+          ..shader = LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: h == null ? colors : hlColors(colors, h),
+                  stops: h == null ? foilStops(c) : hlStops(c))
+              .createShader(Offset.zero & size));
+  }
 
   @override
   bool shouldRepaint(_Gilt old) =>
-      old.cut != cut || old.torn != torn || old.sheen != sheen;
+      old.cut != cut ||
+      old.torn != torn ||
+      old.sheen != sheen ||
+      old.perfect != perfect ||
+      old.deckle != deckle ||
+      old.notches != notches ||
+      old.hl != hl;
 }
