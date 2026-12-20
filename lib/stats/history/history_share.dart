@@ -744,6 +744,47 @@ class _SharePageState extends ConsumerState<_SharePage> {
           if (u.paragraph == 0) i
       };
 
+  /// Le panneau ouvert de chaque côté : un seul à la fois, pour que la page
+  /// reste aérée (g : critique ou citation ; d : affiche ou séance).
+  final _open = <String, String>{'g': 'critique', 'd': 'affiche'};
+
+  /// Un panneau repliable : son titre ouvre ou ferme le contenu, au clic
+  /// comme au clavier ; ouvrir l'un ferme l'autre du même côté.
+  Widget _fold(String side, String id, String title, List<Widget> children) {
+    final open = _open[side] == id;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Semantics(
+        expanded: open,
+        button: true,
+        child: FocusRing(
+          borderRadius: AppRadii.controlBorder,
+          onActivate: () => setState(() => _open[side] = open ? '' : id),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            child: Row(children: [
+              Expanded(
+                  child: Text(title.toUpperCase(),
+                      style: AppTypography.overline.copyWith(
+                          color: open
+                              ? AppColors.textPrimary
+                              : AppColors.textSecondary))),
+              AnimatedRotation(
+                  turns: open ? .25 : 0,
+                  duration: AppDurations.pageSwap,
+                  child: const Icon(Icons.chevron_right_rounded,
+                      size: 18, color: AppColors.textSecondary)),
+            ]),
+          ),
+        ),
+      ),
+      if (open) ...[
+        const SizedBox(height: AppSpacing.xs),
+        ...children,
+      ],
+      const SizedBox(height: AppSpacing.sm),
+    ]);
+  }
+
   /// Les groupes de vignettes dépliés (« Voir plus »).
   final _expanded = <String>{};
 
@@ -1353,15 +1394,47 @@ class _SharePageState extends ConsumerState<_SharePage> {
       ]);
 
   /// À gauche, la critique : ce qu'on en garde, et le passage à la main.
+  /// À gauche : la critique (et les étoiles), puis la citation sur
+  /// l'affiche. Un seul panneau ouvert, pour que le choix du passage garde
+  /// toute la hauteur.
   Widget _sidePanel(String? full, TextStyle meta) {
-    if (full == null) {
+    final critique = _open['g'] == 'critique';
+    final picking = critique &&
+        full != null &&
+        _show != ShareShow.rating &&
+        _cut == ShareCut.pick;
+    final head = _fold('g', 'critique', 'Critique', const []);
+    final citation =
+        _fold('g', 'citation', 'Citation sur l\'affiche', _quoteControls(meta));
+    if (!critique) {
       return Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-            'Pas de critique pour cette séance : le ticket montre '
-            'la note.',
-            style: meta),
-      );
+          alignment: Alignment.centerLeft,
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [head, citation]));
+    }
+    final body = _critiquePanel(full, meta);
+    if (!picking) {
+      return Align(
+          alignment: Alignment.centerLeft,
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [head, body, citation]));
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      head,
+      Expanded(child: body),
+      citation,
+    ]);
+  }
+
+  Widget _critiquePanel(String? full, TextStyle meta) {
+    if (full == null) {
+      return Text(
+          'Pas de critique pour cette séance : le ticket montre la note.',
+          style: meta);
     }
     final units = reviewUnits(full);
     final picked = _picked[_seance.id] ?? _defaultPick(units);
@@ -1369,7 +1442,6 @@ class _SharePageState extends ConsumerState<_SharePage> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _heading('CRITIQUE'),
           _Segments<ShareCut?>(
               value: _show == ShareShow.rating ? null : _cut,
               options: const {
@@ -1507,7 +1579,6 @@ class _SharePageState extends ConsumerState<_SharePage> {
   /// Dans le panneau de droite, avec le reste de l'image : à gauche, le
   /// choix du passage a besoin de toute la hauteur.
   List<Widget> _quoteControls(TextStyle meta) => [
-        _heading('CITATION SUR L\'AFFICHE'),
         FocusedOutlinedTextField(
           controller: _quoteFields.putIfAbsent(_seance.id,
               () => TextEditingController(text: _quoteOf(_seance).text)),
@@ -1579,140 +1650,141 @@ class _SharePageState extends ConsumerState<_SharePage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (visual.seasonChoices.isNotEmpty)
-                ..._seasonPanel(visual, thumbs)
-              else ...[
-                _heading(choices.length > 1
-                    ? 'AFFICHE · ${choices.length} AU CHOIX'
-                    : 'AFFICHE'),
-                thumbs(choices, poster.clamp(0, choices.length - 1), (i) {
-                  _poster[_seance.id] = i;
-                  _keep();
-                }, 2 / 3),
-                if (choices.length <= 1)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xxs),
-                    child: Text('Hors de la bibliothèque : une seule image.',
-                        style: AppTypography.meta
-                            .copyWith(color: AppColors.textSecondary)),
-                  ),
-                const SizedBox(height: AppSpacing.xs),
-                Align(
-                    alignment: Alignment.centerLeft,
-                    child: _Toggle('Mon affiche…',
-                        value: visual.posterKey?.startsWith(ownPosterPrefix) ??
-                            false,
-                        onChanged: (_) => _ownPoster())),
-                const SizedBox(height: AppSpacing.lg),
-                _heading('CADRAGE · OU GLISSEZ L\'AFFICHE'),
-                slider(
-                    'Haut / bas',
-                    frame.y,
-                    (v) => setState(() {
-                          _frame[_seance.id] = Alignment(frame.x, v);
-                          _keep();
-                        })),
-                slider(
-                    'Gauche / droite',
-                    frame.x,
-                    (v) => setState(() {
-                          _frame[_seance.id] = Alignment(v, frame.y);
-                          _keep();
-                        })),
-                if (frame != Alignment.center)
-                  TextButton(
-                      onPressed: () => setState(() {
-                            _frame[_seance.id] = Alignment.center;
-                            _keep();
-                          }),
-                      child: const Text('Recentrer')),
-              ],
-              if (_layout != ShareLayout.poster) ...[
-                if (_layout == ShareLayout.ticket) ...[
+              _fold('d', 'affiche', 'Affiche et cadrage', [
+                if (visual.seasonChoices.isNotEmpty)
+                  ..._seasonPanel(visual, thumbs)
+                else ...[
+                  _heading(choices.length > 1
+                      ? 'AFFICHE · ${choices.length} AU CHOIX'
+                      : 'AFFICHE'),
+                  thumbs(choices, poster.clamp(0, choices.length - 1), (i) {
+                    _poster[_seance.id] = i;
+                    _keep();
+                  }, 2 / 3),
+                  if (choices.length <= 1)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                      child: Text('Hors de la bibliothèque : une seule image.',
+                          style: AppTypography.meta
+                              .copyWith(color: AppColors.textSecondary)),
+                    ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Align(
+                      alignment: Alignment.centerLeft,
+                      child: _Toggle('Mon affiche…',
+                          value:
+                              visual.posterKey?.startsWith(ownPosterPrefix) ??
+                                  false,
+                          onChanged: (_) => _ownPoster())),
                   const SizedBox(height: AppSpacing.lg),
-                  _heading('TAILLE DE L\'AFFICHE'),
-                  Row(children: [
-                    _Segments<bool>(
-                        value: _posterSize == null,
-                        options: const {true: 'Auto', false: 'À la main'},
-                        onChanged: (auto) => setState(() =>
-                            _posterSize = auto ? null : (_posterSize ?? .5))),
-                  ]),
-                  Slider(
-                    value: _posterSize ?? .5,
-                    // Toucher le curseur passe à la main.
-                    onChanged: (v) => setState(() => _posterSize = v),
-                    semanticFormatterCallback: (v) =>
-                        'Affiche à ${(v * 100).round()} %',
-                  ),
+                  _heading('CADRAGE · OU GLISSEZ L\'AFFICHE'),
+                  slider(
+                      'Haut / bas',
+                      frame.y,
+                      (v) => setState(() {
+                            _frame[_seance.id] = Alignment(frame.x, v);
+                            _keep();
+                          })),
+                  slider(
+                      'Gauche / droite',
+                      frame.x,
+                      (v) => setState(() {
+                            _frame[_seance.id] = Alignment(v, frame.y);
+                            _keep();
+                          })),
+                  if (frame != Alignment.center)
+                    TextButton(
+                        onPressed: () => setState(() {
+                              _frame[_seance.id] = Alignment.center;
+                              _keep();
+                            }),
+                        child: const Text('Recentrer')),
                 ],
-                const SizedBox(height: AppSpacing.lg),
-                _heading('FOND'),
-                _Segments<ShareBackground>(
-                    value: _background,
-                    options: {
-                      for (final b in ShareBackground.values)
-                        if (b != ShareBackground.image ||
-                            visual.backdrops.isNotEmpty)
-                          b: b.label,
-                    },
-                    onChanged: (v) => setState(() => _background = v)),
-                if (_background == ShareBackground.image &&
-                    visual.backdrops.length > 1) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  thumbs(visual.backdrops, backdrop,
-                      (i) => _backdrop[_seance.id] = i, 16 / 9,
-                      group: 'backdrops'),
+                if (_layout != ShareLayout.poster) ...[
+                  if (_layout == ShareLayout.ticket) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    _heading('TAILLE DE L\'AFFICHE'),
+                    Row(children: [
+                      _Segments<bool>(
+                          value: _posterSize == null,
+                          options: const {true: 'Auto', false: 'À la main'},
+                          onChanged: (auto) => setState(() =>
+                              _posterSize = auto ? null : (_posterSize ?? .5))),
+                    ]),
+                    Slider(
+                      value: _posterSize ?? .5,
+                      // Toucher le curseur passe à la main.
+                      onChanged: (v) => setState(() => _posterSize = v),
+                      semanticFormatterCallback: (v) =>
+                          'Affiche à ${(v * 100).round()} %',
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.lg),
+                  _heading('FOND'),
+                  _Segments<ShareBackground>(
+                      value: _background,
+                      options: {
+                        for (final b in ShareBackground.values)
+                          if (b != ShareBackground.image ||
+                              visual.backdrops.isNotEmpty)
+                            b: b.label,
+                      },
+                      onChanged: (v) => setState(() => _background = v)),
+                  if (_background == ShareBackground.image &&
+                      visual.backdrops.length > 1) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    thumbs(visual.backdrops, backdrop,
+                        (i) => _backdrop[_seance.id] = i, 16 / 9,
+                        group: 'backdrops'),
+                  ],
                 ],
-              ],
-              const SizedBox(height: AppSpacing.lg),
-              _heading('LIEU DE LA SÉANCE'),
-              Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    for (final v in SeanceVenue.values)
-                      _Toggle(
-                          switch (v) {
-                            SeanceVenue.home => 'À la maison',
-                            SeanceVenue.cinema => 'Au cinéma',
-                            SeanceVenue.elsewhere => 'Ailleurs',
-                          },
-                          value: s.venue == v,
-                          onChanged: (_) => _setVenue(v)),
-                  ]),
-              if (s.venue == SeanceVenue.cinema) ...[
-                const SizedBox(height: AppSpacing.lg),
-                _heading('FORMAT DE PROJECTION'),
+              ]),
+              _fold('d', 'seance', 'Séance', [
+                _heading('LIEU DE LA SÉANCE'),
                 Wrap(
                     spacing: AppSpacing.xs,
                     runSpacing: AppSpacing.xs,
                     children: [
-                      _Toggle('Aucun',
-                          value: s.format == null,
-                          onChanged: (_) => _setFormat(null)),
-                      for (final f in SeanceFormat.values)
-                        _Toggle(f.label,
-                            value: s.format == f,
-                            onChanged: (_) => _setFormat(f)),
+                      for (final v in SeanceVenue.values)
+                        _Toggle(
+                            switch (v) {
+                              SeanceVenue.home => 'À la maison',
+                              SeanceVenue.cinema => 'Au cinéma',
+                              SeanceVenue.elsewhere => 'Ailleurs',
+                            },
+                            value: s.venue == v,
+                            onChanged: (_) => _setVenue(v)),
                     ]),
-              ],
-              const SizedBox(height: AppSpacing.lg),
-              ..._quoteControls(
-                  AppTypography.meta.copyWith(color: AppColors.textSecondary)),
-              const SizedBox(height: AppSpacing.lg),
-              _heading('DANS L\'IMAGE'),
-              Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    _Toggle('Lieu',
-                        value: _place,
-                        onChanged: (v) => setState(() => _place = v)),
-                    _Toggle('Mon nom',
-                        value: _name,
-                        onChanged: (v) => setState(() => _name = v)),
-                  ]),
+                if (s.venue == SeanceVenue.cinema) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  _heading('FORMAT DE PROJECTION'),
+                  Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        _Toggle('Aucun',
+                            value: s.format == null,
+                            onChanged: (_) => _setFormat(null)),
+                        for (final f in SeanceFormat.values)
+                          _Toggle(f.label,
+                              value: s.format == f,
+                              onChanged: (_) => _setFormat(f)),
+                      ]),
+                ],
+                const SizedBox(height: AppSpacing.lg),
+                _heading('DANS L\'IMAGE'),
+                Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      _Toggle('Lieu',
+                          value: _place,
+                          onChanged: (v) => setState(() => _place = v)),
+                      _Toggle('Mon nom',
+                          value: _name,
+                          onChanged: (v) => setState(() => _name = v)),
+                    ]),
+              ]),
             ]),
       ),
     );
