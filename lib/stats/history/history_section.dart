@@ -1,3 +1,4 @@
+import 'dart:io' show File;
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
@@ -101,6 +102,9 @@ List<ImageData> _distinct(Iterable<ImageData?> images) {
 /// Lit, pour [seance], la fiche Jellyfin ([items], sinon demandée), la
 /// fiche TMDB d'un film vu hors de la maison (sortie en salle, affiche),
 /// puis la teinte de l'image.
+/// Devant le chemin d'une affiche choisie sur le disque, dans la clé retenue.
+const ownPosterPrefix = 'file:';
+
 SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
     {required Map<String, ItemBaseModel> items,
     required Map<String, SeanceVenue> chosen,
@@ -191,10 +195,14 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
   ]);
   final look = ref.watch(seanceLooksProvider).valueOrNull?[seance.id];
   final chosenPoster = look?.poster;
-  final shown = chosenPoster != null
+  // Une affiche à soi : un fichier du disque, mis devant celles du film.
+  final own = chosenPoster != null && chosenPoster.startsWith(ownPosterPrefix)
+      ? FileImage(File(chosenPoster.substring(ownPosterPrefix.length)))
+      : null;
+  final shown = chosenPoster != null && own == null
       ? ImageData(path: chosenPoster, key: chosenPoster)
       : posters.firstOrNull;
-  final image = shown?.imageProvider;
+  final image = own ?? shown?.imageProvider;
   final key = (
     id: 'seance:${id ?? event.tmdbId ?? event.identity}',
     image: image,
@@ -245,11 +253,14 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
       zones: zones,
       image: image,
       item: item,
-      posters: [for (final p in posters) p.imageProvider],
+      posters: [if (own != null) own, for (final p in posters) p.imageProvider],
       backdrops: [for (final b in backdrops) b.imageProvider],
-      posterKeys: [for (final p in posters) p.path],
+      posterKeys: [
+        if (own != null) chosenPoster!,
+        for (final p in posters) p.path
+      ],
       backdropKeys: [for (final b in backdrops) b.path],
-      posterKey: shown?.path,
+      posterKey: own != null ? chosenPoster : shown?.path,
       frame: look?.frame ?? Alignment.center,
       logo: item?.images?.logo?.imageProvider,
       seasonPosters: [
