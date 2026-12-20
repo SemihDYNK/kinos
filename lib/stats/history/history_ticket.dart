@@ -253,8 +253,9 @@ class _Lines extends CustomPainter {
 
 /// Le grain du papier d'un billet de cinéma (et du tirage argentique).
 class _Grain extends CustomPainter {
-  const _Grain(this.seed);
+  const _Grain(this.seed, {this.alpha = AppHistoryLayout.grainAlpha});
   final int seed;
+  final double alpha;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -273,13 +274,12 @@ class _Grain extends CustomPainter {
         ui.PointMode.points,
         points,
         Paint()
-          ..color = AppColors.textPrimary
-              .withValues(alpha: AppHistoryLayout.grainAlpha)
+          ..color = AppColors.textPrimary.withValues(alpha: alpha)
           ..strokeWidth = 1);
   }
 
   @override
-  bool shouldRepaint(_Grain old) => old.seed != seed;
+  bool shouldRepaint(_Grain old) => old.seed != seed || old.alpha != alpha;
 }
 
 /// La matière d'une séance spéciale, peinte par-dessus tout le ticket.
@@ -852,6 +852,30 @@ class _SeanceTicketState extends State<SeanceTicket> {
         ),
         child: child,
       );
+
+  /// Le grain du papier (au cinéma). À 5/5 il se fait nacré, et suit la
+  /// souris, même à la maison ; sur l'or d'un jour de sortie ou d'un Oscar,
+  /// il prend la dorure.
+  Widget _grain() {
+    final seed = s.id.hashCode;
+    if (!_perfect) return CustomPaint(painter: _Grain(seed));
+    final gold =
+        _special == SeanceSpecial.openingDay || _special == SeanceSpecial.oscar;
+    return ValueListenableBuilder<double>(
+      valueListenable: _sheen,
+      builder: (context, c, child) => ShaderMask(
+        blendMode: BlendMode.srcIn,
+        shaderCallback: (r) => LinearGradient(
+                colors: gold ? _foilColors : AppHistoryLayout.nacreStars,
+                tileMode: TileMode.mirror,
+                transform: _Slide(c))
+            .createShader(r),
+        child: child,
+      ),
+      child: CustomPaint(
+          painter: _Grain(seed, alpha: AppHistoryLayout.perfectGrainAlpha)),
+    );
+  }
 
   /// L'encre holographique : l'arc-en-ciel glisse avec la souris.
   Widget _holo(Widget child) => ValueListenableBuilder<double>(
@@ -2430,9 +2454,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
                         top: layout == TicketLayout.verso || plain ? 0 : cut,
                         wide: false)),
               ),
-            if (_cinema)
-              RepaintBoundary(
-                  child: CustomPaint(painter: _Grain(s.id.hashCode))),
+            if (_cinema || _perfect) RepaintBoundary(child: _grain()),
             // L'affiche en fenêtre (le verso n'en a pas : l'image est le
             // fond du verre).
             if (layout == TicketLayout.story)

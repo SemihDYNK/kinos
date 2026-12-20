@@ -1182,6 +1182,9 @@ abstract final class AppHistoryLayout {
   /// La note 5/5 : étoiles du verso plus grandes, leur halo ; le relief de
   /// l'or (décalage de l'ombre, flou) et la largeur du reflet coloré.
   static const perfectStars = 1.25;
+
+  /// Le grain nacré du 5/5, plus lisible que celui du papier.
+  static const perfectGrainAlpha = .2;
   static const perfectGlowAlpha = .55;
   static const perfectGlowBlur = 5.0;
   static const reliefShift = 5.0;
