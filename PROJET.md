@@ -1,6 +1,6 @@
 # État des lieux — Kinos
 
-Dernière mise à jour : 2026-12-20 (v0.25.0). Les
+Dernière mise à jour : 2026-12-20 (v0.25.1). Les
 sections par module datent en partie du 2026-10-08 ; les sections de version
 qui suivent disent ce qui a changé depuis. Ce document est un instantané factuel
 pour reprendre le travail sans repartir de zéro. Il ne répète pas les
@@ -72,6 +72,20 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
 - Le lot découverte Seerr, non committé au 2026-10-08, a été intégré
   depuis (`1c0d0942` / `35216f93`). `AGENTS.md` est une copie de
   `CLAUDE.md`.
+
+## v0.25.1 (20 décembre)
+
+- **Tickets** : format de projection (`SeanceFormat`, 12 formats, dans la
+  tête du ticket, réglé au partage ou au clic droit) ; citation sur l'affiche
+  (`SeanceQuote` : texte, police, taille, placement ; encre de la matière) ;
+  « Mon affiche… » (fichier local) ; lieu de la séance corrigé au partage ;
+  ressortie refaite à neuf (marge nette, filet, pelliculage) ; grain nacré
+  des 5/5 (or sur l'or). Étude `2026-12-20-formats-projection-etude.md`.
+- **Partage** : panneaux repliables (Critique et Citation à gauche, Affiche et
+  Séance à droite), trois lignes de vignettes ; la critique agrandie ne coupe
+  plus de mot.
+- **Seerr** : un titre déjà disponible ouvre sa fiche de bibliothèque.
+- **Fiche série** : le ticket de fin de série est aussi sur sa page.
 
 ## v0.25.0 (20 décembre)
 

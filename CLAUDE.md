@@ -322,6 +322,9 @@ détail dans `PROJET.md`.
 v0.25.0 (20 décembre) ajoute les tickets de fin de saison et de fin de série,
 le choix de l'affiche d'une saison, toutes les affiches au partage et la revue
 de la fiche film — détail dans `PROJET.md`.
+v0.25.1 (20 décembre) ajoute le format de projection, la citation sur
+l'affiche, sa propre affiche, la ressortie refaite à neuf et le grain nacré des
+5/5 — détail dans `PROJET.md`.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 
