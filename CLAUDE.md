@@ -166,8 +166,8 @@ fixe (titre, séance, réalisation, distribution, note, critique, lieu) ;
 on les retourne au R ou à la flèche du coin, et « Lire la suite » ouvre la
 critique entière dans un panneau couché. La sorte se lit à la matière :
 verre à la maison, billet de cinéma (grain, perforation en points, bas
-déchiré), verre éteint ailleurs. Une seule matière spéciale par ticket, la
-plus rare l'emporte : fin de série, avant-première (affiche sur métal),
+déchiré), verre éteint ailleurs (l'affiche, elle, garde ses couleurs).
+Une seule matière spéciale par ticket, la plus rare l'emporte : fin de série, avant-première (affiche sur métal),
 jour de sortie (dorure du logo), oscarisé (tranche dorée), ressortie
 (vieux tirage), classique. Classique : 50 ans ou plus entre la sortie et la
 séance, hors des salles (au cinéma, c'est une ressortie) ; matière « papier
@@ -182,6 +182,13 @@ film sur les matières déjà dorées ; jamais de bande ni de cadre ajouté, le
 platine est écarté. Les effets qui suivent la souris sont figés à l'export
 (l'or reste uni). Le verre de chaque ticket reflète les couleurs de
 l'affiche, là où elles s'y trouvent — comme les fiches.
+
+Fins de saison (étude du 20 décembre, carte à poinçons) : le dernier épisode
+vu de chaque saison finie a son ticket, l'affiche de la saison en plein cadre
+et un rond par saison, percé jusqu'à celle-ci ; au dernier épisode d'une
+série terminée, la « Fin de série » reprend les affiches des saisons côte à
+côte, avec la note de la série entière et un verso qui parle de la série.
+Ces tickets sont réunis sur la page de la série (« Fins de saison »).
 
 Sur la fiche d'un film ou d'un épisode déjà vu, « Vos séances » (piste A
 de `kinos-fiche-seances-maquette.html`, 18 décembre) : ses tickets sous le
@@ -311,6 +318,9 @@ v0.24.0 (19 décembre) ajoute les tickets du journal refaits (recto-verso,
 matières, 5/5, papier qui vieillit), le partage à deux faces avec copie, une
 clé TMDB facultative, la relecture du journal Letterboxd et le K en verre —
 détail dans `PROJET.md`.
+v0.25.0 (20 décembre) ajoute les tickets de fin de saison et de fin de série,
+le choix de l'affiche d'une saison, toutes les affiches au partage et la revue
+de la fiche film — détail dans `PROJET.md`.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 

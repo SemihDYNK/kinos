@@ -1,6 +1,6 @@
 # État des lieux — Kinos
 
-Dernière mise à jour : 2026-12-19 (v0.24.0). Les
+Dernière mise à jour : 2026-12-20 (v0.25.0). Les
 sections par module datent en partie du 2026-10-08 ; les sections de version
 qui suivent disent ce qui a changé depuis. Ce document est un instantané factuel
 pour reprendre le travail sans repartir de zéro. Il ne répète pas les
@@ -72,6 +72,32 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
 - Le lot découverte Seerr, non committé au 2026-10-08, a été intégré
   depuis (`1c0d0942` / `35216f93`). `AGENTS.md` est une copie de
   `CLAUDE.md`.
+
+## v0.25.0 (20 décembre)
+
+- **Fins de saison** (`SeanceSpecial.seasonFinale`, `seriesEndsProvider` dans
+  `lib/stats/history/history_providers.dart`) : le dernier épisode vu de
+  chaque saison finie donne un ticket « carte à poinçons » (affiche de la
+  saison en plein cadre, un rond par saison). La dernière saison d'une série
+  en cours ne compte qu'à 21 jours du dernier épisode. Le dernier épisode
+  d'une série « Ended » est la « Fin de série » : affiches des saisons côte à
+  côte, verso de la série (années, saisons, épisodes, chaîne, casting), note
+  de la série entière. Ordre de rareté : fin de série, fin de saison,
+  avant-première, jour de sortie, oscarisé, ressortie, classique.
+- **Page d'une série** : section « Fins de saison » (`SeriesEndsSection`).
+- **Partage** : jusqu'à 150 images par type (Jellyfin et TMDB), quatre lignes
+  de vignettes puis « Voir plus » ; choix de l'affiche de chaque saison, gardé
+  par saison (`seasonLookKey`).
+- **Fiche film** (revue du 20 décembre, maquette
+  `kinos-fiche-film-revue-maquette.html`) : « Vos séances » est sous le
+  bandeau (`MediaDetailScaffold.afterHero`) et ne l'agrandit plus ; « tout
+  voir » suit « Casting & équipe » ; la saga tient sur une ligne
+  (`RecommendationTileGrid.maxRows`) ; Informations : libellés lisibles, filet,
+  « Note » ; note en « ★ 7,8 » (`buildMediaMetaLine`) ; « Voir plus » aligné ;
+  libellés des pistes plus clairs (`LabeledSelector`).
+- **Tickets** : « Ailleurs » garde les couleurs de l'affiche (le verre seul
+  est éteint) ; un classique compte son âge depuis l'année la plus ancienne
+  connue.
 
 ## v0.24.0 (19 décembre)
 
