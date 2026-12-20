@@ -24,6 +24,74 @@ enum SeanceVenue {
       };
 }
 
+/// Le format de projection d'une séance au cinéma, choisi à la main : il
+/// s'écrit dans la tête du ticket (« AU CINÉMA · IMAX 70 MM »), sans rien
+/// changer à l'image.
+enum SeanceFormat {
+  mm35('35 mm'),
+  mm70('70 mm'),
+  imax('IMAX'),
+  imax70('IMAX 70 mm'),
+  imaxLaser('IMAX laser'),
+  vistavision('VistaVision'),
+  dolby('Dolby Cinema'),
+  fourDx('4DX'),
+  screenx('ScreenX'),
+  threeD('3D'),
+  cinerama('Cinerama'),
+  ultraPanavision('Ultra Panavision 70');
+
+  const SeanceFormat(this.label);
+  final String label;
+}
+
+/// Les polices de la citation : celles que Kinos embarque.
+enum QuoteFont {
+  inter('Inter'),
+  condensed('Condensée'),
+  rubik('Rubik'),
+  openSans('Open Sans'),
+  italic('Italique');
+
+  const QuoteFont(this.label);
+  final String label;
+}
+
+/// Quelques mots de la critique, posés sur l'affiche : le texte (les
+/// retours à la ligne sont les siens), sa police, sa taille (1 : la taille
+/// de base), et sa place dans ce que les autres éléments du recto laissent
+/// libre ([x] : 0 à gauche, 1 à droite ; [y] : 0 en haut, 1 en bas).
+class SeanceQuote {
+  const SeanceQuote(
+      {required this.text,
+      this.y = .5,
+      this.x = 0,
+      this.size = 1,
+      this.font = QuoteFont.inter});
+
+  final String text;
+  final double y;
+  final double x;
+  final double size;
+  final QuoteFont font;
+
+  static const sizeMin = .6;
+  static const sizeMax = 2.4;
+
+  SeanceQuote copyWith(
+          {String? text,
+          double? y,
+          double? x,
+          double? size,
+          QuoteFont? font}) =>
+      SeanceQuote(
+          text: text ?? this.text,
+          y: y ?? this.y,
+          x: x ?? this.x,
+          size: size ?? this.size,
+          font: font ?? this.font);
+}
+
 /// Une séance qui sort de l'ordinaire ; chacune a sa matière, une seule
 /// par ticket, la plus rare d'abord (cf. [pickSpecial]).
 enum SeanceSpecial {
@@ -122,9 +190,16 @@ class Seance {
     this.playedAt,
     this.release,
     this.runtimeMinutes,
+    this.format,
+    this.quote,
   });
 
   final ViewingEvent event;
+
+  /// Le format de projection choisi (au cinéma seulement) et la citation
+  /// posée sur l'affiche.
+  final SeanceFormat? format;
+  final SeanceQuote? quote;
 
   /// L'heure de la lecture dans Jellyfin, quand le journal ne la donne
   /// pas (une séance notée sur Letterboxd, lue à la maison).
@@ -171,7 +246,10 @@ class Seance {
     DateTime? release,
     int? runtimeMinutes,
     int? rating,
+    SeanceFormat? format,
+    SeanceQuote? quote,
     bool clearSpecial = false,
+    bool clearFormat = false,
   }) =>
       Seance(
         event: event,
@@ -185,6 +263,8 @@ class Seance {
         playedAt: playedAt,
         release: release ?? this.release,
         runtimeMinutes: runtimeMinutes ?? this.runtimeMinutes,
+        format: clearFormat ? null : format ?? this.format,
+        quote: quote ?? this.quote,
       );
 }
 

@@ -1247,6 +1247,17 @@ abstract final class AppHistoryLayout {
 
   /// La flèche du coin, qui retourne le ticket.
   static const flipButton = 26.0;
+
+  /// La citation posée sur le recto : sa taille (part de la hauteur du
+  /// ticket), le nombre de lignes, et ce que les autres éléments lui
+  /// laissent : le haut (flèche), le bas (talon, et la matière qui y
+  /// frappe son titre : part de la hauteur).
+  static const quoteFont = .034;
+  static const quoteLines = 8;
+  static const quoteFootLogo = .17;
+  static const quoteFootOscar = .09;
+  static const quoteFootSeasons = .26;
+  static const quoteFootPrint = .16;
   static const flipIcon = 15.0;
   static const flipInset = 8.0;
 
@@ -1298,7 +1309,7 @@ abstract final class AppHistoryLayout {
 
   /// Les lignes de vignettes montrées d'emblée au partage ; le reste
   /// derrière « Voir plus ».
-  static const thumbRows = 4;
+  static const thumbRows = 3;
 
   /// Le recadrage : l'affiche suit le pointeur (un glissé de toute la
   /// fenêtre la fait aller d'un bord à l'autre), et la colonne des libellés

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Kinos — Citation sur l'affiche</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  Maquette : une citation de la critique, posée sur le recto du ticket, façon
+  couverture de DVD (« Cage is ferocious! — Film Buster »).
+  Sans note : les mots du ticket prennent la place des étoiles.
+  Avec note : étoiles, citation, nom.
+  La position se glisse sur l'aperçu (curseur sous chaque ticket) ; la signature se règle au-dessus.
+  Affiches en dégradés ; citations, noms et numéros inventés.
+-->
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0a0a0a;color:#fafafa;font:15px/1.45 Inter,system-ui,sans-serif;padding:28px 36px 60px}
+h1{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1;margin-bottom:6px}
+.sub{color:#8a8a8a;max-width:90ch;margin-bottom:18px}
+nav{display:flex;gap:18px;align-items:center;margin-bottom:30px;flex-wrap:wrap}
+.lbl{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#8a8a8a}
+.grp{display:flex;gap:4px;padding:4px;border:1px solid #ffffff1c;border-radius:99px}
+nav button{all:unset;cursor:pointer;padding:7px 16px;border-radius:99px;color:#ffffffb0}
+nav button:hover{color:#fff}nav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+nav button[aria-pressed=true]{background:#ffffff22;color:#fff}
+h2{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#8a8a8a;font-weight:600;margin:0 0 16px}
+.row{display:grid;grid-template-columns:repeat(auto-fill,232px);gap:40px;margin-bottom:46px}
+.cell{display:flex;flex-direction:column;gap:12px}
+.cap{font-size:13px;color:#8a8a8a;line-height:1.45}
+.cap b{display:block;color:#fafafa;font-size:15px;font-weight:600;margin-bottom:2px}
+
+/* ---- ticket (recto) ---- */
+.tk{position:relative;width:232px;height:464px;border-radius:14px;overflow:hidden;box-shadow:0 18px 30px -12px #000c;background:#111}
+.tk .rim{position:absolute;inset:0;border-radius:inherit;border:1.2px solid #ffffff14;border-top-color:#ffffff5c;pointer-events:none;z-index:9}
+.art{position:absolute;inset:0}
+.p-dune{background:radial-gradient(circle at 50% 38%,#f3d9b0 0 8%,#d06a35 9% 13%,#0000 30%),linear-gradient(#120505,#4a150a 48%,#a8461d 70%,#5a1d0b 86%,#1a0805)}
+.p-para{background:linear-gradient(#e7e2d4 0 40%,#9aa58f 41% 62%,#3b4a3a 63%,#101410)}
+.p-busy{background:radial-gradient(40% 18% at 28% 62%,#e9a247,#0000),radial-gradient(34% 14% at 72% 58%,#c8d6df,#0000),radial-gradient(60% 18% at 50% 88%,#2a2c20,#0000),linear-gradient(#10281f,#27493a 36%,#3f5a48 52%,#1c2a22 78%,#090d0b)}
+/* le texte déjà imprimé sur l'affiche */
+.pr{position:absolute;left:0;right:0;text-align:center;color:#fff;z-index:2;pointer-events:none}
+.pr.t{top:16px;font:700 11px Inter;letter-spacing:.16em;color:#ecd36a}
+.pr.big{top:30px;font:800 40px/1 Inter;letter-spacing:-.02em}
+.pr.cr{top:82px;font:600 9px Inter;letter-spacing:.14em;color:#ecd36a}
+.pr.low{bottom:64px;font:600 8px Inter;letter-spacing:.14em;color:#fff}
+.pr.ttl{bottom:96px;font:800 30px/1 Inter;letter-spacing:.02em;color:#f1b44a}
+
+/* voile (règle « texte sur image ») */
+.scrim{position:absolute;left:0;right:0;z-index:4;pointer-events:none}
+.scrim.b{bottom:0;height:18%;background:linear-gradient(#0000,#0a0a0ae6)}
+
+/* talon */
+.stub{position:absolute;left:0;right:0;bottom:0;height:46px;z-index:6;display:flex;align-items:flex-end;justify-content:space-between;padding:0 16px 12px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#ffffffa6}
+.stub:before{content:"";position:absolute;left:12px;right:12px;top:0;border-top:2px dotted #ffffff40}
+
+/* la citation */
+.blurb{position:absolute;left:16px;right:16px;z-index:7;color:#fff}
+/* la position se glisse : --y est la part de la hauteur, de 0 (haut) à 1 (bas) */
+.blurb{top:calc(var(--y)*(100% - 52px - var(--h,92px)))}
+/* voile local : seulement derrière le texte, bords fondus */
+.blurb:before{content:"";position:absolute;left:-16px;right:-16px;top:-30px;bottom:-30px;z-index:-1;background:linear-gradient(#0a0a0a00,#0a0a0ad9 34%,#0a0a0ad9 66%,#0a0a0a00)}
+/* près du bord haut ou bas, le fond part du bord, comme le voile des bandeaux */
+.blurb[data-edge=haut]:before{top:calc(var(--y)*(-1)*(464px - 52px - var(--h,92px)) - 44px);background:linear-gradient(#0a0a0aeb,#0a0a0ad9 70%,#0a0a0a00)}
+.blurb[data-edge=bas]:before{bottom:calc((1 - var(--y))*(-1)*(464px - 52px - var(--h,92px)) - 52px);background:linear-gradient(#0a0a0a00,#0a0a0ad9 30%,#0a0a0aeb)}
+.slide{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8a8a8a}
+.slide input{flex:1;accent-color:#fafafa}
+.stars{display:flex;gap:3px;margin-bottom:7px}
+.stars svg{width:13px;height:13px;flex:none}
+.quote{font:600 15px/1.25 Inter;letter-spacing:.005em;text-wrap:balance}
+.who{margin-top:7px;font:600 9px Inter;letter-spacing:.22em;text-transform:uppercase;color:#ffffffbf}
+body[data-sign=non] .who{display:none}
+/* sans note : la citation prend la place des étoiles, un cran plus grande */
+.nonote .quote{font-size:17px}
+
+/* avec ou sans étoiles dessinées selon le réglage de la maquette */
+body[data-note=sans] .rated{display:none}
+body[data-note=avec] .unrated{display:none}
+</style></head>
+<body data-sign="oui" data-note="avec">
+<h1>Citation sur l'affiche</h1>
+<p class="sub">Quelques mots de la critique, signés du nom du profil, sur le recto : une citation de presse, façon couverture de DVD. Elle se choisit au partage (mode « Citation », six mots au plus, jamais proposée toute seule) et suit le ticket. Sa hauteur se glisse, parce qu'aucun endroit fixe n'est libre sur toutes les affiches : le titre imprimé est en haut ou en bas selon le film. Pas de grand voile sous le texte, seulement un fond fondu derrière lui. Étoiles blanches comme sur le ticket, voile sombre sous le texte.</p>
+
+<nav aria-label="Réglages de la maquette">
+  <span class="lbl">Note</span>
+  <div class="grp" id="g-note"><button aria-pressed="true" data-v="avec">Avec note</button><button aria-pressed="false" data-v="sans">Sans note</button></div>
+  <span class="lbl">Signature</span>
+  <div class="grp" id="g-sign"><button aria-pressed="true" data-v="oui">Nom du profil</button><button aria-pressed="false" data-v="non">Aucune</button></div>
+</nav>
+
+<h2>Trois affiches : sombre, claire, chargée</h2>
+<div class="row" id="row"></div>
+
+<h2>Ce que ça remplace</h2>
+<div class="row" id="ref"></div>
+
+<script>
+const star=(f)=>`<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.6l1.2-6.5L2.5 9.5l6.6-.9z" fill="${f?'#fff':'none'}" stroke="#fff" stroke-opacity="${f?1:.55}" stroke-width="1.6"/></svg>`;
+const rate=n=>[1,2,3,4,5].map(i=>star(i<=n)).join('');
+const posters=[
+ {cls:'p-dune',art:'<div class="pr ttl" style="color:#f4dcb4">DUNE</div><div class="pr low">UN FILM DE DENIS VILLENEUVE</div>',quote:'Le sable, le silence.',n:4,y:.12},
+ {cls:'p-para',art:'<div class="pr ttl" style="color:#1c231b;bottom:110px">PERFECT DAYS</div><div class="pr low" style="color:#1c231b">UN FILM DE WIM WENDERS</div>',quote:'Rien ne se passe, tout est là.',n:5,y:.1},
+ {cls:'p-busy',art:'<div class="pr t">NICOLAS CAGE</div><div class="pr big">PRIMAL</div><div class="pr cr">JANSSEN · DURAND · IMPERIOLI · GARRETT</div><div class="pr low">THE ULTIMATE HUNTER VS THE ULTIMATE PREDATOR</div>',quote:'Du pur n\'importe quoi, j\'adore.',n:3,y:.46}
+];
+function tk(p,{note}){
+  return `<div class="tk"><div class="art ${p.cls}"></div>${p.art}
+  <div class="scrim b"></div>
+  <div class="blurb ${note?'rated':'unrated nonote'}" data-edge="${p.y<.3?'haut':p.y>.7?'bas':'mid'}" style="--y:${p.y};--h:${note?96:80}px">${note?`<div class="stars">${rate(p.n)}</div>`:''}<div class="quote">« ${p.quote} »</div><div class="who">Yann</div></div>
+  <div class="stub"><span>N° 2026-0123</span><span></span></div><div class="rim"></div></div>`;
+}
+const row=document.getElementById('row');
+function render(){
+  const note=document.body.dataset.note==='avec';
+  row.innerHTML=posters.map((p,i)=>`<div class="cell">${tk(p,{note})}<label class="slide">Position<input type="range" min="0" max="100" value="${p.y*100}" data-i="${i}" aria-label="Hauteur de la citation"></label><div class="cap"><b>${['Affiche sombre','Affiche claire','Affiche chargée'][i]}</b>${['Le titre est en bas : la citation monte dans le ciel, sous le soleil.','Titre en bas, ciel en haut : la citation y est lisible grâce au fond fondu.','Titre et noms en haut, titre bas aussi : la citation prend le milieu de l\'image, entre les deux.'][i]}</div></div>`).join('');
+  row.querySelectorAll('input').forEach(r=>r.addEventListener('input',()=>{posters[r.dataset.i].y=r.value/100;{const v=r.value/100;r.closest('.cell').querySelector('.blurb').dataset.edge=v<.3?'haut':v>.7?'bas':'mid'}r.closest('.cell').querySelector('.blurb').style.setProperty('--y',r.value/100)}));
+}
+// pour comparaison : le ticket actuel, sans citation
+document.getElementById('ref').innerHTML=posters.slice(0,1).map(p=>`<div class="cell"><div class="tk"><div class="art ${p.cls}"></div>${p.art}<div class="scrim b"></div><div class="stub"><span>N° 2026-0123</span><span></span></div><div class="rim"></div></div><div class="cap"><b>Aujourd'hui</b>Le recto ne dit rien de l'avis : la note et la critique sont au verso.</div></div>`).join('')
+ +`<div class="cell" style="max-width:420px"><div class="cap"><b>Sans note, au verso</b>La ligne Note reste vide. Avec la citation, la critique parle dès le recto, et la ligne Note du verso peut afficher les mêmes mots.</div></div>`;
+for(const [id,key] of [['g-note','note'],['g-sign','sign']]){
+  document.getElementById(id).addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    document.body.dataset[key]=b.dataset.v;
+    for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b);
+    if(key==='note')render();
+  });
+}
+render();
+</script>
+</body></html>

@@ -14,6 +14,7 @@ import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
     show letterboxdReviewTextProvider;
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/screens/shared/focused_outlined_text_field.dart';
 import 'package:kinos/ratings/kinos_rating_button.dart' show StarRow;
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
@@ -366,6 +367,7 @@ extension on SeanceStory {
                 serial: serial,
                 review: face == TicketLayout.verso ? review : null,
                 fillReview: grow,
+                quoteBy: name,
                 noteFirst: noteFirst,
                 showStars: stars,
                 showPlace: showPlace,
@@ -652,6 +654,17 @@ class _SharePageState extends ConsumerState<_SharePage> {
   bool _name = false;
   final _picked = <String, Set<int>>{};
 
+  /// La citation, sa hauteur et le format de projection réglés ici, par
+  /// séance (retenus un peu après le dernier geste).
+  final _quote = <String, SeanceQuote>{};
+
+  /// Un champ de texte a le focus : les raccourcis de la page se taisent
+  /// (R, X, Ctrl C… sont alors des lettres et des copies de texte).
+  bool _typing = false;
+  final _quoteFields = <String, TextEditingController>{};
+  final _format = <String, SeanceFormat?>{};
+  Timer? _quoteKeep;
+
   /// L'affiche et l'image de fond choisies, par séance.
   final _poster = <String, int>{};
   final _backdrop = <String, int>{};
@@ -818,10 +831,54 @@ class _SharePageState extends ConsumerState<_SharePage> {
     _remember?.cancel();
     _pickerFocus.dispose();
     _pageFocus.dispose();
+    _quoteKeep?.cancel();
+    for (final field in _quoteFields.values) {
+      field.dispose();
+    }
     super.dispose();
   }
 
   Seance get _seance => widget.seances[_index];
+
+  /// La séance avec les réglages de cette page par-dessus ce que retient
+  /// la base : la citation et le format se voient à l'instant.
+  Seance _drafted(Seance s) {
+    final withQuote =
+        _quote[s.id] == null ? s : s.copyWith(quote: _quote[s.id]);
+    if (!_format.containsKey(s.id)) return withQuote;
+    final format = _format[s.id];
+    return format == null
+        ? withQuote.copyWith(clearFormat: true)
+        : withQuote.copyWith(format: format);
+  }
+
+  /// Retient la citation de la séance, un peu après la dernière frappe.
+  void _keepQuote() {
+    final id = _seance.id;
+    final quote = _quoteOf(_seance);
+    final store = ref.read(seanceQuoteStoreProvider);
+    _quoteKeep?.cancel();
+    _quoteKeep = Timer(AppDurations.pageSwap, () async {
+      await store?.set(id, quote.text.trim().isEmpty ? null : quote);
+      if (mounted) ref.invalidate(seanceQuotesProvider);
+    });
+  }
+
+  /// La citation réglée ici, sinon celle que retient la séance.
+  SeanceQuote _quoteOf(Seance s) =>
+      _quote[s.id] ?? s.quote ?? const SeanceQuote(text: '');
+
+  void _setQuote(SeanceQuote Function(SeanceQuote q) change) {
+    setState(() => _quote[_seance.id] = change(_quoteOf(_seance)));
+    _keepQuote();
+  }
+
+  Future<void> _setFormat(SeanceFormat? format) async {
+    final id = _seance.id;
+    setState(() => _format[id] = format);
+    await ref.read(seanceFormatStoreProvider)?.set(id, format);
+    if (mounted) ref.invalidate(seanceFormatsProvider);
+  }
 
   void _go(int delta) {
     final next = _index + delta;
@@ -1005,7 +1062,7 @@ class _SharePageState extends ConsumerState<_SharePage> {
   @override
   Widget build(BuildContext context) {
     final chosen = ref.watch(seanceVenuesProvider).valueOrNull ?? const {};
-    final visual = watchSeanceVisual(ref, _seance,
+    final visual = watchSeanceVisual(ref, _drafted(_seance),
         items: widget.items, chosen: chosen, allImages: true);
     _visual = visual;
     final s = visual.seance;
@@ -1035,29 +1092,35 @@ class _SharePageState extends ConsumerState<_SharePage> {
         : const <(SeanceVisual, String?)>[];
 
     return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
-            Navigator.of(context).maybePop(),
-        const SingleActivator(LogicalKeyboardKey.pageUp): () => _go(-1),
-        const SingleActivator(LogicalKeyboardKey.pageDown): () => _go(1),
-        const SingleActivator(LogicalKeyboardKey.keyS, control: true): () =>
-            _save(visual, full, others),
-        const SingleActivator(LogicalKeyboardKey.keyS, meta: true): () =>
-            _save(visual, full, others),
-        const SingleActivator(LogicalKeyboardKey.keyC, control: true): () =>
-            _copy(visual, full, others),
-        const SingleActivator(LogicalKeyboardKey.keyC, meta: true): () =>
-            _copy(visual, full, others),
-        const SingleActivator(LogicalKeyboardKey.keyR): _turn,
-        if (full != null)
-          const SingleActivator(LogicalKeyboardKey.keyX): () {
-            setState(() {
-              _cut = ShareCut.pick;
-              if (_show == ShareShow.rating) _show = ShareShow.both;
-            });
-            _pickerFocus.requestFocus();
-          },
-      },
+      // Pendant la saisie, seule Échap agit : elle rend le clavier à la page.
+      bindings: _typing
+          ? {
+              const SingleActivator(LogicalKeyboardKey.escape): () =>
+                  FocusManager.instance.primaryFocus?.unfocus(),
+            }
+          : {
+              const SingleActivator(LogicalKeyboardKey.escape): () =>
+                  Navigator.of(context).maybePop(),
+              const SingleActivator(LogicalKeyboardKey.pageUp): () => _go(-1),
+              const SingleActivator(LogicalKeyboardKey.pageDown): () => _go(1),
+              const SingleActivator(LogicalKeyboardKey.keyS, control: true):
+                  () => _save(visual, full, others),
+              const SingleActivator(LogicalKeyboardKey.keyS, meta: true): () =>
+                  _save(visual, full, others),
+              const SingleActivator(LogicalKeyboardKey.keyC, control: true):
+                  () => _copy(visual, full, others),
+              const SingleActivator(LogicalKeyboardKey.keyC, meta: true): () =>
+                  _copy(visual, full, others),
+              const SingleActivator(LogicalKeyboardKey.keyR): _turn,
+              if (full != null)
+                const SingleActivator(LogicalKeyboardKey.keyX): () {
+                  setState(() {
+                    _cut = ShareCut.pick;
+                    if (_show == ShareShow.rating) _show = ShareShow.both;
+                  });
+                  _pickerFocus.requestFocus();
+                },
+            },
       child: Focus(
         autofocus: true,
         focusNode: _pageFocus,
@@ -1237,6 +1300,21 @@ class _SharePageState extends ConsumerState<_SharePage> {
         _picked[_seance.id] = set;
       });
 
+  Widget _sliderRow(String label, double value, double min, double max,
+          ValueChanged<double> onChanged, TextStyle meta) =>
+      Row(children: [
+        SizedBox(width: 84, child: Text(label, style: meta)),
+        Expanded(
+          child: Slider(
+            value: value.clamp(min, max).toDouble(),
+            min: min,
+            max: max,
+            onChanged: onChanged,
+            semanticFormatterCallback: (v) => '$label ${v.toStringAsFixed(2)}',
+          ),
+        ),
+      ]);
+
   /// À gauche, la critique : ce qu'on en garde, et le passage à la main.
   Widget _sidePanel(String? full, TextStyle meta) {
     if (full == null) {
@@ -1295,6 +1373,43 @@ class _SharePageState extends ConsumerState<_SharePage> {
               onChanged: (v) => setState(() => _show = v
                   ? (_show == ShareShow.review ? ShareShow.both : _show)
                   : ShareShow.review)),
+          const SizedBox(height: AppSpacing.lg),
+          _heading('CITATION SUR L\'AFFICHE'),
+          FocusedOutlinedTextField(
+            controller: _quoteFields.putIfAbsent(_seance.id,
+                () => TextEditingController(text: _quoteOf(_seance).text)),
+            maxLines: 4,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
+            inputFormatters: [LengthLimitingTextInputFormatter(160)],
+            onFocus: (focused) {
+              if (_typing != focused) setState(() => _typing = focused);
+            },
+            onChanged: (v) => _setQuote((q) => q.copyWith(text: v)),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+              'Quelques mots de la critique, posés sur le recto, à l\'encre '
+              'de la matière du ticket. Entrée : retour à la ligne.',
+              style: meta),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(spacing: AppSpacing.xs, runSpacing: AppSpacing.xs, children: [
+            for (final f in QuoteFont.values)
+              _Toggle(f.label,
+                  value: _quoteOf(_seance).font == f,
+                  onChanged: (_) => _setQuote((q) => q.copyWith(font: f))),
+          ]),
+          _sliderRow(
+              'Taille',
+              _quoteOf(_seance).size,
+              SeanceQuote.sizeMin,
+              SeanceQuote.sizeMax,
+              (v) => _setQuote((q) => q.copyWith(size: v)),
+              meta),
+          _sliderRow('Horizontal', _quoteOf(_seance).x, 0, 1,
+              (v) => _setQuote((q) => q.copyWith(x: v)), meta),
+          _sliderRow('Vertical', _quoteOf(_seance).y, 0, 1,
+              (v) => _setQuote((q) => q.copyWith(y: v)), meta),
         ]);
     if (_show == ShareShow.rating || _cut != ShareCut.pick) {
       return Align(alignment: Alignment.centerLeft, child: choices);
@@ -1393,6 +1508,7 @@ class _SharePageState extends ConsumerState<_SharePage> {
     final backdrop = _backdrop[_seance.id] ?? 0;
     final frame = _frameOf(visual);
     final choices = _posterChoices(visual);
+    final s = visual.seance;
     Widget thumbs(List<ImageProvider> images, int selected,
             ValueChanged<int> onPick, double aspect,
             {String group = 'posters'}) =>
@@ -1499,6 +1615,22 @@ class _SharePageState extends ConsumerState<_SharePage> {
                       (i) => _backdrop[_seance.id] = i, 16 / 9,
                       group: 'backdrops'),
                 ],
+              ],
+              if (s.venue == SeanceVenue.cinema) ...[
+                const SizedBox(height: AppSpacing.lg),
+                _heading('FORMAT DE PROJECTION'),
+                Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      _Toggle('Aucun',
+                          value: s.format == null,
+                          onChanged: (_) => _setFormat(null)),
+                      for (final f in SeanceFormat.values)
+                        _Toggle(f.label,
+                            value: s.format == f,
+                            onChanged: (_) => _setFormat(f)),
+                    ]),
               ],
               const SizedBox(height: AppSpacing.lg),
               _heading('DANS L\'IMAGE'),

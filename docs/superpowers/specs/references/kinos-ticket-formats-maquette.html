@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Kinos — Formats de projection</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  Maquette : les formats de projection comme modificateurs du ticket
+  (étude 2026-12-20-formats-projection-etude.md).
+  Le format se règle au partage ou depuis le ticket (menu « Format »), seulement
+  pour une séance « Au cinéma ». Il agit sur le contour, la lumière ou le
+  mouvement, jamais sur la matière de l'affiche (c'est le rôle des matières).
+  Souris sur un ticket : la lumière suit (laser, 3D). Le 4DX tremble au survol.
+  Affiches en dégradés ; titres, numéros et citations inventés.
+-->
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0a0a0a;color:#fafafa;font:15px/1.45 Inter,system-ui,sans-serif;padding:28px 36px 70px}
+h1{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1;margin-bottom:6px}
+.sub{color:#8a8a8a;max-width:96ch;margin-bottom:18px}
+nav{display:flex;gap:18px;align-items:center;margin-bottom:34px;flex-wrap:wrap}
+.lbl{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#8a8a8a}
+.grp{display:flex;gap:4px;padding:4px;border:1px solid #ffffff1c;border-radius:99px}
+nav button{all:unset;cursor:pointer;padding:7px 16px;border-radius:99px;color:#ffffffb0}
+nav button:hover{color:#fff}nav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+nav button[aria-pressed=true]{background:#ffffff22;color:#fff}
+h2{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#8a8a8a;font-weight:600;margin:0 0 6px}
+.lead{color:#8a8a8a;max-width:90ch;margin-bottom:18px}
+.row{display:grid;grid-template-columns:repeat(auto-fill,232px);gap:44px 40px;margin-bottom:50px}
+.cell{display:flex;flex-direction:column;gap:12px}
+.cap{font-size:13px;color:#8a8a8a;line-height:1.45}
+.cap b{display:block;color:#fafafa;font-size:15px;font-weight:600;margin-bottom:2px}
+.cap i{font-style:normal;color:#ffffffa0}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tags span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;border:1px solid #ffffff26;border-radius:99px;padding:2px 8px;color:#ffffffa0}
+.tags span.ok{border-color:#ffffff40;color:#fafafa}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 50px}
+.pills span{border:1px solid #ffffff26;border-radius:99px;padding:5px 14px;color:#ffffffc0;font-size:13px}
+
+/* ---- ticket (recto) ---- */
+.tk{position:relative;width:232px;height:464px;border-radius:14px;overflow:hidden;--x:.3;box-shadow:0 18px 30px -12px #000c;background:#111}
+.tk .rim{position:absolute;inset:0;border-radius:inherit;border:1.2px solid #ffffff14;border-top-color:#ffffff5c;pointer-events:none;z-index:9}
+.art{position:absolute;inset:0}
+.p-dune{background:radial-gradient(circle at 50% 38%,#f3d9b0 0 8%,#d06a35 9% 13%,#0000 30%),linear-gradient(#120505,#4a150a 48%,#a8461d 70%,#5a1d0b 86%,#1a0805)}
+.pr{position:absolute;left:0;right:0;text-align:center;z-index:2;pointer-events:none}
+.pr.ttl{bottom:104px;font:800 30px/1 Inter;letter-spacing:.02em;color:#f4dcb4}
+.pr.low{bottom:84px;font:600 8px Inter;letter-spacing:.14em;color:#fff}
+.hole{position:absolute;background:#0a0a0a;z-index:10;display:block}
+.scrim.b{position:absolute;left:0;right:0;bottom:0;height:18%;background:linear-gradient(#0000,#0a0a0ae6);z-index:4;pointer-events:none}
+.scrim.t{position:absolute;left:0;right:0;top:0;height:76px;background:linear-gradient(#0a0a0acc,#0000);z-index:4;pointer-events:none}
+.flip{position:absolute;left:8px;top:12px;z-index:12;width:26px;height:26px;border-radius:50%;background:#0a0a0a73;border:1px solid #ffffff33;display:grid;place-items:center;color:#fff;font-size:13px}
+.flabel{position:absolute;right:14px;top:16px;z-index:8;font:600 9px Inter;letter-spacing:.2em;text-transform:uppercase;color:#fff;text-shadow:0 1px 6px #000a}
+.stub{position:absolute;left:0;right:0;bottom:0;height:46px;z-index:6;display:flex;align-items:flex-end;justify-content:space-between;padding:0 16px 12px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#ffffffa6}
+.stub:before{content:"";position:absolute;left:12px;right:12px;top:0;border-top:2px dotted #ffffff40}
+/* marques de bobine : deux ronds, en haut à droite sous le libellé */
+.cue{position:absolute;right:16px;top:44px;z-index:8;display:none;gap:5px}
+body[data-cue=oui] .cue{display:flex}
+.cue i{width:9px;height:9px;border-radius:50%;border:1.4px solid #ffffffb0;display:block}
+
+/* ---- formats ---- */
+/* IMAX laser : un trait de lumière qui suit la souris */
+.fx-laser:after{content:"";position:absolute;top:0;bottom:0;left:calc(var(--x)*100%);width:1px;z-index:7;background:linear-gradient(#0000,#9ff 20%,#fff 50%,#9ff 80%,#0000);box-shadow:0 0 12px 1px #8cf9;pointer-events:none}
+/* Dolby Cinema : noirs absolus, hautes lumières tenues */
+.fx-dolby .art{filter:contrast(1.3) saturate(1.1) brightness(.92)}
+.fx-dolby:before{content:"";position:absolute;inset:0;z-index:5;box-shadow:inset 0 0 70px 6px #000;pointer-events:none}
+.fx-dolby .rim{border-top-color:#fffc}
+/* 4DX : le ticket est secoué, au survol (jamais si le mouvement est réduit) */
+@keyframes shake{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:translate(1.4px,-1px) rotate(.2deg)}40%{transform:translate(-1.2px,1.2px) rotate(-.2deg)}60%{transform:translate(1px,1.4px) rotate(.15deg)}80%{transform:translate(-1.4px,-.8px) rotate(-.15deg)}}
+.fx-4dx:hover{animation:shake .22s linear infinite}
+@media (prefers-reduced-motion:reduce){.fx-4dx:hover{animation:none}}
+/* ScreenX : l'image se prolonge sur les côtés */
+.sx{position:absolute;top:0;bottom:0;width:16px;overflow:hidden;z-index:6}
+.sx.l{left:0}.sx.r{left:216px}
+.sx .art{width:232px;filter:blur(2.2px) brightness(1.3) saturate(1.25)}
+.sx.l .art{left:0;transform-origin:8px 50%;transform:scaleX(-1)}
+.sx.r .art{left:-216px;transform-origin:224px 50%;transform:scaleX(-1)}
+.sx.l:after{content:"";position:absolute;right:0;top:0;bottom:0;width:1px;background:#ffffff66}
+.sx.r:before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:#ffffff66;z-index:1}
+/* 3D : deux images, rouge et cyan, qui se recalent au centre */
+.an{position:absolute;inset:0;background:#000;isolation:isolate}
+.ch{position:absolute;inset:0;mix-blend-mode:screen;isolation:isolate}
+.ch:after{content:"";position:absolute;inset:0;mix-blend-mode:multiply}
+.ch.r:after{background:#f00}.ch.c:after{background:#0ff}
+.ch.r{transform:translateX(calc((var(--x) - .5)*-12px - 2px))}
+.ch.c{transform:translateX(calc((var(--x) - .5)*12px + 2px))}
+/* Cinerama : trois panneaux, deux jointures */
+.cin{position:absolute;inset:0;z-index:5;pointer-events:none;background:linear-gradient(90deg,#0008,#0000 16%,#0000 84%,#0008) 0 0/33.3334% 100% repeat-x}
+.cin i{position:absolute;top:0;bottom:0;width:3px;background:linear-gradient(90deg,#000a,#ffffff26 50%,#000a)}
+.cin i:nth-child(1){left:calc(33.3334% - 1.5px)}.cin i:nth-child(2){left:calc(66.6667% - 1.5px)}
+
+/* ---- zones réservées de la citation ---- */
+.blurb{position:absolute;left:16px;right:16px;z-index:7;color:#fff;top:calc(var(--zt) + var(--y)*(464px - var(--zt) - var(--zb) - var(--h)))}
+.blurb:before{content:"";position:absolute;left:-16px;right:-16px;top:-30px;bottom:-30px;z-index:-1;background:linear-gradient(#0a0a0a00,#0a0a0ad9 34%,#0a0a0ad9 66%,#0a0a0a00)}
+.blurb .st{display:flex;gap:3px;margin-bottom:7px}.blurb .st svg{width:13px;height:13px}
+.quote{font:600 15px/1.25 Inter;text-wrap:balance}
+.who{margin-top:7px;font:600 9px Inter;letter-spacing:.22em;text-transform:uppercase;color:#ffffffbf}
+.gold{background:linear-gradient(100deg,#8a6a1c,#f4d77a 32%,#fff1b8 48%,#c99a2e 66%,#7a5a14);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo{position:absolute;left:0;right:0;bottom:60px;text-align:center;z-index:3;font:800 34px/1 Inter;letter-spacing:.04em}
+.logo small{display:block;font:600 8px Inter;letter-spacing:.2em;margin-top:6px}
+.nr{font:800 15px Inter;letter-spacing:.04em}
+.nacre{display:flex;gap:3px}.nacre svg{width:13px;height:13px}
+.zone{position:absolute;left:4px;right:4px;z-index:11;border:1.5px dashed #ff6b6b;border-radius:6px;pointer-events:none;display:none;color:#ff9b9b;font:600 9px Inter;letter-spacing:.16em;text-transform:uppercase;padding:3px 6px}
+body[data-zones=oui] .zone{display:block}
+.slide{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8a8a8a}
+.slide input{flex:1;accent-color:#fafafa}
+</style></head>
+<body data-cue="non" data-rule="oui" data-zones="non">
+<h1>Formats de projection</h1>
+<p class="sub">Un ticket « Au cinéma » peut porter le format de la projection, choisi au partage ou depuis le ticket (menu « Format »), comme le lieu. Un format n'ajoute pas une matière de plus à l'affiche : il agit sur ce que les matières laissent libre. Pellicule : le contour du ticket. Lumière : un effet qui suit la souris. Salle : un mouvement ou un prolongement. Le libellé du format est écrit en haut du recto, à droite, sur chaque ticket.</p>
+
+<nav aria-label="Réglages de la maquette">
+  <span class="lbl">Marques de bobine</span>
+  <div class="grp" id="g-cue"><button aria-pressed="true" data-v="non">Non</button><button aria-pressed="false" data-v="oui">Oui</button></div>
+  <span class="lbl">Citation</span>
+  <div class="grp" id="g-rule"><button aria-pressed="true" data-v="oui">Zones respectées</button><button aria-pressed="false" data-v="non">Zones ignorées</button></div>
+  <span class="lbl">Contours des zones</span>
+  <div class="grp" id="g-zones"><button aria-pressed="true" data-v="non">Cachés</button><button aria-pressed="false" data-v="oui">Visibles</button></div>
+</nav>
+
+<h2>1 · Pellicule : le contour du ticket</h2>
+<p class="lead">La pellicule a des perforations, et le ticket de cinéma en a déjà (le bas déchiré). Le format en change la taille, le nombre et l'endroit, en encoches sur le bord, sans toucher à l'affiche. Sur les films qui passent à l'horizontale (IMAX 70 mm, VistaVision), les perforations sont en haut et en bas ; sur les autres, à gauche et à droite.</p>
+<div class="row" id="film"></div>
+
+<h2>2 · Lumière et salle : un effet propre au format</h2>
+<p class="lead">Chacun a un geste que la salle a vraiment : le trait de lumière d'un projecteur laser, les noirs d'un Dolby, la secousse d'un fauteuil 4DX, les murs d'un ScreenX, les lunettes de la 3D, les jointures de Cinerama.</p>
+<div class="row" id="salle"></div>
+
+<h2>3 · Libellé seul</h2>
+<p class="lead">Des formats que la salle n'a pas de geste visible : seul le libellé change (en haut du recto, « Format » au verso).</p>
+<div class="pills"><span>Ultra Panavision 70 (2,76:1)</span><span>70 mm Todd-AO</span><span>16 mm</span><span>Dolby Atmos</span><span>IMAX numérique</span><span>Autre (champ libre)</span></div>
+
+<h2>4 · La citation et ses voisins</h2>
+<p class="lead">Les éléments de Kinos ont leurs zones, que la citation ne prend pas : la bande du haut (flèche, libellé du format, marques de bobine), le talon (numéro, étoiles en nacre) et, sur une séance à matière, le logo doré. Le curseur ne parcourt que ce qui reste libre. « Zones ignorées » montre ce qui arrivait sans cette règle.</p>
+<div class="row" id="zones"></div>
+
+<script>
+const W=232,H=464;
+const star=f=>`<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.6l1.2-6.5L2.5 9.5l6.6-.9z" fill="${f?'#fff':'none'}" stroke="#fff" stroke-opacity="${f?1:.55}" stroke-width="1.6"/></svg>`;
+const nstar=()=>`<svg viewBox="0 0 24 24"><defs><linearGradient id="nc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6c9e7"/><stop offset=".5" stop-color="#bfe9ff"/><stop offset="1" stop-color="#d4ffe0"/></linearGradient></defs><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.6l1.2-6.5L2.5 9.5l6.6-.9z" fill="url(#nc)"/></svg>`;
+
+/* perforations en encoches : o = v (côtés) ou h (haut et bas) */
+function holes(h){
+  let s='';
+  if(h.o==='v'){
+    for(let y=h.off;y+h.h<=H-52;y+=h.pitch){
+      s+=`<i class="hole" style="left:0;top:${y}px;width:${h.w}px;height:${h.h}px;border-radius:0 3px 3px 0"></i><i class="hole" style="right:0;top:${y}px;width:${h.w}px;height:${h.h}px;border-radius:3px 0 0 3px"></i>`;
+    }
+  }else{
+    for(let i=0;i<h.n;i++){
+      const x=h.off+i*h.pitch;
+      s+=`<i class="hole" style="left:${x}px;top:0;width:${h.wd}px;height:${h.d}px;border-radius:0 0 3px 3px"></i><i class="hole" style="left:${x}px;bottom:0;width:${h.wd}px;height:${h.d}px;border-radius:3px 3px 0 0"></i>`;
+    }
+  }
+  return s;
+}
+const FILM=[
+ {name:'35 mm',label:'35 mm',h:{o:'v',w:6,h:9,pitch:22,off:10},cap:'4 perforations par image. Petites encoches serrées, à gauche et à droite. Le format de tous les jours en salle : le moins marqué.',tags:['ok:contour','compatible : toutes matières','coût : faible']},
+ {name:'70 mm',label:'70 mm',h:{o:'v',w:8,h:13,pitch:34,off:14},cap:'5 perforations par image, une pellicule deux fois plus large : les encoches grandissent et s\'espacent.',tags:['ok:contour','compatible : toutes matières','coût : faible']},
+ {name:'IMAX 70 mm',label:'IMAX 70 mm · 1,43',h:{o:'h',n:15,wd:9,d:6,pitch:15.2,off:6},cap:'15 perforations par image. La pellicule passe à l\'horizontale : une dentelle fine en haut et en bas. Le plus grand cadre de pellicule : le ticket en garde le ratio (1,43) dans son libellé.',tags:['ok:contour','compatible : toutes matières','coût : faible']},
+ {name:'VistaVision',label:'VistaVision',h:{o:'h',n:8,wd:14,d:6,pitch:28,off:14},cap:'8 perforations par image, elle aussi à l\'horizontale. Moins de perforations que l\'IMAX, donc plus grosses : on distingue les deux d\'un coup d\'œil.',tags:['ok:contour','compatible : toutes matières','coût : faible']}
+];
+function ticket(o){
+  return `<div class="tk ${o.cls||''}" ${o.attr||''}>
+    ${o.under||''}
+    ${o.art===false?'':`<div class="art p-dune"></div>`}
+    ${o.mid||''}
+    <div class="pr ttl">DUNE</div><div class="pr low">UN FILM DE DENIS VILLENEUVE</div>
+    <div class="scrim t"></div><div class="scrim b"></div>
+    <div class="flip">↻</div><div class="flabel">${o.label||''}</div>
+    <div class="cue"><i></i><i></i></div>
+    ${o.holes||''}
+    <div class="stub"><span>N° 2026-0123</span><span></span></div>
+    <div class="rim"></div></div>`;
+}
+function cell(t,cap,tags){
+  return `<div class="cell">${t}<div class="cap"><b>${cap[0]}</b>${cap[1]}<div class="tags">${(tags||[]).map(x=>`<span class="${x.startsWith('ok:')?'ok':''}">${x.replace(/^ok:/,'')}</span>`).join('')}</div></div></div>`;
+}
+document.getElementById('film').innerHTML=FILM.map(f=>cell(ticket({label:f.label,holes:holes(f.h)}),[f.name,f.cap],f.tags)).join('');
+
+const SALLE=[
+ {name:'IMAX laser',label:'IMAX laser',cls:'fx-laser',cap:'Un trait de lumière vertical qui suit la souris, du bord à bord. Rien sur l\'affiche, sinon ce trait.',tags:['ok:lumière','coût : faible','avec une matière : trait seul']},
+ {name:'Dolby Cinema',label:'Dolby Cinema',cls:'fx-dolby',cap:'Des noirs absolus : l\'affiche gagne en contraste, les bords tombent dans le noir et le liseré du haut s\'avive. C\'est la promesse du format, en image.',tags:['ok:lumière','coût : moyen','touche l\'affiche : cède aux matières']},
+ {name:'4DX',label:'4DX',cls:'fx-4dx',cap:'Le ticket est secoué quand la souris passe dessus, comme un fauteuil. Seul format dont le geste est un mouvement. Éteint si le mouvement est réduit.',tags:['ok:mouvement','coût : faible','compatible : toutes matières']},
+ {name:'ScreenX',label:'ScreenX',under:'',mid:'<div class="sx l"><div class="art p-dune"></div></div><div class="sx r"><div class="art p-dune"></div></div>',cap:'Les deux murs de la salle : une marge de chaque côté prolonge l\'image, floue et plus claire, avec un trait fin à la jonction. Deux bandes verticales étroites, mais ce sont les murs.',tags:['ok:salle','coût : moyen','touche l\'affiche : cède aux matières']},
+ {name:'3D',label:'3D',art:false,mid:'<div class="an"><div class="ch r"><div class="art p-dune"></div></div><div class="ch c"><div class="art p-dune"></div></div></div>',cap:'Deux images, rouge et cyan, décalées sur les contours et recalées quand la souris est au centre. C\'est l\'anaglyphe : l\'idée qu\'on reconnaît tout de suite.',tags:['ok:lumière','coût : élevé (deux copies de l\'affiche)','touche l\'affiche : cède aux matières']},
+ {name:'Cinerama',label:'Cinerama',mid:'<div class="cin"><i></i><i></i></div>',cap:'Trois panneaux, deux jointures verticales fines, et un léger creux aux raccords. Très rare : on ne le voit presque jamais en salle.',tags:['ok:salle','coût : faible','touche l\'affiche : cède aux matières']}
+];
+document.getElementById('salle').innerHTML=SALLE.map(f=>cell(ticket({label:f.label,cls:f.cls,mid:f.mid,art:f.art,under:f.under}),[f.name,f.cap],f.tags)).join('');
+
+/* la citation et les zones réservées */
+const ZONES=[
+ {name:'Sans matière, 5 étoiles',cap:'Le talon porte le numéro et les étoiles en nacre ; en haut, la flèche et le libellé. La citation vit entre les deux.',q:'Rien ne se passe, tout est là.',zt:76,zb:52,y:.55,logo:false,nac:true},
+ {name:'Jour de sortie',cap:'Le logo doré occupe le bas de l\'image : la citation ne descend pas en dessous de lui. Son curseur s\'arrête avant.',q:'Le sable, le silence.',zt:76,zb:152,y:.9,logo:true,nac:false}
+];
+function ztk(z,i){
+  return `<div class="tk" id="z${i}"><div class="art p-dune"></div>
+   ${z.logo?`<div class="logo gold">DUNE<small class="gold">JOUR DE SORTIE</small></div>`:''}
+   <div class="scrim t"></div><div class="scrim b"></div>
+   <div class="flip">↻</div><div class="flabel">IMAX 70 mm · 1,43</div>
+   <div class="stub"><span class="nr gold">N° 0100</span><span>${z.nac?`<span class="nacre">${[1,2,3,4,5].map(nstar).join('')}</span>`:''}</span></div>
+   <div class="blurb" style="--y:${z.y};--h:88px;--zt:${z.zt}px;--zb:${z.zb}px"><div class="st">${[1,2,3,4,5].map(()=>star(1)).join('')}</div><div class="quote">« ${z.q} »</div><div class="who">Yann</div></div>
+   <div class="zone" style="top:4px;height:${z.zt-8}px">Haut : flèche, format</div>
+   <div class="zone" style="bottom:4px;height:${z.zb-8}px">${z.logo?'Logo doré · talon':'Talon : N°, étoiles'}</div>
+   <div class="rim"></div></div>`;
+}
+document.getElementById('zones').innerHTML=ZONES.map((z,i)=>`<div class="cell">${ztk(z,i)}<label class="slide">Position<input type="range" min="0" max="100" value="${z.y*100}" data-i="${i}" aria-label="Hauteur de la citation"></label><div class="cap"><b>${z.name}</b>${z.cap}</div></div>`).join('');
+document.querySelectorAll('#zones input').forEach(r=>r.addEventListener('input',()=>{document.querySelector('#z'+r.dataset.i+' .blurb').style.setProperty('--y',r.value/100)}));
+
+/* souris : la lumière suit */
+document.querySelectorAll('.tk').forEach(t=>t.addEventListener('pointermove',e=>{const r=t.getBoundingClientRect();t.style.setProperty('--x',((e.clientX-r.left)/r.width).toFixed(3))}));
+/* réglages */
+function rule(){
+  const on=document.body.dataset.rule==='oui';
+  document.querySelectorAll('#zones .blurb').forEach((b,i)=>{b.style.setProperty('--zt',(on?ZONES[i].zt:0)+'px');b.style.setProperty('--zb',(on?ZONES[i].zb:0)+'px')});
+}
+for(const [id,key] of [['g-cue','cue'],['g-rule','rule'],['g-zones','zones']]){
+  document.getElementById(id).addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    document.body.dataset[key]=b.dataset.v;
+    for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b);
+    if(key==='rule')rule();
+  });
+}
+</script>
+</body></html>

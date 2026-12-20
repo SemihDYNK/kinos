@@ -58,6 +58,96 @@ final seanceVenueStoreProvider = Provider.autoDispose<SeanceVenueStore?>((ref) {
           scope.replaceFirst('letterboxd:', 'kinos:'));
 });
 
+/// Le format de projection choisi pour une séance (clé de la séance →
+/// format), dans la table `Settings` comme le lieu.
+class SeanceFormatStore {
+  SeanceFormatStore(this.db, String profileScope)
+      : scope = '$profileScope:format:v1';
+  final AppDatabase db;
+  final String scope;
+
+  Future<Map<String, SeanceFormat>> all() async => {
+        for (final row in await db.getSettingsForScope(scope).get())
+          if (SeanceFormat.values.asNameMap()[row.value] case final f?)
+            row.key: f
+      };
+
+  /// [format] null : la séance n'a pas de format.
+  Future<void> set(String key, SeanceFormat? format) => format == null
+      ? db.deleteSetting(key, scope: scope)
+      : db.setSetting(key, format.name, scope: scope);
+}
+
+final seanceFormatStoreProvider =
+    Provider.autoDispose<SeanceFormatStore?>((ref) {
+  final scope = ref.watch(letterboxdScopeProvider);
+  return scope == null
+      ? null
+      : SeanceFormatStore(ref.watch(appDatabaseProvider),
+          scope.replaceFirst('letterboxd:', 'kinos:'));
+});
+
+final seanceFormatsProvider =
+    FutureProvider.autoDispose<Map<String, SeanceFormat>>((ref) async =>
+        await ref.watch(seanceFormatStoreProvider)?.all() ?? const {});
+
+/// La citation posée sur l'affiche d'une séance et sa hauteur (clé de la
+/// séance → citation), dans la table `Settings` comme le lieu.
+class SeanceQuoteStore {
+  SeanceQuoteStore(this.db, String profileScope)
+      : scope = '$profileScope:quote:v1';
+  final AppDatabase db;
+  final String scope;
+
+  Future<Map<String, SeanceQuote>> all() async => {
+        for (final row in await db.getSettingsForScope(scope).get())
+          if (_parse(row.value) case final quote?) row.key: quote
+      };
+
+  /// « y|x|taille|police », puis le texte (qui peut avoir ses retours à la
+  /// ligne). L'ancienne forme, « y » seul, se lit encore.
+  static SeanceQuote? _parse(String value) {
+    final at = value.indexOf('\n');
+    if (at < 0) return null;
+    final text = value.substring(at + 1).trim();
+    if (text.isEmpty) return null;
+    final head = value.substring(0, at).split('|');
+    double number(int i, double fallback) =>
+        i < head.length ? double.tryParse(head[i]) ?? fallback : fallback;
+    return SeanceQuote(
+      text: text,
+      y: number(0, .5).clamp(0.0, 1.0),
+      x: number(1, 0).clamp(0.0, 1.0),
+      size: number(2, 1).clamp(SeanceQuote.sizeMin, SeanceQuote.sizeMax),
+      font: head.length > 3
+          ? QuoteFont.values.asNameMap()[head[3]] ?? QuoteFont.inter
+          : QuoteFont.inter,
+    );
+  }
+
+  /// [quote] null ou vide : plus de citation.
+  Future<void> set(String key, SeanceQuote? quote) =>
+      quote == null || quote.text.trim().isEmpty
+          ? db.deleteSetting(key, scope: scope)
+          : db.setSetting(
+              key,
+              '${quote.y}|${quote.x}|${quote.size}|${quote.font.name}'
+              '\n${quote.text.trim()}',
+              scope: scope);
+}
+
+final seanceQuoteStoreProvider = Provider.autoDispose<SeanceQuoteStore?>((ref) {
+  final scope = ref.watch(letterboxdScopeProvider);
+  return scope == null
+      ? null
+      : SeanceQuoteStore(ref.watch(appDatabaseProvider),
+          scope.replaceFirst('letterboxd:', 'kinos:'));
+});
+
+final seanceQuotesProvider =
+    FutureProvider.autoDispose<Map<String, SeanceQuote>>((ref) async =>
+        await ref.watch(seanceQuoteStoreProvider)?.all() ?? const {});
+
 /// L'affiche choisie pour une séance et son cadrage : le ticket de la
 /// bande, de la fiche et du partage montrent la même.
 typedef SeanceLook = ({String? poster, Alignment frame});

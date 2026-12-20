@@ -592,6 +592,7 @@ class SeanceTicket extends StatefulWidget {
     this.followMouse = true,
     this.imageAlignment = Alignment.center,
     this.fillReview = false,
+    this.quoteBy,
     this.exported = false,
     this.noteFirst = false,
     this.onReframe,
@@ -660,6 +661,10 @@ class SeanceTicket extends StatefulWidget {
 
   /// La critique grandit pour remplir sa case (le partage).
   final bool fillReview;
+
+  /// La signature de la citation du recto (le nom du profil), si on la
+  /// montre.
+  final String? quoteBy;
 
   /// L'image exportée : la dorure y reste d'or d'un bout à l'autre.
   final bool exported;
@@ -904,6 +909,123 @@ class _SeanceTicketState extends State<SeanceTicket> {
           ),
         ),
       );
+
+  /// La citation, posée sur l'affiche : une ombre légère, jamais de voile ;
+  /// l'encre suit la matière du ticket. Elle se tient dans ce que les
+  /// autres éléments du recto laissent libre (la flèche en haut, le talon et
+  /// le titre frappé de la matière en bas) ; sa hauteur y est réglée.
+  Widget _quoteBlock(Size size, double cut) {
+    final quote = s.quote;
+    final words = quote?.text.trim() ?? '';
+    if (quote == null || words.isEmpty) return const SizedBox.shrink();
+    final top = AppHistoryLayout.flipInset * 2 + AppHistoryLayout.flipButton;
+    final foot = switch (_special) {
+      SeanceSpecial.openingDay => AppHistoryLayout.quoteFootLogo,
+      SeanceSpecial.oscar => AppHistoryLayout.quoteFootOscar,
+      SeanceSpecial.rerelease => AppHistoryLayout.quoteFootPrint,
+      SeanceSpecial.seriesFinale ||
+      SeanceSpecial.seasonFinale =>
+        AppHistoryLayout.quoteFootSeasons,
+      _ => 0.0,
+    };
+    final bottom = size.height - cut + size.height * foot + AppSpacing.sm;
+    final side = AppHistoryLayout.versoInset * 1.4;
+    final shadows = [
+      Shadow(
+          color: AppColors.scrim.withValues(alpha: .6),
+          blurRadius: 6,
+          offset: const Offset(0, 1)),
+      Shadow(color: AppColors.scrim.withValues(alpha: .35), blurRadius: 18),
+    ];
+    final base = size.height * AppHistoryLayout.quoteFont * quote.size;
+    final style = switch (quote.font) {
+      QuoteFont.inter => AppTypography.body.copyWith(
+          fontSize: base,
+          height: 1.2,
+          fontWeight: FontWeight.w600,
+          fontVariations: const [FontVariation('wght', 600)]),
+      // Plus étroite, donc plus grande à corps égal.
+      QuoteFont.condensed => TextStyle(
+          fontFamily: 'BarlowCondensed',
+          fontSize: base * 1.3,
+          height: 1.05,
+          letterSpacing: base * .04,
+          fontWeight: FontWeight.w700),
+      QuoteFont.rubik => TextStyle(
+          fontFamily: 'Rubik',
+          fontSize: base,
+          height: 1.2,
+          fontWeight: FontWeight.w600,
+          fontVariations: const [FontVariation('wght', 600)]),
+      QuoteFont.openSans => TextStyle(
+          fontFamily: 'OpenSans',
+          fontSize: base,
+          height: 1.22,
+          fontWeight: FontWeight.w600),
+      QuoteFont.italic => TextStyle(
+          fontFamily: 'OpenSans',
+          fontSize: base * 1.05,
+          height: 1.22,
+          fontStyle: FontStyle.italic,
+          fontWeight: FontWeight.w600),
+    };
+    final shown =
+        quote.font == QuoteFont.condensed ? words.toUpperCase() : words;
+    final text = '« $shown »';
+    // La citation s'aligne du côté où on la place.
+    final x = quote.x.clamp(0.0, 1.0);
+    final align = x < .34
+        ? TextAlign.left
+        : x > .66
+            ? TextAlign.right
+            : TextAlign.center;
+    final across = switch (align) {
+      TextAlign.left => CrossAxisAlignment.start,
+      TextAlign.right => CrossAxisAlignment.end,
+      _ => CrossAxisAlignment.center,
+    };
+    Widget line(String value, TextStyle style, {int? lines}) => Text(value,
+        maxLines: lines,
+        textAlign: align,
+        overflow: lines == null ? null : TextOverflow.ellipsis,
+        style: style);
+    final by = widget.quoteBy;
+    final byStyle = _label(alpha: .85);
+    // L'ombre est dessinée à part, sous l'encre : le shader de l'encre
+    // ne la teinterait pas.
+    return Positioned(
+      left: side,
+      right: side,
+      top: top,
+      bottom: bottom,
+      child: IgnorePointer(
+        child: Align(
+          alignment: Alignment(x * 2 - 1, quote.y.clamp(0.0, 1.0) * 2 - 1),
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: across,
+              children: [
+                Stack(children: [
+                  line(
+                      text,
+                      style.copyWith(
+                          color: const Color(0x00000000), shadows: shadows),
+                      lines: AppHistoryLayout.quoteLines),
+                  _ink(line(text, style.copyWith(color: AppColors.textPrimary),
+                      lines: AppHistoryLayout.quoteLines)),
+                ]),
+                if (by != null && by.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(by.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: byStyle.copyWith(shadows: shadows)),
+                ],
+              ]),
+        ),
+      ),
+    );
+  }
 
   /// Le bas du recto, au-dessus des dents du cinéma.
   Widget _rectoFoot(Widget child) => Positioned(
@@ -1303,7 +1425,9 @@ class _SeanceTicketState extends State<SeanceTicket> {
   Widget _mark() {
     final text = switch (s.venue) {
       SeanceVenue.home => 'KINOS',
-      SeanceVenue.cinema => 'AU CINÉMA',
+      SeanceVenue.cinema => s.format == null
+          ? 'AU CINÉMA'
+          : 'AU CINÉMA · ${s.format!.label.toUpperCase()}',
       SeanceVenue.elsewhere => 'AILLEURS',
     };
     return DecoratedBox(
@@ -1479,10 +1603,22 @@ class _SeanceTicketState extends State<SeanceTicket> {
   Widget _filledReview(BuildContext context, String text, BoxConstraints room) {
     final quoted = '« $text »';
     final scaler = MediaQuery.textScalerOf(context);
+    // Le plus long mot : jamais coupé en deux, quelle que soit la taille.
+    final longest = quoted
+        .split(RegExp(r'\s+'))
+        .reduce((a, b) => b.length > a.length ? b : a);
     bool fits(double size) {
+      final style = _reviewStyle.copyWith(fontSize: size);
+      final word = TextPainter(
+          text: TextSpan(text: longest, style: style),
+          textDirection: ui.TextDirection.ltr,
+          textScaler: scaler)
+        ..layout();
+      final wordFits = word.width <= room.maxWidth;
+      word.dispose();
+      if (!wordFits) return false;
       final painter = TextPainter(
-          text: TextSpan(
-              text: quoted, style: _reviewStyle.copyWith(fontSize: size)),
+          text: TextSpan(text: quoted, style: style),
           textDirection: ui.TextDirection.ltr,
           textScaler: scaler)
         ..layout(maxWidth: room.maxWidth);
@@ -1961,6 +2097,10 @@ class _SeanceTicketState extends State<SeanceTicket> {
         .toUpperCase();
   }
 
+  /// Le format de projection, au cinéma : il suit la sorte de séance dans la
+  /// tête, sans l'encre de la matière (qui s'éteint en bout de ligne).
+  String? get _formatLabel => _cinema ? s.format?.label.toUpperCase() : null;
+
   Widget _moreLink() => MouseRegion(
         cursor: widget.onMore == null
             ? MouseCursor.defer
@@ -2044,10 +2184,25 @@ class _SeanceTicketState extends State<SeanceTicket> {
           Expanded(
               child: Align(
                   alignment: Alignment.centerLeft,
-                  child: _ink(Text(_versoHead(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _special != null ? _label(alpha: 1) : head)))),
+                  // Le format s'ajoute à la tête : elle se resserre plutôt
+                  // que de se couper.
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      // L'encre couvre toute la ligne : la dorure ne s'éteint
+                      // pas à mi-chemin du format.
+                      child:
+                          _ink(Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text(_versoHead(),
+                            maxLines: 1,
+                            style: _special != null ? _label(alpha: 1) : head),
+                        if (_formatLabel != null)
+                          Text(' · $_formatLabel',
+                              maxLines: 1,
+                              style:
+                                  _special != null ? _label(alpha: 1) : head),
+                      ]))))),
+          const SizedBox(width: AppSpacing.xs),
           if (widget.serial != null)
             _round != null
                 ? _foil(Text(widget.serial!,
@@ -2360,6 +2515,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
                       child: _roundMark(_round!, inline: true)),
                 ),
             ],
+            if (layout == TicketLayout.recto) _quoteBlock(size, cut),
             if (_special != null && _paintsMaterial)
               IgnorePointer(
                 child: RepaintBoundary(

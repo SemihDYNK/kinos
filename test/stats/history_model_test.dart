@@ -261,4 +261,28 @@ void main() {
       expect(ends.isFinale(ends.endOf(2, 13)!), isTrue);
     });
   });
+
+  group('format et citation', () {
+    Seance seance() => Seance(
+        event: _movie(DateTime(2026, 12, 1, 20)),
+        venue: SeanceVenue.cinema,
+        number: 1);
+
+    test('le format se garde et s\'efface', () {
+      final withFormat = seance().copyWith(format: SeanceFormat.imax70);
+      expect(withFormat.format?.label, 'IMAX 70 mm');
+      expect(withFormat.copyWith(clearFormat: true).format, isNull);
+      expect(withFormat.copyWith(rating: 6).format, SeanceFormat.imax70);
+    });
+
+    test('la citation change un réglage sans toucher aux autres', () {
+      const q = SeanceQuote(text: 'Rien ne se passe', x: .3, size: 1.5);
+      final next = q.copyWith(font: QuoteFont.condensed, y: .9);
+      expect(next.text, 'Rien ne se passe');
+      expect(next.x, .3);
+      expect(next.size, 1.5);
+      expect(next.font, QuoteFont.condensed);
+      expect(next.y, .9);
+    });
+  });
 }

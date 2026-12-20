@@ -313,7 +313,9 @@ List<Seance> watchSeances(WidgetRef ref, List<ViewingEvent> events,
   final reviews =
       ref.watch(myLetterboxdReviewsProvider).valueOrNull ?? const {};
   final ratings = ref.watch(kinosRatingsProvider);
-  return buildSeances(events,
+  final formats = ref.watch(seanceFormatsProvider).valueOrNull ?? const {};
+  final quotes = ref.watch(seanceQuotesProvider).valueOrNull ?? const {};
+  final seances = buildSeances(events,
       chosen: chosen,
       ratingOf: (e) => e.isMovie ? ratings[e.identity]?.value : null,
       reviews: reviews,
@@ -321,6 +323,11 @@ List<Seance> watchSeances(WidgetRef ref, List<ViewingEvent> events,
         for (final MapEntry(:key, :value) in items.entries)
           if (value.userData.lastPlayed case final at?) key: at.toLocal(),
       });
+  if (formats.isEmpty && quotes.isEmpty) return seances;
+  return [
+    for (final s in seances)
+      s.copyWith(format: formats[s.id], quote: quotes[s.id]),
+  ];
 }
 
 /// L'historique : chaque séance de la période en ticket, la plus récente
@@ -643,6 +650,41 @@ class SeanceTile extends ConsumerWidget {
     ref.invalidate(seanceVenuesProvider);
   }
 
+  Future<void> _setFormat(WidgetRef ref, SeanceFormat? format) async {
+    await ref.read(seanceFormatStoreProvider)?.set(seance.id, format);
+    ref.invalidate(seanceFormatsProvider);
+  }
+
+  /// Le format de la projection : un second menu, depuis « Format… ».
+  Future<void> _pickFormat(
+      BuildContext context, WidgetRef ref, Seance s, Offset at) async {
+    PopupMenuItem<SeanceFormat?> entry(String label, SeanceFormat? value) =>
+        PopupMenuItem<SeanceFormat?>(
+          value: value,
+          child: Row(children: [
+            SizedBox(
+                width: AppSpacing.lg,
+                child: s.format == value
+                    ? const Icon(Icons.check_rounded, size: AppSpacing.md)
+                    : null),
+            Expanded(child: Text(label)),
+          ]),
+        );
+    final picked = await showGlassMenu<SeanceFormat?>(
+      context: context,
+      position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy),
+      constraints: const BoxConstraints(
+          minWidth: AppMenu.minWidth, maxWidth: AppMenu.maxWidth),
+      items: [
+        entry('Aucun format', null),
+        const PopupMenuDivider(height: 3),
+        for (final f in SeanceFormat.values) entry(f.label, f),
+      ],
+    );
+    if (!context.mounted || picked == null && s.format == null) return;
+    await _setFormat(ref, picked);
+  }
+
   Future<void> _menu(BuildContext context, WidgetRef ref, SeanceVisual visual,
       Offset at) async {
     final s = visual.seance;
@@ -693,6 +735,14 @@ class SeanceTile extends ConsumerWidget {
               () => _setVenue(ref, venue),
               checked: s.venue == venue),
         if (manual) line('Lieu deviné par Kinos', () => _setVenue(ref, null)),
+        if (s.venue == SeanceVenue.cinema) ...[
+          const PopupMenuDivider(height: 3),
+          line(
+              s.format == null
+                  ? 'Format de projection…'
+                  : 'Format : ${s.format!.label}…',
+              () => _pickFormat(context, ref, s, at)),
+        ],
       ],
     );
     chosenAction?.call();
