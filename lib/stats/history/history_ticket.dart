@@ -861,19 +861,28 @@ class _SeanceTicketState extends State<SeanceTicket> {
     if (!_perfect) return CustomPaint(painter: _Grain(seed));
     final gold =
         _special == SeanceSpecial.openingDay || _special == SeanceSpecial.oscar;
+    // Sur la marge claire de la ressortie, le nacré pâle disparaît : on
+    // le prend plus soutenu, et le grain plus marqué.
+    final paper = _special == SeanceSpecial.rerelease;
+    final colors = gold
+        ? _foilColors
+        : paper
+            ? AppHistoryLayout.nacrePaper
+            : AppHistoryLayout.nacreStars;
     return ValueListenableBuilder<double>(
       valueListenable: _sheen,
       builder: (context, c, child) => ShaderMask(
         blendMode: BlendMode.srcIn,
         shaderCallback: (r) => LinearGradient(
-                colors: gold ? _foilColors : AppHistoryLayout.nacreStars,
-                tileMode: TileMode.mirror,
-                transform: _Slide(c))
+                colors: colors, tileMode: TileMode.mirror, transform: _Slide(c))
             .createShader(r),
         child: child,
       ),
       child: CustomPaint(
-          painter: _Grain(seed, alpha: AppHistoryLayout.perfectGrainAlpha)),
+          painter: _Grain(seed,
+              alpha: paper
+                  ? AppHistoryLayout.perfectPaperGrainAlpha
+                  : AppHistoryLayout.perfectGrainAlpha)),
     );
   }
 

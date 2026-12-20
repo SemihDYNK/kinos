@@ -1185,6 +1185,17 @@ abstract final class AppHistoryLayout {
 
   /// Le grain nacré du 5/5, plus lisible que celui du papier.
   static const perfectGrainAlpha = .2;
+
+  /// Sur la marge claire de la ressortie : le nacré plus soutenu.
+  static const perfectPaperGrainAlpha = .55;
+  static const nacrePaper = [
+    Color(0xFFD9488F),
+    Color(0xFF22B68A),
+    Color(0xFF7A5CF0),
+    Color(0xFFE0922B),
+    Color(0xFF2E8FE0),
+    Color(0xFFD9488F),
+  ];
   static const perfectGlowAlpha = .55;
   static const perfectGlowBlur = 5.0;
   static const reliefShift = 5.0;
