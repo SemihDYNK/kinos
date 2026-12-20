@@ -1373,43 +1373,6 @@ class _SharePageState extends ConsumerState<_SharePage> {
               onChanged: (v) => setState(() => _show = v
                   ? (_show == ShareShow.review ? ShareShow.both : _show)
                   : ShareShow.review)),
-          const SizedBox(height: AppSpacing.lg),
-          _heading('CITATION SUR L\'AFFICHE'),
-          FocusedOutlinedTextField(
-            controller: _quoteFields.putIfAbsent(_seance.id,
-                () => TextEditingController(text: _quoteOf(_seance).text)),
-            maxLines: 4,
-            keyboardType: TextInputType.multiline,
-            textInputAction: TextInputAction.newline,
-            inputFormatters: [LengthLimitingTextInputFormatter(160)],
-            onFocus: (focused) {
-              if (_typing != focused) setState(() => _typing = focused);
-            },
-            onChanged: (v) => _setQuote((q) => q.copyWith(text: v)),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-              'Quelques mots de la critique, posés sur le recto, à l\'encre '
-              'de la matière du ticket. Entrée : retour à la ligne.',
-              style: meta),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(spacing: AppSpacing.xs, runSpacing: AppSpacing.xs, children: [
-            for (final f in QuoteFont.values)
-              _Toggle(f.label,
-                  value: _quoteOf(_seance).font == f,
-                  onChanged: (_) => _setQuote((q) => q.copyWith(font: f))),
-          ]),
-          _sliderRow(
-              'Taille',
-              _quoteOf(_seance).size,
-              SeanceQuote.sizeMin,
-              SeanceQuote.sizeMax,
-              (v) => _setQuote((q) => q.copyWith(size: v)),
-              meta),
-          _sliderRow('Horizontal', _quoteOf(_seance).x, 0, 1,
-              (v) => _setQuote((q) => q.copyWith(x: v)), meta),
-          _sliderRow('Vertical', _quoteOf(_seance).y, 0, 1,
-              (v) => _setQuote((q) => q.copyWith(y: v)), meta),
         ]);
     if (_show == ShareShow.rating || _cut != ShareCut.pick) {
       return Align(alignment: Alignment.centerLeft, child: choices);
@@ -1503,6 +1466,48 @@ class _SharePageState extends ConsumerState<_SharePage> {
   }
 
   /// À droite, l'image : affiche, cadrage, taille, fond.
+  /// La citation sur l'affiche : le texte, sa police, sa taille et sa place.
+  /// Dans le panneau de droite, avec le reste de l'image : à gauche, le
+  /// choix du passage a besoin de toute la hauteur.
+  List<Widget> _quoteControls(TextStyle meta) => [
+        _heading('CITATION SUR L\'AFFICHE'),
+        FocusedOutlinedTextField(
+          controller: _quoteFields.putIfAbsent(_seance.id,
+              () => TextEditingController(text: _quoteOf(_seance).text)),
+          maxLines: 4,
+          keyboardType: TextInputType.multiline,
+          textInputAction: TextInputAction.newline,
+          inputFormatters: [LengthLimitingTextInputFormatter(160)],
+          onFocus: (focused) {
+            if (_typing != focused) setState(() => _typing = focused);
+          },
+          onChanged: (v) => _setQuote((q) => q.copyWith(text: v)),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+            'Quelques mots de la critique, posés sur le recto, à l\'encre '
+            'de la matière du ticket. Entrée : retour à la ligne.',
+            style: meta),
+        const SizedBox(height: AppSpacing.sm),
+        Wrap(spacing: AppSpacing.xs, runSpacing: AppSpacing.xs, children: [
+          for (final f in QuoteFont.values)
+            _Toggle(f.label,
+                value: _quoteOf(_seance).font == f,
+                onChanged: (_) => _setQuote((q) => q.copyWith(font: f))),
+        ]),
+        _sliderRow(
+            'Taille',
+            _quoteOf(_seance).size,
+            SeanceQuote.sizeMin,
+            SeanceQuote.sizeMax,
+            (v) => _setQuote((q) => q.copyWith(size: v)),
+            meta),
+        _sliderRow('Horizontal', _quoteOf(_seance).x, 0, 1,
+            (v) => _setQuote((q) => q.copyWith(x: v)), meta),
+        _sliderRow('Vertical', _quoteOf(_seance).y, 0, 1,
+            (v) => _setQuote((q) => q.copyWith(y: v)), meta),
+      ];
+
   Widget _imagePanel(SeanceVisual visual) {
     final poster = _posterIndex(visual);
     final backdrop = _backdrop[_seance.id] ?? 0;
@@ -1632,6 +1637,9 @@ class _SharePageState extends ConsumerState<_SharePage> {
                             onChanged: (_) => _setFormat(f)),
                     ]),
               ],
+              const SizedBox(height: AppSpacing.lg),
+              ..._quoteControls(
+                  AppTypography.meta.copyWith(color: AppColors.textSecondary)),
               const SizedBox(height: AppSpacing.lg),
               _heading('DANS L\'IMAGE'),
               Wrap(
