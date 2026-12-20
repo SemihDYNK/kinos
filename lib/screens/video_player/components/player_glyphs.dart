@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -146,6 +147,8 @@ class _PlayerGlyphIconState extends State<PlayerGlyphIcon>
               text: text,
               slideText: _seeks && _sum > 10,
               fontFamily: DefaultTextStyle.of(context).style.fontFamily,
+              devicePixelRatio:
+                  MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
             ),
           ),
         );
@@ -176,6 +179,7 @@ class PlayerGlyphPainter extends CustomPainter {
     this.text,
     this.slideText = false,
     this.fontFamily,
+    this.devicePixelRatio = 1,
   });
 
   final PlayerGlyph glyph;
@@ -189,6 +193,9 @@ class PlayerGlyphPainter extends CustomPainter {
   final bool slideText;
   final String? fontFamily;
 
+  /// Pixels de l'écran par point : l'agrandissement suit l'écran.
+  final double devicePixelRatio;
+
   Paint get _pen => Paint()
     ..color = color
     ..style = PaintingStyle.stroke
@@ -201,6 +208,30 @@ class PlayerGlyphPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Dessinée plus grande puis réduite : sans quoi Impeller sur OpenGL
+    // (Linux) rend les cercles et les diagonales en escalier.
+    final scale = devicePixelRatio * AppPlayerStyle.glyphSupersample;
+    final bleed = size.width * AppPlayerStyle.glyphBleed;
+    final area = (Offset.zero & size).inflate(bleed);
+    final recorder = ui.PictureRecorder();
+    final large = Canvas(recorder)
+      ..scale(scale)
+      ..translate(bleed, bleed);
+    _paintGlyph(large, size);
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(
+        (area.width * scale).ceil(), (area.height * scale).ceil());
+    picture.dispose();
+    canvas.drawImageRect(
+      image,
+      Offset.zero & Size(area.width * scale, area.height * scale),
+      area,
+      Paint()..filterQuality = FilterQuality.low,
+    );
+    image.dispose();
+  }
+
+  void _paintGlyph(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / AppMotion.iconGrid);
     switch (glyph) {
@@ -492,7 +523,8 @@ class PlayerGlyphPainter extends CustomPainter {
       old.level != level ||
       old.text != text ||
       old.slideText != slideText ||
-      old.glyph != glyph;
+      old.glyph != glyph ||
+      old.devicePixelRatio != devicePixelRatio;
 }
 
 /// Un bouton du lecteur : son icône animée, un voile rond au survol.

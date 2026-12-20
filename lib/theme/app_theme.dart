@@ -399,6 +399,15 @@ abstract final class AppPlayerStyle {
   /// Les icônes dessinées du lecteur (cf. `PlayerGlyphIcon`) : leur trait,
   /// l'enfoncement du clic, et l'oubli de la somme des sauts de 10 s.
   static const glyphStroke = 1.6;
+
+  /// Les icônes sont dessinées à cette échelle de l'écran, puis réduites :
+  /// Impeller sur OpenGL (Linux) ne lisse pas les tracés libres. À 2, la
+  /// réduction bilinéaire moyenne exactement quatre points par pixel.
+  static const glyphSupersample = 2.0;
+
+  /// La marge autour de l'icône dans le dessin agrandi, en part de sa
+  /// taille : un mouvement peut sortir un peu du cadre.
+  static const glyphBleed = .25;
   static const pressScale = .9;
   static const pressMs = 240;
   static const pressPeak = .33;
