@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/screens/shared/media/item_context_menu.dart';
 import 'package:kinos/widgets/shared/cross_axis_sliver_builder.dart';
@@ -491,8 +493,14 @@ class RecommendationTileGrid extends StatelessWidget {
   final List<RecommendationTile> tiles;
   final EdgeInsets contentPadding;
 
+  /// Au plus ce nombre de lignes ; le reste n'est pas affiché.
+  final int? maxRows;
+
   const RecommendationTileGrid(
-      {required this.tiles, required this.contentPadding, super.key});
+      {required this.tiles,
+      required this.contentPadding,
+      this.maxRows,
+      super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -504,7 +512,9 @@ class RecommendationTileGrid extends StatelessWidget {
       return SliverPadding(
         padding: contentPadding,
         sliver: GridFocusTraveler(
-          itemCount: tiles.length,
+          itemCount: maxRows == null
+              ? tiles.length
+              : math.min(tiles.length, maxRows! * columns),
           crossAxisCount: columns,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,

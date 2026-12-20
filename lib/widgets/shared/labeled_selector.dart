@@ -76,10 +76,9 @@ class _LabeledSelectorState extends State<LabeledSelector> {
                   if (widget.label.isNotEmpty)
                     Text(
                       '${widget.label} · ',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(color: AppColors.textSecondary),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.textPrimary.withValues(
+                              alpha: AppHeroLayout.secondaryOpacity)),
                     ),
                   // Flexible + ellipsis : sans borne, une valeur longue (un
                   // chemin de dossier racine...) déborde du Row plutôt que

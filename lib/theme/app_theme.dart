@@ -1404,9 +1404,6 @@ abstract final class AppHistoryLayout {
   static const grainStep = 3.0;
   static const grainAlpha = .07;
 
-  /// Ailleurs : l'image moins saturée.
-  static const elsewhereSaturation = .55;
-
   /// Verre du ticket : la teinte du film, de haut en bas.
   static const glassLightness = [.3, .16, .09];
   static const glassSaturation = .5;

@@ -108,8 +108,9 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
             if (details.overview.communityRating != null &&
                 details.overview.communityRating != 0)
               (
-                label: context.localized.communityRating,
-                value: details.overview.communityRating!.toStringAsFixed(1)
+                label: 'Note',
+                value:
+                    '★ ${details.overview.communityRating!.toStringAsFixed(1).replaceAll('.', ',')}'
               ),
           ];
 
@@ -163,8 +164,14 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
               trackMemory: seriesId == null
                   ? null
                   : SeriesTrackMemory(seriesId: seriesId),
-              footer: ItemSeancesSection(item: item),
             ),
+      afterHero: details == null
+          ? null
+          : (padding) => Padding(
+                padding:
+                    EdgeInsets.only(left: padding.left, top: AppSpacing.lg),
+                child: ItemSeancesSection(item: item),
+              ),
       onPlay: details == null
           ? null
           : () async {

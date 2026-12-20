@@ -46,8 +46,7 @@ class ItemSeancesSection extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Vos séances',
-              style: text.titleSmall?.copyWith(color: AppColors.textPrimary)),
+          Text('Vos séances', style: text.headlineMedium),
           const SizedBox(height: AppSpacing.sm),
           SeancePile(
             count: seances.length,

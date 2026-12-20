@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Kinos — fiche film, corrections de la revue (maquette)</title>
+<style>
+:root{--bg:#0A0A0A;--tint:#4a1018;--deep:#1c0709;--text:#f2f2f2;--sec:rgba(242,242,242,.62);--sec2:rgba(242,242,242,.78)}
+*{box-sizing:border-box;margin:0}
+body{background:#050505;color:var(--text);font:14px/1.4 Inter,system-ui,sans-serif;padding:24px}
+.bar{display:flex;gap:12px;align-items:center;margin:0 0 16px;max-width:1500px}
+.bar b{font-size:15px}
+.bar .seg{display:flex;background:#161616;border-radius:99px;padding:3px}
+.bar button{all:unset;cursor:pointer;padding:7px 18px;border-radius:99px;color:var(--sec)}
+.bar button.on{background:#2a2a2a;color:#fff}
+.bar button:focus-visible{outline:2px solid #fff}
+.bar small{color:var(--sec)}
+.stage{position:relative;width:1500px;height:1480px;overflow:hidden;border-radius:12px;
+ background:linear-gradient(180deg,var(--tint) 0,var(--tint) 120px,#2b0a10 520px,var(--deep) 900px,#0e0507 1480px)}
+.mesh{position:absolute;inset:0;background:radial-gradient(520px 320px at 82% 40%,rgba(160,40,60,.22),transparent 70%),radial-gradient(600px 360px at 30% 62%,rgba(120,30,50,.16),transparent 70%)}
+.rail{position:absolute;left:12px;top:60px;width:68px;height:560px;border-radius:99px;background:rgba(20,20,20,.62);border:1px solid rgba(255,255,255,.08)}
+.content{position:absolute;left:124px;right:60px;top:0}
+/* haut de page (héros, repris tel quel) */
+.meta{position:absolute;top:18px;left:0;font-size:12px;color:var(--sec)}
+.tracks{position:absolute;top:46px;left:0;width:520px;height:56px;border-radius:99px;background:rgba(30,12,16,.7);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;padding:0 22px;gap:36px;font-size:14px}
+.tracks i{font-style:normal;color:var(--sec)}
+.tracks.after i{color:var(--sec2)}
+.syn{position:absolute;top:-10px;left:0;width:680px;font-size:15px;color:#fff;line-height:1.55}
+.more{display:inline-block;font-weight:600;font-size:13px}
+.more.before{margin-left:4px}
+.h-small{font-size:14px;font-weight:500}
+.h-big{font-size:22px;font-weight:700;letter-spacing:-.01em}
+section{position:absolute;left:0;right:0}
+.friends{top:132px}
+.friends .stats{color:var(--sec);font-size:13px;margin-left:10px;font-weight:400}
+/* Cellules des amis : mesures réelles (AppDetailLayout) — avatar 40, cellule 68, étoile 12, barre 52 */
+.av{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;align-items:center}
+.cell{width:68px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.cell .c{position:relative;width:40px;height:40px;border-radius:50%;background:var(--g)}
+.cell .q{position:absolute;right:-4px;bottom:-4px;width:16px;height:16px;border-radius:50%;background:#f2f2f2;color:#0a0a0a;font:700 13px/18px Georgia,serif;text-align:center}
+.cell .stars{display:flex;height:12px}
+.cell svg{width:12px;height:12px;display:block;fill:#f2f2f2}
+.sep{width:1px;height:52px;background:rgba(242,242,242,.35);margin:0 8px}
+.more{width:68px;height:56px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500}
+/* tickets */
+.seances{top:250px}
+.pile{position:relative;height:340px;margin-top:14px}
+.tk{position:absolute;top:0;width:176px;height:340px;border-radius:12px;background:linear-gradient(160deg,#f6c515 0,#c99400 46%,#2c3548 47%,#1b2230 100%);
+ box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.18)}
+.tk::after{content:"KNIVES OUT";position:absolute;bottom:22px;left:0;right:0;text-align:center;font:800 22px Georgia,serif;color:#f6c515}
+.tk.b{left:0}
+.badge{position:absolute;left:192px;top:150px;font-weight:600;color:var(--sec2)}
+.before .tk.b{left:0}
+.tk.back{left:26px;transform:rotate(3.5deg);filter:brightness(.62)}
+.after .tk.front{left:0}
+.badge{left:226px}
+/* distribution + informations */
+.cast{top:640px}
+.cast .head{display:flex;align-items:baseline;gap:14px}
+.link{font-size:13px;color:var(--sec2);text-decoration:none}
+.link.far{position:absolute;right:0;top:0;transform:translateX(-340px)}
+.people{display:flex;gap:16px;margin-top:16px}
+.people div{width:140px}
+.people .p{width:140px;height:140px;border-radius:10px;background:var(--g)}
+.people span{display:block;font-size:12px;margin-top:6px}
+.people em{display:block;font-style:normal;font-size:11px;color:var(--sec)}
+.info{position:absolute;top:0;right:0;width:330px}
+.info h3{font-size:22px;font-weight:700}
+.info dl{margin-top:16px;display:grid;grid-template-columns:auto 1fr;gap:9px 22px}
+.info dt{color:rgba(242,242,242,.38);font-size:11px;max-width:96px}
+.info dd{font-size:14px}
+.after .info{right:0;width:330px;padding-left:28px;border-left:1px solid rgba(255,255,255,.12)}
+.after .info dt{color:var(--sec2);font-size:13px;max-width:none;white-space:nowrap}
+.after .info dd{font-size:14px}
+/* rangées */
+.row{display:flex;gap:16px;margin-top:16px}
+.row .po{width:140px}
+.row .po i{display:block;width:140px;height:208px;border-radius:8px;background:var(--g)}
+.row .po span{display:block;font-size:12px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .po em{display:block;font-style:normal;font-size:11px;color:var(--sec)}
+.saga{top:900px}
+.saga .row{flex-wrap:wrap;width:1248px}
+.before .saga .row{width:1248px}
+.stage.after .saga .row{flex-wrap:nowrap;width:auto}
+.titlerow{display:flex;align-items:baseline;gap:14px}
+.tag{position:absolute;z-index:5;width:22px;height:22px;border-radius:50%;background:#fff;color:#111;font:700 12px/22px sans-serif;text-align:center;display:none;box-shadow:0 0 0 3px rgba(0,0,0,.4)}
+.after-only{display:none}
+.stage.after .after-only{display:revert}
+.stage.after .before-only{display:none}
+.stage.after .tag{display:block}
+.legend{max-width:1500px;margin-top:16px;display:grid;grid-template-columns:repeat(2,1fr);gap:6px 36px;color:var(--sec2);font-size:13px}
+.legend b{display:inline-block;width:20px;height:20px;border-radius:50%;background:#fff;color:#111;text-align:center;font-size:11px;line-height:20px;margin-right:8px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>Fiche film · corrections de la revue</b>
+  <div class="seg" role="group" aria-label="Version">
+    <button id="bAvant">Avant</button><button id="bApres" class="on">Après</button>
+  </div>
+  <small>Touche <b>A</b> pour basculer. Le haut de la fiche (logo, boutons) ne change pas : on montre ce qui est sous le résumé.</small>
+</div>
+
+<div class="stage after" id="stage">
+  <div class="mesh"></div>
+  <div class="rail"></div>
+  <div class="content">
+    <div class="syn" id="syn">Célèbre auteur de polars, Harlan Thrombey est retrouvé mort dans sa somptueuse propriété, le soir de ses 85 ans. L'esprit affûté et la mine déconcertante, le détective Benoit Blanc est alors chargé d'élucider l'affaire… <span class="more before-only before">Voir plus</span><span class="more after-only">Voir plus</span></div>
+    <div class="meta" style="top:132px;display:none"></div>
+    <div class="tracks" id="tracks" style="top:112px"><span><i>Audio ·</i> Français · 5.1 · AAC ⌄</span><span><i>Sous-titre ·</i> Désactivé ⌄</span></div>
+
+    <section class="friends" style="top:200px">
+      <div class="titlerow"><span class="h-small">Vos amis sur Letterboxd</span><span class="stats">26 amis · 7 critiques · moyenne 4,0 / 5</span></div>
+      <div class="av" id="av"></div>
+    </section>
+
+    <section class="seances" style="top:340px">
+      <span class="h-small before-only">Vos séances</span><span class="h-big after-only">Vos séances</span>
+      <div class="pile" id="pile">
+        <div class="tk back"></div>
+        <div class="tk front b"></div>
+        <span class="badge">×2</span>
+      </div>
+    </section>
+
+    <section class="cast" style="top:760px">
+      <div class="head"><span class="h-big">Casting &amp; équipe</span><a class="link after-only" href="#">tout voir ›</a></div>
+      <a class="link far before-only" href="#" style="transform:none;right:340px">tout voir</a>
+      <div class="people">
+        <div><div class="p" style="--g:linear-gradient(135deg,#bda,#566)"></div><span>Daniel Craig</span><em>Benoit Blanc</em></div>
+        <div><div class="p" style="--g:linear-gradient(135deg,#ccd,#556)"></div><span>Chris Evans</span><em>Ransom Drysdale</em></div>
+        <div><div class="p" style="--g:linear-gradient(135deg,#dbb,#845)"></div><span>Ana de Armas</span><em>Marta Cabrera</em></div>
+        <div><div class="p" style="--g:linear-gradient(135deg,#ede,#a99)"></div><span>Jamie Lee Curtis</span><em>Linda Drysdale</em></div>
+        <div><div class="p" style="--g:linear-gradient(135deg,#bbb,#555)"></div><span>Michael Shannon</span><em>Walt Thrombey</em></div>
+        <div><div class="p" style="--g:linear-gradient(135deg,#aab,#445)"></div><span>Don Johnson</span><em>Richard Drysdale</em></div>
+      </div>
+      <div class="info" id="info">
+        <h3>Informations</h3>
+        <dl>
+          <dt>Réalisateur</dt><dd>Rian Johnson</dd>
+          <dt>Scénariste</dt><dd>Rian Johnson</dd>
+          <dt>Studios</dt><dd>MRC, T-Street</dd>
+          <dt>Date de sortie</dt><dd>27 nov. 2019</dd>
+          <dt>Pays</dt><dd>United States of America</dd>
+          <dt class="before-only">Note de la communauté</dt><dt class="after-only">Note</dt><dd>★ 7,8</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="saga" style="top:1090px">
+      <div class="titlerow"><span class="h-big" style="font-size:16px">Dans la même saga</span><a class="link after-only" href="#">tout voir (1) ›</a></div>
+      <div class="row" id="saga"></div>
+    </section>
+  </div>
+
+</div>
+
+<div class="legend" id="legend">
+  <div><b>1</b>« tout voir » juste après « Casting &amp; équipe ».</div>
+  <div><b>2</b>Saga : une seule ligne ; le surplus passe derrière « tout voir (n) ».</div>
+  <div><b>3</b>Informations : libellés à 13 px et plus clairs, filet à gauche, « Note » en un mot.</div>
+  <div><b>4</b>La note devient « ★ 7,8 » ; la même icône que partout.</div>
+  <div><b>7</b>« Vos séances » prend le titre des sections (22 px) ; le bloc Letterboxd reste petit, dans le héros.</div>
+  <div><b>8</b>« Voir plus » aligné au texte ; « Audio · » et « Sous-titre · » plus clairs.</div>
+</div>
+
+<script>
+const names=[['La Guerre des étoiles',1977,'#5b7fbf,#1c2a4d'],['L\'Empire contre-attaque',1980,'#8fb5d9,#2b4466'],['Le Retour du Jedi',1983,'#5d7cc4,#1d2b55'],['Épisode I',1999,'#e0b04c,#5a3a12'],['Épisode II',2002,'#cdb86a,#4d4220'],['Épisode III',2005,'#e8731f,#4a1708'],['Le Réveil de la Force',2015,'#cf5a3a,#3a1010'],['Les Derniers Jedi',2017,'#c43b3b,#3a0b0b'],['L\'Ascension',2019,'#6a8fcf,#1a2a55']];
+const stage=document.getElementById('stage'),saga=document.getElementById('saga');
+
+const star='<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.6 6 20.9l1.3-6.7-5-4.7 6.8-.8z"/></svg>';
+const half='<svg viewBox="0 0 24 24"><defs><clipPath id="hc"><rect width="12" height="24"/></clipPath></defs><path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.6 6 20.9l1.3-6.7-5-4.7 6.8-.8z" fill="none" stroke="#f2f2f2" stroke-width="1.6"/><path clip-path="url(#hc)" d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.6 6 20.9l1.3-6.7-5-4.7 6.8-.8z"/></svg>';
+const friends=[[7,'#333,#111',0],[10,'#c33,#611',1],[9,'#999,#555',0],[8,'#7ac,#357',1],[7,'#888,#333',0],[9,'#e44,#a11',0],[10,'#ca6,#753',1]];
+const cell=([r,g,q])=>`<div class="cell"><div class="c" style="--g:linear-gradient(135deg,${g})">${q?'<span class="q">“</span>':''}</div><div class="stars">${star.repeat(r>>1)}${r&1?half:''}</div></div>`;
+document.getElementById('av').innerHTML=cell(friends[0])+'<div class="sep"></div>'+friends.slice(1).map(cell).join('')+'<div class="more">+20</div>';
+function draw(){const after=stage.classList.contains('after');
+ saga.innerHTML=names.slice(0,after?8:9).map(n=>`<div class="po"><i style="--g:linear-gradient(160deg,${n[2]})"></i><span>${n[0]}</span><em>${n[1]}</em></div>`).join('');
+ document.getElementById('bAvant').classList.toggle('on',!after);document.getElementById('bApres').classList.toggle('on',after);
+ document.getElementById('legend').style.display=after?'grid':'none';
+ document.getElementById('tracks').classList.toggle('after',after);
+ stage.classList.toggle('before',!after);
+}
+function set(a){stage.classList.toggle('after',a);draw()}
+document.getElementById('bAvant').onclick=()=>set(false);document.getElementById('bApres').onclick=()=>set(true);
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='a')set(!stage.classList.contains('after'))});
+function fit(){const k=Math.min(1,(innerWidth-48)/1500);stage.style.zoom=k;document.getElementById('legend').style.zoom=k}
+addEventListener('resize',fit);fit();draw();
+</script>
+</body>
+</html>

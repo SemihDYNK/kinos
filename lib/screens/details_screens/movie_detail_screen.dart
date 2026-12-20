@@ -112,8 +112,9 @@ class _ItemDetailScreenState extends ConsumerState<MovieDetailScreen> {
             if (details.overview.communityRating != null &&
                 details.overview.communityRating != 0)
               (
-                label: context.localized.communityRating,
-                value: details.overview.communityRating!.toStringAsFixed(1)
+                label: 'Note',
+                value:
+                    '★ ${details.overview.communityRating!.toStringAsFixed(1).replaceAll('.', ',')}'
               ),
           ];
 
@@ -173,16 +174,20 @@ class _ItemDetailScreenState extends ConsumerState<MovieDetailScreen> {
                 children: [
                   if (details.overview.tmdbId case final tmdbId?)
                     LetterboxdFriendsSection(tmdbId: tmdbId),
-                  // Les tickets des séances : avant la distribution.
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.lg),
-                    child: ItemSeancesSection(
-                        item: item,
-                        tmdbId: int.tryParse(details.overview.tmdbId ?? '')),
-                  ),
                 ],
               ),
             ),
+      // Les tickets des séances : avant la distribution, devant la teinte
+      // (et non dans le héros, dont ils agrandiraient l'image).
+      afterHero: details == null
+          ? null
+          : (padding) => Padding(
+                padding:
+                    EdgeInsets.only(left: padding.left, top: AppSpacing.lg),
+                child: ItemSeancesSection(
+                    item: item,
+                    tmdbId: int.tryParse(details.overview.tmdbId ?? '')),
+              ),
       onPlay: details == null
           ? null
           : () async {

@@ -45,21 +45,21 @@ class MovieHeroContent extends StatelessWidget {
                 child: SmoothSize(
                     alignment: Alignment.centerLeft,
                     child: FrostedSurface(
-                borderRadius: AppRadii.controlBorder,
-                // Même translucidité que la barre latérale.
-                color: AppNavigation.surface,
-                child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xs),
-                    child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          MediaStreamSelectors(
-                              mediaStream: streams,
-                              onChanged: onStreamsChanged,
-                              onSearchSubtitles: onSearchSubtitles),
-                          if (trackMemory case final memory?) memory,
-                        ]))))),
+                        borderRadius: AppRadii.controlBorder,
+                        // Même translucidité que la barre latérale.
+                        color: AppNavigation.surface,
+                        child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.xs),
+                            child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  MediaStreamSelectors(
+                                      mediaStream: streams,
+                                      onChanged: onStreamsChanged,
+                                      onSearchSubtitles: onSearchSubtitles),
+                                  if (trackMemory case final memory?) memory,
+                                ]))))),
           ],
           if (footer case final footer?) ...[
             const SizedBox(height: AppSpacing.md),
@@ -119,15 +119,20 @@ class _ExpandableSynopsisState extends State<ExpandableSynopsis> {
         mainAxisSize: MainAxisSize.min,
         children: [
           animated,
-          FocusRing(
-            borderRadius: AppRadii.controlBorder,
-            onActivate: () => setState(() => _expanded = !_expanded),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
-              child: Text(_expanded ? 'Voir moins' : 'Voir plus',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600)),
+          // Le bord et le remplissage de l'anneau décalent le texte : on le
+          // ramène sur la ligne du synopsis.
+          Transform.translate(
+            offset: Offset(-FocusRing.boxInset(context) / 2, 0),
+            child: FocusRing(
+              borderRadius: AppRadii.controlBorder,
+              onActivate: () => setState(() => _expanded = !_expanded),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
+                child: Text(_expanded ? 'Voir moins' : 'Voir plus',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w600)),
+              ),
             ),
           ),
         ],

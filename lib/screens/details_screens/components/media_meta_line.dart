@@ -21,8 +21,9 @@ String buildMediaMetaLine({
     if (officialRating != null && officialRating.isNotEmpty) officialRating,
     if (year != null) year.toString(),
     ...extras.where((extra) => extra.isNotEmpty),
+    // Une étoile, jamais un nombre nu : on lit que c'est une note.
     if (communityRating != null && communityRating > 0)
-      communityRating.toStringAsFixed(1),
+      '★ ${communityRating.toStringAsFixed(1).replaceAll('.', ',')}',
     if (genres.isNotEmpty) genres.join(', '),
   ];
   return parts.join(' · ');

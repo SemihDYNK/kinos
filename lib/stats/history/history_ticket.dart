@@ -539,17 +539,6 @@ class _PosterMesh extends CustomPainter {
       old.top != top || old.wide != wide || old.zones != zones;
 }
 
-/// Matrice de saturation (1 : inchangée).
-List<double> saturationMatrix(double s) {
-  const r = .2126, g = .7152, b = .0722;
-  return [
-    r * (1 - s) + s, g * (1 - s), b * (1 - s), 0, 0, //
-    r * (1 - s), g * (1 - s) + s, b * (1 - s), 0, 0, //
-    r * (1 - s), g * (1 - s), b * (1 - s) + s, 0, 0, //
-    0, 0, 0, 1, 0,
-  ];
-}
-
 /// « 16 DÉC. », « DÉC. » ou « 2019 » selon ce qu'on sait de la date.
 (String, String) ticketDate(ViewingEvent event) {
   final month = DateFormat('MMM', 'fr')
@@ -1298,11 +1287,6 @@ class _SeanceTicketState extends State<SeanceTicket> {
       picture = ColorFiltered(
           colorFilter: ColorFilter.matrix(
               _perfect ? AppHistoryLayout.sepiaGold : AppHistoryLayout.sepia),
-          child: picture);
-    } else if (s.venue == SeanceVenue.elsewhere) {
-      picture = ColorFiltered(
-          colorFilter: ColorFilter.matrix(
-              saturationMatrix(AppHistoryLayout.elsewhereSaturation)),
           child: picture);
     }
     return picture;

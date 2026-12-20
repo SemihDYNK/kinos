@@ -69,6 +69,11 @@ class MediaDetailScaffold extends ConsumerStatefulWidget {
 
   /// Optional movie-specific reading block directly below hero actions.
   final Widget? heroContent;
+
+  /// Un bloc juste sous le bandeau, devant la teinte : il ne grandit pas
+  /// l'image (le bandeau garde sa hauteur). Il se peint là où le bas du
+  /// bandeau le mettrait s'il en faisait partie, sous le contenu du héros.
+  final Widget Function(EdgeInsets padding)? afterHero;
   final bool cinematic;
   final bool seriesLayout;
   final String metaLine;
@@ -117,6 +122,7 @@ class MediaDetailScaffold extends ConsumerStatefulWidget {
     this.parentLink,
     required this.metaLine,
     this.heroContent,
+    this.afterHero,
     this.cinematic = false,
     this.seriesLayout = false,
     this.onPlay,
@@ -417,6 +423,19 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
                                                             context)))),
                                       ]));
                             })),
+                            if (widget.afterHero case final after?)
+                              SliverToBoxAdapter(
+                                  // Remonté de la marge basse du bandeau : il
+                                  // se peint où il se peignait dans le héros.
+                                  child: Transform.translate(
+                                      offset: Offset(
+                                          0,
+                                          -(widget.cinematic
+                                              ? AppDetailLayout
+                                                  .movieBottomPadding
+                                              : AppHeroLayout
+                                                  .titleBottomSpace)),
+                                      child: after(padding))),
                             if (widget.cinematic)
                               SliverToBoxAdapter(
                                   child: SizedBox(

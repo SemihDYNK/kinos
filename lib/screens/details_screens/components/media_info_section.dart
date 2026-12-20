@@ -55,7 +55,8 @@ class MediaInfoSection extends StatelessWidget {
 
           final cast =
               _CastGrid(people: people, width: castWidth, showRoles: cinematic);
-          final panel = _InfoPanel(info: info, compact: cinematic, links: links);
+          final panel =
+              _InfoPanel(info: info, compact: cinematic, links: links);
 
           // Un seul groupe de traversal : l'ordre de lecture (grille de
           // casting puis panneau) reste cohérent que les colonnes soient
@@ -79,7 +80,19 @@ class MediaInfoSection extends StatelessWidget {
                     children: [
                       SizedBox(width: castWidth, child: cast),
                       const SizedBox(width: AppSpacing.lg),
-                      SizedBox(width: infoWidth, child: panel),
+                      // Un filet à gauche détache la colonne du casting.
+                      SizedBox(
+                          width: infoWidth,
+                          child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                  border: Border(
+                                      left: BorderSide(
+                                          color: AppColors.textPrimary
+                                              .withValues(alpha: .12)))),
+                              child: Padding(
+                                  padding: const EdgeInsets.only(
+                                      left: AppSpacing.lg),
+                                  child: panel))),
                     ],
                   ),
           );
@@ -182,17 +195,18 @@ class _CastGrid extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          // Sans ceci, le lien "tout voir" (FocusRing : bordure + padding)
-          // rend la ligne plus haute que le titre seul et centre celui-ci
-          // dedans, le décalant vers le bas — désaligné avec le titre
-          // "Informations" du panneau voisin, une simple Text sans Row.
-          // .start ancre le titre en haut de la ligne dans les deux cas.
-          crossAxisAlignment: CrossAxisAlignment.start,
+          // Le lien « tout voir » suit son titre : à l'extrémité de la
+          // colonne, il se lisait comme celui du panneau « Informations »
+          // voisin. Aligné sur la ligne de base du titre, qui reste ancré en
+          // haut de la ligne comme le titre « Informations ».
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
-            Expanded(
+            Flexible(
                 child: Text(context.localized.castAndCrew,
                     style: Theme.of(context).textTheme.headlineMedium)),
-            if (truncated)
+            if (truncated) ...[
+              const SizedBox(width: AppSpacing.xs),
               FocusRing(
                 borderRadius: AppRadii.controlBorder,
                 onActivate: () => _seeAll(context),
@@ -200,7 +214,7 @@ class _CastGrid extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
                   child: Text(
-                    'tout voir',
+                    'tout voir ›',
                     style: Theme.of(context)
                         .textTheme
                         .bodySmall
@@ -208,6 +222,7 @@ class _CastGrid extends StatelessWidget {
                   ),
                 ),
               ),
+            ],
           ],
         ),
         const SizedBox(height: AppSpacing.md),
@@ -358,7 +373,8 @@ class _InfoPanel extends StatelessWidget {
         .bodyMedium
         ?.copyWith(color: AppColors.textPrimary);
     final people = links[entry.label];
-    if (people == null || people.isEmpty) return Text(entry.value, style: style);
+    if (people == null || people.isEmpty)
+      return Text(entry.value, style: style);
     return Wrap(children: [
       for (final (i, person) in people.indexed)
         Row(mainAxisSize: MainAxisSize.min, children: [
@@ -371,6 +387,10 @@ class _InfoPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (info.isEmpty) return const SizedBox.shrink();
+    // Les libellés sur le fond teinté : lisibles, sous les valeurs.
+    final labelStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+        color: AppColors.textPrimary
+            .withValues(alpha: AppHeroLayout.secondaryOpacity));
 
     return LayoutBuilder(builder: (context, constraints) {
       final useColumns = compact &&
@@ -392,8 +412,7 @@ class _InfoPanel extends StatelessWidget {
                       children: [
                         SizedBox(
                             width: AppDetailLayout.infoLabelWidth,
-                            child: Text(entry.label,
-                                style: Theme.of(context).textTheme.bodySmall)),
+                            child: Text(entry.label, style: labelStyle)),
                         const SizedBox(width: AppSpacing.xs),
                         Expanded(child: _value(context, entry)),
                       ],
@@ -401,10 +420,7 @@ class _InfoPanel extends StatelessWidget {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          entry.label,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+                        Text(entry.label, style: labelStyle),
                         _value(context, entry),
                       ],
                     ),

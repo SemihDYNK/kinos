@@ -1,3 +1,4 @@
+import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,10 +9,12 @@ import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/movie_model.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/dashboard/recommendation_tile.dart';
 import 'package:kinos/screens/dashboard/single_row_section.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/upcoming/entity/entity_providers.dart';
+import 'package:kinos/widgets/shared/cross_axis_sliver_builder.dart';
 import 'package:kinos/upcoming/entity/entity_models.dart';
 import 'package:kinos/upcoming/upcoming_models.dart';
 import 'package:kinos/upcoming/upcoming_screen.dart' show upcomingTile;
@@ -119,23 +122,20 @@ List<Widget> movieMoreSlivers(
         ];
   final locale = Localizations.localeOf(context).toString();
   return [
-    if (parts.length >= 2) ...[
-      SliverPadding(
-        padding: padding.copyWith(top: AppSpacing.xl, bottom: AppSpacing.sm),
-        sliver: SliverToBoxAdapter(
-            child: Text('Dans la même saga',
-                style: Theme.of(context).textTheme.headlineMedium)),
-      ),
+    if (parts.length >= 2 && sagaId != null)
       // Un film de la saga qu'on a ouvre sa fiche ; les autres se
       // demandent.
-      RecommendationTileGrid(tiles: [
-        for (final t in parts)
-          if (owned[t.id] case final item?)
-            RecommendationTile.jellyfin(item: item)
-          else
-            upcomingTile(t.toEntry(), locale)
-      ], contentPadding: padding),
-    ],
+      _SagaSection(
+          sagaId: sagaId,
+          name: saga?.header?.name,
+          padding: padding,
+          tiles: [
+            for (final t in parts)
+              if (owned[t.id] case final item?)
+                RecommendationTile.jellyfin(item: item)
+              else
+                upcomingTile(t.toEntry(), locale)
+          ]),
     if (others.isNotEmpty)
       SliverPadding(
         padding: const EdgeInsets.only(top: AppSpacing.xl),
@@ -146,4 +146,65 @@ List<Widget> movieMoreSlivers(
         ),
       ),
   ];
+}
+
+/// La saga sur une seule ligne, comme les autres rangées de la fiche : ce
+/// qui dépasse passe derrière « tout voir (n) », qui ouvre sa page.
+class _SagaSection extends StatelessWidget {
+  const _SagaSection(
+      {required this.sagaId,
+      required this.name,
+      required this.padding,
+      required this.tiles});
+  final int sagaId;
+  final String? name;
+  final EdgeInsets padding;
+  final List<RecommendationTile> tiles;
+
+  @override
+  Widget build(BuildContext context) =>
+      CrossAxisSliverBuilder(builder: (context, crossAxisExtent) {
+        final columns = context.tokens.density
+            .columnsFor(crossAxisExtent - padding.horizontal);
+        final hidden = tiles.length - columns;
+        return SliverMainAxisGroup(slivers: [
+          SliverPadding(
+            padding:
+                padding.copyWith(top: AppSpacing.xl, bottom: AppSpacing.sm),
+            sliver: SliverToBoxAdapter(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Flexible(
+                      child: Text('Dans la même saga',
+                          style: Theme.of(context).textTheme.headlineMedium)),
+                  if (hidden > 0) ...[
+                    const SizedBox(width: AppSpacing.xs),
+                    FocusRing(
+                      borderRadius: AppRadii.controlBorder,
+                      onActivate: () => context.router.push(EntityRoute(
+                          kind: UpcomingFollowKind.collection.name,
+                          id: sagaId,
+                          name: name)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xs,
+                            vertical: AppSpacing.xxs),
+                        child: Text('tout voir ($hidden) ›',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: AppColors.textPrimary)),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          RecommendationTileGrid(
+              tiles: tiles, contentPadding: padding, maxRows: 1),
+        ]);
+      });
 }
