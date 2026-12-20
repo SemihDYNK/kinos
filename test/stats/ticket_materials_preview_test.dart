@@ -72,7 +72,20 @@ void main() {
             tint: const Color(0xFF7A3418),
             image: poster,
             logo: logo,
-            seasonPosters: [poster, other, poster, other, poster],
+            seasonPosters: s.special == SeanceSpecial.seasonFinale
+                ? [other]
+                : [poster, other, poster, other, poster],
+            seasonEnd: s.special == SeanceSpecial.seriesFinale ||
+                    s.special == SeanceSpecial.seasonFinale
+                ? SeasonEndInfo(
+                    season: s.special == SeanceSpecial.seriesFinale ? 5 : 3,
+                    seasons: 5,
+                    episodes: 13,
+                    totalEpisodes: 62,
+                    span: '2008 – 2013',
+                    studios: const ['AMC', 'Sony Pictures Television'],
+                    cast: const ['Bryan Cranston', 'Aaron Paul', 'Anna Gunn'])
+                : null,
             layout: layout,
             size: size,
             serial: serial,
@@ -107,6 +120,16 @@ void main() {
               ticket(seance(SeanceSpecial.oscar, SeanceVenue.home)),
               ticket(seance(SeanceSpecial.seriesFinale, SeanceVenue.home,
                   episode: true)),
+              ticket(seance(SeanceSpecial.seasonFinale, SeanceVenue.home,
+                  episode: true)),
+              ticket(
+                  seance(SeanceSpecial.seriesFinale, SeanceVenue.home,
+                      episode: true),
+                  layout: TicketLayout.verso),
+              ticket(
+                  seance(SeanceSpecial.seasonFinale, SeanceVenue.home,
+                      episode: true),
+                  layout: TicketLayout.verso),
               ticket(seance(null, SeanceVenue.home), serial: 'N° 2026-0100'),
               ticket(seance(SeanceSpecial.oscar, SeanceVenue.home),
                   layout: TicketLayout.verso),
@@ -255,7 +278,20 @@ void main() {
             ],
             image: poster,
             logo: logo,
-            seasonPosters: [poster, other, poster, other, poster],
+            seasonPosters: s.special == SeanceSpecial.seasonFinale
+                ? [other]
+                : [poster, other, poster, other, poster],
+            seasonEnd: s.special == SeanceSpecial.seriesFinale ||
+                    s.special == SeanceSpecial.seasonFinale
+                ? SeasonEndInfo(
+                    season: s.special == SeanceSpecial.seriesFinale ? 5 : 3,
+                    seasons: 5,
+                    episodes: 13,
+                    totalEpisodes: 62,
+                    span: '2008 – 2013',
+                    studios: const ['AMC', 'Sony Pictures Television'],
+                    cast: const ['Bryan Cranston', 'Aaron Paul', 'Anna Gunn'])
+                : null,
             layout: layout,
             size: size,
             serial: 'N° 2026-0042',
@@ -279,6 +315,7 @@ void main() {
       (SeanceSpecial.rerelease, SeanceVenue.cinema, false),
       (SeanceSpecial.classic, SeanceVenue.home, false),
       (SeanceSpecial.seriesFinale, SeanceVenue.home, true),
+      (SeanceSpecial.seasonFinale, SeanceVenue.home, true),
     ];
     final key = GlobalKey();
     await tester.pumpWidget(MaterialApp(

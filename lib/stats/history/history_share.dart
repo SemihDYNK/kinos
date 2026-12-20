@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 
+import 'package:kinos/models/items/images_models.dart' show ImageData;
 import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
     show letterboxdReviewTextProvider;
 import 'package:kinos/models/item_base_model.dart';
@@ -358,6 +359,7 @@ extension on SeanceStory {
                 imageAlignment: main ? posterAlignment : v.frame,
                 logo: v.logo,
                 seasonPosters: v.seasonPosters,
+                seasonEnd: v.seasonEnd,
                 originalTitle: v.item?.originalTitle,
                 layout: face,
                 size: base,
@@ -658,6 +660,10 @@ class _SharePageState extends ConsumerState<_SharePage> {
   /// Le cadrage de l'affiche, par séance.
   final _frame = <String, Alignment>{};
 
+  /// La saison dont on choisit l'affiche (fin de série : elles sont
+  /// plusieurs), par séance.
+  final _seasonEdit = <String, int>{};
+
   /// Les affiches au choix : les affiches, puis les images de fond.
   /// La séance affichée, pour les réglages qui la retiennent.
   SeanceVisual? _visual;
@@ -702,6 +708,59 @@ class _SharePageState extends ConsumerState<_SharePage> {
         for (final (i, u) in units.indexed)
           if (u.paragraph == 0) i
       };
+
+  /// Le ticket d'une fin de saison ou de série : on choisit l'affiche de
+  /// chaque saison (pas de cadrage : l'affiche de la saison est en plein
+  /// cadre). Le choix est retenu par saison, pour son ticket et pour la fin
+  /// de la série.
+  List<Widget> _seasonPanel(
+      SeanceVisual visual,
+      Widget Function(List<ImageProvider>, int, ValueChanged<int>, double)
+          thumbs) {
+    final seasons = visual.seasonChoices.keys.toList()..sort();
+    final n = seasons.contains(_seasonEdit[_seance.id])
+        ? _seasonEdit[_seance.id]!
+        : seasons.last;
+    final choices = visual.seasonChoices[n] ?? const <ImageData>[];
+    final shown = visual.seasonShown[n];
+    final selected =
+        math.max(0, [for (final c in choices) c.path].indexOf(shown ?? ''));
+    return [
+      _heading(choices.length > 1
+          ? 'AFFICHE DE LA SAISON · ${choices.length} AU CHOIX'
+          : 'AFFICHE DE LA SAISON'),
+      if (seasons.length > 1) ...[
+        _Segments<int>(
+            value: n,
+            options: {for (final k in seasons) k: 'S$k'},
+            onChanged: (v) => setState(() => _seasonEdit[_seance.id] = v)),
+        const SizedBox(height: AppSpacing.sm),
+      ],
+      thumbs([for (final c in choices) c.imageProvider], selected,
+          (i) => _pickSeason(visual, n, choices, i), 2 / 3),
+      if (choices.length <= 1)
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.xxs),
+          child: Text(
+              'Une seule affiche pour cette saison. Une clé TMDB '
+              '(réglages du profil) en ajoute.',
+              style:
+                  AppTypography.meta.copyWith(color: AppColors.textSecondary)),
+        ),
+    ];
+  }
+
+  /// Retient l'affiche d'une saison (la première, celle de Jellyfin, est le
+  /// défaut : rien à retenir).
+  Future<void> _pickSeason(
+      SeanceVisual visual, int n, List<ImageData> choices, int i) async {
+    final seriesId = visual.seasonSeriesId;
+    final store = ref.read(seanceLookStoreProvider);
+    if (seriesId == null || store == null) return;
+    await store.set(seasonLookKey(seriesId, n),
+        (poster: i == 0 ? null : choices[i].path, frame: Alignment.center));
+    if (mounted) ref.invalidate(seanceLooksProvider);
+  }
 
   /// La taille de l'affiche choisie à la main (cf. [SeanceStory.posterSize]),
   /// null en automatique.
@@ -1329,43 +1388,47 @@ class _SharePageState extends ConsumerState<_SharePage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _heading(choices.length > 1
-                  ? 'AFFICHE · ${choices.length} AU CHOIX'
-                  : 'AFFICHE'),
-              thumbs(choices, poster.clamp(0, choices.length - 1), (i) {
-                _poster[_seance.id] = i;
-                _keep();
-              }, 2 / 3),
-              if (choices.length <= 1)
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.xxs),
-                  child: Text('Hors de la bibliothèque : une seule image.',
-                      style: AppTypography.meta
-                          .copyWith(color: AppColors.textSecondary)),
-                ),
-              const SizedBox(height: AppSpacing.lg),
-              _heading('CADRAGE · OU GLISSEZ L\'AFFICHE'),
-              slider(
-                  'Haut / bas',
-                  frame.y,
-                  (v) => setState(() {
-                        _frame[_seance.id] = Alignment(frame.x, v);
-                        _keep();
-                      })),
-              slider(
-                  'Gauche / droite',
-                  frame.x,
-                  (v) => setState(() {
-                        _frame[_seance.id] = Alignment(v, frame.y);
-                        _keep();
-                      })),
-              if (frame != Alignment.center)
-                TextButton(
-                    onPressed: () => setState(() {
-                          _frame[_seance.id] = Alignment.center;
+              if (visual.seasonChoices.isNotEmpty)
+                ..._seasonPanel(visual, thumbs)
+              else ...[
+                _heading(choices.length > 1
+                    ? 'AFFICHE · ${choices.length} AU CHOIX'
+                    : 'AFFICHE'),
+                thumbs(choices, poster.clamp(0, choices.length - 1), (i) {
+                  _poster[_seance.id] = i;
+                  _keep();
+                }, 2 / 3),
+                if (choices.length <= 1)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                    child: Text('Hors de la bibliothèque : une seule image.',
+                        style: AppTypography.meta
+                            .copyWith(color: AppColors.textSecondary)),
+                  ),
+                const SizedBox(height: AppSpacing.lg),
+                _heading('CADRAGE · OU GLISSEZ L\'AFFICHE'),
+                slider(
+                    'Haut / bas',
+                    frame.y,
+                    (v) => setState(() {
+                          _frame[_seance.id] = Alignment(frame.x, v);
                           _keep();
-                        }),
-                    child: const Text('Recentrer')),
+                        })),
+                slider(
+                    'Gauche / droite',
+                    frame.x,
+                    (v) => setState(() {
+                          _frame[_seance.id] = Alignment(v, frame.y);
+                          _keep();
+                        })),
+                if (frame != Alignment.center)
+                  TextButton(
+                      onPressed: () => setState(() {
+                            _frame[_seance.id] = Alignment.center;
+                            _keep();
+                          }),
+                      child: const Text('Recentrer')),
+              ],
               if (_layout != ShareLayout.poster) ...[
                 if (_layout == ShareLayout.ticket) ...[
                   const SizedBox(height: AppSpacing.lg),

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Kinos · Fin de saison, trois pistes</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Maquette : le ticket « Fin de saison » (le dernier épisode d'une saison
+     vue), et sa relation avec « Fin de série » (le dernier épisode d'une
+     série terminée). Exemple : Breaking Bad, cinq saisons. Les affiches
+     sont des dégradés, les titres d'épisodes sont inventés. Pour chaque
+     piste : la fin de la saison 1, de la saison 3, de la saison 4, puis la
+     fin de série (saison 5). -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0a0a0a;color:#fafafa;font:15px/1.45 Inter,system-ui,sans-serif;padding:28px 36px 70px}
+h1{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1;margin-bottom:6px}
+.sub{color:#8a8a8a;max-width:96ch}
+nav{display:flex;gap:18px;align-items:center;margin:18px 0 8px;flex-wrap:wrap}
+.grp{display:flex;gap:4px;padding:4px;border:1px solid #ffffff1c;border-radius:99px}
+nav button{all:unset;cursor:pointer;padding:7px 16px;border-radius:99px;color:#ffffffb0}
+nav button:hover{color:#fff}nav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+nav button[aria-pressed=true]{background:#ffffff22;color:#fff}
+kbd{font:600 11px Inter,sans-serif;border:1px solid #ffffff30;border-radius:4px;padding:1px 5px;color:#ffffffb0}
+.hint{color:#8a8a8a;font-size:13px}
+h2{font-size:22px;font-weight:700;margin:42px 0 2px}
+.why{color:#8a8a8a;font-size:13px;max-width:86ch;margin-bottom:16px}
+.row{display:flex;gap:30px;flex-wrap:wrap}
+.cell{display:flex;flex-direction:column;gap:10px;width:232px}
+.cap{font-size:13px;color:#8a8a8a}.cap b{color:#fafafa;font-weight:600}
+
+/* ---- le ticket (recto) ---- */
+.slot{position:relative;width:232px;height:464px;outline:none;--x:.3;--y:.35}
+.ring{position:absolute;inset:-8px;border-radius:22px;box-shadow:0 0 0 2px #fafafa;opacity:0;pointer-events:none;z-index:30}
+.slot:focus-visible .ring{opacity:1}
+.shadow{position:absolute;inset:0;border-radius:14px;box-shadow:0 16px 18px -6px #000c}
+.tk{position:absolute;inset:0;border-radius:14px;overflow:hidden;background:#000}
+.tk::after{content:"";position:absolute;inset:0;border-radius:14px;z-index:20;pointer-events:none;
+  box-shadow:inset 0 1px 0 #ffffff59,inset 0 0 0 1px #ffffff1f}
+.light{position:absolute;inset:0;z-index:12;pointer-events:none;
+  background:radial-gradient(60% 28% at calc(var(--x)*100%) calc(var(--y)*100%),#ffffff1f,#0000)}
+.scrim{position:absolute;left:0;right:0;bottom:0;height:46%;z-index:5;background:linear-gradient(#0000,#0a0a0ad9)}
+
+/* affiches des cinq saisons : des dégradés */
+.s1{background:radial-gradient(45% 22% at 50% 70%,#ffe27a,#0000),linear-gradient(#17301c,#4d7a2e 46%,#c4a64a 72%,#2a210c)}
+.s2{background:radial-gradient(40% 20% at 30% 36%,#ffb36b,#0000),linear-gradient(#0f2a33,#1f6b73 40%,#c46a2b 74%,#2a1208)}
+.s3{background:radial-gradient(42% 22% at 62% 32%,#ff7ab8,#0000),linear-gradient(#1b1030,#4b2a7a 44%,#c24a7e 76%,#26101c)}
+.s4{background:radial-gradient(42% 22% at 40% 38%,#79b8ff,#0000),linear-gradient(#08101f,#16346b 46%,#3a78b8 76%,#0a1220)}
+.s5{background:radial-gradient(40% 22% at 50% 40%,#ff6a52,#0000),linear-gradient(#1c0a0a,#6b1b16 46%,#c4452d 76%,#1a0707)}
+
+/* le texte du recto */
+.tag{position:absolute;left:18px;right:18px;bottom:26px;z-index:7;text-shadow:0 1px 2px #000a}
+.tag small{display:block;font:700 9px Inter,sans-serif;letter-spacing:.26em;color:#ffffffd9;text-transform:uppercase}
+.tag b{display:block;font:800 19px/1.1 Inter,sans-serif;letter-spacing:.05em;margin-top:6px;text-transform:uppercase}
+.tag i{display:block;font:italic 500 11px Inter,sans-serif;color:#ffffffbf;margin-top:5px}
+
+/* fin de série : les affiches côte à côte, poinçonnées */
+.seasons{position:absolute;inset:0;display:flex;gap:2px;background:#000;z-index:1}
+.seasons div{flex:1}
+.seasons div.dim{filter:brightness(.5) saturate(.6)}
+.punch{position:absolute;z-index:8;left:50%;top:30%;width:22px;height:22px;margin-left:-11px;border-radius:50%;
+  background:#0a0a0a;box-shadow:inset 0 2px 3px #000,0 1px 0 #ffffff30}
+
+/* A · le chiffre de la saison, frappé en dorure */
+.num{position:absolute;z-index:7;left:0;right:0;top:15%;text-align:center;
+  font:800 210px/1 Inter,sans-serif;letter-spacing:-.04em;color:transparent;
+  background:linear-gradient(100deg,#6b4a12 calc(var(--x)*100% - 34%),#d9a646 calc(var(--x)*100% - 16%),#fff3c4 calc(var(--x)*100%),#d9a646 calc(var(--x)*100% + 16%),#6b4a12 calc(var(--x)*100% + 40%));
+  -webkit-background-clip:text;background-clip:text;
+  filter:drop-shadow(0 1px 0 #0009) drop-shadow(0 6px 10px #0008)}
+body.export .num{background:linear-gradient(#d9a646,#d9a646);-webkit-background-clip:text;background-clip:text}
+
+/* B · la carte à poinçons : une rangée de ronds, un par saison */
+.card{position:absolute;z-index:8;left:0;right:0;bottom:92px;display:flex;justify-content:center;gap:12px}
+.card span{width:20px;height:20px;border-radius:50%;display:block}
+.card .on{background:#0a0a0a;box-shadow:inset 0 2px 3px #000,0 1px 0 #ffffff30}
+.card .off{border:1.5px solid #ffffff55;background:#ffffff12}
+.card.gold .on{box-shadow:inset 0 2px 3px #000,0 0 0 2px #d9a646,0 0 10px #d9a64666}
+
+/* C · les affiches empilées : les saisons vues, la dernière allumée */
+
+body.export .slot{--x:.42 !important;--y:.45 !important}
+</style>
+</head>
+<body>
+<h1>Fin de saison, trois pistes</h1>
+<p class="sub">Le dernier épisode d'une saison vue a son ticket ; celui de la dernière saison d'une série terminée est « Fin de série ». Exemple : Breaking Bad, cinq saisons. Pour chaque piste : la fin des saisons 1, 3 et 4, puis la fin de série (saison 5). Les tickets de fin de saison ne portent pas de note ; celui de fin de série porte la note de la série. La souris donne la lumière ; au clavier, le ticket qui a le focus la fait glisser seul.</p>
+<nav>
+  <div class="grp" role="group" aria-label="Rendu">
+    <button data-mode="live" aria-pressed="true">Dans l'app</button>
+    <button data-mode="export" aria-pressed="false">Figé à l'export</button>
+  </div>
+  <span class="hint"><kbd>Tab</kbd> un ticket · <kbd>←</kbd><kbd>→</kbd> le voisin</span>
+</nav>
+
+<h2>A · Le chiffre de la saison</h2>
+<p class="why">L'affiche de la saison en plein cadre et son numéro frappé en dorure, grand, dans l'esprit typographique de Kinos. La fin de série garde les affiches côte à côte. La plus simple, et celle qui se lit le mieux à la taille de la bande.</p>
+<div class="row" id="a"></div>
+
+<h2>B · La carte à poinçons</h2>
+<p class="why">L'affiche de la saison en plein cadre, et en bas une rangée de ronds, un par saison : ceux des saisons vues sont poinçonnés, les autres vides. Après la saison 3, trois sont percés ; à la fin de série, les cinq le sont, cerclés d'or. On voit où en est la série.</p>
+<div class="row" id="b"></div>
+
+<h2>C · Les affiches empilées</h2>
+<p class="why">Les affiches des saisons vues jusqu'ici côte à côte, la dernière allumée. C'est la fin de série en plus court : après la saison 1, une seule affiche, qui ne se distingue plus d'un ticket ordinaire.</p>
+<div class="row" id="c"></div>
+
+<script>
+const TITLES={1:'Marché conclu',3:'Pleine mesure',4:'Face à face',5:'Revenir et mourir'};
+const N=5;
+const seasonsHTML=(upTo,dimOld)=>`<div class="seasons">${Array.from({length:upTo},(_,i)=>`<div class="s${i+1}${dimOld&&i<upTo-1?' dim':''}"></div>`).join('')}</div>`;
+const cardHTML=(done,gold)=>`<div class="card${gold?' gold':''}">${Array.from({length:N},(_,i)=>`<span class="${i<done?'on':'off'}"></span>`).join('')}</div>`;
+function tag(season,final){
+  return `<div class="tag"><small>${final?'Fin de série':'Fin de la saison '+season}</small><b>Breaking Bad</b><i>${TITLES[season]}</i></div>`;
+}
+const pieces={
+  a:(s,final)=>final
+    ? seasonsHTML(N)+`<div class="punch"></div><div class="scrim"></div>`+tag(s,true)
+    : `<div class="s${s}" style="position:absolute;inset:0"></div><div class="scrim"></div><div class="num">${s}</div>`+tag(s,false),
+  b:(s,final)=>final
+    ? seasonsHTML(N)+`<div class="scrim"></div>`+cardHTML(N,true)+tag(s,true)
+    : `<div class="s${s}" style="position:absolute;inset:0"></div><div class="scrim"></div>`+cardHTML(s,false)+tag(s,false),
+  c:(s,final)=>final
+    ? seasonsHTML(N)+`<div class="punch"></div><div class="scrim"></div>`+tag(s,true)
+    : seasonsHTML(s,true)+`<div class="punch"></div><div class="scrim"></div>`+tag(s,false),
+};
+for(const k of ['a','b','c']){
+  const host=document.getElementById(k);
+  for(const [s,final,label] of [[1,false,'Fin de la saison 1'],[3,false,'Fin de la saison 3'],[4,false,'Fin de la saison 4'],[5,true,'Fin de série']]){
+    const c=document.createElement('div');c.className='cell';
+    c.innerHTML=`<div class="slot" tabindex="0"><div class="ring"></div><div class="shadow"></div><div class="tk">${pieces[k](s,final)}<div class="light"></div></div></div><div class="cap"><b>${label}</b></div>`;
+    host.appendChild(c);
+  }
+}
+const slots=[...document.querySelectorAll('.slot')];let anim=null;
+const rest=s=>{s.style.setProperty('--x',.3);s.style.setProperty('--y',.35)};
+for(const s of slots){
+  s.addEventListener('pointermove',e=>{const r=s.getBoundingClientRect();s.style.setProperty('--x',((e.clientX-r.left)/r.width).toFixed(3));s.style.setProperty('--y',((e.clientY-r.top)/r.height).toFixed(3))});
+  s.addEventListener('pointerleave',()=>rest(s));
+  s.addEventListener('focus',()=>{cancelAnimationFrame(anim);const t0=performance.now();const step=t=>{const k=(t-t0)/2600;s.style.setProperty('--x',(.5+.42*Math.sin(k*Math.PI*2)).toFixed(3));s.style.setProperty('--y',(.5+.3*Math.cos(k*Math.PI*2)).toFixed(3));anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)});
+  s.addEventListener('blur',()=>{cancelAnimationFrame(anim);rest(s)});
+  s.addEventListener('keydown',e=>{const i=slots.indexOf(s);if(e.key==='ArrowRight'&&slots[i+1]){slots[i+1].focus();e.preventDefault()}if(e.key==='ArrowLeft'&&slots[i-1]){slots[i-1].focus();e.preventDefault()}});
+}
+for(const b of document.querySelectorAll('[data-mode]')) b.onclick=()=>{
+  const ex=b.dataset.mode==='export';document.body.classList.toggle('export',ex);
+  for(const o of document.querySelectorAll('[data-mode]')) o.setAttribute('aria-pressed',o===b);
+  for(const s of slots){if(ex){s.style.setProperty('--x',.42);s.style.setProperty('--y',.45)}else rest(s)}
+};
+</script>
+</body>
+</html>

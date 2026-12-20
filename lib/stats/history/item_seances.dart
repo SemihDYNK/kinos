@@ -8,6 +8,7 @@ import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/appear_in.dart';
 
 import '../stats_screen.dart' show viewingEventsProvider;
+import 'history_model.dart' show Seance;
 import 'history_providers.dart';
 import 'history_section.dart';
 import 'history_share.dart';
@@ -68,11 +69,11 @@ class ItemSeancesSection extends ConsumerWidget {
   }
 }
 
-/// « Fin de série » sur la page d'une série terminée : le ticket du dernier
-/// épisode, avec la note de la série entière. Rien si la série n'est pas
-/// terminée, ou si son dernier épisode n'a pas été vu.
-class SeriesFinaleSection extends ConsumerWidget {
-  const SeriesFinaleSection(
+/// « Fins de saison » sur la page d'une série : le ticket du dernier épisode
+/// de chaque saison vue, et celui de la fin de la série si elle est terminée
+/// (avec la note de la série entière). Rien si aucun n'a été vu.
+class SeriesEndsSection extends ConsumerWidget {
+  const SeriesEndsSection(
       {required this.series, required this.padding, super.key});
 
   final ItemBaseModel series;
@@ -81,21 +82,25 @@ class SeriesFinaleSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final events = ref.watch(viewingEventsProvider).valueOrNull;
-    final finale = ref.watch(seriesFinaleProvider(series.id)).valueOrNull;
-    if (events == null || events.isEmpty || finale == null) {
+    final ends = ref.watch(seriesEndsProvider(series.id)).valueOrNull;
+    if (events == null || events.isEmpty || ends == null) {
       return const SizedBox.shrink();
     }
     final all = watchSeances(ref, events);
     final name = series.name.trim().toLowerCase();
-    final seances = [
-      for (final s in all)
-        if (!s.event.isMovie &&
-            s.event.season == finale.season &&
-            s.event.episode == finale.episode &&
-            s.event.seriesTitle?.trim().toLowerCase() == name)
-          s,
-    ];
-    if (seances.isEmpty) return const SizedBox.shrink();
+    // Les séances des derniers épisodes, rangées par saison.
+    final bySeason = <int, List<Seance>>{};
+    for (final s in all) {
+      if (s.event.isMovie ||
+          s.event.seriesTitle?.trim().toLowerCase() != name ||
+          ends.endOf(s.event.season, s.event.episode) == null) {
+        continue;
+      }
+      bySeason.putIfAbsent(s.event.season!, () => []).add(s);
+    }
+    if (bySeason.isEmpty) return const SizedBox.shrink();
+    final seasons = bySeason.keys.toList()..sort();
+    final flat = [for (final n in seasons) ...bySeason[n]!];
     final serials = seanceSerials(all);
     final chosen = ref.watch(seanceVenuesProvider).valueOrNull ?? const {};
     final text = Theme.of(context).textTheme;
@@ -106,24 +111,31 @@ class SeriesFinaleSection extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Fin de série',
-                style: text.titleSmall?.copyWith(color: AppColors.textPrimary)),
+            Text('Fins de saison',
+                style: text.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: AppSpacing.sm),
-            SeancePile(
-              count: seances.length,
-              builder: (i) => SeanceTile(
-                key: ValueKey(seances[i].id),
-                seance: seances[i],
-                serial: serials[seances[i].id],
-                items: const {},
-                chosen: chosen,
-                revealOnFocus: false,
-                onOpen: () => showSeanceShare(context,
-                    seances: seances,
-                    index: i,
-                    items: const {},
-                    serials: serials),
-              ),
+            Wrap(
+              spacing: AppSpacing.lg,
+              runSpacing: AppSpacing.lg,
+              children: [
+                for (final n in seasons)
+                  SeancePile(
+                    count: bySeason[n]!.length,
+                    builder: (i) => SeanceTile(
+                      key: ValueKey(bySeason[n]![i].id),
+                      seance: bySeason[n]![i],
+                      serial: serials[bySeason[n]![i].id],
+                      items: const {},
+                      chosen: chosen,
+                      revealOnFocus: false,
+                      onOpen: () => showSeanceShare(context,
+                          seances: flat,
+                          index: flat.indexOf(bySeason[n]![i]),
+                          items: const {},
+                          serials: serials),
+                    ),
+                  ),
+              ],
             ),
           ],
         ),

@@ -221,4 +221,44 @@ void main() {
     expect(dune.first.review, isNull);
     expect(dune.last.review?.excerpt, 'Revu.');
   });
+
+  group('fins de saison et de série', () {
+    const info = SeasonEndInfo(
+        season: 3,
+        seasons: 5,
+        episodes: 13,
+        totalEpisodes: 62,
+        span: '2008 – 2013',
+        studios: ['AMC'],
+        cast: ['Bryan Cranston']);
+
+    test('la ligne du verso parle de la saison, ou de la série', () {
+      expect(info.line(finale: false), 'Saison 3 · 13 épisodes');
+      expect(info.line(finale: true), '2008 – 2013 · 5 saisons · 62 épisodes');
+    });
+
+    test('seul le dernier épisode d\'une saison finie est une fin', () {
+      const ends = SeriesEnds(
+        ends: {
+          1: SeasonEnd(season: 1, episode: 7, episodes: 7),
+          2: SeasonEnd(season: 2, episode: 13, episodes: 13),
+        },
+        ended: true,
+        posters: {},
+        seasonIds: {},
+        tmdbId: null,
+        seasons: 2,
+        episodes: 20,
+        span: null,
+        studios: [],
+        cast: [],
+        ratingIdentity: 'jellyfin:x',
+      );
+      expect(ends.endOf(1, 7)?.season, 1);
+      expect(ends.endOf(1, 6), isNull);
+      expect(ends.endOf(3, 1), isNull);
+      expect(ends.isFinale(ends.endOf(1, 7)!), isFalse);
+      expect(ends.isFinale(ends.endOf(2, 13)!), isTrue);
+    });
+  });
 }

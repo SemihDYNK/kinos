@@ -462,7 +462,9 @@ class _Material extends CustomPainter {
                   AppHistoryLayout.paperLight.withValues(alpha: 0),
                 ],
               ).createShader(rect));
-      case SeanceSpecial.seriesFinale || SeanceSpecial.oscar:
+      case SeanceSpecial.seriesFinale ||
+            SeanceSpecial.seasonFinale ||
+            SeanceSpecial.oscar:
         break;
       case SeanceSpecial.rerelease:
         canvas.drawRect(
@@ -596,6 +598,7 @@ class SeanceTicket extends StatefulWidget {
     this.headIndent = 0,
     this.logo,
     this.seasonPosters = const [],
+    this.seasonEnd,
     this.onMore,
     this.followMouse = true,
     this.imageAlignment = Alignment.center,
@@ -656,6 +659,9 @@ class SeanceTicket extends StatefulWidget {
 
   /// Les affiches des saisons, côte à côte au recto (fin de série).
   final List<ImageProvider> seasonPosters;
+
+  /// Ce que le ticket d'une fin de saison ou de série dit de la série.
+  final SeasonEndInfo? seasonEnd;
 
   /// Un clic sur « Lire la suite ».
   final VoidCallback? onMore;
@@ -890,10 +896,10 @@ class _SeanceTicketState extends State<SeanceTicket> {
       };
 
   /// Le voile sombre sous un texte posé sur l'image.
-  Widget _scrim() => Align(
+  Widget _scrim({double height = .6, double alpha = .85}) => Align(
         alignment: Alignment.bottomCenter,
         child: FractionallySizedBox(
-          heightFactor: .6,
+          heightFactor: height,
           widthFactor: 1,
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -902,7 +908,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
                 end: Alignment.bottomCenter,
                 colors: [
                   AppColors.scrim.withValues(alpha: 0),
-                  AppColors.scrim.withValues(alpha: .85),
+                  AppColors.scrim.withValues(alpha: alpha),
                 ],
               ),
             ),
@@ -999,7 +1005,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
         ]);
       case SeanceSpecial.rerelease:
         return _print(image);
-      case SeanceSpecial.seriesFinale:
+      case SeanceSpecial.seriesFinale || SeanceSpecial.seasonFinale:
         return _seasons(picture);
       default:
         if (_special != null || !_perfect) return picture;
@@ -1077,67 +1083,129 @@ class _SeanceTicketState extends State<SeanceTicket> {
     );
   }
 
-  /// La fin de série : l'affiche de chaque saison côte à côte, poinçonnée
-  /// une fois, et le titre du dernier épisode.
+  /// La fin de série : l'affiche de chaque saison côte à côte ; la fin
+  /// d'une saison : son affiche en plein cadre. Dans les deux cas, la carte
+  /// à poinçons (un rond par saison) et le titre de la série.
   Widget _seasons(Widget picture) {
+    final finale = _special == SeanceSpecial.seriesFinale;
     final posters = widget.seasonPosters;
+    final info = widget.seasonEnd;
+    final Widget base;
+    if (!finale && posters.isNotEmpty) {
+      base =
+          Image(image: posters.first, fit: BoxFit.cover, gaplessPlayback: true);
+    } else if (posters.length < 2) {
+      base = picture;
+    } else {
+      base = ValueListenableBuilder<double>(
+        valueListenable: _sheen,
+        // À 5/5, un filet d'or sépare les saisons (il suit la souris).
+        builder: (context, c, child) => DecoratedBox(
+          decoration: _perfect
+              ? BoxDecoration(
+                  gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: _foilColors,
+                      stops: foilStops(c)))
+              : const BoxDecoration(color: AppColors.background),
+          child: child,
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final (i, poster) in posters.indexed) ...[
+            if (i > 0)
+              SizedBox(
+                  width: AppHistoryLayout.seasonGap * (_perfect ? 1.5 : 1)),
+            Expanded(
+                child: Image(
+                    image: poster, fit: BoxFit.cover, gaplessPlayback: true)),
+          ],
+        ]),
+      );
+    }
+    // La grande ligne est le titre de l'épisode : c'est lui qui change d'un
+    // ticket à l'autre (l'affiche porte déjà le logo de la série, qui
+    // reste au verso).
+    final headline =
+        s.event.title.isNotEmpty ? s.event.title : (s.event.seriesTitle ?? '');
+    final label = finale
+        ? 'FIN DE SÉRIE'
+        : 'FIN DE LA SAISON ${info?.season ?? s.event.season ?? ''}';
     return Stack(fit: StackFit.expand, children: [
-      if (posters.length < 2)
-        picture
-      else
-        ValueListenableBuilder<double>(
-          valueListenable: _sheen,
-          // À 5/5, un filet d'or sépare les saisons (il suit la souris).
-          builder: (context, c, child) => DecoratedBox(
-            decoration: _perfect
-                ? BoxDecoration(
-                    gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: _foilColors,
-                        stops: foilStops(c)))
-                : const BoxDecoration(color: AppColors.background),
-            child: child,
-          ),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (final (i, poster) in posters.indexed) ...[
-              if (i > 0)
-                SizedBox(
-                    width: AppHistoryLayout.seasonGap * (_perfect ? 1.5 : 1)),
-              Expanded(
-                  child: Image(
-                      image: poster, fit: BoxFit.cover, gaplessPlayback: true)),
-            ],
-          ]),
-        ),
-      Align(
-        alignment: const Alignment(0, -.4),
-        child: Container(
-          width: AppHistoryLayout.punch,
-          height: AppHistoryLayout.punch,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.background,
-            border: _perfect
-                ? Border.all(color: _foilColors[1], width: 2)
-                : Border.all(
-                    color: AppColors.textPrimary.withValues(alpha: .18)),
+      base,
+      // Les tranches de la fin de série coupent les logos des affiches : un
+      // voile en haut les éteint.
+      if (finale && posters.length > 1)
+        Align(
+          alignment: Alignment.topCenter,
+          child: FractionallySizedBox(
+            heightFactor: .34,
+            widthFactor: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.scrim.withValues(alpha: .6),
+                    AppColors.scrim.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
-      ),
-      _scrim(),
+      _scrim(height: .5, alpha: .94),
       _rectoFoot(Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('DERNIER ÉPISODE', style: _label(alpha: .85)),
+            if (info != null) ...[
+              _punchCard(info, finale),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            Text(label,
+                style: _label(alpha: 1)
+                    .copyWith(fontSize: _m.label * 1.3, height: 1.2)),
             const SizedBox(height: AppSpacing.xxs),
-            Text(s.event.title,
+            Text(headline,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: _rectoTitle),
           ])),
     ]);
+  }
+
+  /// La carte à poinçons : un rond par saison ; ceux des saisons vues sont
+  /// percés. À la fin de la série, tous le sont, cerclés d'or.
+  Widget _punchCard(SeasonEndInfo info, bool finale) {
+    final size = _m.label * AppHistoryLayout.cardDot;
+    final done = finale ? info.seasons : info.season;
+    return Wrap(
+      spacing: size * AppHistoryLayout.cardGap,
+      runSpacing: size * AppHistoryLayout.cardGap,
+      children: [
+        for (var i = 0; i < info.seasons; i++)
+          // Un rond percé laisse voir le fond du ticket : sur un voile sombre
+          // il faut un liseré clair pour qu'on le lise, plus fort que le
+          // trait léger des saisons qui restent.
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: i < done ? AppColors.background : null,
+              border: Border.all(
+                  width: i < done && finale ? 1.5 : 1,
+                  color: i < done
+                      ? (finale
+                          ? _foilColors[1]
+                          : AppColors.textPrimary.withValues(alpha: .55))
+                      : AppColors.textPrimary.withValues(alpha: .2)),
+            ),
+          ),
+      ],
+    );
   }
 
   /// Le numéro rond, frappé en grand et en dorure sur le recto : « N° »
@@ -1175,6 +1243,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
         SeanceSpecial.openingDay ||
         SeanceSpecial.oscar ||
         SeanceSpecial.rerelease ||
+        SeanceSpecial.seasonFinale ||
         SeanceSpecial.seriesFinale =>
           true,
         _ => false,
@@ -1657,13 +1726,14 @@ class _SeanceTicketState extends State<SeanceTicket> {
         .copyWith(fontSize: m.date, height: 1.35, color: AppColors.textPrimary);
     final e = s.event;
     final title = e.isMovie ? e.title : (e.seriesTitle ?? e.title);
-    final original = e.isMovie
-        ? (widget.originalTitle?.trim() ?? '')
-        : [
-            if (e.season != null && e.episode != null)
-              'S${e.season} · É${e.episode}',
-            if (e.seriesTitle != null && e.title.isNotEmpty) e.title,
-          ].join(' · ');
+    final original = _endLine ??
+        (e.isMovie
+            ? (widget.originalTitle?.trim() ?? '')
+            : [
+                if (e.season != null && e.episode != null)
+                  'S${e.season} · É${e.episode}',
+                if (e.seriesTitle != null && e.title.isNotEmpty) e.title,
+              ].join(' · '));
     final showOriginal =
         original.isNotEmpty && original.toLowerCase() != title.toLowerCase();
     final place = [
@@ -1720,19 +1790,23 @@ class _SeanceTicketState extends State<SeanceTicket> {
                 color: AppColors.textPrimary.withValues(alpha: .75))),
         SizedBox(height: m.gap),
         line(),
-        cell('Séance', text(_seanceLine(), lines: 2)),
+        cell('Séance', text(_seanceFull(), lines: 3)),
         if (place.isNotEmpty) ...[line(), cell('Lieu', text(place, lines: 2))],
         if (widget.showStars) ...[
           line(),
           cell('Note', Row(children: [_stars(size: m.stars)])),
         ],
-        if (e.directors.isNotEmpty) ...[
+        if (_directors.isNotEmpty) ...[
           line(),
-          cell('Réalisation', text(e.directors.join(', '))),
+          cell('Réalisation', text(_directors.join(', '))),
         ],
-        if (e.cast.isNotEmpty) ...[
+        if (_studios.isNotEmpty) ...[
           line(),
-          cell('Avec', text(e.cast.join(', '), lines: 2)),
+          cell('Chaîne', text(_studios.join(', '))),
+        ],
+        if (_cast.isNotEmpty) ...[
+          line(),
+          cell('Avec', text(_cast.join(', '), lines: 2)),
         ],
       ],
     );
@@ -1796,6 +1870,26 @@ class _SeanceTicketState extends State<SeanceTicket> {
       );
 
   /// La date de la séance, en clair : « mar. 15 déc. 2026 · 21:04 ».
+  /// Une fin de saison ou de série : le verso parle de la série.
+  SeasonEndInfo? get _end => widget.seasonEnd;
+  String? get _endLine =>
+      _end?.line(finale: _special == SeanceSpecial.seriesFinale);
+  List<String> get _directors => _end != null ? const [] : s.event.directors;
+  List<String> get _studios => _end?.studios ?? const [];
+  List<String> get _cast => _end?.cast ?? s.event.cast;
+
+  /// La ligne Séance : la date ; pour une fin de saison, l'épisode dessous.
+  String _seanceFull() => _end == null
+      ? _seanceLine()
+      : [
+          _seanceLine(),
+          [
+            if (s.event.season != null && s.event.episode != null)
+              'S${s.event.season} · É${s.event.episode}',
+            if (s.event.title.isNotEmpty) s.event.title,
+          ].join(' · '),
+        ].join('\n');
+
   String _seanceLine() {
     final at = s.event.at;
     final date = switch (s.event.precision) {
@@ -1877,7 +1971,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
           SeanceVenue.cinema => 'Au cinéma',
           SeanceVenue.elsewhere => 'Ailleurs',
         };
-    final tag = _tag;
+    final tag = _end != null ? null : _tag;
     return [kind, if (tag != null && tag != kind) tag]
         .join(' · ')
         .toUpperCase();
@@ -1921,13 +2015,14 @@ class _SeanceTicketState extends State<SeanceTicket> {
     final headHeight = _m.label * 1.2 + pad;
     final e = s.event;
     final title = e.isMovie ? e.title : (e.seriesTitle ?? e.title);
-    final original = e.isMovie
-        ? (widget.originalTitle?.trim() ?? '')
-        : [
-            if (e.season != null && e.episode != null)
-              'S${e.season} · É${e.episode}',
-            if (e.seriesTitle != null && e.title.isNotEmpty) e.title,
-          ].join(' · ');
+    final original = _endLine ??
+        (e.isMovie
+            ? (widget.originalTitle?.trim() ?? '')
+            : [
+                if (e.season != null && e.episode != null)
+                  'S${e.season} · É${e.episode}',
+                if (e.seriesTitle != null && e.title.isNotEmpty) e.title,
+              ].join(' · '));
     final showOriginal =
         original.isNotEmpty && original.toLowerCase() != title.toLowerCase();
     final review = widget.review;
@@ -2029,14 +2124,18 @@ class _SeanceTicketState extends State<SeanceTicket> {
               row('Note', Row(children: [_stars(size: _m.stars)])),
             ],
             line(),
-            row('Séance', text(_seanceLine(), lines: 2)),
-            if (e.directors.isNotEmpty) ...[
+            row('Séance', text(_seanceFull(), lines: 3)),
+            if (_directors.isNotEmpty) ...[
               line(),
-              row('Réalisation', text(e.directors.join(', '), lines: 2)),
+              row('Réalisation', text(_directors.join(', '), lines: 2)),
             ],
-            if (e.cast.isNotEmpty) ...[
+            if (_studios.isNotEmpty) ...[
               line(),
-              row('Avec', text(e.cast.join(', '), lines: 2)),
+              row('Chaîne', text(_studios.join(', '))),
+            ],
+            if (_cast.isNotEmpty) ...[
+              line(),
+              row('Avec', text(_cast.join(', '), lines: 2)),
             ],
             if (widget.showStars && !widget.noteFirst) ...[
               line(),

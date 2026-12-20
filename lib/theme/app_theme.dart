@@ -1330,6 +1330,11 @@ abstract final class AppHistoryLayout {
   /// la maison ou ailleurs (au cinéma, c'est une ressortie).
   static const classicYears = 50;
 
+  /// La carte à poinçons d'une fin de saison : le diamètre d'un rond, et
+  /// l'écart entre deux, en fois la taille des libellés / du rond.
+  static const cardDot = 2.2;
+  static const cardGap = .6;
+
   /// Papier ancien (classique) : le centre de l'affiche reste intact, tout
   /// se passe dans l'épaisseur du papier. Un contour irrégulier à deux
   /// échelles (une ondulation lente, un grain fin), un bord jauni, des

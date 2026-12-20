@@ -30,6 +30,10 @@ enum SeanceSpecial {
   /// Le dernier épisode d'une série terminée : les affiches des saisons.
   seriesFinale,
 
+  /// Le dernier épisode d'une saison vue : l'affiche de la saison, et la
+  /// carte à poinçons (un rond par saison).
+  seasonFinale,
+
   /// Vue en salle avant la sortie : l'affiche sur métal holographique.
   preview,
 
@@ -47,6 +51,7 @@ enum SeanceSpecial {
 
   String get label => switch (this) {
         seriesFinale => 'Fin de série',
+        seasonFinale => 'Fin de saison',
         preview => 'Avant-première',
         openingDay => 'Jour de sortie',
         oscar => 'Oscarisé',
@@ -67,6 +72,41 @@ enum SeanceSpecial {
     if (best == null || one.$1.index < best.$1.index) best = one;
   }
   return best;
+}
+
+/// Ce que le ticket d'une fin de saison ou de série sait de la série : le
+/// verso parle d'elle, pas de l'épisode.
+class SeasonEndInfo {
+  const SeasonEndInfo(
+      {required this.season,
+      required this.seasons,
+      required this.episodes,
+      required this.totalEpisodes,
+      required this.span,
+      required this.studios,
+      required this.cast});
+
+  /// La saison qui finit, le nombre de saisons de la série, et d'épisodes
+  /// de cette saison puis de toute la série.
+  final int season;
+  final int seasons;
+  final int episodes;
+  final int totalEpisodes;
+
+  /// « 2008 – 2013 », si les années sont connues.
+  final String? span;
+  final List<String> studios;
+  final List<String> cast;
+
+  /// Sous le titre, au verso : « 2008 – 2013 · 5 saisons · 62 épisodes »
+  /// pour la fin de la série, « Saison 3 · 13 épisodes » pour une saison.
+  String line({required bool finale}) => finale
+      ? [
+          if (span != null) span!,
+          '$seasons saison${seasons > 1 ? 's' : ''}',
+          '$totalEpisodes épisode${totalEpisodes > 1 ? 's' : ''}',
+        ].join(' · ')
+      : 'Saison $season · $episodes épisode${episodes > 1 ? 's' : ''}';
 }
 
 /// Une séance du journal, avec ce qu'en montre son ticket.

@@ -42,6 +42,10 @@ class SeanceVisual {
       this.zones = const [],
       this.logo,
       this.seasonPosters = const [],
+      this.seasonEnd,
+      this.seasonChoices = const {},
+      this.seasonShown = const {},
+      this.seasonSeriesId,
       this.posterKeys = const [],
       this.backdropKeys = const [],
       this.posterKey,
@@ -74,6 +78,16 @@ class SeanceVisual {
   /// Les affiches des saisons, dans l'ordre (le dernier épisode d'une
   /// série terminée).
   final List<ImageProvider> seasonPosters;
+
+  /// Ce que le ticket d'une fin de saison ou de série sait de la série.
+  final SeasonEndInfo? seasonEnd;
+
+  /// Les affiches au choix de chaque saison du ticket (au partage), le
+  /// chemin de celle qui est montrée, et la série : on retient le choix
+  /// par saison, pour son ticket et pour la fin de série.
+  final Map<int, List<ImageData>> seasonChoices;
+  final Map<int, String?> seasonShown;
+  final String? seasonSeriesId;
 }
 
 List<ImageData> _distinct(Iterable<ImageData?> images) {
@@ -121,16 +135,18 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
       : doubtful && venueOf(event, release: film?.release) == SeanceVenue.cinema
           ? SeanceVenue.cinema
           : SeanceVenue.home;
-  // La fin d'une série terminée : son dernier épisode.
+  // La fin d'une saison, ou de la série terminée : son dernier épisode.
   final seriesId = item is EpisodeModel ? item.parentId : null;
-  final finale = seriesId == null
+  final ends = seriesId == null
       ? null
-      : ref.watch(seriesFinaleProvider(seriesId)).valueOrNull;
-  final isFinale = finale != null &&
-      event.season == finale.season &&
-      event.episode == finale.episode;
+      : ref.watch(seriesEndsProvider(seriesId)).valueOrNull;
+  final end = ends?.endOf(event.season, event.episode);
+  final isFinale = ends != null && end != null && ends.isFinale(end);
+  final isSeasonEnd = ends != null && end != null && !isFinale;
   final special = pickSpecial([
-    if (isFinale) (SeanceSpecial.seriesFinale, 'dernier épisode'),
+    if (isFinale) (SeanceSpecial.seriesFinale, '${ends.seasons} saisons'),
+    if (isSeasonEnd)
+      (SeanceSpecial.seasonFinale, 'saison ${end.season} sur ${ends.seasons}'),
     if (venue == SeanceVenue.cinema)
       specialOf(event, release: film?.release, year: event.year)
     else
@@ -140,7 +156,7 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
   // Le ticket de fin de série porte la note de la série entière : un
   // épisode n'a pas de note à lui.
   final seriesRating = isFinale
-      ? ref.watch(kinosRatingsProvider)[finale.ratingIdentity]?.value
+      ? ref.watch(kinosRatingsProvider)[ends.ratingIdentity]?.value
       : null;
   final resolved = seance.copyWith(
       rating: seriesRating,
@@ -193,6 +209,36 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
               .watch(seanceZonesProvider((id: key.id, image: image)))
               .valueOrNull ??
           const <MeshZone>[];
+  // Les affiches de saison : celle qu'on a retenue, sinon celle de Jellyfin ;
+  // au partage, toutes celles qu'on peut choisir.
+  final seasonNums = ends == null || end == null
+      ? const <int>[]
+      : isFinale
+          ? (ends.posters.keys.toList()..sort())
+          : [end.season];
+  ImageData? seasonShown(int n) {
+    final path = seriesId == null
+        ? null
+        : ref
+            .watch(seanceLooksProvider)
+            .valueOrNull?[seasonLookKey(seriesId, n)]
+            ?.poster;
+    return path != null ? ImageData(path: path, key: path) : ends?.posters[n];
+  }
+
+  final seasonChoices = <int, List<ImageData>>{};
+  if (allImages && ends != null) {
+    for (final n in seasonNums) {
+      final id = ends.seasonIds[n];
+      final urls = id == null
+          ? null
+          : ref
+              .watch(seasonPosterChoicesProvider(
+                  (seasonId: id, tmdbId: ends.tmdbId, season: n)))
+              .valueOrNull;
+      seasonChoices[n] = _distinct([ends.posters[n], ...?urls?.map(tmdb)]);
+    }
+  }
   return SeanceVisual(
       seance: resolved,
       tint: tint,
@@ -206,9 +252,24 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
       posterKey: shown?.path,
       frame: look?.frame ?? Alignment.center,
       logo: item?.images?.logo?.imageProvider,
-      seasonPosters: isFinale
-          ? [for (final p in finale.posters) p.imageProvider]
-          : const []);
+      seasonPosters: [
+        for (final n in seasonNums)
+          if (seasonShown(n)?.imageProvider case final p?) p,
+      ],
+      seasonChoices: seasonChoices,
+      seasonShown: {for (final n in seasonNums) n: seasonShown(n)?.path},
+      seasonSeriesId: seriesId,
+      seasonEnd: switch ((ends, end)) {
+        (final ends?, final end?) => SeasonEndInfo(
+            season: end.season,
+            seasons: ends.seasons,
+            episodes: end.episodes,
+            totalEpisodes: ends.episodes,
+            span: ends.span,
+            studios: ends.studios,
+            cast: ends.cast),
+        _ => null,
+      });
 }
 
 /// Les filtres de l'historique.
@@ -662,6 +723,7 @@ class SeanceTile extends ConsumerWidget {
           headIndent: AppHistoryLayout.flipButton,
           logo: visual.logo,
           seasonPosters: visual.seasonPosters,
+          seasonEnd: visual.seasonEnd,
           review: review?.excerpt,
           more: review != null &&
               (review.truncated ||

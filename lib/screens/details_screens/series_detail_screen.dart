@@ -293,7 +293,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                 ),
               // Le ticket du dernier épisode d'une série terminée.
               SliverToBoxAdapter(
-                  child: SeriesFinaleSection(series: item, padding: padding)),
+                  child: SeriesEndsSection(series: item, padding: padding)),
               if (details.overview.people.isNotEmpty || info.isNotEmpty)
                 SliverPadding(
                   padding: const EdgeInsets.only(top: AppSpacing.xl),

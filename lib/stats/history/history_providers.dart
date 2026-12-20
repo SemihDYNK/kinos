@@ -1,10 +1,11 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart'
-    show ItemsItemIdRemoteImagesGetType;
+    show ItemsItemIdRemoteImagesGetType, PersonKind;
 import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart';
 import 'package:kinos/letterboxd/friends/letterboxd_reviews.dart';
 import 'package:kinos/letterboxd/letterboxd_providers.dart'
@@ -301,66 +302,190 @@ final seanceTintProvider = FutureProvider.autoDispose
                 .forItem(itemId: key.id, image: key.image))
             .tint);
 
-/// Ce qu'il faut savoir de la fin d'une série terminée : son dernier
-/// épisode, et l'affiche de chaque saison (le recto du ticket de ce
-/// dernier épisode). Null si la série continue. Une fois par série.
-class SeriesFinale {
-  const SeriesFinale(
-      {required this.season,
-      required this.episode,
-      required this.posters,
-      required this.ratingIdentity});
+/// Un dernier épisode de saison, avec ce que le ticket en montre.
+class SeasonEnd {
+  const SeasonEnd(
+      {required this.season, required this.episode, required this.episodes});
   final int season;
   final int episode;
-  final List<ImageData> posters;
+
+  /// Le nombre d'épisodes de la saison.
+  final int episodes;
+}
+
+/// Ce qu'il faut savoir des fins d'une série : le dernier épisode de chaque
+/// saison finie (le ticket « Fin de saison »), et celui de la dernière
+/// saison d'une série terminée (« Fin de série »). Une fois par série.
+class SeriesEnds {
+  const SeriesEnds(
+      {required this.ends,
+      required this.ended,
+      required this.posters,
+      required this.seasonIds,
+      required this.tmdbId,
+      required this.seasons,
+      required this.episodes,
+      required this.span,
+      required this.studios,
+      required this.cast,
+      required this.ratingIdentity});
+
+  /// Les saisons finies, par numéro.
+  final Map<int, SeasonEnd> ends;
+
+  /// Jellyfin donne la série pour terminée.
+  final bool ended;
+
+  /// L'affiche de chaque saison, par numéro.
+  final Map<int, ImageData> posters;
+
+  /// L'identifiant Jellyfin de chaque saison, et celui de la série chez TMDB
+  /// (de quoi proposer d'autres affiches de saison).
+  final Map<int, String> seasonIds;
+  final int? tmdbId;
+
+  /// Le nombre de saisons, et d'épisodes en tout.
+  final int seasons;
+  final int episodes;
+
+  /// « 2008 – 2013 », si les années sont connues.
+  final String? span;
+  final List<String> studios;
+  final List<String> cast;
 
   /// L'identité de la note de la série entière (celle de sa fiche).
   final String ratingIdentity;
+
+  /// Le dernier épisode de la dernière saison, pour « Fin de série ».
+  int get lastSeason => ends.keys.fold(0, math.max);
+
+  /// La fin de saison de cet épisode, si c'en est une.
+  SeasonEnd? endOf(int? season, int? episode) {
+    final end = season == null ? null : ends[season];
+    return end != null && end.episode == episode ? end : null;
+  }
+
+  /// C'est la fin de la série, pas seulement d'une saison.
+  bool isFinale(SeasonEnd end) => ended && end.season == seasons;
 }
 
-final seriesFinaleProvider = FutureProvider.autoDispose
-    .family<SeriesFinale?, String>((ref, seriesId) async {
+/// Après combien de jours le dernier épisode connu d'une série en cours
+/// compte comme une fin de saison (sinon, chaque épisode hebdomadaire en
+/// serait une).
+const _seasonRestDays = 21;
+
+/// Les affiches d'une saison au choix : celles que propose Jellyfin (TMDB),
+/// puis celles de TMDB directement si l'utilisateur a mis sa clé.
+final seasonPosterChoicesProvider = FutureProvider.autoDispose
+    .family<List<String>, ({String seasonId, int? tmdbId, int season})>(
+        (ref, key) async {
+  final jellyfin =
+      await ref.watch(seanceRemoteImagesProvider(key.seasonId).future);
+  final urls = [...jellyfin.posters];
+  final apiKey = await ref.watch(tmdbApiKeyProvider.future);
+  if (apiKey != null && key.tmdbId != null) {
+    try {
+      final response = await tmdbGet(
+          apiKey,
+          '/tv/${key.tmdbId}/season/${key.season}/images',
+          {'include_image_language': 'fr,en,null'});
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        if (json is Map<String, dynamic>) {
+          for (final image in (json['posters'] as List? ?? const [])
+              .take(AppHistoryLayout.remoteImages * 2)) {
+            if (image is Map && image['file_path'] is String) {
+              urls.add('https://image.tmdb.org/t/p/w780${image['file_path']}');
+            }
+          }
+        }
+      }
+    } catch (_) {}
+  }
+  ref.keepAlive();
+  return urls;
+});
+
+/// La clé, dans les affiches retenues, de l'affiche d'une saison : elle
+/// vaut pour son ticket de fin de saison et pour la fin de série.
+String seasonLookKey(String seriesId, int season) => 'season:$seriesId:$season';
+
+final seriesEndsProvider = FutureProvider.autoDispose
+    .family<SeriesEnds?, String>((ref, seriesId) async {
   final api = ref.read(jellyApiProvider);
   final series = (await api.usersUserIdItemsItemIdGet(itemId: seriesId)).body;
-  if (series is! SeriesModel || series.status.toLowerCase() != 'ended') {
-    if (series != null) ref.keepAlive();
-    return null;
-  }
+  if (series is! SeriesModel) return null;
   final episodes = (await api.showsSeriesIdEpisodesGet(
               seriesId: seriesId, enableUserData: false))
           .body
           ?.items ??
       const [];
-  (int, int)? last;
+  // Par saison : son dernier épisode (numéro, date), et combien il y en a.
+  final last = <int, (int, DateTime?)>{};
+  final count = <int, int>{};
+  DateTime? latest;
   for (final e in episodes) {
     final season = e.parentIndexNumber ?? 0, index = e.indexNumber ?? 0;
     if (season <= 0) continue;
-    if (last == null || (season, index).compareTo(last) > 0) {
-      last = (season, index);
-    }
+    count[season] = (count[season] ?? 0) + 1;
+    final at = e.premiereDate;
+    if (at != null && (latest == null || at.isAfter(latest))) latest = at;
+    final seen = last[season];
+    if (seen == null || index > seen.$1) last[season] = (index, at);
   }
-  if (last == null) return null;
+  if (last.isEmpty) return null;
+  final ended = series.status.toLowerCase() == 'ended';
+  final top = last.keys.fold(0, math.max);
+  final now = DateTime.now();
+  final ends = <int, SeasonEnd>{};
+  for (final entry in last.entries) {
+    // La dernière saison d'une série en cours : finie seulement si rien n'est
+    // sorti depuis un moment.
+    if (!ended && entry.key == top) {
+      final at = entry.value.$2;
+      if (at == null || now.difference(at).inDays < _seasonRestDays) continue;
+    }
+    ends[entry.key] = SeasonEnd(
+        season: entry.key,
+        episode: entry.value.$1,
+        episodes: count[entry.key] ?? 0);
+  }
   final seasons = (await api.showsSeriesIdSeasonsGet(
               seriesId: seriesId, enableUserData: false))
           .body
           ?.items ??
       const [];
-  final posters = [
-    for (final dto
-        in seasons.where((s) => (s.indexNumber ?? 0) > 0).toList()
-          ..sort((a, b) => (a.indexNumber ?? 0).compareTo(b.indexNumber ?? 0)))
-      SeasonModel.fromBaseDto(dto, ref).images?.primary,
-  ].nonNulls.toList();
+  final posters = <int, ImageData>{
+    for (final dto in seasons.where((s) => (s.indexNumber ?? 0) > 0))
+      if (SeasonModel.fromBaseDto(dto, ref).images?.primary case final poster?)
+        dto.indexNumber!: poster,
+  };
+  final first = series.overview.productionYear;
+  final end = latest?.year;
   ref.keepAlive();
-  return SeriesFinale(
-      season: last.$1,
-      episode: last.$2,
+  return SeriesEnds(
+      ends: ends,
+      ended: ended,
       posters: posters,
+      seasonIds: {
+        for (final dto in seasons.where((s) => (s.indexNumber ?? 0) > 0))
+          if (dto.id != null) dto.indexNumber!: dto.id!,
+      },
+      tmdbId: int.tryParse(series.overview.tmdbId ?? ''),
+      seasons: top,
+      episodes: count.values.fold(0, (a, b) => a + b),
+      span: first == null
+          ? null
+          : (end == null || end == first ? '$first' : '$first – $end'),
+      studios: [
+        for (final studio in series.overview.studios.take(2)) studio.name
+      ],
+      cast: [
+        for (final p in series.overview.people
+            .where((p) => p.type == PersonKind.actor)
+            .take(3))
+          p.name,
+      ],
       ratingIdentity: ratingIdentity(
           movie: false, tmdbId: series.overview.tmdbId, jellyfinId: seriesId));
 });
-
-extension on (int, int) {
-  int compareTo((int, int) other) =>
-      $1 != other.$1 ? $1.compareTo(other.$1) : $2.compareTo(other.$2);
-}
