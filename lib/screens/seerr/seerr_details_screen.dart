@@ -1,3 +1,5 @@
+import 'package:kinos/routes/auto_router.gr.dart';
+import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/screens/shared/media_navigation.dart';
 import 'package:kinos/upcoming/upcoming_follow_dialog.dart';
 import 'package:flutter/material.dart';
@@ -31,6 +33,10 @@ import 'package:kinos/util/refresh_state.dart';
 import 'package:kinos/widgets/shared/ensure_visible.dart';
 import 'package:kinos/widgets/shared/item_actions.dart';
 
+/// Les pages déjà redirigées vers la fiche de la bibliothèque : une seule
+/// fois chacune, même si elle se reconstruit avant d'être remplacée.
+final _redirected = Expando<bool>('seerr-redirect');
+
 @RoutePage()
 class SeerrDetailsScreen extends ConsumerWidget {
   final Object? tag;
@@ -61,6 +67,29 @@ class SeerrDetailsScreen extends ConsumerWidget {
 
     final currentPoster = state.poster;
     final itemBaseModel = currentPoster?.itemBaseModel;
+
+    // Un titre déjà disponible dans la bibliothèque n'a rien à demander :
+    // on rouvre sa vraie fiche, à la place de cette page où l'on resterait
+    // sans pouvoir le lire. Seule l'ouverture depuis une jaquette Seerr
+    // (donc avec [poster]) redirige : « Détails Seerr », depuis la fiche
+    // d'un titre de la bibliothèque, doit rester sur cette page.
+    if (poster != null &&
+        itemBaseModel != null &&
+        currentPoster?.mediaStatus == SeerrMediaStatus.available) {
+      final route = ModalRoute.of(context);
+      if (route != null && _redirected[route] != true) {
+        _redirected[route] = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!context.mounted) return;
+          context.router.replace(DetailsRoute(
+              id: itemBaseModel is EpisodeModel
+                  ? itemBaseModel.parentId ?? itemBaseModel.id
+                  : itemBaseModel.id,
+              item: itemBaseModel));
+        });
+      }
+      return const ColoredBox(color: AppColors.background);
+    }
 
     final externalUrls = state.buildExternalUrls();
     final officialTrailerUrl = state.officialTrailerUrl;
@@ -157,8 +186,7 @@ class SeerrDetailsScreen extends ConsumerWidget {
                         },
                       ),
                     ...upcomingFollowActions(context, ref,
-                        mediaType == 'movie' ? 'movie' : 'tv',
-                        '$tmdbId'),
+                        mediaType == 'movie' ? 'movie' : 'tv', '$tmdbId'),
                     if (hasVisibleRequests && currentPoster.mediaInfo != null)
                       ItemActionButton(
                         icon: const Icon(IconsaxPlusLinear.setting_4),
