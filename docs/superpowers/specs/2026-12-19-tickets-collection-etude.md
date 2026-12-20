@@ -384,7 +384,7 @@ parties 4 et 5 quand ils diffèrent.
   Fait en fusions simples (un masque de luminance, puis l'arc-en-ciel) :
   les modes de fusion avancés ne dessinent rien sous Linux.
 - Jour de sortie : le logo du film frappé en dorure sur l'affiche.
-- Ressortie : le vieux tirage, marge blanche et voile d'argent.
+- Ressortie : un tirage refait à neuf (21 décembre) : marge blanche nette, filet fin, affiche intacte sous un pelliculage brillant dont le reflet suit la souris. Le vieux tirage (sépia, voile d'argent) est écarté ; des pistes plus radicales (l'écart en années, la restauration au curseur, le double tirage) sont en maquette dans `kinos-ticket-ressortie-maquette.html`.
 - Classique : la pellicule ancienne, au recto seulement.
 - Fin de série (nouveau) : les affiches des saisons côte à côte,
   poinçonnées. Il faut que Jellyfin donne la série terminée et que ce soit

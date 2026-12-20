@@ -169,7 +169,8 @@ verre à la maison, billet de cinéma (grain, perforation en points, bas
 déchiré), verre éteint ailleurs (l'affiche, elle, garde ses couleurs).
 Une seule matière spéciale par ticket, la plus rare l'emporte : fin de série, avant-première (affiche sur métal),
 jour de sortie (dorure du logo), oscarisé (tranche dorée), ressortie
-(vieux tirage), classique. Classique : 50 ans ou plus entre la sortie et la
+(tirage refait à neuf : marge blanche nette, filet, affiche en couleurs
+sous un pelliculage brillant, légende en sans-serif), classique. Classique : 50 ans ou plus entre la sortie et la
 séance, hors des salles (au cinéma, c'est une ressortie) ; matière « papier
 qui vieillit », où l'image reste intacte et seul le papier vieillit
 (contour irrégulier propre à la séance, bords jaunis, rousseurs) — la

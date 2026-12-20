@@ -1175,15 +1175,9 @@ abstract final class AppHistoryLayout {
     Color(0xFFFFD58A),
   ];
 
-  /// La ressortie en tirage viré à l'or, la classique en ambre.
-  static const goldPaper = Color(0xFFEFE6D2);
+  /// La ressortie à 5/5 : marge champagne et reflet d'or.
+  static const goldPaper = Color(0xFFF1E8D4);
   static const goldVeil = Color(0xFFE3B55E);
-  static const sepiaGold = <double>[
-    .55, .62, .15, 0, 4, //
-    .42, .52, .12, 0, -2, //
-    .2, .36, .09, 0, -8, //
-    0, 0, 0, 1, 0,
-  ];
 
   /// La note 5/5 : étoiles du verso plus grandes, leur halo ; le relief de
   /// l'or (décalage de l'ombre, flou) et la largeur du reflet coloré.
@@ -1205,13 +1199,18 @@ abstract final class AppHistoryLayout {
   ];
 
   /// Le vieux tirage (ressortie) : papier baryté, encres, voile d'argent.
-  static const printPaper = Color(0xFFECE8DF);
-  static const printInk = Color(0xFF3A3226);
-  static const printInkSoft = Color(0xFF6B6354);
-  static const sepiaInk = Color(0xFFE3CAA0);
-  static const silver = Color(0xFFC9D3DD);
-  static const silverAlpha = .6;
+  static const printPaper = Color(0xFFF5F4F0);
+  static const printInk = Color(0xFF1A1A1C);
+  static const printInkSoft = Color(0xFF6E6E73);
+
+  /// Le pelliculage brillant de la ressortie : un reflet qui glisse sur
+  /// l'affiche avec la souris.
+  static const printGloss = Color(0xFFFFFFFF);
+  static const printGlossAlpha = .24;
   static const printMargin = 12.0;
+
+  /// Le jour entre l'affiche et l'arrondi des encoches de la perforation.
+  static const printNotchGap = 5.0;
   static const printFoot = 54.0;
 
   /// Le logo frappé (part de la hauteur), le poinçon de la fin de série,
@@ -1401,15 +1400,6 @@ abstract final class AppHistoryLayout {
   static const satinLineAlpha = .06;
   static const satinBandAlpha = .4;
   static const satinSaturation = .14;
-
-  /// Tirage argentique (ressortie) : sépia, grain, vignettage.
-  static const sepia = <double>[
-    .393 * .7 + .3, .769 * .7, .189 * .7, 0, 0, //
-    .349 * .7, .686 * .7 + .3, .168 * .7, 0, 0, //
-    .272 * .7, .534 * .7, .131 * .7 + .3, 0, 0, //
-    0, 0, 0, 1, 0,
-  ];
-  static const vignetteAlpha = .35;
 
   /// Grain du papier (cinéma) : un point tous les [grainStep] px.
   static const grainStep = 3.0;

@@ -467,18 +467,8 @@ class _Material extends CustomPainter {
             SeanceSpecial.oscar:
         break;
       case SeanceSpecial.rerelease:
-        canvas.drawRect(
-            rect,
-            Paint()
-              ..shader = RadialGradient(
-                radius: .9,
-                colors: [
-                  AppColors.scrim.withValues(alpha: 0),
-                  AppColors.scrim
-                      .withValues(alpha: AppHistoryLayout.vignetteAlpha),
-                ],
-                stops: const [.55, 1],
-              ).createShader(rect));
+        // Refaite à neuf : ni voile ni vignettage.
+        break;
     }
   }
 
@@ -882,10 +872,6 @@ class _SeanceTicketState extends State<SeanceTicket> {
   Widget _ink(Widget child) => switch (_special) {
         SeanceSpecial.preview => _holo(child),
         SeanceSpecial.openingDay || SeanceSpecial.oscar => _foil(child),
-        SeanceSpecial.rerelease => ColorFiltered(
-            colorFilter: const ColorFilter.mode(
-                AppHistoryLayout.sepiaInk, BlendMode.srcIn),
-            child: child),
         _ => child,
       };
 
@@ -1129,13 +1115,23 @@ class _SeanceTicketState extends State<SeanceTicket> {
     }
   }
 
-  /// La ressortie : l'affiche tirée sur papier baryté, marge blanche, le
-  /// voile d'argent qui gagne les bords (il suit la souris).
+  /// La ressortie : un tirage refait à neuf. Marge blanche nette, filet fin,
+  /// affiche en couleurs sous un pelliculage brillant dont le reflet suit
+  /// la souris.
   Widget _print(ImageProvider? image) {
     const margin = AppHistoryLayout.printMargin;
     final tooth = _cinema ? AppHistoryLayout.toothHeight : 0.0;
-    final silver =
-        _perfect ? AppHistoryLayout.goldVeil : AppHistoryLayout.silver;
+    final gloss =
+        _perfect ? AppHistoryLayout.goldVeil : AppHistoryLayout.printGloss;
+    // L'affiche s'arrête au-dessus des encoches de la perforation : sinon
+    // leur arrondi mord sur son coin, entre le bord du ticket et le sien.
+    final cut = versoCut(widget.size, torn: _cinema);
+    final posterBottom = math.max(
+        AppHistoryLayout.printFoot + tooth,
+        widget.size.height -
+            cut +
+            AppHistoryLayout.notch +
+            AppHistoryLayout.printNotchGap);
     return ColoredBox(
       color:
           _perfect ? AppHistoryLayout.goldPaper : AppHistoryLayout.printPaper,
@@ -1144,23 +1140,30 @@ class _SeanceTicketState extends State<SeanceTicket> {
           left: margin,
           right: margin,
           top: margin,
-          bottom: AppHistoryLayout.printFoot + tooth,
+          bottom: posterBottom,
           child: Stack(fit: StackFit.expand, children: [
             image != null ? _picture(image) : ColoredBox(color: widget.tint),
             ValueListenableBuilder<double>(
               valueListenable: _sheen,
               builder: (context, c, _) => DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    radius: .9,
+                  gradient: LinearGradient(
+                    begin: Alignment(-2.2 + c * 3.4, -1),
+                    end: Alignment(-0.6 + c * 3.4, 1),
                     colors: [
-                      silver.withValues(alpha: 0),
-                      silver.withValues(
-                          alpha: AppHistoryLayout.silverAlpha * (.3 + c * .7)),
+                      gloss.withValues(alpha: 0),
+                      gloss.withValues(alpha: AppHistoryLayout.printGlossAlpha),
+                      gloss.withValues(alpha: 0),
                     ],
-                    stops: const [.6, 1],
                   ),
                 ),
+              ),
+            ),
+            // Le filet fin qui sépare l'image de la marge.
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(
+                    color: AppHistoryLayout.printInk.withValues(alpha: .16)),
               ),
             ),
           ]),
@@ -1186,7 +1189,8 @@ class _SeanceTicketState extends State<SeanceTicket> {
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.body.copyWith(
                         fontSize: AppHistoryLayout.versoValue + 1.5,
-                        fontStyle: FontStyle.italic,
+                        fontWeight: FontWeight.w600,
+                        fontVariations: const [FontVariation('wght', 600)],
                         color: AppHistoryLayout.printInk)),
               ]),
         ),
@@ -1405,12 +1409,6 @@ class _SeanceTicketState extends State<SeanceTicket> {
         fit: fit,
         alignment: widget.imageAlignment,
         gaplessPlayback: true);
-    if (_special == SeanceSpecial.rerelease) {
-      picture = ColorFiltered(
-          colorFilter: ColorFilter.matrix(
-              _perfect ? AppHistoryLayout.sepiaGold : AppHistoryLayout.sepia),
-          child: picture);
-    }
     return picture;
   }
 
@@ -2523,9 +2521,6 @@ class _SeanceTicketState extends State<SeanceTicket> {
                       painter: _Material(_special!, widget.tint, _sheen)),
                 ),
               ),
-            if (_special == SeanceSpecial.rerelease)
-              IgnorePointer(
-                  child: CustomPaint(painter: _Grain(s.id.hashCode ^ 7))),
             // La tranche dorée du 5/5 sur le papier ancien, comme celle d'un
             // vieux livre.
             if (paper && _perfect)
