@@ -1184,10 +1184,15 @@ abstract final class AppHistoryLayout {
   static const perfectStars = 1.25;
 
   /// Le grain nacré du 5/5, plus lisible que celui du papier.
-  static const perfectGrainAlpha = .2;
+  static const perfectGrainAlpha = .13;
+
+  /// Un grain de 5/5 plus fin et plus serré que celui du papier : trois fois
+  /// plus de points, plus petits.
+  static const perfectGrainStep = 1.7;
+  static const perfectGrainWidth = .75;
 
   /// Sur la marge claire de la ressortie : le nacré plus soutenu.
-  static const perfectPaperGrainAlpha = .55;
+  static const perfectPaperGrainAlpha = .3;
   static const nacrePaper = [
     Color(0xFFD9488F),
     Color(0xFF22B68A),

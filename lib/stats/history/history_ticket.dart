@@ -253,15 +253,22 @@ class _Lines extends CustomPainter {
 
 /// Le grain du papier d'un billet de cinéma (et du tirage argentique).
 class _Grain extends CustomPainter {
-  const _Grain(this.seed, {this.alpha = AppHistoryLayout.grainAlpha});
+  const _Grain(this.seed,
+      {this.alpha = AppHistoryLayout.grainAlpha,
+      this.step = AppHistoryLayout.grainStep,
+      this.width = 1});
   final int seed;
   final double alpha;
+
+  /// L'écart entre deux points possibles, et leur taille : plus petit, le
+  /// grain est plus fin et plus serré.
+  final double step;
+  final double width;
 
   @override
   void paint(Canvas canvas, Size size) {
     final random = math.Random(seed);
     final points = <Offset>[];
-    const step = AppHistoryLayout.grainStep;
     for (var y = 0.0; y < size.height; y += step) {
       for (var x = 0.0; x < size.width; x += step) {
         if (random.nextDouble() < .5) {
@@ -275,11 +282,15 @@ class _Grain extends CustomPainter {
         points,
         Paint()
           ..color = AppColors.textPrimary.withValues(alpha: alpha)
-          ..strokeWidth = 1);
+          ..strokeWidth = width);
   }
 
   @override
-  bool shouldRepaint(_Grain old) => old.seed != seed || old.alpha != alpha;
+  bool shouldRepaint(_Grain old) =>
+      old.seed != seed ||
+      old.alpha != alpha ||
+      old.step != step ||
+      old.width != width;
 }
 
 /// La matière d'une séance spéciale, peinte par-dessus tout le ticket.
@@ -882,7 +893,9 @@ class _SeanceTicketState extends State<SeanceTicket> {
           painter: _Grain(seed,
               alpha: paper
                   ? AppHistoryLayout.perfectPaperGrainAlpha
-                  : AppHistoryLayout.perfectGrainAlpha)),
+                  : AppHistoryLayout.perfectGrainAlpha,
+              step: AppHistoryLayout.perfectGrainStep,
+              width: AppHistoryLayout.perfectGrainWidth)),
     );
   }
 
