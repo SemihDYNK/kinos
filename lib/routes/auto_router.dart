@@ -119,6 +119,10 @@ final List<AutoRoute> detailsRoutes = [
       path: 'genre',
       customRouteBuilder: mediaPageRoute),
   CustomRoute(
+      page: CollectionRoute.page,
+      path: 'collection',
+      customRouteBuilder: catalogPageRoute),
+  CustomRoute(
       page: LetterboxdWatchlistRoute.page,
       path: 'letterboxd-watchlist',
       customRouteBuilder: catalogPageRoute),

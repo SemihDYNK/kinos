@@ -1047,6 +1047,14 @@ abstract final class AppHistoryLayout {
   /// Le ticket de la bande, côté verso (1:2, comme les tickets de
   /// collection) ; [cut] : hauteur de la perforation de l'image partagée.
   static const ticketWidth = 256.0;
+
+  /// La page Collection : la largeur d'une case de la grille (6 à 8 colonnes
+  /// sur une fenêtre ordinaire), le paquet de séances lues à la fois et le
+  /// délai entre deux paquets, la largeur de la recherche.
+  static const collectionCell = 214.0;
+  static const collectionBatch = 40;
+  static const collectionBatchEvery = Duration(milliseconds: 700);
+  static const collectionSearchWidth = 280.0;
   static const ticketHeight = 512.0;
   static const cut = 330.0;
   static const radius = 16.0;

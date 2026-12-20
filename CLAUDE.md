@@ -191,6 +191,12 @@ série terminée, la « Fin de série » reprend les affiches des saisons côte 
 côte, avec la note de la série entière et un verso qui parle de la série.
 Ces tickets sont réunis sur la page de la série (« Fins de saison »).
 
+Collection (« Tout voir › » à côté de « Historique », `collection_screen.dart`) :
+tous les tickets du journal, pas seulement ceux de la période, en grille de 6 à
+8 colonnes. Filtres par matière (avec leur compte), 5/5, lieu et année,
+recherche par titre, tri par date, rareté ou note. Les séances se lisent par
+paquets (`collectionBatch`) pour ne pas interroger Seerr d'un coup.
+
 Sur la fiche d'un film ou d'un épisode déjà vu, « Vos séances » (piste A
 de `kinos-fiche-seances-maquette.html`, 18 décembre) : ses tickets sous le
 synopsis, avant la distribution ; revu, une pile qui s'étale au survol ou

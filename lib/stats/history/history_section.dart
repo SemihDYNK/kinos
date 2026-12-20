@@ -1,6 +1,7 @@
 import 'dart:io' show File;
 import 'dart:math' as math;
 
+import 'package:auto_route/auto_route.dart';
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +20,7 @@ import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/ratings/kinos_ratings.dart';
+import 'package:kinos/routes/auto_router.gr.dart' show CollectionRoute;
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/palette_service.dart' show MeshZone;
 import 'package:kinos/widgets/shared/frosted_surface.dart';
@@ -99,13 +101,28 @@ List<ImageData> _distinct(Iterable<ImageData?> images) {
   ];
 }
 
-/// Lit, pour [seance], la fiche Jellyfin ([items], sinon demandée), la
-/// fiche TMDB d'un film vu hors de la maison (sortie en salle, affiche),
-/// puis la teinte de l'image.
-/// Devant le chemin d'une affiche choisie sur le disque, dans la clé retenue.
-const ownPosterPrefix = 'file:';
+/// Ce que la fiche du film (Jellyfin, TMDB) et celle de la série disent
+/// d'une séance : son lieu et sa matière une fois tout connu. Sans image ni
+/// teinte, donc assez léger pour toute la collection.
+class _SeanceFacts {
+  const _SeanceFacts(
+      {required this.item,
+      required this.film,
+      required this.seriesId,
+      required this.ends,
+      required this.end,
+      required this.isFinale,
+      required this.resolved});
+  final ItemBaseModel? item;
+  final SeanceFilm? film;
+  final String? seriesId;
+  final SeriesEnds? ends;
+  final SeasonEnd? end;
+  final bool isFinale;
+  final Seance resolved;
+}
 
-SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
+_SeanceFacts _watchSeanceFacts(WidgetRef ref, Seance seance,
     {required Map<String, ItemBaseModel> items,
     required Map<String, SeanceVenue> chosen,
     bool allImages = false}) {
@@ -170,6 +187,44 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
       release: film?.release,
       runtimeMinutes: film?.runtime,
       clearSpecial: special == null);
+  return _SeanceFacts(
+      item: item,
+      film: film,
+      seriesId: seriesId,
+      ends: ends,
+      end: end,
+      isFinale: isFinale,
+      resolved: resolved);
+}
+
+/// La séance telle que son ticket la montrera : lieu et matière affinés par
+/// la sortie en salle et la fin de la série. Sans image ni teinte.
+Seance watchResolvedSeance(WidgetRef ref, Seance seance,
+        {required Map<String, ItemBaseModel> items,
+        required Map<String, SeanceVenue> chosen}) =>
+    _watchSeanceFacts(ref, seance, items: items, chosen: chosen).resolved;
+
+/// Lit, pour [seance], la fiche Jellyfin ([items], sinon demandée), la
+/// fiche TMDB d'un film vu hors de la maison (sortie en salle, affiche),
+/// puis la teinte de l'image.
+/// Devant le chemin d'une affiche choisie sur le disque, dans la clé retenue.
+const ownPosterPrefix = 'file:';
+
+SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
+    {required Map<String, ItemBaseModel> items,
+    required Map<String, SeanceVenue> chosen,
+    bool allImages = false}) {
+  final facts = _watchSeanceFacts(ref, seance,
+      items: items, chosen: chosen, allImages: allImages);
+  final event = seance.event;
+  final id = event.jellyfinId;
+  final item = facts.item;
+  final film = facts.film;
+  final seriesId = facts.seriesId;
+  final ends = facts.ends;
+  final end = facts.end;
+  final isFinale = facts.isFinale;
+  final resolved = facts.resolved;
   ImageData? tmdb(String? path) =>
       path == null ? null : ImageData(path: path, key: path);
   // Toutes les images au choix (partage) : par Jellyfin pour un film de la
@@ -521,12 +576,19 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
                     runSpacing: AppSpacing.xxs,
                     children: [
                       for (final f in HistoryFilter.values)
-                        _FilterChip(f.label,
+                        HistoryFilterChip(f.label,
                             selected: _filter == f,
                             onTap: () => setState(() => _filter = f)),
                     ]),
               ],
             ),
+          ),
+          // Tous les tickets, pas seulement ceux de la période.
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.sm),
+            child: HistoryFilterChip('Tout voir ›',
+                selected: false,
+                onTap: () => context.router.push(const CollectionRoute())),
           ),
           // Relire son journal Letterboxd tout de suite : un film vu au
           // cinéma et noté en sortant de la salle a son ticket sans
@@ -1008,8 +1070,9 @@ class _RefreshChip extends StatelessWidget {
       );
 }
 
-class _FilterChip extends StatelessWidget {
-  const _FilterChip(this.label, {required this.selected, required this.onTap});
+class HistoryFilterChip extends StatelessWidget {
+  const HistoryFilterChip(this.label,
+      {required this.selected, required this.onTap, super.key});
   final String label;
   final bool selected;
   final VoidCallback onTap;

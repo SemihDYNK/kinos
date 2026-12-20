@@ -44,7 +44,7 @@ final viewingEventsProvider =
 /// Les fiches Jellyfin de tous les films du journal (affiches, images de
 /// fond), demandées une fois à l'ouverture de la page par paquets de
 /// cent : changer d'année ne déclenche plus aucune requête.
-final _statsItemsProvider = FutureProvider.autoDispose
+final statsItemsProvider = FutureProvider.autoDispose
     .family<List<ItemBaseModel>, String>((ref, key) async {
   if (key.isEmpty) return const [];
   final ids = key.split(',');
@@ -242,7 +242,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               ..sort())
             .join(',');
     final posters =
-        ref.watch(_statsItemsProvider(allIds)).valueOrNull ?? const [];
+        ref.watch(statsItemsProvider(allIds)).valueOrNull ?? const [];
     final byId = {for (final p in posters) p.id: p};
     if (posters.isNotEmpty && events != null) _warm(events, ratings, byId);
     final bannerItem =

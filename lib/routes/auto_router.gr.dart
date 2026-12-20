@@ -74,6 +74,7 @@ import 'package:kinos/upcoming/upcoming_screen.dart' as _i55;
 import 'package:kinos/upcoming/entity/entity_screen.dart' as _i56;
 import 'package:kinos/stats/stats_screen.dart' as _i57;
 import 'package:kinos/stats/wrapped/wrapped_screen.dart' as _i58;
+import 'package:kinos/stats/history/collection_screen.dart' as _i59;
 
 /// generated route for
 /// [_i1.AboutSettingsPage]
@@ -735,6 +736,22 @@ class HomeRoute extends _i37.PageRouteInfo<void> {
     name,
     builder: (data) {
       return const _i21.HomeScreen();
+    },
+  );
+}
+
+/// generated route for
+/// [_i59.CollectionScreen]
+class CollectionRoute extends _i37.PageRouteInfo<void> {
+  const CollectionRoute({List<_i37.PageRouteInfo>? children})
+      : super(CollectionRoute.name, initialChildren: children);
+
+  static const String name = 'CollectionRoute';
+
+  static _i37.PageInfo page = _i37.PageInfo(
+    name,
+    builder: (data) {
+      return const _i59.CollectionScreen();
     },
   );
 }
