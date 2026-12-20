@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,7 +24,8 @@ import '../wrapped/wrapped_export.dart'
     show kinosPicturesDirectory, openWrappedDirectory, renderOffscreen;
 import 'history_model.dart';
 import 'history_providers.dart';
-import 'history_section.dart' show SeanceVisual, watchSeanceVisual;
+import 'history_section.dart'
+    show SeanceVisual, ownPosterPrefix, watchSeanceVisual;
 import 'clipboard_image.dart';
 import 'history_ticket.dart';
 
@@ -706,11 +708,31 @@ class _SharePageState extends ConsumerState<_SharePage> {
     _remember?.cancel();
     _remember = Timer(AppDurations.pageSwap, () async {
       await store?.set(id, (
-        poster: index == 0 || index >= keys.length ? null : keys[index],
+        poster: index >= keys.length ||
+                (index == 0 && !keys[0].startsWith(ownPosterPrefix))
+            ? null
+            : keys[index],
         frame: frame,
       ));
       if (mounted) ref.invalidate(seanceLooksProvider);
     });
+  }
+
+  /// Une affiche à soi : un fichier du disque, retenu pour la séance comme
+  /// n'importe quelle affiche choisie.
+  Future<void> _ownPoster() async {
+    final picked = await FilePicker.platform.pickFiles(type: FileType.image);
+    final path = picked?.files.firstOrNull?.path;
+    if (path == null || !mounted) return;
+    final id = _seance.id;
+    final visual = _visual;
+    await ref.read(seanceLookStoreProvider)?.set(id, (
+      poster: '$ownPosterPrefix$path',
+      frame: _frame[id] ?? visual?.frame ?? Alignment.center,
+    ));
+    if (!mounted) return;
+    setState(() => _poster.remove(id));
+    ref.invalidate(seanceLooksProvider);
   }
 
   List<ImageProvider> _posterChoices(SeanceVisual visual) =>
@@ -725,9 +747,9 @@ class _SharePageState extends ConsumerState<_SharePage> {
   /// Les groupes de vignettes dépliés (« Voir plus »).
   final _expanded = <String>{};
 
-  /// Les vignettes : les [AppHistoryLayout.thumbRows] premières lignes, le
-  /// reste derrière « Voir plus ». Celle qui est choisie reste toujours
-  /// visible.
+  /// Les vignettes : celle qui est choisie en premier, puis les autres ;
+  /// les [AppHistoryLayout.thumbRows] premières lignes, le reste derrière
+  /// « Voir plus ».
   Widget _thumbGrid(List<ImageProvider> images, int selected,
       ValueChanged<int> onPick, double aspect, String group) {
     const gap = AppSpacing.xs;
@@ -736,15 +758,19 @@ class _SharePageState extends ConsumerState<_SharePage> {
       final perRow = math.max(1, ((c.maxWidth + gap) / (width + gap)).floor());
       final base = AppHistoryLayout.thumbRows * perRow;
       final all = _expanded.contains(group);
-      final shown = all
-          ? images.length
-          : math.min(images.length,
-              math.max(base, ((selected + 1) / perRow).ceil() * perRow));
+      final shown = all ? images.length : math.min(images.length, base);
+      // Le choix passe devant : même loin dans la liste, on le retrouve
+      // sans déplier.
+      final order = [
+        if (selected >= 0 && selected < images.length) selected,
+        for (var i = 0; i < images.length; i++)
+          if (i != selected) i,
+      ];
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(spacing: gap, runSpacing: gap, children: [
-          for (final (i, image) in images.take(shown).indexed)
+          for (final i in order.take(shown))
             _Thumb(
-                image: image,
+                image: images[i],
                 aspect: aspect,
                 selected: i == selected,
                 onTap: () => setState(() => onPick(i))),
@@ -843,8 +869,11 @@ class _SharePageState extends ConsumerState<_SharePage> {
   /// La séance avec les réglages de cette page par-dessus ce que retient
   /// la base : la citation et le format se voient à l'instant.
   Seance _drafted(Seance s) {
+    // Le lieu corrigé ici (ou ailleurs) passe devant celui de l'ouverture.
+    final venue = ref.read(seanceVenuesProvider).valueOrNull?[s.event.key];
+    final placed = venue == null ? s : s.copyWith(venue: venue);
     final withQuote =
-        _quote[s.id] == null ? s : s.copyWith(quote: _quote[s.id]);
+        _quote[s.id] == null ? placed : placed.copyWith(quote: _quote[s.id]);
     if (!_format.containsKey(s.id)) return withQuote;
     final format = _format[s.id];
     return format == null
@@ -873,6 +902,13 @@ class _SharePageState extends ConsumerState<_SharePage> {
     _keepQuote();
   }
 
+  /// Corrige le lieu de la séance : la matière suit (un jour de sortie
+  /// n'existe qu'au cinéma). Retenu pour ce ticket, partout.
+  Future<void> _setVenue(SeanceVenue venue) async {
+    await ref.read(seanceVenueStoreProvider)?.set(_seance.id, venue);
+    if (mounted) ref.invalidate(seanceVenuesProvider);
+  }
+
   Future<void> _setFormat(SeanceFormat? format) async {
     final id = _seance.id;
     setState(() => _format[id] = format);
@@ -884,6 +920,7 @@ class _SharePageState extends ConsumerState<_SharePage> {
     final next = _index + delta;
     if (next < 0 || next >= widget.seances.length) return;
     setState(() {
+      _expanded.clear();
       _index = next;
       _direction = delta.sign;
       _savedIn = null;
@@ -1559,6 +1596,13 @@ class _SharePageState extends ConsumerState<_SharePage> {
                         style: AppTypography.meta
                             .copyWith(color: AppColors.textSecondary)),
                   ),
+                const SizedBox(height: AppSpacing.xs),
+                Align(
+                    alignment: Alignment.centerLeft,
+                    child: _Toggle('Mon affiche…',
+                        value: visual.posterKey?.startsWith(ownPosterPrefix) ??
+                            false,
+                        onChanged: (_) => _ownPoster())),
                 const SizedBox(height: AppSpacing.lg),
                 _heading('CADRAGE · OU GLISSEZ L\'AFFICHE'),
                 slider(
@@ -1621,6 +1665,22 @@ class _SharePageState extends ConsumerState<_SharePage> {
                       group: 'backdrops'),
                 ],
               ],
+              const SizedBox(height: AppSpacing.lg),
+              _heading('LIEU DE LA SÉANCE'),
+              Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    for (final v in SeanceVenue.values)
+                      _Toggle(
+                          switch (v) {
+                            SeanceVenue.home => 'À la maison',
+                            SeanceVenue.cinema => 'Au cinéma',
+                            SeanceVenue.elsewhere => 'Ailleurs',
+                          },
+                          value: s.venue == v,
+                          onChanged: (_) => _setVenue(v)),
+                  ]),
               if (s.venue == SeanceVenue.cinema) ...[
                 const SizedBox(height: AppSpacing.lg),
                 _heading('FORMAT DE PROJECTION'),
