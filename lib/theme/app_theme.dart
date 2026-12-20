@@ -1294,7 +1294,11 @@ abstract final class AppHistoryLayout {
   static const storyMinCut = .3;
 
   /// Le partage : combien d'affiches et d'images de fond proposer.
-  static const remoteImages = 12;
+  static const remoteImages = 150;
+
+  /// Les lignes de vignettes montrées d'emblée au partage ; le reste
+  /// derrière « Voir plus ».
+  static const thumbRows = 4;
 
   /// Le recadrage : l'affiche suit le pointeur (un glissé de toute la
   /// fenêtre la fait aller d'un bord à l'autre), et la colonne des libellés

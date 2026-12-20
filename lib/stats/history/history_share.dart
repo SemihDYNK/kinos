@@ -709,13 +709,51 @@ class _SharePageState extends ConsumerState<_SharePage> {
           if (u.paragraph == 0) i
       };
 
+  /// Les groupes de vignettes dépliés (« Voir plus »).
+  final _expanded = <String>{};
+
+  /// Les vignettes : les [AppHistoryLayout.thumbRows] premières lignes, le
+  /// reste derrière « Voir plus ». Celle qui est choisie reste toujours
+  /// visible.
+  Widget _thumbGrid(List<ImageProvider> images, int selected,
+      ValueChanged<int> onPick, double aspect, String group) {
+    const gap = AppSpacing.xs;
+    final width = AppHistoryLayout.thumbHeight * aspect;
+    return LayoutBuilder(builder: (context, c) {
+      final perRow = math.max(1, ((c.maxWidth + gap) / (width + gap)).floor());
+      final base = AppHistoryLayout.thumbRows * perRow;
+      final all = _expanded.contains(group);
+      final shown = all
+          ? images.length
+          : math.min(images.length,
+              math.max(base, ((selected + 1) / perRow).ceil() * perRow));
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: gap, runSpacing: gap, children: [
+          for (final (i, image) in images.take(shown).indexed)
+            _Thumb(
+                image: image,
+                aspect: aspect,
+                selected: i == selected,
+                onTap: () => setState(() => onPick(i))),
+        ]),
+        if (images.length > base)
+          TextButton(
+              onPressed: () => setState(
+                  () => all ? _expanded.remove(group) : _expanded.add(group)),
+              child: Text(
+                  all ? 'Voir moins' : 'Voir plus (${images.length - shown})')),
+      ]);
+    });
+  }
+
   /// Le ticket d'une fin de saison ou de série : on choisit l'affiche de
   /// chaque saison (pas de cadrage : l'affiche de la saison est en plein
   /// cadre). Le choix est retenu par saison, pour son ticket et pour la fin
   /// de la série.
   List<Widget> _seasonPanel(
       SeanceVisual visual,
-      Widget Function(List<ImageProvider>, int, ValueChanged<int>, double)
+      Widget Function(List<ImageProvider>, int, ValueChanged<int>, double,
+              {String group})
           thumbs) {
     final seasons = visual.seasonChoices.keys.toList()..sort();
     final n = seasons.contains(_seasonEdit[_seance.id])
@@ -737,7 +775,8 @@ class _SharePageState extends ConsumerState<_SharePage> {
         const SizedBox(height: AppSpacing.sm),
       ],
       thumbs([for (final c in choices) c.imageProvider], selected,
-          (i) => _pickSeason(visual, n, choices, i), 2 / 3),
+          (i) => _pickSeason(visual, n, choices, i), 2 / 3,
+          group: 'season'),
       if (choices.length <= 1)
         Padding(
           padding: const EdgeInsets.only(top: AppSpacing.xxs),
@@ -1355,15 +1394,9 @@ class _SharePageState extends ConsumerState<_SharePage> {
     final frame = _frameOf(visual);
     final choices = _posterChoices(visual);
     Widget thumbs(List<ImageProvider> images, int selected,
-            ValueChanged<int> onPick, double aspect) =>
-        Wrap(spacing: AppSpacing.xs, runSpacing: AppSpacing.xs, children: [
-          for (final (i, image) in images.indexed)
-            _Thumb(
-                image: image,
-                aspect: aspect,
-                selected: i == selected,
-                onTap: () => setState(() => onPick(i))),
-        ]);
+            ValueChanged<int> onPick, double aspect,
+            {String group = 'posters'}) =>
+        _thumbGrid(images, selected, onPick, aspect, group);
     Widget slider(String label, double value, ValueChanged<double> onChanged,
             {String Function(double)? describe}) =>
         Row(children: [
@@ -1463,7 +1496,8 @@ class _SharePageState extends ConsumerState<_SharePage> {
                     visual.backdrops.length > 1) ...[
                   const SizedBox(height: AppSpacing.sm),
                   thumbs(visual.backdrops, backdrop,
-                      (i) => _backdrop[_seance.id] = i, 16 / 9),
+                      (i) => _backdrop[_seance.id] = i, 16 / 9,
+                      group: 'backdrops'),
                 ],
               ],
               const SizedBox(height: AppSpacing.lg),
@@ -1599,7 +1633,11 @@ class _Thumb extends StatelessWidget {
               borderRadius: AppRadii.controlBorder,
               child: Opacity(
                   opacity: selected ? 1 : .6,
-                  child: Image(image: image, fit: BoxFit.cover)),
+                  child: Image(
+                      image: ResizeImage(image,
+                          width: (AppHistoryLayout.thumbHeight * aspect * 2)
+                              .round()),
+                      fit: BoxFit.cover)),
             ),
           ),
         ),
