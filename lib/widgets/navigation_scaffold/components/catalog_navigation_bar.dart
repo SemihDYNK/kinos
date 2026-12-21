@@ -68,6 +68,7 @@ class CatalogNavigationBar extends ConsumerWidget {
           route == SeerrSearchRoute.name ||
           route == GenrePageRoute.name ||
           route == UpcomingRoute.name ||
+          route == CollectionRoute.name ||
           route == StatsRoute.name)
         child
       else if ({

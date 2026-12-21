@@ -118,6 +118,9 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
     final text = Theme.of(context).textTheme;
     final padding = AdaptiveLayout.adaptivePadding(context,
         horizontalPadding: AppSpacing.screenPadding);
+    // Plein cadre sous la capsule du haut : la page se range elle-même.
+    final top =
+        MediaQuery.paddingOf(context).top + AppTopNavigation.contentInset;
     final events = ref.watch(viewingEventsProvider).valueOrNull;
     final allIds = events == null
         ? ''
@@ -211,9 +214,10 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
           backgroundColor: AppColors.background,
           body: ScrollPinnedBackButton(
             restLeft: padding.left,
+            restTop: top + AppSpacing.xl,
             child: CustomScrollView(slivers: [
               SliverPadding(
-                padding: padding.copyWith(top: AppSpacing.xl),
+                padding: padding.copyWith(top: top + AppSpacing.xl),
                 sliver: SliverToBoxAdapter(
                   child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
