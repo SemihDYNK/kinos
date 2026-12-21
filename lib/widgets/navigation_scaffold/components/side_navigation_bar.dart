@@ -1,4 +1,6 @@
 import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/profiles/servers/server_selector.dart';
+import 'package:kinos/profiles/servers/server_switcher.dart';
 import 'package:kinos/theme/app_icons.dart';
 import 'package:kinos/upcoming/upcoming_providers.dart';
 import 'package:kinos/upcoming/upcoming_strings.dart';
@@ -109,6 +111,8 @@ class SideNavigationRail extends ConsumerWidget {
         ref.watch(arrCredentialsProvider(service)).valueOrNull?.isConfigured ??
         false);
     final user = ref.watch(profileUserProvider);
+    final severalServers = ref.watch(currentProfileProvider
+        .select((profile) => (profile?.servers.length ?? 1) > 1));
 
     final destinations = _railDestinations(
       context: context,
@@ -125,9 +129,9 @@ class SideNavigationRail extends ConsumerWidget {
     // navBarNode doit toujours pouvoir reprendre le focus : rattaché à
     // l'item actif, ou au premier par défaut si aucun ne correspond à la
     // route courante (ex. réglages, panneau de contrôle hors "Gestion").
-    final navBarNodeIndex = destinations
-        .indexWhere((d) => d.selected)
-        .clamp(0, destinations.length - 1);
+    // Aucun pendant un changement de serveur : les médiathèques arrivent.
+    final selectedIndex = destinations.indexWhere((d) => d.selected);
+    final navBarNodeIndex = selectedIndex < 0 ? 0 : selectedIndex;
 
     return TweenAnimationBuilder<double>(
       tween: Tween(end: expanded ? 1 : 0),
@@ -235,6 +239,8 @@ class SideNavigationRail extends ConsumerWidget {
                                                   )),
                                                 ),
                                               ),
+                                              if (severalServers)
+                                                _ServerRow(expansion: progress),
                                               Padding(
                                                 padding:
                                                     const EdgeInsets.symmetric(
@@ -695,6 +701,42 @@ class _HoverVeilState extends State<_HoverVeil> {
           widget.child,
         ]),
       );
+}
+
+/// Le serveur ouvert, quand le profil en a plusieurs : son menu en change.
+class _ServerRow extends ConsumerWidget {
+  const _ServerRow({required this.expansion});
+  final double expansion;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final opening = ref.watch(serverSwitcherProvider);
+    final label = (opening ?? ref.watch(openServerProvider))?.label ?? '';
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
+      child: _RailHint(
+        message: 'Serveur : $label',
+        child: Semantics(
+          button: true,
+          label: 'Serveur : $label',
+          child: Builder(
+            builder: (context) => FocusRing(
+              borderRadius: AppNavigation.railPill,
+              hoverOutline: false,
+              onActivate: () => showServerMenu(context, ref),
+              child: _RailRow(
+                icon: AppIcons.servers,
+                label: label,
+                selected: false,
+                expansion: expansion,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ProfileRow extends StatelessWidget {

@@ -14,7 +14,6 @@ import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart' as enums;
-import 'package:kinos/models/seerr_credentials_model.dart';
 import 'package:kinos/providers/connectivity_provider.dart';
 import 'package:kinos/providers/cultures_provider.dart';
 import 'package:kinos/providers/home_preferences_provider.dart';
@@ -24,6 +23,8 @@ import 'package:kinos/providers/seerr_user_provider.dart';
 import 'package:kinos/profiles/profile_photo_dialog.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/server_linker.dart';
+import 'package:kinos/profiles/servers/servers_screen.dart';
+import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/update_notifications_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -32,7 +33,7 @@ import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/screens/settings/settings_scaffold.dart';
 import 'package:kinos/screens/settings/widgets/home_preferences_editors.dart';
 import 'package:kinos/screens/settings/widgets/password_reset_dialog.dart';
-import 'package:kinos/screens/settings/widgets/seerr_connection_dialog.dart';
+import 'package:kinos/screens/settings/widgets/seerr_settings_tile.dart';
 import 'package:kinos/screens/settings/widgets/tmdb_key_dialog.dart';
 import 'package:kinos/services/tmdb_key_store.dart';
 import 'package:kinos/screens/settings/widgets/settings_label_divider.dart';
@@ -59,25 +60,6 @@ class ProfileSettingsPage extends ConsumerStatefulWidget {
 
 class _UserSettingsPageState extends ConsumerState<ProfileSettingsPage> with WidgetsBindingObserver {
   bool? enabledBatteryOptimization;
-
-  String _seerrStatusLabel(
-    BuildContext context,
-    SeerrCredentialsModel? credentials,
-    SeerrUserModel? seerrUser,
-  ) {
-    if (credentials == null || credentials.serverUrl.isEmpty) return context.localized.seerrNotConfigured;
-
-    if (credentials.sessionCookie.isNotEmpty || credentials.apiKey.isNotEmpty) {
-      if (seerrUser == null) {
-        return context.localized.seerrLoadingUser;
-      }
-      final displayName =
-          seerrUser.displayName ?? seerrUser.username ?? seerrUser.email ?? context.localized.seerrUnknownUser;
-      return context.localized.loggedInAs(displayName);
-    }
-
-    return context.localized.none;
-  }
 
   @override
   void initState() {
@@ -118,6 +100,7 @@ class _UserSettingsPageState extends ConsumerState<ProfileSettingsPage> with Wid
   Widget build(BuildContext context) {
     final user = ref.watch(userProvider);
     final profile = ref.watch(currentProfileProvider);
+    final servers = profile?.servers.length ?? 1;
     final serverName = user?.credentials.serverName ?? '';
     final seerrUser = ref.watch(seerrUserProvider);
     final cultures = ref.watch(culturesProvider);
@@ -146,6 +129,13 @@ class _UserSettingsPageState extends ConsumerState<ProfileSettingsPage> with Wid
               label: const Text('Photo de profil'),
               subLabel: Text(profile?.name ?? user?.name ?? ""),
               onTap: () => showProfilePhotoDialog(context),
+            ),
+            SettingsListTile(
+              label: const Text(serversTitle),
+              subLabel: Text(servers > 1
+                  ? '$servers serveurs reliés à votre profil'
+                  : 'Reliez le serveur d\'un ami à votre profil'),
+              onTap: () => context.router.push(const ServersRoute()),
             ),
             SettingsListTile(
               label: Text(context.localized.settingSecurityApplockTitle),
@@ -293,11 +283,8 @@ class _UserSettingsPageState extends ConsumerState<ProfileSettingsPage> with Wid
           context,
           const SettingsLabelDivider(label: "Seerr"),
           [
-            SettingsListTile(
-              label: Text(context.localized.seerr),
-              subLabel: Text(_seerrStatusLabel(context, user?.seerrCredentials, seerrUser)),
-              onTap: () => showSeerrConnectionDialog(context),
-            ),
+            // Avec plusieurs serveurs, il est sur leur page.
+            if (servers < 2) const SeerrSettingsTile(),
             if (seerrUser?.canManageRequests ?? false)
               SettingsListTileCheckbox(
                 label: Text(context.localized.seerrRequestNotifications),

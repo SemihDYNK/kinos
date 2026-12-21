@@ -12,6 +12,7 @@ abstract final class AppIcons {
   static const upcomingSelected = CupertinoIcons.calendar_today;
   static const activity = CupertinoIcons.chart_bar;
   static const activitySelected = CupertinoIcons.chart_bar_fill;
+  static const servers = CupertinoIcons.square_stack_3d_up;
   static const settings = CupertinoIcons.gear_alt;
   static const favourite = CupertinoIcons.heart;
   static const favouriteSelected = CupertinoIcons.heart_fill;

@@ -333,11 +333,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           onPressed: () => Navigator.pop(context),
                           child: Text(context.localized.cancel),
                         ),
-                        FilledButton(
-                          style: FilledButton.styleFrom(
-                            foregroundColor: AppColors.textPrimary,
-                            backgroundColor: AppColors.error,
-                          ),
+                        OutlinedButton(
+                          style: const ButtonStyle(
+                              foregroundColor:
+                                  WidgetStatePropertyAll(AppColors.error)),
                           onPressed: () async {
                             await ref.read(serverLinkerProvider).signOutProfile();
                             if (context.mounted) {

@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/models/settings/client_settings_model.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
 import 'package:kinos/onboarding/onboarding_strings.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/profiles/servers/servers_screen.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/screens/settings/widgets/settings_owner_header.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -85,6 +87,9 @@ List<SettingsSearchEntry> settingsSearchEntries(
       .watch(videoPlayerSettingsProvider.select((value) => value.wantedPlayer));
   final upcoming = ref.watch(upcomingProvider.select((s) => s.enabled));
   final seerr = user?.seerrCredentials?.isConfigured ?? false;
+  final servers = ref.watch(
+      currentProfileProvider.select((profile) => profile?.servers.length ?? 1));
+  const seerrWords = 'demandes overseerr jellyseerr';
 
   List<SettingsSearchEntry> page(
           String title, PageRouteInfo route, List<(String, String)> rows) =>
@@ -152,12 +157,13 @@ List<SettingsSearchEntry> settingsSearchEntries(
     ]),
     ...page(l10n.settingsProfileTitle, const ProfileSettingsRoute(), [
       ('Photo de profil', 'avatar image'),
+      (serversTitle, 'jellyfin ajouter relier ami'),
       (l10n.settingSecurityApplockTitle, l10n.settingsSecurity),
       (l10n.password, l10n.settingsSecurity),
       (l10n.settingsProfileSubtitleLanguage, l10n.subtitles),
       (l10n.settingsProfileSubtitleMode, l10n.subtitles),
       ('Préférence de piste audio', 'langue'),
-      (l10n.seerr, 'demandes overseerr jellyseerr'),
+      if (servers < 2) (l10n.seerr, seerrWords),
       if (seerr) ...[
         (UpcomingStrings.settingsTitle, UpcomingStrings.settingsDesc),
         if (upcoming) (UpcomingStrings.regionTitle, 'pays'),
@@ -169,6 +175,10 @@ List<SettingsSearchEntry> settingsSearchEntries(
       (OnboardingStrings.replay, OnboardingStrings.replayHint),
       (l10n.settingsLocalUrlTitle, 'adresse serveur réseau'),
       (accountIncognitoLabel, l10n.incognitoModeDesc),
+    ]),
+    ...page(serversTitle, const ServersRoute(), [
+      ('Ajouter un serveur', 'jellyfin relier ami'),
+      if (servers > 1) (l10n.seerr, seerrWords),
     ]),
     ...page(l10n.settingsPlayerTitle, const PlayerSettingsRoute(), [
       (l10n.videoScaling, 'format image'),

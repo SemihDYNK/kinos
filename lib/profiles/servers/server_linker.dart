@@ -39,6 +39,14 @@ final serverAddressProvider = Provider<Future<String> Function(String)>((ref) =>
     (typed) async =>
         (await probeAndNormalizeUrl(typed.trim(), probeJellyfinUrl)).url);
 
+/// Un serveur trouvé, ou pourquoi il ne peut pas être ajouté.
+typedef FoundServer = ({
+  String address,
+  String serverId,
+  String serverName,
+  LinkFailure? failure
+});
+
 final serverLinkerProvider = Provider(ServerLinker.new);
 
 /// Ajoute des serveurs au profil de la personne connectée, et les retire.
@@ -50,6 +58,45 @@ class ServerLinker {
 
   SharedUtility get _accounts => ref.read(sharedUtilityProvider);
 
+  /// Le serveur derrière l'adresse [url], avant de demander un mot de passe.
+  Future<FoundServer> find(String url) async {
+    FoundServer failed(LinkFailure failure) =>
+        (address: url, serverId: '', serverName: '', failure: failure);
+    try {
+      final address = await ref.read(serverAddressProvider)(url);
+      // Un client à lui, sans jeton : `jellyApiProvider` enverrait au nouveau
+      // serveur celui du serveur ouvert.
+      final response = await ref
+          .read(accountApiProvider)(AccountModel(
+              name: '',
+              id: '',
+              avatar: '',
+              lastUsed: DateTime.now(),
+              credentials: CredentialsModel.createNewCredentials()
+                  .copyWith(url: address)))
+          .systemInfoPublicGet()
+          .timeout(_limit);
+      final info = response.body;
+      final id = info?.id ?? '';
+      if (!response.isSuccessful || id.isEmpty) {
+        return failed(LinkFailure.unreachable);
+      }
+      final known = ref.read(currentProfileProvider)?.servers ?? const [];
+      if (known.any((s) => s.serverId == id)) {
+        return failed(LinkFailure.alreadyLinked);
+      }
+      return (
+        address: address,
+        serverId: id,
+        serverName: info?.serverName ?? '',
+        failure: null
+      );
+    } catch (error) {
+      _log.info('Serveur à ajouter injoignable (${error.runtimeType})');
+      return failed(LinkFailure.unreachable);
+    }
+  }
+
   /// Relie le compte [userName] du serveur [url] au profil ouvert. Null si
   /// c'est fait. Le serveur ouvert ne change pas.
   Future<LinkFailure?> link(
@@ -60,32 +107,14 @@ class ServerLinker {
     final profile = ref.read(currentProfileProvider);
     if (active == null || profile == null) return LinkFailure.notSaved;
 
-    final String address;
-    final PublicSystemInfo info;
-    // Un client à lui : `jellyApiProvider` enverrait au nouveau serveur le
-    // jeton du serveur ouvert.
-    var credentials = CredentialsModel.createNewCredentials();
+    final found = await find(url);
+    if (found.failure case final failure?) return failure;
+    final (:address, :serverId, :serverName, failure: _) = found;
+    var credentials =
+        CredentialsModel.createNewCredentials().copyWith(url: address);
     JellyfinOpenApi client(CredentialsModel credentials) =>
         ref.read(accountApiProvider)(
             active.copyWith(credentials: credentials, seerrCredentials: null));
-    try {
-      address = await ref.read(serverAddressProvider)(url);
-      credentials = credentials.copyWith(url: address);
-      final response =
-          await client(credentials).systemInfoPublicGet().timeout(_limit);
-      final body = response.body;
-      if (!response.isSuccessful || (body?.id ?? '').isEmpty) {
-        return LinkFailure.unreachable;
-      }
-      info = body!;
-    } catch (error) {
-      _log.info('Serveur à ajouter injoignable (${error.runtimeType})');
-      return LinkFailure.unreachable;
-    }
-    final serverId = info.id!;
-    if (profile.servers.any((s) => s.serverId == serverId)) {
-      return LinkFailure.alreadyLinked;
-    }
 
     final AuthenticationResult session;
     try {
@@ -110,7 +139,7 @@ class ServerLinker {
     credentials = credentials.copyWith(
         token: session.accessToken!,
         serverId: serverId,
-        serverName: info.serverName ?? '');
+        serverName: serverName);
     final userId = session.user!.id!;
     final account = AccountModel(
         name: session.user!.name ?? userName,

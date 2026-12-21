@@ -75,6 +75,7 @@ import 'package:kinos/upcoming/entity/entity_screen.dart' as _i56;
 import 'package:kinos/stats/stats_screen.dart' as _i57;
 import 'package:kinos/stats/wrapped/wrapped_screen.dart' as _i58;
 import 'package:kinos/stats/history/collection_screen.dart' as _i59;
+import 'package:kinos/profiles/servers/servers_screen.dart' as _i60;
 
 /// generated route for
 /// [_i1.AboutSettingsPage]
@@ -1602,4 +1603,20 @@ class YearWrappedRouteArgs {
   String toString() {
     return 'YearWrappedRouteArgs{year: $year, key: $key}';
   }
+}
+
+/// generated route for
+/// [_i60.ServersScreen]
+class ServersRoute extends _i37.PageRouteInfo<void> {
+  const ServersRoute({List<_i37.PageRouteInfo>? children})
+      : super(ServersRoute.name, initialChildren: children);
+
+  static const String name = 'ServersRoute';
+
+  static _i37.PageInfo page = _i37.PageInfo(
+    name,
+    builder: (data) {
+      return const _i60.ServersScreen();
+    },
+  );
 }

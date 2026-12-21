@@ -29,6 +29,8 @@ class LoginServerStep extends StatelessWidget {
     this.selectedAddress,
     this.errorMessage,
     this.allowDiscovery = true,
+    this.showHeader = true,
+    this.addLabel,
     super.key,
   });
 
@@ -43,6 +45,12 @@ class LoginServerStep extends StatelessWidget {
   final String? selectedAddress;
   final String? errorMessage;
   final bool allowDiscovery;
+
+  /// Faux dans une fenêtre, qui porte déjà son titre.
+  final bool showHeader;
+
+  /// Le bouton qui demande une adresse, s'il ne dit pas « Ajouter ».
+  final String? addLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -74,12 +82,13 @@ class LoginServerStep extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
-        LoginStepHeader(
-          step: 1,
-          total: 2,
-          title: localized.loginServerStepTitle,
-          description: localized.loginServerStepDescription,
-        ),
+        if (showHeader)
+          LoginStepHeader(
+            step: 1,
+            total: 2,
+            title: localized.loginServerStepTitle,
+            description: localized.loginServerStepDescription,
+          ),
         if (errorMessage != null) ...[
           const SizedBox(height: AppSpacing.lg),
           LoginInlineError(errorMessage!),
@@ -128,7 +137,7 @@ class LoginServerStep extends StatelessWidget {
               key: const Key('login.addServer'),
               onPressed: connecting ? null : onAddServer,
               icon: const Icon(IconsaxPlusLinear.add),
-              label: Text(localized.addServer),
+              label: Text(addLabel ?? localized.addServer),
             ),
           ),
         ),

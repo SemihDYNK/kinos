@@ -155,6 +155,8 @@ final List<AutoRoute> _settingsChildren = [
       page: ClientSettingsRoute.page, path: 'client', maintainState: false),
   AutoRoute(page: HomeRowsSettingsRoute.page, path: 'home-rows'),
   AutoRoute(
+      page: ServersRoute.page, path: 'servers', maintainState: false),
+  AutoRoute(
       page: ProfileSettingsRoute.page, path: 'security', maintainState: false),
   AutoRoute(
       page: PlayerSettingsRoute.page, path: 'player', maintainState: false),
