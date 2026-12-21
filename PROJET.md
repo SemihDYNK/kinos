@@ -16,7 +16,7 @@ les versions publiées depuis v0.12.0 visent Windows et macOS. Périmètre : **f
 uniquement** — musique, Live TV, livres, photos, SyncPlay et contrôle à
 distance sont explicitement hors scope, bien que largement présents dans
 le code hérité d'amont (jamais retiré, juste jamais utilisé par ce fork).
-Un serveur, plusieurs profils utilisateurs.
+Plusieurs profils ; chacun peut relier plusieurs serveurs Jellyfin.
 
 Trois intégrations serveur composent l'app :
 - **Jellyfin** — le cœur : authentification, bibliothèque, lecture,
@@ -72,6 +72,38 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
 - Le lot découverte Seerr, non committé au 2026-10-08, a été intégré
   depuis (`1c0d0942` / `35216f93`). `AGENTS.md` est une copie de
   `CLAUDE.md`.
+
+## Pas encore publié : plusieurs serveurs par profil (21 décembre)
+
+Un profil Kinos relie plusieurs serveurs Jellyfin, un seul ouvert à la fois.
+Conception et plan : `docs/superpowers/specs/2026-12-21-profil-multi-serveurs-design.md`
+et `docs/superpowers/plans/2026-12-21-profil-multi-serveurs.md`. Testé avec de
+faux serveurs seulement ; l'essai sur un vrai deuxième serveur reste à faire.
+
+- **Profil** (`lib/profiles/servers/`) : `KinosProfile` et ses
+  `ProfileServer`. Le serveur d'origine a la clé vide : les données d'avant
+  gardent leur forme. Ajout, renommage et retrait par `ServerLinker`,
+  changement par `ServerSwitcher` (le film en cours est noté d'abord, 5 s au
+  plus). `ServerSession` et `onThisServer` arrêtent une tâche si le serveur
+  change en route.
+- **Écrans** : Réglages › Profil › Serveurs, sélecteur dans la barre latérale
+  dès deux serveurs, une tuile par profil à la connexion.
+- **Journal** : chaque séance retient ses serveurs. Les serveurs fermés sont
+  relus au plus toutes les 12 h (`OtherServersBackfill`). Une séance vue sur
+  deux serveurs à un jour près ne compte qu'une fois.
+- **Tickets depuis n'importe quel serveur** (`ServerItemResolver`) : le titre
+  est retrouvé ici par TMDB (film), ou par série, saison et numéro (épisode).
+  Affiche : celle d'ici, sinon celle du serveur d'origine, sinon TMDB. Absent
+  d'ici, « Ouvrir sur <serveur> » change de serveur puis ouvre la fiche
+  (`open_elsewhere.dart`).
+- **« Déjà vu »** (`lib/stats/seen_elsewhere.dart`) : pastille sur les films et
+  épisodes vus sur un autre serveur. Un film, ou une série dont un épisode a
+  été vu, n'est plus recommandé ; les films comptent dans les goûts.
+- **TMDB des séries** : demandé seulement à partir de deux serveurs. Les
+  épisodes déjà au journal le reçoivent à la première relecture de leur
+  serveur, y compris ceux notés par Kinos.
+- **Limite** : les tickets de fin de saison et de fin de série d'une série
+  absente du serveur ouvert y paraissent comme des tickets ordinaires.
 
 ## v0.25.3 (21 décembre)
 

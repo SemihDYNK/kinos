@@ -31,6 +31,12 @@ Letterboxd, AniList, clé TMDB) : `letterboxdScopeProvider` ou
 `currentProfileProvider`. Ce qui dépend d'un serveur va à son compte Jellyfin
 (bibliothèque, reprise, Seerr) : `userProvider`. Un identifiant Jellyfin ne vaut
 que sur son serveur : dans une donnée du profil, toujours par `localIdentity`.
+Pour ouvrir ou montrer un titre du journal, passer par
+`serverItemResolverProvider` (`server_item_resolver.dart`), qui le retrouve par
+TMDB sur le serveur ouvert : jamais `event.jellyfinId` directement. Un seul
+serveur est ouvert à la fois ; une tâche longue passe par `onThisServer`.
+« Déjà vu » sur un autre serveur est un affichage : l'état « vu » du serveur
+n'est jamais modifié pour autant.
 
 ## Contraintes techniques
 
@@ -264,7 +270,8 @@ l'image.
 Films et séries uniquement. Hors périmètre : musique, Live TV, livres,
 photos, SyncPlay, contrôle à distance.
 
-Un serveur, plusieurs profils utilisateurs.
+Plusieurs profils, et plusieurs serveurs Jellyfin par profil, un seul ouvert à
+la fois (21 décembre 2026, pas encore publié). Plex viendra ensuite.
 
 **Seerr (Overseerr/Jellyseerr)** est dans le périmètre : demander
 l'ajout d'un titre absent de la bibliothèque, suivre le statut d'une
@@ -358,6 +365,10 @@ Feuille de route, priorité validée le 29 octobre 2026 :
       hors ligne, synchronisation des épisodes marqués à la main
 - [x] Import Letterboxd : alimente le profil de goût, jamais les
       candidats recommandés
+- [ ] Plusieurs serveurs par profil : Jellyfin écrit et testé avec de faux
+      serveurs (21 décembre 2026) ; reste l'essai sur un vrai deuxième
+      serveur, puis Plex. Conception :
+      `docs/superpowers/specs/2026-12-21-profil-multi-serveurs-design.md`
 - [ ] Extension compagnon Jellyfin (marquage par lot, bibliothèque
       partagée entre profils, garde-fou de charge) : proposée le
       14 décembre 2026, place dans l'ordre à décider après mesure.

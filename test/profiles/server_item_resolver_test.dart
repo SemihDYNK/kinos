@@ -338,24 +338,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(userProvider)!.credentials.serverId, 'a');
     expect(_Server.asked.last, 'a:film-a');
-    expect(router.current.name, DetailsRoute.name);
-    expect(router.current.params.getString('id', ''), anyOf('film-a', ''));
+    expect(router.topRoute.name, DetailsRoute.name);
+    expect(router.topRoute.argsAs<DetailsRouteArgs>().id, 'film-a');
+    // La page du serveur quitté n'est plus derrière : l'accueil l'a remplacée.
+    expect(router.innerRouterOf(HomeRoute.name)!.stack.map((p) => p.name),
+        [DashboardRoute.name, DetailsRoute.name]);
   });
 }
 
+/// Comme dans l'app : l'accueil et les fiches sont les pages de [HomeRoute].
 class _Router extends CatalogRouter {
   static Widget page = const SizedBox();
   @override
   List<AutoRoute> get routes => [
         AutoRoute(
-            page: PageInfo(DetailsRoute.name,
-                builder: (_) => const SizedBox.shrink())),
-        AutoRoute(
             initial: true,
-            page: PageInfo(LibrarySearchRoute.name,
-                builder: (_) => Scaffold(body: page))),
-        AutoRoute(
-            page: PageInfo(DashboardRoute.name,
-                builder: (_) => const SizedBox.shrink())),
+            path: '/',
+            page: PageInfo(HomeRoute.name, builder: (_) => const AutoRouter()),
+            children: [
+              AutoRoute(
+                  path: 'details',
+                  page: PageInfo(DetailsRoute.name,
+                      builder: (_) => const SizedBox.shrink())),
+              AutoRoute(
+                  initial: true,
+                  path: 'collection',
+                  page: PageInfo(LibrarySearchRoute.name,
+                      builder: (_) => Scaffold(body: page))),
+              AutoRoute(
+                  path: 'dashboard',
+                  page: PageInfo(DashboardRoute.name,
+                      builder: (_) => const SizedBox.shrink())),
+            ]),
       ];
 }
