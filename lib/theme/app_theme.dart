@@ -185,7 +185,6 @@ abstract final class AppNavigation {
   static const selectionRadius = rowHeight / 2;
   static const rowHeight = 48.0;
   static const iconSize = 22.0;
-  static const avatarSize = 32.0;
   static const itemGap = 4.0;
   static const borderWidth = 1.0;
   static const border = BorderRadius.all(Radius.circular(radius));
@@ -231,6 +230,45 @@ abstract final class AppTopNavigation {
   static const searchPopoverEmptyHeight = 96.0;
   static const resultPosterWidth = 48.0;
   static const contentInset = 100.0;
+}
+
+/// Le passage d'un serveur à l'autre (`ServerPassageView`) : deux lames de
+/// verre qui se ferment, puis s'ouvrent sur le nouvel accueil.
+abstract final class AppServerPassage {
+  static const close = Duration(milliseconds: 560);
+  static const open = Duration(milliseconds: 720);
+  static const nameIn = Duration(milliseconds: 640);
+  static const nameOut = Duration(milliseconds: 160);
+
+  /// L'avance du nom, qui s'efface, sur les lames, qui s'ouvrent.
+  static const nameLead = Duration(milliseconds: 90);
+  static const swap = Duration(milliseconds: 420);
+
+  /// Le temps de lire le nom, même si le serveur répond aussitôt.
+  static const hold = Duration(milliseconds: 860);
+  static const slowAfter = Duration(milliseconds: 1300);
+  static const limit = Duration(seconds: 8);
+  static const curve = Curves.easeInOutCubic;
+
+  /// Où l'arête coupe le haut et le bas de la page, en part de la largeur.
+  static const seamTop = .64;
+  static const seamBottom = .36;
+  static const travel = .72;
+  static const lag = .08;
+  static const settle = .03;
+
+  /// Le verre : la page à cette échelle, floutée puis assombrie.
+  static const scale = .25;
+  static const blur = 34.0;
+  static const darkness = .6;
+  static const sheen = .10;
+  static const sheenWidth = .22;
+  static const edge = .85;
+  static const edgeFoot = .14;
+  static const edgeWidth = 1.5;
+
+  /// Écart supplémentaire entre les lettres du nom à leur arrivée.
+  static const spread = 26.0;
 }
 
 /// Bandeau d'une page de genre : une part de la hauteur de la fenêtre,

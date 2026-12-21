@@ -28,6 +28,7 @@ import 'package:kinos/providers/settings/home_rows_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/profiles/servers/opening_server_view.dart';
+import 'package:kinos/profiles/servers/server_passage.dart';
 import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/profiles/servers/server_switcher.dart';
 import 'package:kinos/providers/views_provider.dart';
@@ -259,7 +260,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       if (previous == null || next == null) return;
       _running = null;
       _afterAction = null;
-      _enqueue(_refreshAll).ignore();
+      final refresh = _enqueue(_refreshAll);
+      ref.read(serverPassageProvider).home = refresh;
+      refresh.ignore();
     });
     final opening = ref.watch(serverSwitcherProvider);
     if (opening != null) return OpeningServerView(server: opening);

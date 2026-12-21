@@ -11,7 +11,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart';
 import 'package:kinos/providers/dashboard/catalog_navigation_provider.dart';
 import 'package:kinos/models/items/images_models.dart';
+import 'package:kinos/profiles/servers/server_passage.dart';
 import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/widgets/navigation_scaffold/components/profile_bubble.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/shared/media_navigation.dart';
 import 'package:kinos/seerr/seerr_models.dart';
@@ -37,7 +39,13 @@ class CatalogNavigationBar extends ConsumerWidget {
       PhotoViewerRoute.name,
       LiveTvRoute.name,
     }.contains(route);
-    if (!visible) return child;
+    // La même place dans l'arbre avec ou sans capsule : un passage d'un
+    // serveur à l'autre continue quand la page change.
+    if (!visible) {
+      return Stack(
+          fit: StackFit.passthrough,
+          children: [ServerPassageView(child: child)]);
+    }
     final scope = ref.watch(catalogScopeProvider);
     final configured = ref.watch(userProvider
         .select((user) => user?.seerrCredentials?.isConfigured ?? false));
@@ -63,34 +71,48 @@ class CatalogNavigationBar extends ConsumerWidget {
             ]),
           ),
         );
-    return Stack(children: [
-      if (route == DashboardRoute.name ||
-          route == SeerrSearchRoute.name ||
-          route == GenrePageRoute.name ||
-          route == UpcomingRoute.name ||
-          route == CollectionRoute.name ||
-          route == StatsRoute.name)
-        child
-      else if ({
-        LibrarySearchRoute.name,
-        ArrHomeRoute.name,
-        SeerrRoute.name,
-        SettingsRoute.name
-      }.contains(route))
-        AdaptiveLayout(
-          data: AdaptiveLayout.of(context).copyWith(
-              topBarHeight: AdaptiveLayout.of(context).topBarHeight +
-                  AppTopNavigation.contentInset),
-          child: child,
-        )
-      else
-        Padding(
-            padding: const EdgeInsets.only(top: AppTopNavigation.contentInset),
-            child: child),
+    final Widget page;
+    if ({
+      DashboardRoute.name,
+      SeerrSearchRoute.name,
+      GenrePageRoute.name,
+      UpcomingRoute.name,
+      CollectionRoute.name,
+      StatsRoute.name,
+    }.contains(route)) {
+      page = child;
+    } else if ({
+      LibrarySearchRoute.name,
+      ArrHomeRoute.name,
+      SeerrRoute.name,
+      SettingsRoute.name
+    }.contains(route)) {
+      page = AdaptiveLayout(
+        data: AdaptiveLayout.of(context).copyWith(
+            topBarHeight: AdaptiveLayout.of(context).topBarHeight +
+                AppTopNavigation.contentInset),
+        child: child,
+      );
+    } else {
+      page = Padding(
+          padding: const EdgeInsets.only(top: AppTopNavigation.contentInset),
+          child: child);
+    }
+    final top = MediaQuery.paddingOf(context).top + AppSpacing.sm;
+    // La capsule reste centrée, et ne passe jamais sous la bulle.
+    const side = AppSpacing.screenPadding +
+        AppTopNavigation.capsuleHeight +
+        AppSpacing.sm;
+    return Stack(fit: StackFit.passthrough, children: [
+      ServerPassageView(child: page),
       PositionedDirectional(
-        start: AppSpacing.screenPadding,
-        end: AppSpacing.screenPadding,
-        top: MediaQuery.paddingOf(context).top + AppSpacing.sm,
+          end: AppSpacing.screenPadding,
+          top: top,
+          child: const ProfileBubble()),
+      PositionedDirectional(
+        start: side,
+        end: side,
+        top: top,
         child: Align(
             alignment: Alignment.topCenter,
             child: FrostedSurface(

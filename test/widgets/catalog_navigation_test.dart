@@ -64,6 +64,10 @@ class CatalogRouter extends RootStackRouter {
 
 final searchButton = find.byIcon(Icons.search);
 
+/// Le verre de la capsule, pas celui de la bulle du profil.
+final capsuleGlass =
+    find.ancestor(of: find.text('Films'), matching: find.byType(BackdropFilter));
+
 void main() {
   setUpAll(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -166,7 +170,7 @@ void main() {
     for (final sidebarWidth in [92.0, 264.0]) {
       await mount(tester, sidebarWidth: sidebarWidth);
       expect(
-          tester.getCenter(find.byType(BackdropFilter)).dx, closeTo(700, .5));
+          tester.getCenter(capsuleGlass).dx, closeTo(700, .5));
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
     }
@@ -434,7 +438,7 @@ void main() {
   testWidgets('capsule fits its commands and labels share a centre line',
       (tester) async {
     await mount(tester);
-    final glass = tester.getRect(find.byType(BackdropFilter));
+    final glass = tester.getRect(capsuleGlass);
     expect(glass.width, lessThan(1200));
     final baseline = tester.getCenter(find.text('Films')).dy;
     for (final label in ['À la une', 'Séries', 'Découvrir']) {

@@ -3,11 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:kinos/models/settings/client_settings_model.dart';
 import 'package:kinos/profiles/servers/opening_server_view.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/server_selector.dart';
-import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/theme/app_icons.dart';
@@ -24,14 +22,12 @@ Future<void> switchProfile(BuildContext context, WidgetRef ref) async {
   await router.replaceAll([LoginRoute()]);
 }
 
-/// Le menu de la photo, en bas de la barre latérale : les serveurs du profil
-/// s'il en a plusieurs, le changement de profil, et la largeur de la barre.
+/// Le menu de la bulle du profil : ses serveurs s'il en a plusieurs, et le
+/// changement de profil.
 Future<void> showProfileMenu(BuildContext context, WidgetRef ref) async {
   final servers = ref.read(currentProfileProvider)?.servers ?? const [];
   final open = ref.read(openServerProvider);
-  final settings = ref.read(clientSettingsProvider);
-  final shortcut =
-      settings.currentShortcuts[GlobalHotKeys.toggleSideBar]?.label ?? '';
+  final name = ref.read(profileUserProvider)?.name ?? '';
 
   PopupMenuItem<VoidCallback> line(String label, VoidCallback action,
           {Widget? trailing, bool selected = false}) =>
@@ -53,16 +49,30 @@ Future<void> showProfileMenu(BuildContext context, WidgetRef ref) async {
 
   final action = await showGlassMenu<VoidCallback>(
     context: context,
-    position: menuBeside(context),
+    position: menuBelow(context),
     constraints: const BoxConstraints(
         minWidth: AppMenu.minWidth, maxWidth: AppMenu.maxWidth),
     items: [
-      if (servers.length > 1) ...[
-        const PopupMenuItem(
-          enabled: false,
-          height: AppSpacing.xl,
-          child: Text('Serveurs', style: AppTypography.meta),
+      PopupMenuItem(
+        enabled: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.cardTitle),
+            if (servers.length > 1 && open != null)
+              Text(open.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.meta),
+          ],
         ),
+      ),
+      const PopupMenuDivider(),
+      if (servers.length > 1) ...[
         for (final server in servers)
           line(server.label, () {
             if (server != open) openServer(context, ref, server);
@@ -79,12 +89,6 @@ Future<void> showProfileMenu(BuildContext context, WidgetRef ref) async {
                 .navigate(const SettingsRoute(children: [ServersRoute()]))),
       ],
       line(context.localized.switchUser, () => switchProfile(context, ref)),
-      const PopupMenuDivider(),
-      line(settings.expandSideBar ? 'Replier la barre' : 'Déplier la barre',
-          () => ref.read(clientSettingsProvider.notifier).toggleSideBar(),
-          trailing: shortcut.isEmpty
-              ? null
-              : Text(shortcut, style: AppTypography.meta)),
     ],
   );
   if (context.mounted) action?.call();

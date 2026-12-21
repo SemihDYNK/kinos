@@ -51,7 +51,7 @@ void main() {
             (_) async => Directory.systemTemp.path);
   });
   testWidgets(
-      'logo returns to all home and the profile menu expands the rail',
+      'home returns to all home and the logo expands the rail',
       (tester) async {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
@@ -83,19 +83,17 @@ void main() {
         (kind: BaseItemKind.movie, libraryId: null);
     final initiallyExpanded =
         container.read(clientSettingsProvider).expandSideBar;
-    await tester.tap(find.byType(KinosIcon));
+    await tester.tap(find.byIcon(AppIcons.home));
     await tester.pumpAndSettle();
     expect(router.current.name, DashboardRoute.name);
     expect(container.read(catalogScopeProvider), allCatalog);
     expect(container.read(clientSettingsProvider).expandSideBar,
         initiallyExpanded);
-    // Plus de chevron parmi les pages : la largeur se règle dans le menu.
+    // Plus de chevron parmi les pages : le K règle la largeur.
     expect(find.byIcon(Icons.chevron_right), findsNothing);
-    Future<void> toggle(String label) async {
-      await tester.tap(find.byType(UserIcon));
-      await tester.pumpAndSettle();
-      expect(find.text('Q'), findsOneWidget);
-      await tester.tap(find.text(label));
+    Future<void> toggle(String hint) async {
+      expect(find.byTooltip(hint), findsOneWidget);
+      await tester.tap(find.byTooltip(hint));
       await tester.pump();
     }
 
@@ -120,11 +118,11 @@ void main() {
         closeTo(openingBounds.width, .01));
     await tester.pump(const Duration(milliseconds: 40));
     await tester.pumpAndSettle();
-    await toggle('Déplier la barre');
+    await toggle('Déplier la barre · Q');
     await tester.pumpAndSettle();
     expect(container.read(clientSettingsProvider).expandSideBar, isTrue);
     expect(find.byType(KinosWordmark), findsOneWidget);
-    await toggle('Replier la barre');
+    await toggle('Replier la barre · Q');
     await tester.pumpAndSettle();
     expect(container.read(clientSettingsProvider).expandSideBar, isFalse);
     await tester.pump(const Duration(seconds: 1));
@@ -321,16 +319,14 @@ void main() {
     expect(viewport.contains(arr.bottomRight), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    final profile =
-        find.ancestor(of: find.byType(UserIcon), matching: find.byType(Focus));
+    final settings = find.ancestor(
+        of: find.byIcon(AppIcons.settings), matching: find.byType(Focus));
     expect(
-        profile.evaluate().any((element) =>
+        settings.evaluate().any((element) =>
             (element.widget as Focus).focusNode?.hasFocus ?? false),
         isTrue);
     final capsule = tester.getRect(find.byType(BackdropFilter));
-    expect(capsule.contains(tester.getRect(find.byType(UserIcon)).bottomRight),
+    expect(capsule.contains(tester.getRect(find.byIcon(AppIcons.settings)).bottomRight),
         isTrue);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -387,7 +383,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
-  testWidgets('profile is the single bottom action in floating navigation',
+  testWidgets('settings is the single bottom action in floating navigation',
       (tester) async {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
@@ -409,8 +405,8 @@ void main() {
                     height: 750,
                     child: SideNavigationRail(child: SizedBox.expand())))))));
     await tester.pumpAndSettle();
-    expect(find.byType(UserIcon), findsOneWidget);
-    final avatar = tester.getRect(find.byType(UserIcon));
+    // Le profil a sa bulle, en haut à droite.
+    expect(find.byType(UserIcon), findsNothing);
     final settings = tester.getRect(find.byIcon(AppIcons.settings));
     final capsule = tester.getRect(find.byType(BackdropFilter));
     expect(capsule.center.dy,
@@ -419,7 +415,7 @@ void main() {
     expect(capsule.bottom, lessThan(720),
         reason:
             'The capsule must stop after its content rather than fill the viewport');
-    expect(capsule.bottom - avatar.bottom, lessThan(32));
+    expect(capsule.bottom - settings.bottom, lessThan(32));
     final dividers = find.byType(Divider);
     expect(dividers, findsNWidgets(2));
     expect(tester.getRect(dividers.first).top,
@@ -427,8 +423,6 @@ void main() {
     expect(tester.getRect(dividers.last).top,
         greaterThan(tester.getRect(find.byIcon(AppIcons.downloads)).bottom));
     expect(tester.getRect(dividers.last).bottom, lessThan(settings.top));
-    expect(avatar.center.dy, greaterThan(settings.center.dy));
-    expect(avatar.left, greaterThan(12));
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);

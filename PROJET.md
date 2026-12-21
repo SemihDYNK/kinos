@@ -89,12 +89,20 @@ vrai : changer de serveur pendant un film, et retirer un serveur.
   plus). `ServerSession` et `onThisServer` arrêtent une tâche si le serveur
   change en route.
 - **Écrans** : Réglages › Profil › Serveurs, choix du serveur dans le menu de
-  la photo dès deux serveurs, une tuile par profil à la connexion.
+  la bulle du profil dès deux serveurs, une tuile par profil à la connexion.
 - **Barre latérale refaite** (21 décembre, `profile_menu.dart`) : en haut,
   seulement des pages (Accueil, bibliothèques, Demandes, Prochainement,
   Statistiques, Téléchargements — l'ancien « Arr »), la page ouverte allumée.
-  La photo, en bas, ouvre un menu : serveurs, « Changer de profil », largeur
-  de la barre et son raccourci. Plus de chevron ni de ligne du serveur.
+  Le K règle la largeur de la barre (raccourci Q). Plus de chevron ni de ligne
+  du serveur.
+- **Bulle du profil** (`profile_bubble.dart`), en haut à droite, à la hauteur
+  de la capsule : la photo presque au bord, un menu avec les serveurs et
+  « Changer de profil ». Absente des fiches, comme la capsule.
+- **Passage d'un serveur à l'autre** (`server_passage.dart`, piste B de
+  `kinos-changement-serveur-maquette.html`) : deux lames de verre se ferment
+  en biais, le nom du serveur s'écrit, l'accueil change derrière, puis elles
+  s'ouvrent quand il est lu et l'image du bandeau chargée (8 s au plus). Le
+  verre est une image réduite et floutée une fois, jamais un `BackdropFilter`.
 - **Journal** : chaque séance retient ses serveurs. Les serveurs fermés sont
   relus au plus toutes les 12 h (`OtherServersBackfill`). Une séance vue sur
   deux serveurs à un jour près ne compte qu'une fois.

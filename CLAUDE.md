@@ -101,10 +101,17 @@ pas celui de l'image ou du dégradé. Les grilles de jaquettes restent neutres.
 
 Contenu de la barre, validé le 21 décembre 2026 : en haut, seulement des pages
 (Accueil, bibliothèques, Demandes, Prochainement, Statistiques,
-Téléchargements), la page ouverte toujours allumée. En bas, les réglages et la
-photo, dont le menu réunit les serveurs du profil, « Changer de profil » et la
-largeur de la barre avec son raccourci. Ni chevron, ni ligne du serveur parmi
-les pages. « Arr » ne s'affiche plus : c'est « Téléchargements ».
+Téléchargements), la page ouverte toujours allumée. En bas, les réglages. Le K
+replie et déplie la barre (raccourci dans son infobulle). Ni chevron, ni ligne
+du serveur parmi les pages. « Arr » ne s'affiche plus : c'est
+« Téléchargements ». Le profil est dans sa bulle, en haut à droite, à la
+hauteur de la capsule : la photo presque au bord du verre, et un menu avec les
+serveurs et « Changer de profil ».
+
+Changer de serveur (piste B de `kinos-changement-serveur-maquette.html`) : deux
+lames de verre se ferment en biais sur la page, le nom du serveur s'y écrit en
+grand, puis elles s'ouvrent sur le nouvel accueil une fois prêt. Toujours par
+`openServer`, jamais un écran vide.
 
 Depuis le 3 décembre, la zone teintée de l'accueil reçoit aussi un
 maillage discret (`HomeMeshPainter`) : les couleurs de l'image de la

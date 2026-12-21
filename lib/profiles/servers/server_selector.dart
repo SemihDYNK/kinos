@@ -16,12 +16,12 @@ final openServerProvider = Provider<ProfileServer?>((ref) {
       : profile?.servers.where((s) => s.matches(user)).firstOrNull;
 });
 
-/// Un menu à droite de l'élément de [context], détaché de la capsule.
-RelativeRect menuBeside(BuildContext context) {
+/// Un menu sous l'élément de [context], aligné sur son bord droit.
+RelativeRect menuBelow(BuildContext context) {
   final box = context.findRenderObject()! as RenderBox;
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
-  final at =
-      box.localToGlobal(box.size.topRight(Offset.zero), ancestor: overlay);
-  return RelativeRect.fromLTRB(at.dx + AppSpacing.md, at.dy,
-      overlay.size.width - at.dx, overlay.size.height - at.dy);
+  final corner =
+      box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay);
+  return RelativeRect.fromLTRB(
+      corner.dx, corner.dy + AppSpacing.sm, overlay.size.width - corner.dx, 0);
 }
