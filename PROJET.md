@@ -1,6 +1,6 @@
 # État des lieux — Kinos
 
-Dernière mise à jour : 2026-12-21 (v0.25.2). Les
+Dernière mise à jour : 2026-12-21 (v0.25.3). Les
 sections par module datent en partie du 2026-10-08 ; les sections de version
 qui suivent disent ce qui a changé depuis. Ce document est un instantané factuel
 pour reprendre le travail sans repartir de zéro. Il ne répète pas les
@@ -72,6 +72,22 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
 - Le lot découverte Seerr, non committé au 2026-10-08, a été intégré
   depuis (`1c0d0942` / `35216f93`). `AGENTS.md` est une copie de
   `CLAUDE.md`.
+
+## v0.25.3 (21 décembre)
+
+- **Collection** : filtre « Type » (`HistoryFilter`, sans « Ailleurs » : c'est
+  « Lieu »). La page est en plein cadre sous la capsule du haut
+  (`CatalogNavigationBar`, comme Statistiques) et se range elle-même : le
+  `Padding` du shell laissait une bande noire et décalait la superposition des
+  menus de 100 px.
+- **Partage** : l'affiche et le cadrage choisis sont retenus à la sortie de la
+  page (`_pending`, `_flushLooks`), pas au geste : les vignettes se
+  réordonnaient sous la main. Pour un film de la bibliothèque, la clé TMDB
+  complète la liste de Jellyfin (réservée aux administrateurs). Le `clamp` sur
+  zéro affiche plantait la page (« Invalid argument(s): 0 »).
+- **Journal** : `workKeys` relie les séances d'une même œuvre par identité,
+  identifiant Jellyfin, TMDB, ou titre et année ; les faux doublons
+  Jellyfin/Letterboxd disparaissent à la prochaine relecture.
 
 ## v0.25.2 (21 décembre)
 

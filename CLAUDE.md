@@ -333,6 +333,10 @@ l'affiche, sa propre affiche, la ressortie refaite à neuf et le grain nacré de
 5/5 — détail dans `PROJET.md`.
 v0.25.2 (21 décembre) ajoute la page Collection (tous les tickets) et répare
 l'actualisation du journal Letterboxd — détail dans `PROJET.md`.
+v0.25.3 (21 décembre) ajoute le filtre de type de la Collection, le choix
+d'affiche retenu à la sortie du partage (clé TMDB pour tous les profils) et
+répare la bande noire de la Collection, le plantage du partage et les faux
+doublons du journal — détail dans `PROJET.md`.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 
