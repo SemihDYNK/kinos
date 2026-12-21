@@ -229,24 +229,29 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
       path == null ? null : ImageData(path: path, key: path);
   // Toutes les images au choix (partage) : par Jellyfin pour un film de la
   // bibliothèque, par TMDB (clé facultative) pour un film qui n'y est pas.
-  final remote = !allImages
+  // Un profil qui n'est pas administrateur n'a pas la liste de Jellyfin :
+  // la clé TMDB la complète, pour tous les films.
+  final byJellyfin = !allImages || item == null
       ? null
-      : item != null
-          ? ref.watch(seanceRemoteImagesProvider(item.id)).valueOrNull
-          : event.isMovie && event.tmdbId != null
-              ? ref.watch(seanceTmdbImagesProvider(event.tmdbId!)).valueOrNull
-              : null;
+      : ref.watch(seanceRemoteImagesProvider(item.id)).valueOrNull;
+  final byTmdb = !allImages || !event.isMovie || event.tmdbId == null
+      ? null
+      : ref.watch(seanceTmdbImagesProvider(event.tmdbId!)).valueOrNull;
+  final remote = (
+    posters: [...?byJellyfin?.posters, ...?byTmdb?.posters],
+    backdrops: [...?byJellyfin?.backdrops, ...?byTmdb?.backdrops],
+  );
   final posters = _distinct([
     item?.getPosters?.primary,
     item?.images?.primary,
     tmdb(film?.poster),
-    ...?remote?.posters.map(tmdb),
+    ...remote.posters.map(tmdb),
   ]);
   final backdrops = _distinct([
     ...?item?.getPosters?.backDrop,
     ...?item?.images?.backDrop,
     tmdb(film?.backdrop),
-    ...?remote?.backdrops.map(tmdb),
+    ...remote.backdrops.map(tmdb),
   ]);
   final look = ref.watch(seanceLooksProvider).valueOrNull?[seance.id];
   final chosenPoster = look?.poster;
