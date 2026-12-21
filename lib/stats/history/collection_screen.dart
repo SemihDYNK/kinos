@@ -77,6 +77,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
   var _sort = CollectionSort.recent;
   var _where = CollectionWhere.all;
   var _material = CollectionMaterial.all;
+  var _kind = HistoryFilter.all;
   SeanceSpecial? _special;
   int _year = 0;
 
@@ -166,6 +167,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
       for (final p in pairs)
         if (_matchesMaterial(p.resolved) &&
             _where.accepts(p.resolved) &&
+            _kind.accepts(p.resolved) &&
             (_year == 0 || p.resolved.event.at.year == _year) &&
             (needle.isEmpty ||
                 _fold('${seanceTitle(p.resolved.event)} '
@@ -258,6 +260,14 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                             for (final v in CollectionSort.values) (v.label, v)
                           ],
                           onPicked: (v) => setState(() => _sort = v)),
+                      _MenuChip<HistoryFilter>(
+                          title: 'Type',
+                          value: _kind,
+                          options: [
+                            for (final v in HistoryFilter.values)
+                              if (v != HistoryFilter.away) (v.label, v)
+                          ],
+                          onPicked: (v) => setState(() => _kind = v)),
                       _MenuChip<int>(
                           title: 'Année',
                           value: _year,
