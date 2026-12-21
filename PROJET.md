@@ -77,8 +77,10 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
 
 Un profil Kinos relie plusieurs serveurs Jellyfin, un seul ouvert à la fois.
 Conception et plan : `docs/superpowers/specs/2026-12-21-profil-multi-serveurs-design.md`
-et `docs/superpowers/plans/2026-12-21-profil-multi-serveurs.md`. Testé avec de
-faux serveurs seulement ; l'essai sur un vrai deuxième serveur reste à faire.
+et `docs/superpowers/plans/2026-12-21-profil-multi-serveurs.md`. Sur un vrai
+deuxième serveur, l'utilisateur a validé les affiches des tickets, l'ouverture
+d'une fiche depuis un ticket et la pastille « Déjà vu ». Restent à essayer en
+vrai : changer de serveur pendant un film, et retirer un serveur.
 
 - **Profil** (`lib/profiles/servers/`) : `KinosProfile` et ses
   `ProfileServer`. Le serveur d'origine a la clé vide : les données d'avant
