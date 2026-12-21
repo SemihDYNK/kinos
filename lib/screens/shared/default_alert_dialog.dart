@@ -28,11 +28,12 @@ Future<void> showDefaultAlertDialog(
             child: Text(declineTitle),
           ),
         if (accept != null)
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: AppColors.textPrimary,
-              iconColor: AppColors.textPrimary,
+          // Le bouton plein est blanc quel que soit son style : un libellé
+          // clair y disparaissait.
+          OutlinedButton(
+            style: const ButtonStyle(
+              foregroundColor: WidgetStatePropertyAll(AppColors.error),
+              iconColor: WidgetStatePropertyAll(AppColors.error),
             ),
             onPressed: () => accept.call(context),
             child: Text(acceptTitle ?? context.localized.accept),
