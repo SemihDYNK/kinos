@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import 'package:kinos/models/account_model.dart';
+import 'package:kinos/profiles/servers/server_linker.dart';
 import 'package:kinos/providers/auth_provider.dart';
-import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/widgets/shared/kinos_window.dart';
@@ -46,7 +46,7 @@ class LoginEditUser extends ConsumerWidget {
           OutlinedButton(
             style: const ButtonStyle(foregroundColor: WidgetStatePropertyAll(AppColors.error)),
             onPressed: () async {
-              await ref.read(sharedUtilityProvider).removeAccount(user);
+              await ref.read(serverLinkerProvider).forget(user);
               await ref.read(authProvider.notifier).getSavedAccounts();
               if (context.mounted) {
                 Navigator.of(context).pop();

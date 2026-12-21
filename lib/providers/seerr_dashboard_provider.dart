@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:kinos/models/seerr/seerr_dashboard_model.dart';
 import 'package:kinos/models/seerr/seerr_item_models.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/seerr_api_provider.dart';
 import 'package:kinos/providers/seerr_service_provider.dart';
 import 'package:kinos/providers/seerr_user_provider.dart';
@@ -33,6 +34,7 @@ class SeerrDashboard extends _$SeerrDashboard {
   }
 
   Future<void> fetchRecentlyAdded() async {
+    final server = ref.read(serverSessionProvider);
     try {
       final user = ref.read(seerrUserProvider);
       if (user != null && !user.canViewRecent) {
@@ -54,6 +56,8 @@ class SeerrDashboard extends _$SeerrDashboard {
       final media = response.body?.results ?? const <SeerrMedia>[];
       final posters = await _postersFrom(media, _posterForMedia);
 
+      // Seerr change avec le serveur ouvert.
+      if (ref.read(serverSessionProvider) != server) return;
       state = state.copyWith(recentlyAdded: posters);
     } catch (_) {
       return;
@@ -61,6 +65,7 @@ class SeerrDashboard extends _$SeerrDashboard {
   }
 
   Future<void> fetchRecentRequests() async {
+    final server = ref.read(serverSessionProvider);
     try {
       final response = await api.listRequests(
         filter: RequestFilter.all,
@@ -77,6 +82,7 @@ class SeerrDashboard extends _$SeerrDashboard {
       final requests = response.body?.results ?? const [];
       final items = await _postersFrom(requests, _posterForRequest);
 
+      if (ref.read(serverSessionProvider) != server) return;
       state = state.copyWith(recentRequests: items);
     } catch (_) {
       return;
@@ -148,8 +154,10 @@ class SeerrDashboard extends _$SeerrDashboard {
     Future<List<SeerrDashboardPosterModel>> Function() load,
     SeerrDashboardModel Function(List<SeerrDashboardPosterModel>) apply,
   ) async {
+    final server = ref.read(serverSessionProvider);
     try {
       final items = await load();
+      if (ref.read(serverSessionProvider) != server) return;
       state = apply(items);
     } catch (_) {
       return;

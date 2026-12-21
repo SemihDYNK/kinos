@@ -11,6 +11,7 @@ import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/item_shared_models.dart';
 import 'package:kinos/models/recommended_model.dart';
 import 'package:kinos/models/view_model.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/service_provider.dart';
 import 'package:kinos/providers/views_provider.dart';
@@ -84,7 +85,9 @@ class LibraryScreen extends _$LibraryScreen {
     state = state.copyWith(viewType: type);
   }
 
-  Future<Response?> loadLibrary(ViewModel viewModel) async {
+  Future<Response?> loadLibrary(ViewModel viewModel) => onThisServer(ref, (_) => _loadLibrary(viewModel));
+
+  Future<Response?> _loadLibrary(ViewModel viewModel) async {
     if (state.viewType.contains(LibraryViewType.recommended)) {
       await loadRecommendations(viewModel);
     }

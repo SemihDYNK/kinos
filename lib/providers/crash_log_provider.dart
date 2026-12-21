@@ -10,6 +10,7 @@ import 'package:logging/logging.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'package:kinos/models/error_log_model.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 
 final crashLogProvider = StateNotifierProvider<CrashLogNotifier, List<ErrorLogModel>>((ref) => CrashLogNotifier());
 
@@ -111,6 +112,8 @@ class CrashLogNotifier extends StateNotifier<List<ErrorLogModel>> {
   }
 
   void logFile(FlutterErrorDetails details) {
+    // Un serveur quitté pendant une demande : voulu, pas un plantage.
+    if (details.exception is ServerChangedException) return;
     // Une image absente du serveur (vignette de chapitre, logo) n'est pas un
     // plantage : ces 404 remplissaient le journal et chassaient les vraies
     // erreurs.

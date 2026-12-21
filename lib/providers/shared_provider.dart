@@ -13,7 +13,6 @@ import 'package:kinos/models/settings/client_settings_model.dart';
 import 'package:kinos/models/settings/home_settings_model.dart';
 import 'package:kinos/models/settings/subtitle_settings_model.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
-import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/service_provider.dart';
 import 'package:kinos/providers/settings/book_viewer_settings_provider.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
@@ -23,7 +22,7 @@ import 'package:kinos/providers/settings/pigeon_player_settings_provider.dart';
 import 'package:kinos/providers/settings/subtitle_settings_provider.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/providers/update_notifications_provider.dart';
-import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/services/secure_credentials_store.dart';
 import 'package:kinos/services/seerr_credentials_store.dart';
 
@@ -169,7 +168,26 @@ class SharedHelper {
     this.seerrCredentials = const SeerrCredentialsStore(),
   });
 
-  Future<bool?> addAccount(AccountModel account) async {
+  Future<void> _lastWrite = Future.value();
+
+  /// La liste des comptes se lit, se modifie puis se réécrit : une écriture
+  /// à la fois, sinon la plus lente efface ce que l'autre vient d'ajouter.
+  Future<T> _oneAtATime<T>(Future<T> Function() write) {
+    final result = _lastWrite.then((_) => write());
+    _lastWrite = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
+
+  /// Modifie les comptes enregistrés sans toucher à leur dernier usage, qui
+  /// décide du compte ouvert au démarrage.
+  Future<void> updateAccounts(
+          List<AccountModel> Function(List<AccountModel> accounts) change) =>
+      _oneAtATime(() async => saveAccounts(change(await getAccounts())));
+
+  Future<bool?> addAccount(AccountModel account) =>
+      _oneAtATime(() => _addAccount(account));
+
+  Future<bool?> _addAccount(AccountModel account) async {
     final newAccount = account.copyWith(
       lastUsed: DateTime.now(),
     );
@@ -199,13 +217,24 @@ class SharedHelper {
   Future<bool?> removeAccount(AccountModel? account) async {
     if (account == null) return null;
 
+    // Avec son propre jeton : le serveur ouvert peut être un autre.
     try {
-      //Try to logout user
-      await ref?.read(userProvider.notifier).forceLogoutUser(account);
+      final ref = this.ref;
+      if (ref != null && account.credentials.token.isNotEmpty) {
+        await createJellyfinApiForAccount(ref, account.credentials.url,
+                account.credentials.header(ref))
+            .sessionsLogoutPost()
+            .timeout(const Duration(seconds: 5));
+      }
     } catch (e) {
-      log('Unable to log-out user forcing anyway $e');
+      // Le type seul : l'erreur peut citer l'adresse.
+      log('Unable to log-out user forcing anyway (${e.runtimeType})');
     }
 
+    return _oneAtATime(() => _forgetAccount(account));
+  }
+
+  Future<bool?> _forgetAccount(AccountModel account) async {
     //Remove from local database
     final savedAccounts = await getAccounts();
     savedAccounts.removeWhere((element) {
@@ -572,7 +601,10 @@ class SharedHelper {
         SharedKeys._bookViewSettingsKey, settings.toJson());
   }
 
-  Future<void> updateAccountInfo(AccountModel account) async {
+  Future<void> updateAccountInfo(AccountModel account) =>
+      _oneAtATime(() => _updateAccountInfo(account));
+
+  Future<void> _updateAccountInfo(AccountModel account) async {
     final accounts = await getAccounts();
     await Future.microtask(() async {
       await saveAccounts(accounts.map((e) {

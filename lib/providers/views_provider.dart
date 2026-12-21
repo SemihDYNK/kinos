@@ -4,6 +4,7 @@ import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/view_model.dart';
 import 'package:kinos/models/views_model.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/service_provider.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
@@ -38,52 +39,57 @@ class ViewsNotifier extends StateNotifier<ViewsModel> {
   Future<ViewsModel?> fetchViews() async {
     if (state.loading) return null;
     try {
-      final showAllCollections = ref.read(clientSettingsProvider.select((value) => value.showAllCollectionTypes));
-      final response = await api.usersUserIdViewsGet();
-      final createdViews = response.body?.items?.map((e) => ViewModel.fromBodyDto(e, ref)).where((element) {
-        return showAllCollections ? true : enableCollectionTypes.contains(element.collectionType);
-      });
-
-      List<ViewModel> newList = [];
-
-      if (createdViews != null) {
-        newList = await Future.wait(createdViews.map((e) async {
-          if (ref.read(userProvider)?.latestItemsExcludes.contains(e.id) == true) return e;
-          final recents = await api.usersUserIdItemsLatestGet(
-            parentId: e.id,
-            imageTypeLimit: 1,
-            limit: 16,
-            includeItemTypes:
-                (e.collectionType == CollectionType.books && !showAllCollections) ? [BaseItemKind.book] : null,
-            enableImageTypes: [
-              ImageType.primary,
-              ImageType.backdrop,
-              ImageType.thumb,
-            ],
-            fields: [
-              ItemFields.parentid,
-              ItemFields.mediastreams,
-              ItemFields.mediasources,
-              ItemFields.candelete,
-              ItemFields.candownload,
-              ItemFields.primaryimageaspectratio,
-              ItemFields.overview,
-            ],
-          );
-          return e.copyWith(recentlyAdded: recents.body?.map((e) => ItemBaseModel.fromBaseDto(e, ref)).toList());
-        }));
-      }
-
-      state = state.copyWith(
-          views: _applyLibraryOrdering(newList),
-          dashboardViews: _applyLibraryOrdering(newList
-              .where((element) => !(ref.read(userProvider)?.latestItemsExcludes.contains(element.id) ?? true))
-              .toList()),
-          loading: false);
-      return state;
+      return await onThisServer(ref, _fetchViews);
     } catch (e) {
       return state.copyWith(loading: false);
     }
+  }
+
+  Future<ViewsModel?> _fetchViews(void Function() check) async {
+    final showAllCollections = ref.read(clientSettingsProvider.select((value) => value.showAllCollectionTypes));
+    final response = await api.usersUserIdViewsGet();
+    final createdViews = response.body?.items?.map((e) => ViewModel.fromBodyDto(e, ref)).where((element) {
+      return showAllCollections ? true : enableCollectionTypes.contains(element.collectionType);
+    });
+
+    List<ViewModel> newList = [];
+
+    if (createdViews != null) {
+      newList = await Future.wait(createdViews.map((e) async {
+        if (ref.read(userProvider)?.latestItemsExcludes.contains(e.id) == true) return e;
+        final recents = await api.usersUserIdItemsLatestGet(
+          parentId: e.id,
+          imageTypeLimit: 1,
+          limit: 16,
+          includeItemTypes:
+              (e.collectionType == CollectionType.books && !showAllCollections) ? [BaseItemKind.book] : null,
+          enableImageTypes: [
+            ImageType.primary,
+            ImageType.backdrop,
+            ImageType.thumb,
+          ],
+          fields: [
+            ItemFields.parentid,
+            ItemFields.mediastreams,
+            ItemFields.mediasources,
+            ItemFields.candelete,
+            ItemFields.candownload,
+            ItemFields.primaryimageaspectratio,
+            ItemFields.overview,
+          ],
+        );
+        return e.copyWith(recentlyAdded: recents.body?.map((e) => ItemBaseModel.fromBaseDto(e, ref)).toList());
+      }));
+    }
+
+    check();
+    state = state.copyWith(
+        views: _applyLibraryOrdering(newList),
+        dashboardViews: _applyLibraryOrdering(newList
+            .where((element) => !(ref.read(userProvider)?.latestItemsExcludes.contains(element.id) ?? true))
+            .toList()),
+        loading: false);
+    return state;
   }
 
   List<ViewModel> _applyLibraryOrdering(List<ViewModel> views) {

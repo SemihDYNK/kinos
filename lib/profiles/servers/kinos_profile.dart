@@ -52,6 +52,10 @@ class ProfileServer {
     return other.serverId == serverId && other.userId == userId;
   }
 
+  /// Le même compte, quel que soit le nom affiché.
+  bool same(ProfileServer other) =>
+      other.serverId == serverId && other.userId == userId;
+
   Map<String, Object?> toJson() => {'s': serverId, 'u': userId, 'n': label};
 
   static ProfileServer? fromJson(Object? json) => switch (json) {
@@ -103,6 +107,10 @@ class KinosProfile {
   String serverKey(String serverId) => serverId == _origin ? '' : serverId;
 
   String get _origin => (jsonDecode(id) as List).first as String;
+
+  /// Le premier serveur est toujours relié.
+  bool get hasOrigin => servers.any((s) =>
+      profileIdFor(serverId: s.serverId, url: '', userId: s.userId) == id);
 
   bool owns(AccountModel account) => servers.any((s) => s.matches(account));
 

@@ -11,6 +11,7 @@ import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/item_shared_models.dart';
 import 'package:kinos/models/library_filters_model.dart';
 import 'package:kinos/models/seerr_credentials_model.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/image_provider.dart';
 import 'package:kinos/providers/service_provider.dart';
@@ -44,34 +45,39 @@ class User extends _$User {
   Future<Response<AccountModel>?> updateInformation() async {
     if (state == null) return null;
     try {
-      var response = await api.usersMeGet();
-      var quickConnectStatus = await api.quickConnectEnabled();
-      var systemConfiguration = await api.systemConfigurationGet();
-
-      final customConfig = await api.getCustomConfig();
-
-      var imageUrl = ref.read(imageUtilityProvider).getUserImageUrl(response.body?.id ?? "");
-
-      final user = response.body;
-      if (user == null) return null;
-
-      if (response.isSuccessful && response.body != null) {
-        userState = state?.copyWith(
-          name: user.name ?? state?.name ?? "",
-          policy: user.policy,
-          avatar: imageUrl,
-          serverConfiguration: systemConfiguration.body,
-          userConfiguration: user.configuration,
-          quickConnectState: quickConnectStatus.body ?? false,
-          latestItemsExcludes: user.configuration?.latestItemsExcludes ?? [],
-          userSettings: customConfig.body,
-          hasConfiguredPassword: user.hasConfiguredPassword ?? false,
-          hasPassword: user.hasPassword ?? false,
-        );
-        return response.copyWith(body: state);
-      }
+      return await onThisServer(ref, _updateInformation);
     } catch (e) {
       return null;
+    }
+  }
+
+  Future<Response<AccountModel>?> _updateInformation(void Function() check) async {
+    var response = await api.usersMeGet();
+    var quickConnectStatus = await api.quickConnectEnabled();
+    var systemConfiguration = await api.systemConfigurationGet();
+
+    final customConfig = await api.getCustomConfig();
+    check();
+
+    var imageUrl = ref.read(imageUtilityProvider).getUserImageUrl(response.body?.id ?? "");
+
+    final user = response.body;
+    if (user == null) return null;
+
+    if (response.isSuccessful && response.body != null) {
+      userState = state?.copyWith(
+        name: user.name ?? state?.name ?? "",
+        policy: user.policy,
+        avatar: imageUrl,
+        serverConfiguration: systemConfiguration.body,
+        userConfiguration: user.configuration,
+        quickConnectState: quickConnectStatus.body ?? false,
+        latestItemsExcludes: user.configuration?.latestItemsExcludes ?? [],
+        userSettings: customConfig.body,
+        hasConfiguredPassword: user.hasConfiguredPassword ?? false,
+        hasPassword: user.hasPassword ?? false,
+      );
+      return response.copyWith(body: state);
     }
     return null;
   }
@@ -295,12 +301,6 @@ class User extends _$User {
     await ref.read(videoPlayerProvider).stop();
     await ref.read(viewingRecorderProvider).settled();
     if (state == null) return;
-    userState = null;
-  }
-
-  Future<void> forceLogoutUser(AccountModel account) async {
-    userState = account;
-    await api.sessionsLogoutPost();
     userState = null;
   }
 

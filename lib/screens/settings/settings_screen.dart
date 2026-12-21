@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/providers/arguments_provider.dart';
-import 'package:kinos/providers/auth_provider.dart';
+import 'package:kinos/profiles/servers/server_linker.dart';
 import 'package:kinos/providers/update_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
@@ -332,7 +332,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             backgroundColor: AppColors.error,
                           ),
                           onPressed: () async {
-                            await ref.read(authProvider.notifier).logOutUser();
+                            await ref.read(serverLinkerProvider).signOutProfile();
                             if (context.mounted) {
                               context.router.replaceAll([LoginRoute()]);
                             }

@@ -4,6 +4,7 @@ import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart';
 import 'package:kinos/models/home_model.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/channel_model.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/live_tv_provider.dart';
 import 'package:kinos/providers/service_provider.dart';
@@ -29,14 +30,14 @@ class DashboardNotifier extends StateNotifier<HomeModel> {
     if (state.loading) return;
     state = state.copyWith(loading: true);
     try {
-      await _fetchNextUpAndResume();
+      await onThisServer(ref, _fetchNextUpAndResume);
     } finally {
       // Une requête en échec ne doit pas bloquer les actualisations suivantes.
       if (mounted) state = state.copyWith(loading: false);
     }
   }
 
-  Future<void> _fetchNextUpAndResume() async {
+  Future<void> _fetchNextUpAndResume(void Function() check) async {
     final viewTypes =
         ref.read(viewsProvider.select((value) => value.dashboardViews)).map((e) => e.collectionType).toSet().toList();
     final limit = 16;
@@ -142,6 +143,7 @@ class DashboardNotifier extends StateNotifier<HomeModel> {
             .toList() ??
         [];
 
+    check();
     state = state.copyWith(nextUp: next);
   }
 

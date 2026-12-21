@@ -83,8 +83,26 @@ final currentProfileProvider = Provider<KinosProfile?>((ref) {
   ref.watch(profilesProvider);
   final account = ref.read(userProvider);
   if (account == null || account.id.isEmpty) return null;
-  return ref.read(profilesProvider.notifier).ownerOf(account) ??
-      KinosProfile.single(account);
+  final single = KinosProfile.single(account);
+  final owner = ref.read(profilesProvider.notifier).ownerOf(account);
+  if (owner == null) return single;
+  // Le nom et la photo sont ceux du compte d'origine ; il est là, on les lit
+  // sur lui. Retiré puis reconnecté, il retrouve sa place dans le profil.
+  return owner.copyWith(
+      name: owner.id == single.id ? single.name : null,
+      avatar: owner.id == single.id ? single.avatar : null,
+      servers:
+          owner.owns(account) ? null : [...single.servers, ...owner.servers]);
+});
+
+/// La personne telle qu'on la montre : son compte ouvert, avec le nom et la
+/// photo de son profil, les mêmes sur tous ses serveurs.
+final profileUserProvider = Provider<AccountModel?>((ref) {
+  final account = ref.watch(userProvider);
+  final profile = ref.watch(currentProfileProvider);
+  return account == null || profile == null
+      ? account
+      : account.copyWith(name: profile.name, avatar: profile.avatar);
 });
 
 /// La clé du serveur ouvert dans les données du profil : vide pour celui

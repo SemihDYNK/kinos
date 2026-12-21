@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/recommendations/library_index/library_index_provider.dart';
 import 'package:kinos/anilist/anilist_runtime.dart';
 import 'package:kinos/stats/viewing_recorder.dart' show viewingRecorderProvider;
@@ -820,6 +821,9 @@ class JellyService {
   Future<Response> sessionsPlayingStoppedPost({
     required PlaybackStopInfo? body,
   }) async {
+    // Arrêt trop lent, serveur changé entre-temps : ni séance ni rapport
+    // sous l'autre compte.
+    ServerGuard(ref).check();
     if (ref.read(incognitoProvider)) {
       return Response(http.Response("", 200), null);
     }

@@ -8,7 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/profiles/profile_photo.dart';
-import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/custom_cache_manager.dart';
@@ -72,7 +72,7 @@ class _ProfilePhotoDialogState extends ConsumerState<ProfilePhotoDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(userProvider);
+    final user = ref.watch(profileUserProvider);
     final initials = ColoredBox(
       color: AppColors.surfaceHigh,
       child: Center(

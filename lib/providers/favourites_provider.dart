@@ -5,6 +5,7 @@ import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/favourites_model.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/view_model.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/views_provider.dart';
 import 'package:kinos/util/item_base_model/item_base_model_extensions.dart';
@@ -25,8 +26,10 @@ class FavouritesNotifier extends StateNotifier<FavouritesModel> {
       if (state.loading) return;
 
       state = state.copyWith(loading: true);
-      await _fetchMoviesAndSeries();
-      await _fetchPeople();
+      await onThisServer(ref, (_) async {
+        await _fetchMoviesAndSeries();
+        await _fetchPeople();
+      });
     } finally {
       state = state.copyWith(loading: false);
     }

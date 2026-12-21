@@ -9,9 +9,16 @@ import 'package:chopper/chopper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
 
+import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
+import 'package:kinos/models/account_model.dart';
+import 'package:kinos/profiles/servers/kinos_profile.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/image_provider.dart';
+import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/stats/other_servers_backfill.dart'
+    show accountApiProvider;
 import 'package:kinos/util/custom_cache_manager.dart';
 
 /// Côté de la photo envoyée à Jellyfin.
@@ -57,50 +64,87 @@ Uint8List cropProfilePhoto(CropRequest request) {
       quality: 90);
 }
 
-/// La photo du profil actif, enregistrée sur Jellyfin.
+/// La photo du profil, enregistrée sur Jellyfin : chez le compte d'origine,
+/// ou à défaut sur le serveur ouvert.
 class ProfilePhotoService {
   ProfilePhotoService(this.ref);
   final Ref ref;
 
   /// Faux si le serveur refuse.
-  Future<bool> upload(Uint8List jpeg) async {
+  Future<bool> upload(Uint8List jpeg) => _change((api, account) {
+        final client = api.client;
+        return client.send(Request(
+          'POST',
+          Uri.parse('/UserImage'),
+          client.baseUrl,
+          parameters: {'userId': account.id},
+          body: base64Encode(jpeg),
+          headers: {'Content-Type': 'image/jpeg'},
+        ));
+      });
+
+  Future<bool> remove() =>
+      _change((api, account) => api.userImageDelete(userId: account.id));
+
+  Future<bool> _change(
+      Future<Response<dynamic>> Function(
+              JellyfinOpenApi api, AccountModel account)
+          send) async {
     final user = ref.read(userProvider);
     if (user == null) return false;
-    final client = ref.read(jellyApiProvider).api.client;
-    final response = await client.send(Request(
-      'POST',
-      Uri.parse('/UserImage'),
-      client.baseUrl,
-      parameters: {'userId': user.id},
-      body: base64Encode(jpeg),
-      headers: {'Content-Type': 'image/jpeg'},
-    ));
-    if (response.isSuccessful) await _refresh();
+    final owner = await _owner(user);
+    final response = await send(
+        owner == null
+            ? ref.read(jellyApiProvider).api
+            : ref.read(accountApiProvider)(owner),
+        owner ?? user);
+    if (response.isSuccessful) await _refresh(user, owner);
     return response.isSuccessful;
   }
 
-  Future<bool> remove() async {
-    final user = ref.read(userProvider);
-    if (user == null) return false;
-    final response =
-        await ref.read(jellyApiProvider).api.userImageDelete(userId: user.id);
-    if (response.isSuccessful) await _refresh();
-    return response.isSuccessful;
+  /// Le compte d'origine quand un autre serveur est ouvert ; null sinon, ou
+  /// s'il n'est plus relié.
+  Future<AccountModel?> _owner(AccountModel user) async {
+    final profile = ref.read(currentProfileProvider);
+    if (profile == null || KinosProfile.single(user).id == profile.id) {
+      return null;
+    }
+    final accounts = await ref.read(sharedUtilityProvider).getAccounts();
+    return accounts
+        .where((a) =>
+            KinosProfile.single(a).id == profile.id &&
+            a.credentials.token.isNotEmpty)
+        .firstOrNull;
   }
 
   /// L'adresse de la photo ne change pas : il faut vider les caches et
   /// donner aux widgets une adresse neuve.
-  Future<void> _refresh() async {
-    final user = ref.read(userProvider);
-    if (user == null) return;
-    final url = ref.read(imageUtilityProvider).getUserImageUrl(user.id);
-    await CachedNetworkImage.evictFromCache(url,
-        cacheManager: CustomCacheManager.instance);
-    await CachedNetworkImage.evictFromCache(user.avatar,
-        cacheManager: CustomCacheManager.instance);
+  Future<void> _refresh(AccountModel user, AccountModel? owner) async {
+    final url = owner == null
+        ? ref.read(imageUtilityProvider).getUserImageUrl(user.id)
+        : owner.avatar.split('?').first;
+    for (final old in {url, user.avatar, owner?.avatar ?? ''}) {
+      await CachedNetworkImage.evictFromCache(old,
+          cacheManager: CustomCacheManager.instance);
+    }
     PaintingBinding.instance.imageCache.clear();
-    ref.read(userProvider.notifier).updateUser(user.copyWith(
-        avatar: '$url?v=${DateTime.now().millisecondsSinceEpoch}'));
+    final fresh = '$url?v=${DateTime.now().millisecondsSinceEpoch}';
+    if (owner == null) {
+      ref.read(userProvider.notifier).updateUser(user.copyWith(avatar: fresh));
+    } else {
+      await ref.read(sharedUtilityProvider).updateAccounts((saved) => [
+            for (final account in saved)
+              account.sameIdentity(owner)
+                  ? account.copyWith(avatar: fresh)
+                  : account
+          ]);
+    }
+    final profile = ref.read(currentProfileProvider);
+    if (profile != null && profile.servers.length > 1) {
+      await ref
+          .read(profilesProvider.notifier)
+          .save(profile.copyWith(avatar: fresh));
+    }
   }
 }
 

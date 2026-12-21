@@ -34,7 +34,7 @@ class PlaybackReportQueueWorker extends _$PlaybackReportQueueWorker {
   /// makes the backoff start wherever it left off after a relaunch.
   final Map<int, DateTime> _nextAttemptAt = {};
 
-  bool _draining = false;
+  Future<void>? _draining;
 
   static const _pollInterval = Duration(seconds: 30);
   static const _baseBackoff = Duration(seconds: 5);
@@ -67,19 +67,17 @@ class PlaybackReportQueueWorker extends _$PlaybackReportQueueWorker {
   ///
   /// Safe to call as often as needed (a poll tick, a connectivity change, a
   /// fresh enqueue): entries still within their backoff window, or already
-  /// being drained by a call in flight, are skipped rather than retried.
-  Future<void> drainQueue() async {
-    if (_draining) return;
+  /// being drained by a call in flight (which is then shared), are not retried.
+  Future<void> drainQueue() => _draining ??= _drainOnce().whenComplete(() => _draining = null);
+
+  Future<void> _drainOnce() async {
     if (ref.read(offlineStateProvider)) return;
     if (ref.read(userProvider) == null) return;
 
-    _draining = true;
     try {
       await onThisServer(ref, (_) => _drain());
     } on ServerChangedException {
       // Le reste attend le retour sur ce serveur : ce n'est pas un échec.
-    } finally {
-      _draining = false;
     }
   }
 

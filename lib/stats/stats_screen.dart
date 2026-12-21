@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/letterboxd/letterboxd_import_dialog.dart';
 import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/seerr_api_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -196,7 +197,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   Widget build(BuildContext context) {
     final events = ref.watch(viewingEventsProvider).valueOrNull;
     final ratings = ref.watch(kinosRatingsProvider);
-    final user = ref.watch(userProvider);
+    final user = ref.watch(profileUserProvider);
     final text = Theme.of(context).textTheme;
     final locale = Localizations.localeOf(context).toString();
     final padding = AdaptiveLayout.adaptivePadding(context,

@@ -1,3 +1,4 @@
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/theme/app_icons.dart';
 import 'package:kinos/upcoming/upcoming_providers.dart';
 import 'package:kinos/upcoming/upcoming_strings.dart';
@@ -107,7 +108,7 @@ class SideNavigationRail extends ConsumerWidget {
     final arrAvailable = ArrService.values.any((service) =>
         ref.watch(arrCredentialsProvider(service)).valueOrNull?.isConfigured ??
         false);
-    final user = ref.watch(userProvider);
+    final user = ref.watch(profileUserProvider);
 
     final destinations = _railDestinations(
       context: context,

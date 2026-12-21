@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:chopper/chopper.dart';
+import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
@@ -14,7 +15,6 @@ import 'package:kinos/providers/favourites_provider.dart';
 import 'package:kinos/providers/image_provider.dart';
 import 'package:kinos/providers/library_screen_provider.dart';
 import 'package:kinos/providers/music_dashboard_provider.dart';
-import 'package:kinos/providers/seerr_api_provider.dart';
 import 'package:kinos/providers/seerr_dashboard_provider.dart';
 import 'package:kinos/providers/service_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
@@ -164,27 +164,24 @@ class AuthNotifier extends StateNotifier<LoginScreenModel> {
     return Response(response.base, null);
   }
 
-  Future<Response?> logOutUser() async {
-    final currentUser = ref.read(userProvider);
-    state = state.copyWith(serverLoginModel: null);
-    await ref.read(sharedUtilityProvider).removeAccount(currentUser);
-
-    try {
-      await ref.read(seerrApiProvider).logout();
-    } catch (e) {
-      // Ignore logout errors for seerr
-    }
-    clearAllProviders();
-    return null;
-  }
-
   Future<void> switchUser() async => clearAllProviders();
 
+  /// Après « Se déconnecter » : l'écran des profils, sans serveur choisi.
+  void signedOut() {
+    state = state.copyWith(serverLoginModel: null);
+    clearAllProviders();
+  }
+
   void clearAllProviders() {
+    clearServerProviders();
+    ref.read(userProvider.notifier).clear();
+  }
+
+  /// Ce que l'app garde du serveur ouvert, sans déconnecter la personne.
+  void clearServerProviders() {
     ref.read(dashboardProvider.notifier).clear();
     ref.read(viewsProvider.notifier).clear();
     ref.read(favouritesProvider.notifier).clear();
-    ref.read(userProvider.notifier).clear();
     ref.read(libraryScreenProvider.notifier).clear();
     ref.read(seerrDashboardProvider.notifier).clear();
     ref.read(musicDashboardProvider.notifier).clear();
@@ -216,7 +213,9 @@ class AuthNotifier extends StateNotifier<LoginScreenModel> {
     final accounts = state.accounts.toList();
     accounts.reorderInPlace(oldIndex, newIndex);
     state = state.copyWith(accounts: accounts);
-    ref.read(sharedUtilityProvider).saveAccounts(accounts);
+    final order = [for (final account in accounts) account.credentials.serverId + account.id];
+    ref.read(sharedUtilityProvider).updateAccounts((saved) => saved.sorted((a, b) =>
+        order.indexOf(a.credentials.serverId + a.id).compareTo(order.indexOf(b.credentials.serverId + b.id))));
   }
 
   void addNewUser() {

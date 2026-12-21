@@ -21,7 +21,9 @@ class GenreBrowseSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final genres = ref.watch(browseGenresProvider(scope)).valueOrNull;
+    final loaded = ref.watch(browseGenresProvider(scope));
+    // Pendant la relecture, la valeur est celle du serveur précédent.
+    final genres = loaded.isReloading ? null : loaded.valueOrNull;
     if (genres == null || genres.isEmpty) {
       return const SliverToBoxAdapter(child: SizedBox.shrink());
     }

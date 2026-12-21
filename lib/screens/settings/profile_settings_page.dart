@@ -23,6 +23,7 @@ import 'package:kinos/onboarding/onboarding_strings.dart';
 import 'package:kinos/providers/seerr_user_provider.dart';
 import 'package:kinos/profiles/profile_photo_dialog.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/profiles/servers/server_linker.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/update_notifications_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -152,9 +153,7 @@ class _UserSettingsPageState extends ConsumerState<ProfileSettingsPage> with Wid
               onTap: () => showAuthOptionsDialogue(
                 context,
                 user!,
-                (newUser) {
-                  ref.read(userProvider.notifier).updateUser(newUser);
-                },
+                (newUser) => ref.read(serverLinkerProvider).setLock(newUser),
               ),
             ),
             SettingsListTileCheckbox(
@@ -163,9 +162,7 @@ class _UserSettingsPageState extends ConsumerState<ProfileSettingsPage> with Wid
               onChanged: user?.authMethod.shouldLock == true
                   ? (val) async {
                       if (user == null || val == null) return;
-                      ref.read(userProvider.notifier).updateUser(
-                            user.copyWith(askForAuthOnLaunch: val),
-                          );
+                      ref.read(serverLinkerProvider).setLock(user.copyWith(askForAuthOnLaunch: val));
                     }
                   : null,
             ),
