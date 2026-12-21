@@ -11,6 +11,8 @@ import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
+import 'package:kinos/plex/plex_account.dart';
+import 'package:kinos/plex/plex_connection.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/services/local_network_permission.dart';
@@ -46,6 +48,11 @@ class ConnectivityStatus extends _$ConnectivityStatus {
   Timer? _retryTimer;
   static const _offlineRetry = Duration(seconds: 20);
   int _probeId = 0;
+
+  /// La dernière fois que plex.tv a redonné les adresses du serveur : la
+  /// sonde repasse toutes les 20 s hors ligne, pas lui.
+  final Map<String, DateTime> _plexAsked = {};
+  static const _plexAskAgain = Duration(minutes: 5);
   Completer<void>? _probeCompleter;
 
   @override
@@ -124,11 +131,12 @@ class ConnectivityStatus extends _$ConnectivityStatus {
       final user = ref.read(userProvider);
       if (user == null) return;
 
+      final plex = isPlexServer(user.credentials.serverId);
       final localUrl = user.credentials.localUrl;
       if (localUrl != null && localUrl.isNotEmpty) {
         final permission = await checkLocalNetworkPermission();
         if (permission == LocalNetworkPermissionStatus.granted) {
-          final localConnection = await fetchSystemInfoDynamic(normalizeUrl(localUrl));
+          final localConnection = await fetchSystemInfoDynamic(normalizeUrl(localUrl), plex: plex);
 
           if (_probeId != id) return;
 
@@ -143,13 +151,29 @@ class ConnectivityStatus extends _$ConnectivityStatus {
 
       final remoteUrl = user.credentials.url;
       if (remoteUrl.isNotEmpty) {
-        final checkServer = await fetchSystemInfoDynamic(normalizeUrl(remoteUrl));
+        final checkServer = await fetchSystemInfoDynamic(normalizeUrl(remoteUrl), plex: plex);
 
         if (_probeId != id) return;
 
-        if (checkServer != null) {
+        if (checkServer != null && (!plex || checkServer.id == user.credentials.serverId)) {
           _updateState(candidateState, isLocal: false);
           return;
+        }
+      }
+
+      final asked = _plexAsked[user.id];
+      if (plex && (asked == null || DateTime.now().difference(asked) >= _plexAskAgain)) {
+        try {
+          final found = await ref.read(plexAddressRefreshProvider)(user);
+          _plexAsked[user.id] = DateTime.now();
+          if (_probeId != id) return;
+          if (found != null) {
+            _updateState(candidateState, isLocal: found.localUrl != null);
+            return;
+          }
+        } catch (error) {
+          // plex.tv ne répond pas non plus, ou refuse le jeton.
+          log('Plex address not refreshed (${error.runtimeType})');
         }
       }
 
@@ -193,8 +217,13 @@ class ConnectivityStatus extends _$ConnectivityStatus {
   }
 }
 
-Future<PublicSystemInfo?> fetchSystemInfoDynamic(String baseUrl) async {
+/// Le serveur derrière [baseUrl]. [plex] : c'est un Plex, qui se nomme ailleurs.
+Future<PublicSystemInfo?> fetchSystemInfoDynamic(String baseUrl, {bool plex = false}) async {
   if (baseUrl.isEmpty) return null;
+  if (plex) {
+    final machineId = await plexIdentity(Uri.parse(baseUrl));
+    return machineId == null ? null : PublicSystemInfo(id: plexServerId(machineId));
+  }
   try {
     final uri = buildServerUriFromBase(baseUrl, pathSegments: const ['System', 'Info', 'Public']);
     if (uri == null) return null;

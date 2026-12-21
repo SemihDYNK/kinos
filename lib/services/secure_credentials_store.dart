@@ -38,4 +38,17 @@ class SecureCredentialsStore {
   }
 
   Future<void> delete(String serverId, String userId) => _storage.delete(key: keyFor(serverId, userId));
+
+  static String _plexAccountKey(String serverId, String userId) => '${keyFor(serverId, userId)}:plexAccount';
+
+  /// Le jeton du compte plex.tv, distinct de celui du serveur : il retrouve
+  /// l'adresse du serveur quand elle change.
+  Future<void> savePlexAccountToken(String serverId, String userId, String token) =>
+      _storage.write(key: _plexAccountKey(serverId, userId), value: token);
+
+  Future<String?> readPlexAccountToken(String serverId, String userId) =>
+      _storage.read(key: _plexAccountKey(serverId, userId));
+
+  Future<void> deletePlexAccountToken(String serverId, String userId) =>
+      _storage.delete(key: _plexAccountKey(serverId, userId));
 }
