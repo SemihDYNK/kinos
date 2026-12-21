@@ -1,9 +1,17 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/account_model.dart';
 import 'package:kinos/models/credentials_model.dart';
 import 'package:kinos/plex/plex_auth.dart';
+import 'package:kinos/plex/plex_client.dart';
+import 'package:kinos/plex/plex_translator.dart';
 
 /// Un ordinateur branché au réseau.
 void plugIn() {
@@ -58,3 +66,33 @@ AccountModel plexAccount(
             localUrl: localUrl,
             deviceId: 'appareil',
             token: token));
+
+/// Un serveur Plex qui répond [answers] par chemin ; les requêtes vont dans
+/// [sent]. Une réponse est un `MediaContainer`, ou un code d'erreur.
+http.Client fakePlex(Map<String, Object> answers, List<http.Request> sent) =>
+    MockClient((request) async {
+      sent.add(request);
+      final answer = answers[request.url.path];
+      return switch (answer) {
+        final int status => http.Response('', status),
+        final Map container => http.Response.bytes(
+            utf8.encode(jsonEncode({'MediaContainer': container})), 200),
+        _ => http.Response('', 404),
+      };
+    });
+
+/// Kinos branché sur [fakePlex], avec le compte [account].
+Future<JellyfinOpenApi> plexApi(
+    Map<String, Object> answers, List<http.Request> sent,
+    {AccountModel? account}) async {
+  final user = account ?? plexAccount();
+  return createPlexApi(PlexTranslator(
+      plex: PlexClient(
+          server: () =>
+              (url: user.credentials.url, token: user.credentials.token),
+          deviceId: 'appareil',
+          wait: (_) async {},
+          client: fakePlex(answers, sent)),
+      account: user,
+      preferences: await SharedPreferences.getInstance()));
+}

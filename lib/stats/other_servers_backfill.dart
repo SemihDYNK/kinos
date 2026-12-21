@@ -7,6 +7,8 @@ import 'package:kinos/letterboxd/letterboxd_providers.dart'
 import 'package:kinos/models/account_model.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/syncing/database_item.dart';
+import 'package:kinos/plex/plex_account.dart';
+import 'package:kinos/plex/plex_translator.dart';
 import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/server_session.dart';
@@ -71,8 +73,10 @@ final serverReadDatesProvider =
 /// Le client d'un compte, avec son adresse et son jeton à lui, quel que soit
 /// le serveur ouvert.
 final accountApiProvider = Provider<JellyfinOpenApi Function(AccountModel)>(
-    (ref) => (account) => createJellyfinApiForAccount(
-        ref, account.credentials.url, account.credentials.header(ref)));
+    (ref) => (account) => isPlexServer(account.credentials.serverId)
+        ? plexApiForAccount(ref, account)
+        : createJellyfinApiForAccount(
+            ref, account.credentials.url, account.credentials.header(ref)));
 
 final otherServersBackfillProvider =
     Provider<OtherServersBackfill>((ref) => OtherServersBackfill(ref));

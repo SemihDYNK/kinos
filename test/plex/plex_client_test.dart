@@ -17,8 +17,7 @@ void main() {
   PlexClient client(Future<http.Response> Function(http.Request) answer,
           {void Function()? check, void Function()? onStalled}) =>
       PlexClient(
-          baseUrl: _address,
-          token: 'jeton-secret',
+          server: () => (url: _address, token: 'jeton-secret'),
           deviceId: 'appareil',
           check: check,
           onStalled: onStalled,

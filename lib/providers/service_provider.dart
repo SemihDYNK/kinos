@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:kinos/plex/plex_translator.dart';
 import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/recommendations/library_index/library_index_provider.dart';
 import 'package:kinos/anilist/anilist_runtime.dart';
@@ -101,6 +102,8 @@ class JellyService {
     if ((authServer.isNotEmpty ? authServer : currentServer) ==
         FakeHelper.fakeTestServerUrl) {
       return FakeJellyfinOpenApi();
+    } else if (ref.read(openPlexApiProvider) case final plex?) {
+      return plex;
     } else {
       return _api;
     }

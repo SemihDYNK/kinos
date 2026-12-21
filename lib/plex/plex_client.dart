@@ -65,11 +65,12 @@ final plexGateProvider =
 const _startupRetries = 2;
 const _maxRetryAfter = Duration(seconds: 30);
 
+typedef PlexEndpoint = ({String url, String token});
+
 /// Les requêtes à un serveur Plex.
 class PlexClient {
   PlexClient({
-    required this.baseUrl,
-    required this.token,
+    required this.server,
     required this.deviceId,
     this.device,
     http.Client? client,
@@ -79,8 +80,8 @@ class PlexClient {
     this.wait = Future<void>.delayed,
   }) : _client = client ?? http.Client();
 
-  final String baseUrl;
-  final String token;
+  /// Relu à chaque requête : l'adresse et le jeton peuvent changer.
+  final PlexEndpoint Function() server;
   final String deviceId;
   final PlexDevice? device;
   final http.Client _client;
@@ -96,7 +97,7 @@ class PlexClient {
 
   /// Une adresse du serveur, sans jeton.
   Uri uri(String path, [Map<String, String> query = const {}]) {
-    final base = Uri.parse(baseUrl);
+    final base = Uri.parse(server().url);
     final prefix = base.path.endsWith('/')
         ? base.path.substring(0, base.path.length - 1)
         : base.path;
@@ -185,7 +186,8 @@ class PlexClient {
       Map<String, String> query, Map<String, String> headers) async {
     check?.call();
     final request = http.Request(method, uri(path, query))
-      ..headers.addAll(plexHeaders(deviceId, token: token, device: device))
+      ..headers
+          .addAll(plexHeaders(deviceId, token: server().token, device: device))
       ..headers.addAll(headers);
     try {
       return await http.Response.fromStream(await _client.send(request));

@@ -11,6 +11,7 @@ import 'package:kinos/models/account_model.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/last_seen_notifications_model.dart';
 import 'package:kinos/models/notification_model.dart';
+import 'package:kinos/plex/plex_account.dart';
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/seerr/seerr_models.dart';
 import 'package:kinos/services/notification_service.dart';
@@ -84,7 +85,8 @@ Future<LastSeenNotificationsModel?> performHeadlessUpdateCheck(
 
         final List<NotificationModel> accountNotifications = [];
 
-        if (account.updateNotificationsEnabled) {
+        // Un Plex ne répond pas aux requêtes de Jellyfin.
+        if (account.updateNotificationsEnabled && !isPlexServer(account.credentials.serverId)) {
           final newNotifications = await _fetchAndNotifyLatestItemsForAccount(
             account,
             l10n,
