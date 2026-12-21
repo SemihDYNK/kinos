@@ -20,7 +20,7 @@
 - Tout élément interactif : atteignable au clavier directionnel, focus visible, survol.
 - Textes de l'interface en français, écrits comme ceux des pages voisines.
 - Un profil à un seul serveur ne voit aucune différence.
-- Un commit local par tâche. Aucun push. Reconstruire la version du dock à la fin de chaque lot.
+- Un commit local par tâche. Aucun push. Reconstruire la version du dock après chaque tâche.
 
 ## Review Focus
 
@@ -36,6 +36,7 @@
 |---|---|
 | `lib/profiles/servers/kinos_profile.dart` (neuf) | Modèle, JSON, `serverKey`, `localIdentity` |
 | `lib/profiles/servers/profile_providers.dart` (neuf) | Liste enregistrée, profil actif, portées |
+| `lib/profiles/servers/server_session.dart` (neuf) | Lie une tâche à son serveur |
 | `lib/profiles/servers/server_switcher.dart` (neuf) | Changement de serveur |
 | `lib/profiles/servers/server_linker.dart` (neuf) | Ajout et retrait |
 | `lib/profiles/servers/server_item_resolver.dart` (neuf) | Titre d'un autre serveur → titre local |
@@ -221,7 +222,33 @@ Portée `<kinos:profil>:servers:v1`, clé `read:<serverKey>`. Au plus toutes les
 
 - [ ] **Step 1: Écrire les tests** : `reads each inactive server with its own token and user id` ; `skips a server read less than 12 h ago` ; `a 401 or a timeout on B keeps its séances and still reads C` ; `the read date is written only after success` ; `the profile changing midway stops the run`.
 - [ ] **Step 2:** échec. — [ ] **Step 3: Implémenter.** — [ ] **Step 4:** PASS.
-- [ ] **Step 5: Commit** `feat(journal): séances from inactive servers`, puis `flutter test` complet et reconstruction.
+- [ ] **Step 5: Commit** `feat(journal): séances from inactive servers`, puis `flutter test` complet.
+
+### Task 7b: Une tâche commencée sur un serveur n'agit jamais sur un autre
+
+Depuis la tâche 2, la portée ne change plus d'un serveur à l'autre : les gardes qui la comparent ne voient plus rien. Le pire cas est l'import Letterboxd, qui marque des films comme vus et continue fenêtre fermée.
+
+**Files:**
+- Create: `lib/profiles/servers/server_session.dart`
+- Modify: `lib/providers/api_provider.dart:95-145` (`JellyRequest`), `lib/stats/viewing_backfill.dart:243-300`, `lib/stats/viewing_recorder.dart`, `lib/stats/watch_date/watch_date_service.dart`, `lib/providers/playback_report_queue_provider.dart:68-105`, `lib/letterboxd/letterboxd_import_controller.dart:415-455`, `lib/letterboxd/letterboxd_import_dialog.dart:83-98`, `lib/letterboxd/friends/letterboxd_friends_providers.dart:206,423,570`, `lib/letterboxd/home/letterboxd_home_providers.dart:153`
+- Test: `test/profiles/server_session_test.dart`
+
+**Interfaces:**
+- Produces:
+
+```dart
+class ServerChangedException implements Exception {}
+typedef ServerSession = ({String userId, String serverId});
+final serverSessionProvider = Provider<ServerSession?>;
+/// Lie [task] au serveur actif, par une valeur de Zone.
+Future<T> onThisServer<T>(Ref ref, Future<T> Function(void Function() check) task);
+```
+
+`JellyRequest` lit la session de la Zone au départ, puis juste avant l'envoi (après l'attente de son tour), et lève `ServerChangedException` si elle n'est plus la session active. Tous les appels faits par la tâche sont ainsi couverts sans les modifier. La tâche appelle `check()` avant chaque écriture en base. Sans session liée, `JellyRequest` compare simplement le compte au départ et à l'arrivée. Aucune de ces erreurs ne relance la sonde réseau ni n'affiche de message. Les trois `ref.listen(letterboxdScopeProvider…)` écoutent aussi `serverSessionProvider`.
+
+- [ ] **Step 1: Écrire les tests** : `an import started on A marks nothing on B` ; `a rebuild interrupted by a switch writes nothing` ; `a refresh queued on A does not ask B` ; `a queue drain started on A sends nothing to B and keeps the entries, without counting a failure` ; `a séance whose item is fetched after the switch is dropped or saved for A, never for B` ; `a request waiting for its turn is dropped` ; `a response from A arriving on B is dropped` ; `login requests without an account are unaffected`.
+- [ ] **Step 2:** échec. — [ ] **Step 3: Implémenter**, puis chercher les gardes restantes : `grep -rnE "letterboxdScopeProvider\) [=!]=|ref.listen\((letterboxdScope|user)Provider" lib`. — [ ] **Step 4:** `flutter test test/profiles test/letterboxd test/providers test/stats` → PASS.
+- [ ] **Step 5: Commit** `feat(profiles): a task stays on the server it started on`, puis `flutter test` complet
 
 ---
 
@@ -231,15 +258,15 @@ Portée `<kinos:profil>:servers:v1`, clé `read:<serverKey>`. Au plus toutes les
 
 **Files:**
 - Create: `lib/profiles/servers/server_switcher.dart`
-- Modify: `lib/providers/api_provider.dart:95-145` (`JellyRequest`), `lib/providers/auth_provider.dart:183`, `lib/stats/viewing_recorder.dart`
-- Test: `test/profiles/server_switcher_test.dart`, `test/providers/late_response_test.dart`
+- Modify: `lib/providers/auth_provider.dart:183`, `lib/stats/viewing_recorder.dart`
+- Test: `test/profiles/server_switcher_test.dart`
 
 **Interfaces:**
-- Produces: `serverSwitcherProvider` avec `Future<void> switchTo(ProfileServer server)` et l'état `ProfileServer? pending` ; `AuthNotifier.clearServerProviders()` (`clearAllProviders` sans `userProvider`, et appelée par lui) ; `Future<void> ViewingRecorder.settled` (les séances en cours d'écriture) ; `class ServerChangedException implements Exception`
+- Produces: `serverSwitcherProvider` avec `Future<void> switchTo(ProfileServer server)` et l'état `ProfileServer? pending` ; `AuthNotifier.clearServerProviders()` (`clearAllProviders` sans `userProvider`, et appelée par lui) ; `Future<void> ViewingRecorder.settled` (les séances en cours d'écriture)
 
-Ordre : `videoPlayerProvider.stop()` et `settled`, bornés ensemble à 5 secondes ; `clearServerProviders()` ; `updateUser(compte cible)`. L'ouverture de l'accueil revient à l'appelant. `JellyRequest` retient `(user.id, serverId)` au départ ; s'il y avait un compte au départ et un autre à l'arrivée, il lève `ServerChangedException` sans relancer la sonde réseau.
+Ordre : `videoPlayerProvider.stop()` et `settled`, bornés ensemble à 5 secondes ; `clearServerProviders()` ; `updateUser(compte cible)`. L'ouverture de l'accueil revient à l'appelant. `userProvider` ne passe plus par `null` : vérifier chaque `ref.listen(userProvider` et chaque branche « pas d'utilisateur », et ajouter à `clearServerProviders` ce qui comptait sur ce passage.
 
-- [ ] **Step 1: Écrire les tests** : `a response from A arriving on B is dropped` ; `login requests without an account are unaffected` ; `stop report and séance go to A before the switch` ; `a player stuck for 5 s does not block the switch` ; `the profile id never becomes null` ; `two quick choices end on the last one` ; `incognito writes neither séance nor report` ; `pending reports of B leave when B is active again`.
+- [ ] **Step 1: Écrire les tests** : `stop report and séance go to A before the switch` ; `a player stuck for 5 s does not block the switch` ; `the profile id never becomes null` ; `two quick choices end on the last one` ; `incognito writes neither séance nor report` ; `pending reports of B leave when B is active again`.
 - [ ] **Step 2:** échec. — [ ] **Step 3: Implémenter.** — [ ] **Step 4:** PASS, avec `flutter test test/providers`.
 - [ ] **Step 5: Commit** `feat(profiles): switch server inside a profile`
 
@@ -306,7 +333,7 @@ Sélecteur : une ligne de la capsule, sous le logo, à partir de deux serveurs ;
 
 - [ ] **Step 1: Écrire les tests** : `one server: no selector and no moved setting` ; `two servers: the selector lists both and marks the active one` ; `arrows and Enter switch server` ; `each failure shows its message and keeps the form` ; `the last server has no Remove` ; `settings search finds Serveurs`.
 - [ ] **Step 2:** échec. — [ ] **Step 3: Implémenter.** — [ ] **Step 4:** PASS, puis `flutter analyze` sans nouvelle alerte.
-- [ ] **Step 5: Commit** `feat(settings): the Servers page and the server selector`, puis `flutter test` complet et reconstruction. Montrer les deux écrans à l'utilisateur avant le lot 4.
+- [ ] **Step 5: Commit** `feat(settings): the Servers page and the server selector`, puis `flutter test` complet. Montrer les deux écrans à l'utilisateur avant le lot 4.
 
 ---
 
@@ -316,16 +343,16 @@ Sélecteur : une ligne de la capsule, sous le logo, à partir de deux serveurs ;
 
 **Files:**
 - Create: `lib/profiles/servers/server_item_resolver.dart`
-- Modify: `lib/providers/image_provider.dart` (adresse explicite), `lib/stats/stats_screen.dart:51-164,240-253,468-506`, `lib/stats/history/history_section.dart:130,220`, `lib/stats/history/history_providers.dart:322-334`, `lib/stats/history/collection_screen.dart:129`, `lib/stats/wrapped/wrapped_media.dart:39-58,95,146`
+- Modify: `lib/providers/image_provider.dart` (adresse explicite), `lib/stats/stats_screen.dart:51-164,240-253,468-506`, `lib/stats/history/history_section.dart:130,220`, `lib/stats/history/history_providers.dart:322-334`, `lib/stats/history/collection_screen.dart:129`, `lib/stats/wrapped/wrapped_media.dart:39-58,95,146`, `lib/letterboxd/letterboxd_matching.dart`, `lib/letterboxd/letterboxd_identify_dialog.dart:220`, `lib/letterboxd/home/`, `lib/recommendations/` (là où un `LetterboxdWork` est lu)
 - Test: `test/profiles/server_item_resolver_test.dart`
 
 **Interfaces:**
-- Produces: `serverItemResolverProvider` avec `Future<String?> localId(ViewingEvent event)` et `String? originImageUrl(ViewingEvent event)`
+- Produces: `serverItemResolverProvider` avec `Future<String?> localId(ViewingEvent event)`, `String? localWorkId(LetterboxdWork work)` et `String? originImageUrl(ViewingEvent event)`
 
 `localId` rend `jellyfinId` si `jellyfinServer` est le serveur actif ; sinon il cherche dans `libraryIndexProvider` par TMDB, et pour un épisode la série par TMDB puis `showsSeriesIdEpisodesGet` par saison et numéro. Aucun des fichiers modifiés n'utilise plus `event.jellyfinId` directement. Affiche : actif, origine, TMDB, repli actuel. Clic sur un ticket absent d'ici : le menu propose « Ouvrir sur <nom> », qui change de serveur puis ouvre la fiche.
 
-- [ ] **Step 1: Écrire les tests** : `a foreign id is never sent to the active server` ; `a film is found by TMDB id` ; `an episode is found by series, season and number` ; `no match returns null` ; `poster order: active, origin, TMDB, fallback` ; `Open on B switches, then opens the title`.
-- [ ] **Step 2:** échec. — [ ] **Step 3: Implémenter.** — [ ] **Step 4:** `flutter test test/profiles test/stats` → PASS ; `grep -rn "event.jellyfinId\|e.jellyfinId" lib/stats` ne montre plus que le journal, le résolveur et la clé locale.
+- [ ] **Step 1: Écrire les tests** : `a foreign id is never sent to the active server` ; `a film is found by TMDB id` ; `an episode is found by series, season and number` ; `no match returns null` ; `poster order: active, origin, TMDB, fallback` ; `Open on B switches, then opens the title` ; `on B, a Letterboxd film that only A has never opens and is not labelled « Dans la bibliothèque »`.
+- [ ] **Step 2:** échec. — [ ] **Step 3: Implémenter.** — [ ] **Step 4:** `flutter test test/profiles test/stats` → PASS ; `grep -rnE "\.jellyfinId" lib/stats lib/letterboxd lib/recommendations` ne montre plus que le modèle, le journal, la clé locale, l'appariement et le résolveur.
 - [ ] **Step 5: Commit** `feat(journal): tickets work from any server`
 
 ### Task 13: Déjà vu ailleurs

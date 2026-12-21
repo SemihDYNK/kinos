@@ -169,8 +169,9 @@ revisionnages faits hors de Kinos sur un autre serveur ne remontent pas.
 
 **Réponses en retard.** Une requête partie vers A qui répond après le passage à
 B est abandonnée : `JellyRequest` compare le compte au départ et à l'arrivée.
-Les tâches longues (relecture du journal) gardent le client de leur serveur du
-début à la fin.
+Une tâche longue (relecture du journal, import Letterboxd, envoi des rapports)
+reste liée au serveur où elle a commencé : après un changement, elle s'arrête
+sans rien demander ni écrire sur l'autre.
 
 **File de lecture.** Elle est déjà filtrée par utilisateur. Les rapports en
 attente pour B partent quand B redevient actif.
