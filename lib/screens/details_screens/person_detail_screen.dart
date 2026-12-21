@@ -11,6 +11,7 @@ import 'package:intl/intl.dart';
 
 import 'package:kinos/models/items/item_shared_models.dart';
 import 'package:kinos/providers/items/person_details_provider.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/screens/seerr/widgets/seerr_poster_row.dart';
 import 'package:kinos/screens/shared/detail_scaffold.dart';
@@ -101,15 +102,17 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Flexible(child: Text(details?.name ?? "", style: Theme.of(context).textTheme.displaySmall)),
-                          const SizedBox(width: 15),
-                          SelectableIconButton(
-                            onPressed: () async => await ref
-                                .read(userProvider.notifier)
-                                .setAsFavorite(!(details?.userData.isFavourite ?? false), details?.id ?? ""),
-                            selected: (details?.userData.isFavourite ?? false),
-                            selectedIcon: AppIcons.favouriteSelected,
-                            icon: AppIcons.favourite,
-                          ),
+                          if (ref.watch(serverCapabilitiesProvider).favourites) ...[
+                            const SizedBox(width: 15),
+                            SelectableIconButton(
+                              onPressed: () async => await ref
+                                  .read(userProvider.notifier)
+                                  .setAsFavorite(!(details?.userData.isFavourite ?? false), details?.id ?? ""),
+                              selected: (details?.userData.isFavourite ?? false),
+                              selectedIcon: AppIcons.favouriteSelected,
+                              icon: AppIcons.favourite,
+                            ),
+                          ],
                         ],
                       ),
                     ),

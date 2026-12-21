@@ -19,6 +19,7 @@ import 'package:kinos/models/settings/video_player_settings.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart'
     show RemoteSubtitleInfo;
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/remote_subtitles_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
@@ -249,7 +250,8 @@ class _VideoOptionsMobileState extends ConsumerState<VideoOptions> {
               ],
             ),
           ),
-          if (bitRateOptions?.isNotEmpty == true)
+          if (bitRateOptions?.isNotEmpty == true &&
+              ref.watch(serverCapabilitiesProvider).quality)
             ListTile(
               title: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -363,7 +365,8 @@ class _VideoOptionsMobileState extends ConsumerState<VideoOptions> {
               },
               title: Text(context.localized.addToCollection),
             ),
-          if (currentItem.type != KinosItemType.playlist)
+          if (ref.watch(serverCapabilitiesProvider).playlists &&
+              currentItem.type != KinosItemType.playlist)
             ListTile(
               onTap: () async {
                 await addItemToPlaylist(context, [currentItem]);
@@ -373,26 +376,27 @@ class _VideoOptionsMobileState extends ConsumerState<VideoOptions> {
               },
               title: Text(context.localized.addToPlaylist),
             ),
-          ListTile(
-            onTap: () async {
-              final response = await ref
-                  .read(userProvider.notifier)
-                  .setAsFavorite(!(currentItem.userData.isFavourite == true),
-                      currentItem.id);
-              final newItem = currentItem.copyWith(userData: response?.body);
-              final playbackModel = switch (ref.read(playBackModel)) {
-                DirectPlaybackModel value => value.copyWith(item: newItem),
-                TranscodePlaybackModel value => value.copyWith(item: newItem),
-                OfflinePlaybackModel value => value.copyWith(item: newItem),
-                _ => null
-              };
-              ref.read(playBackModel.notifier).update((state) => playbackModel);
-              Navigator.of(context).pop();
-            },
-            title: Text(currentItem.userData.isFavourite == true
-                ? context.localized.removeAsFavorite
-                : context.localized.addAsFavorite),
-          ),
+          if (ref.watch(serverCapabilitiesProvider).favourites)
+            ListTile(
+              onTap: () async {
+                final response = await ref
+                    .read(userProvider.notifier)
+                    .setAsFavorite(!(currentItem.userData.isFavourite == true),
+                        currentItem.id);
+                final newItem = currentItem.copyWith(userData: response?.body);
+                final playbackModel = switch (ref.read(playBackModel)) {
+                  DirectPlaybackModel value => value.copyWith(item: newItem),
+                  TranscodePlaybackModel value => value.copyWith(item: newItem),
+                  OfflinePlaybackModel value => value.copyWith(item: newItem),
+                  _ => null
+                };
+                ref.read(playBackModel.notifier).update((state) => playbackModel);
+                Navigator.of(context).pop();
+              },
+              title: Text(currentItem.userData.isFavourite == true
+                  ? context.localized.removeAsFavorite
+                  : context.localized.addAsFavorite),
+            ),
           ListTile(
             onTap: () {
               Navigator.of(context).pop();
@@ -453,14 +457,15 @@ Future<void> showSubSelection(BuildContext context) {
               children: [
                 Text(context.localized.subtitle),
                 const Spacer(),
-                IconButton.outlined(
-                  tooltip: 'Rechercher des sous-titres',
-                  onPressed: () {
-                    Navigator.pop(context);
-                    showRemoteSubtitleSearch(context);
-                  },
-                  icon: const Icon(Icons.search_rounded),
-                ),
+                if (ref.watch(serverCapabilitiesProvider).remoteSubtitles)
+                  IconButton.outlined(
+                    tooltip: 'Rechercher des sous-titres',
+                    onPressed: () {
+                      Navigator.pop(context);
+                      showRemoteSubtitleSearch(context);
+                    },
+                    icon: const Icon(Icons.search_rounded),
+                  ),
                 if (player.backend == PlayerOptions.libMPV ||
                     player.backend == PlayerOptions.libMDK)
                   IconButton.outlined(

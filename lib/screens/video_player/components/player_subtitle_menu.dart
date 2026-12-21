@@ -9,6 +9,7 @@ import 'package:kinos/models/items/media_streams_model.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
 import 'package:kinos/playback/subtitle_auto_sync.dart';
 import 'package:kinos/playback/subtitle_delay.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/settings/subtitle_settings_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/screens/video_player/components/video_subtitle_controls.dart';
@@ -132,13 +133,14 @@ class _PlayerSubtitleMenuState extends ConsumerState<PlayerSubtitleMenu> {
           content: const _Line('Régler les sous-titres', opens: true),
           onSelect: () => _open(_Page.adjust),
         ),
-      PopoverOption(
-        content: const Text('Rechercher des sous-titres'),
-        onSelect: () {
-          widget.close();
-          widget.onSearch();
-        },
-      ),
+      if (ref.watch(serverCapabilitiesProvider).remoteSubtitles)
+        PopoverOption(
+          content: const Text('Rechercher des sous-titres'),
+          onSelect: () {
+            widget.close();
+            widget.onSearch();
+          },
+        ),
     ];
   }
 
@@ -221,22 +223,25 @@ class _PlayerSubtitleMenuState extends ConsumerState<PlayerSubtitleMenu> {
     final size = ref.watch(playBackModel
         .select((model) => model?.mediaStreams?.currentVersionStream?.size));
     final reference = sync.reference;
+    final canSync = ref.watch(serverCapabilitiesProvider).subtitleSync;
     return [
-      PopoverOption(
-        heading: 'Calage',
-        content: _Line(
-          'Recaler automatiquement',
-          busy: sync.status == SubtitleAutoSyncStatus.working,
-          detail: subtitleAutoSyncMessage(sync,
-              size: size,
-              reference: reference == null
-                  ? null
-                  : formatSubtitleTrackLabel(context, reference).primary),
+      if (canSync)
+        PopoverOption(
+          heading: 'Calage',
+          content: _Line(
+            'Recaler automatiquement',
+            busy: sync.status == SubtitleAutoSyncStatus.working,
+            detail: subtitleAutoSyncMessage(sync,
+                size: size,
+                reference: reference == null
+                    ? null
+                    : formatSubtitleTrackLabel(context, reference).primary),
+          ),
+          // Une demande en cours n'est jamais doublée.
+          onSelect: ref.read(subtitleAutoSyncProvider.notifier).run,
         ),
-        // Une demande en cours n'est jamais doublée.
-        onSelect: ref.read(subtitleAutoSyncProvider.notifier).run,
-      ),
       PopoverOption(
+        heading: canSync ? null : 'Calage',
         content: const _Line('Recaler à l’oreille', opens: true),
         onSelect: () => _open(_Page.ear),
       ),

@@ -7,6 +7,7 @@ import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/models/settings/client_settings_model.dart';
 import 'package:kinos/providers/dashboard_mode_provider.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/sync_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/window_title_provider.dart';
@@ -141,6 +142,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
               );
             case HomeTabs.favorites:
+              if (!ref.watch(serverCapabilitiesProvider).favourites) return null;
               return DestinationModel(
                 label: context.localized.navigationFavorites,
                 icon: Icon(e.icon),

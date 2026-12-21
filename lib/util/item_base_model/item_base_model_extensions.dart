@@ -20,6 +20,7 @@ import 'package:kinos/models/items/movie_model.dart';
 import 'package:kinos/models/items/photos_model.dart';
 import 'package:kinos/models/items/series_model.dart';
 import 'package:kinos/models/playback/playback_queue_source.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/audio_lyrics_provider.dart';
 import 'package:kinos/providers/sync_provider.dart';
@@ -121,6 +122,14 @@ enum ItemActions {
   share,
 }
 
+/// Un groupe entièrement masqué ne laisse pas deux traits de suite.
+List<ItemAction> _withoutOrphanDividers(List<ItemAction> actions) => [
+      for (final (index, action) in actions.indexed)
+        if (action is! ItemActionDivider ||
+            index + 1 < actions.length && actions[index + 1] is! ItemActionDivider)
+          action,
+    ];
+
 extension ItemBaseModelExtensions on ItemBaseModel {
   /// Films, épisodes, saisons et séries : « Vu » demande quand.
   bool get _datedWatch =>
@@ -147,8 +156,9 @@ extension ItemBaseModelExtensions on ItemBaseModel {
     Function(ItemBaseModel item)? onItemUpdated,
     Function(ItemBaseModel item)? onDeleteSuccesFully,
   }) {
-    final isAdmin = ref.read(userProvider)?.policy?.isAdministrator ?? false;
-    final downloadEnabled = ref.read(userProvider.select(
+    final server = ref.read(serverCapabilitiesProvider);
+    final isAdmin = server.editing && (ref.read(userProvider)?.policy?.isAdministrator ?? false);
+    final downloadEnabled = server.downloads && ref.read(userProvider.select(
           (value) => value?.canDownload ?? false,
         )) &&
         syncAble &&
@@ -192,7 +202,7 @@ extension ItemBaseModelExtensions on ItemBaseModel {
             )
           : null,
     };
-    return [
+    return _withoutOrphanDividers([
       if (!exclude.contains(ItemActions.play))
         if (playAble)
           ItemActionButton(
@@ -289,7 +299,7 @@ extension ItemBaseModelExtensions on ItemBaseModel {
             },
             label: Text(context.localized.addToCollection),
           ),
-      if (!exclude.contains(ItemActions.addPlaylist))
+      if (server.playlists && !exclude.contains(ItemActions.addPlaylist))
         if (type != KinosItemType.playlist)
           ItemActionButton(
             icon: const Icon(IconsaxPlusLinear.task_square),
@@ -349,7 +359,7 @@ extension ItemBaseModelExtensions on ItemBaseModel {
             },
           ),
       ],
-      if (!exclude.contains(ItemActions.setFavorite))
+      if (server.favourites && !exclude.contains(ItemActions.setFavorite))
         ItemActionButton(
           icon: Icon(userData.isFavourite ? AppIcons.favouriteSelected : AppIcons.favourite),
           action: () async {
@@ -488,7 +498,7 @@ extension ItemBaseModelExtensions on ItemBaseModel {
           },
           label: Text(context.localized.delete),
         ),
-    ];
+    ]);
   }
 
   Future<void> setAsWallpaper(PhotoModel photo, WidgetRef ref) async {

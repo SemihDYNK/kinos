@@ -18,6 +18,7 @@ import 'package:kinos/models/library_filter_model.dart';
 import 'package:kinos/models/library_search/library_search_model.dart';
 import 'package:kinos/models/library_search/library_search_options.dart';
 import 'package:kinos/providers/library_search_provider.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/collections/add_to_collection.dart';
@@ -334,6 +335,7 @@ class _LibrarySearchScreenState extends ConsumerState<LibrarySearchScreen> {
       bool inlinedPlayButtons,
     ) {
       final isSelectMode = librarySearchResults.selecteMode;
+      final server = ref.watch(serverCapabilitiesProvider);
       final selectedCount = librarySearchResults.selectedPosters.length;
       void disableFilters(LibrarySearchModel librarySearchResults,
           LibrarySearchNotifier libraryProvider) {
@@ -402,26 +404,28 @@ class _LibrarySearchScreenState extends ConsumerState<LibrarySearchScreen> {
             icon: const Icon(IconsaxPlusLinear.minus_square),
           ),
           ItemActionDivider(),
-          ItemActionButton(
-            action: hasSelection
-                ? () async {
-                    await libraryProvider.setSelectedAsFavorite(true);
-                    if (context.mounted) context.refreshData();
-                  }
-                : null,
-            label: Text(context.localized.addAsFavorite),
-            icon: const Icon(IconsaxPlusLinear.heart_add),
-          ),
-          ItemActionButton(
-            action: hasSelection
-                ? () async {
-                    await libraryProvider.setSelectedAsFavorite(false);
-                    if (context.mounted) context.refreshData();
-                  }
-                : null,
-            label: Text(context.localized.removeAsFavorite),
-            icon: const Icon(IconsaxPlusLinear.heart_remove),
-          ),
+          if (server.favourites) ...[
+            ItemActionButton(
+              action: hasSelection
+                  ? () async {
+                      await libraryProvider.setSelectedAsFavorite(true);
+                      if (context.mounted) context.refreshData();
+                    }
+                  : null,
+              label: Text(context.localized.addAsFavorite),
+              icon: const Icon(IconsaxPlusLinear.heart_add),
+            ),
+            ItemActionButton(
+              action: hasSelection
+                  ? () async {
+                      await libraryProvider.setSelectedAsFavorite(false);
+                      if (context.mounted) context.refreshData();
+                    }
+                  : null,
+              label: Text(context.localized.removeAsFavorite),
+              icon: const Icon(IconsaxPlusLinear.heart_remove),
+            ),
+          ],
           ItemActionButton(
             action: hasSelection
                 ? () async {
@@ -473,31 +477,33 @@ class _LibrarySearchScreenState extends ConsumerState<LibrarySearchScreen> {
               label: Text(context.localized.removeFromPlaylist),
               icon: const Icon(IconsaxPlusLinear.save_remove),
             ),
-          ItemActionButton(
-            action: hasSelection
-                ? () async {
-                    await addItemToCollection(
-                        context, librarySearchResults.selectedPosters);
-                    if (context.mounted) context.refreshData();
-                  }
-                : null,
-            label: Text(context.localized.addToCollection),
-            icon: const Icon(
-              IconsaxPlusLinear.save_add,
-              size: 20,
+          if (server.editing)
+            ItemActionButton(
+              action: hasSelection
+                  ? () async {
+                      await addItemToCollection(
+                          context, librarySearchResults.selectedPosters);
+                      if (context.mounted) context.refreshData();
+                    }
+                  : null,
+              label: Text(context.localized.addToCollection),
+              icon: const Icon(
+                IconsaxPlusLinear.save_add,
+                size: 20,
+              ),
             ),
-          ),
-          ItemActionButton(
-            action: hasSelection
-                ? () async {
-                    await addItemToPlaylist(
-                        context, librarySearchResults.selectedPosters);
-                    if (context.mounted) context.refreshData();
-                  }
-                : null,
-            label: Text(context.localized.addToPlaylist),
-            icon: const Icon(IconsaxPlusLinear.save_add),
-          ),
+          if (server.playlists)
+            ItemActionButton(
+              action: hasSelection
+                  ? () async {
+                      await addItemToPlaylist(
+                          context, librarySearchResults.selectedPosters);
+                      if (context.mounted) context.refreshData();
+                    }
+                  : null,
+              label: Text(context.localized.addToPlaylist),
+              icon: const Icon(IconsaxPlusLinear.save_add),
+            ),
         ];
       } else {
         return [
@@ -786,11 +792,13 @@ class LibraryAppBar extends ConsumerWidget {
         label: const SizedBox.shrink(),
         options: [
           for (final option in SortingOptions.values)
-            PopoverOption(
-              content: Text(option.label(context)),
-              selected: option == librarySearchResults.filters.sortingOption,
-              onSelect: () => libraryProvider.setSortBy(option),
-            ),
+            if (option != SortingOptions.favorite ||
+                ref.watch(serverCapabilitiesProvider).favourites)
+              PopoverOption(
+                content: Text(option.label(context)),
+                selected: option == librarySearchResults.filters.sortingOption,
+                onSelect: () => libraryProvider.setSortBy(option),
+              ),
           for (final order in SortingOrder.values)
             PopoverOption(
               content: Text(order.label(context)),

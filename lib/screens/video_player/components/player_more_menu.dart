@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/screens/video_player/components/video_playback_information.dart';
@@ -75,7 +76,7 @@ class _PlayerMoreMenuState extends ConsumerState<PlayerMoreMenu> {
             opens: true),
         onSelect: () => _open(_Page.speed),
       ),
-      if (quality != null)
+      if (quality != null && ref.watch(serverCapabilitiesProvider).quality)
         PopoverOption(
           content: _Setting('Qualité', quality.label(context), opens: true),
           onSelect: () => _open(_Page.quality),

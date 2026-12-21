@@ -13,6 +13,7 @@ import 'package:kinos/models/recommended_model.dart';
 import 'package:kinos/models/view_model.dart';
 import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/service_provider.dart';
 import 'package:kinos/providers/views_provider.dart';
 import 'package:kinos/util/localization_helper.dart';
@@ -91,7 +92,7 @@ class LibraryScreen extends _$LibraryScreen {
     if (state.viewType.contains(LibraryViewType.recommended)) {
       await loadRecommendations(viewModel);
     }
-    if (state.viewType.contains(LibraryViewType.favourites)) {
+    if (state.viewType.contains(LibraryViewType.favourites) && ref.read(serverCapabilitiesProvider).favourites) {
       await loadFavourites(viewModel);
     }
     if (state.viewType.contains(LibraryViewType.genres)) {
@@ -130,7 +131,7 @@ class LibraryScreen extends _$LibraryScreen {
       type: null,
     );
 
-    if (viewModel.collectionType == CollectionType.movies) {
+    if (viewModel.collectionType == CollectionType.movies && ref.read(serverCapabilitiesProvider).suggestions) {
       final response = await api.moviesRecommendationsGet(
         parentId: viewModel.id,
         categoryLimit: 6,

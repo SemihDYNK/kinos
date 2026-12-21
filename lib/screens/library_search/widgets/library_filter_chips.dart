@@ -8,6 +8,7 @@ import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/item_shared_models.dart';
 import 'package:kinos/models/library_search/library_search_model.dart';
 import 'package:kinos/models/library_search/library_search_options.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/library_search_provider.dart';
 import 'package:kinos/screens/seerr/widgets/seerr_filter_dialogs.dart';
 import 'package:kinos/screens/shared/chips/category_chip.dart';
@@ -85,7 +86,7 @@ class _LibraryFilterChipsState extends ConsumerState<LibraryFilterChips> {
           onClear: () => libraryProvider
               .setTypes(librarySearchResults.filters.types.setAll(false)),
         ),
-      if (!widget.quickOnly)
+      if (!widget.quickOnly && ref.watch(serverCapabilitiesProvider).favourites)
         FilterButton(
           isSelected: favourites != null,
           icon: switch (favourites) {

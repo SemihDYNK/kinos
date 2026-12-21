@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/images_models.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/theme/app_theme_provider.dart';
 import 'package:kinos/providers/theme/palette_service_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -481,28 +482,32 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
                                                           label: Text(context
                                                               .localized
                                                               .showDetails)))),
-                                              FocusRing(
-                                                  borderRadius:
-                                                      AppMaterial.pill,
-                                                  onActivate: () =>
-                                                      _toggleFavourite(item),
-                                                  child: ExcludeFocus(
-                                                      child:
-                                                          IconButton.outlined(
-                                                              // Le verre des autres
-                                                              // boutons ronds.
-                                                              style:
-                                                                  glassIconButtonStyle,
-                                                              tooltip: context
-                                                                  .localized
-                                                                  .favorite,
-                                                              onPressed: () =>
-                                                                  _toggleFavourite(
-                                                                      item),
-                                                              icon: AnimatedFavouriteIcon(
-                                                                  selected:
-                                                                      _isFavourite(
-                                                                          item))))),
+                                              if (ref
+                                                  .watch(
+                                                      serverCapabilitiesProvider)
+                                                  .favourites)
+                                                FocusRing(
+                                                    borderRadius:
+                                                        AppMaterial.pill,
+                                                    onActivate: () =>
+                                                        _toggleFavourite(item),
+                                                    child: ExcludeFocus(
+                                                        child:
+                                                            IconButton.outlined(
+                                                                // Le verre des autres
+                                                                // boutons ronds.
+                                                                style:
+                                                                    glassIconButtonStyle,
+                                                                tooltip: context
+                                                                    .localized
+                                                                    .favorite,
+                                                                onPressed: () =>
+                                                                    _toggleFavourite(
+                                                                        item),
+                                                                icon: AnimatedFavouriteIcon(
+                                                                    selected:
+                                                                        _isFavourite(
+                                                                            item))))),
                                             ]),
                                   ],
                                 )),

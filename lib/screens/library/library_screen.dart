@@ -13,6 +13,7 @@ import 'package:kinos/models/library_filter_model.dart';
 import 'package:kinos/models/recommended_model.dart';
 import 'package:kinos/models/view_model.dart';
 import 'package:kinos/providers/library_screen_provider.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/home_screen.dart';
@@ -60,6 +61,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     final views = libraryScreenState.views;
     final recommendations = libraryScreenState.recommendations;
     final favourites = libraryScreenState.favourites;
+    final server = ref.watch(serverCapabilitiesProvider);
     final selectedView = libraryScreenState.selectedViewModel;
     final viewTypes = libraryScreenState.viewType;
     final genres = libraryScreenState.genres;
@@ -145,6 +147,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                             ExpressiveButtonGroup(
                               multiSelection: true,
                               options: LibraryViewType.values
+                                  .where((element) =>
+                                      server.favourites ||
+                                      element != LibraryViewType.favourites)
                                   .map((element) => ButtonGroupOption(
                                       value: element,
                                       icon: Icon(element.icon),
@@ -158,16 +163,18 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                                   .read(libraryScreenProvider.notifier)
                                   .setViewType(value),
                             ),
-                            const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 4.0),
-                              child: VerticalDivider(),
-                            ),
-                            ElevatedButton.icon(
-                              onPressed: () => showRefreshPopup(
-                                  context, selectedView.id, selectedView.name),
-                              label: Text(context.localized.scanLibrary),
-                              icon: const Icon(IconsaxPlusLinear.refresh),
-                            ),
+                            if (server.editing) ...[
+                              const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 4.0),
+                                child: VerticalDivider(),
+                              ),
+                              ElevatedButton.icon(
+                                onPressed: () => showRefreshPopup(context,
+                                    selectedView.id, selectedView.name),
+                                label: Text(context.localized.scanLibrary),
+                                icon: const Icon(IconsaxPlusLinear.refresh),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -315,11 +322,12 @@ class LibraryRow extends ConsumerWidget {
             action: () =>
                 context.pushRoute(LibrarySearchRoute(parentId: [view.id])),
           ),
-          ItemActionButton(
-            label: Text(context.localized.scanLibrary),
-            icon: const Icon(IconsaxPlusLinear.refresh),
-            action: () => showRefreshPopup(context, view.id, view.name),
-          ),
+          if (ref.watch(serverCapabilitiesProvider).editing)
+            ItemActionButton(
+              label: Text(context.localized.scanLibrary),
+              icon: const Icon(IconsaxPlusLinear.refresh),
+              action: () => showRefreshPopup(context, view.id, view.name),
+            ),
           ...?viewActions?.call(view),
         ];
         return Column(

@@ -12,6 +12,7 @@ import 'package:sliver_tools/sliver_tools.dart';
 
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/images_models.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/theme/app_theme_provider.dart';
 import 'package:kinos/providers/theme/palette_service_provider.dart';
 import 'package:kinos/providers/window_title_provider.dart';
@@ -464,7 +465,7 @@ ThemeData _tintedText(ThemeData theme, Color secondary) {
   ));
 }
 
-class _TitleBlock extends StatelessWidget {
+class _TitleBlock extends ConsumerWidget {
   const _TitleBlock(
       {required this.widget,
       required this.availableWidth,
@@ -474,7 +475,7 @@ class _TitleBlock extends StatelessWidget {
   final VoidCallback? onMore;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final secondary =
         AppColors.textPrimary.withValues(alpha: AppHeroLayout.secondaryOpacity);
     // Le verre des boutons ronds, teinté par la fiche ([GlassTint]).
@@ -579,7 +580,8 @@ class _TitleBlock extends StatelessWidget {
                                       icon: Icon(widget.playIcon),
                                       label: Text(widget.playLabel ??
                                           context.localized.playLabel)))),
-                        if (widget.onToggleFavourite != null)
+                        if (widget.onToggleFavourite != null &&
+                            ref.watch(serverCapabilitiesProvider).favourites)
                           action(
                               AnimatedFavouriteIcon(
                                   selected: widget.isFavourite),

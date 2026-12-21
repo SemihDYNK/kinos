@@ -17,6 +17,7 @@ import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/image_provider.dart';
 import 'package:kinos/providers/service_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/sync_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/stats/viewing_recorder.dart' show viewingRecorderProvider;
@@ -25,6 +26,7 @@ part 'user_provider.g.dart';
 
 @riverpod
 bool showSyncButtonProvider(Ref ref) {
+  if (!ref.watch(serverCapabilitiesProvider).downloads) return false;
   final userCanSync = ref.watch(userProvider.select((value) => value?.canDownload ?? false));
   final hasSyncedItems = ref.watch(syncProvider.select((value) => value.items.isNotEmpty));
   return userCanSync || hasSyncedItems;

@@ -17,6 +17,7 @@ import 'package:intl/intl.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/providers/items/movies_details_provider.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/screens/dashboard/single_row_section.dart';
 import 'package:kinos/screens/details_screens/components/media_info_formatters.dart';
@@ -160,15 +161,18 @@ class _ItemDetailScreenState extends ConsumerState<MovieDetailScreen> {
               onStreamsChanged: (changed) => ref
                   .read(providerInstance.notifier)
                   .setMediaStreamHelper(changed),
-              onSearchSubtitles: () => showRemoteSubtitleSearch(
-                context,
-                itemId: details.id,
-                onDownloaded: () async {
-                  await ref
-                      .read(providerInstance.notifier)
-                      .fetchDetails(widget.item);
-                },
-              ),
+              onSearchSubtitles:
+                  !ref.watch(serverCapabilitiesProvider).remoteSubtitles
+                      ? null
+                      : () => showRemoteSubtitleSearch(
+                            context,
+                            itemId: details.id,
+                            onDownloaded: () async {
+                              await ref
+                                  .read(providerInstance.notifier)
+                                  .fetchDetails(widget.item);
+                            },
+                          ),
               footer: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
