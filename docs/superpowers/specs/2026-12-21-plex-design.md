@@ -203,6 +203,12 @@ derniers ajouts, collections, titres proches, bonus.
   est gardée avec son titre seul, jamais jetée ni devinée.
 - La même œuvre à un jour près ne fait qu'une séance, comme entre deux
   Jellyfin. C'est le cas d'un film vu sur Plex et marqué vu sur Jellyfin.
+- **Letterboxd l'emporte.** Beaucoup de films d'un journal Letterboxd ont été
+  vus sur Plex. Un film qui a une date dans ce journal ne reçoit aucune séance
+  de Plex, même à une autre date, même vu plusieurs fois. Sans TMDB d'un côté,
+  il est reconnu par son titre, son titre original ou ses autres titres, à un
+  an près. Contrepartie : un revisionnage sur Plex absent de Letterboxd ne
+  compte pas.
 - Dans la base, la source reste `jellyfin` (« lue sur un serveur »). Les
   tickets affichent « Plex » d'après le serveur de la séance.
 - Relire Plex ne retire que les séances de ce serveur. En panne, rien n'est
