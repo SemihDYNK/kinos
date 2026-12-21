@@ -1,6 +1,6 @@
 # Kinos — premier parcours Plex
 
-Statut : proposition technique issue de la reconnaissance, à valider avant le plan d'implémentation.
+Statut : remplacée par `2026-12-21-plex-design.md`. Gardée pour la reconnaissance de Plezy.
 
 ## Objectif et périmètre
 
