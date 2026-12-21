@@ -11,6 +11,7 @@ import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/item_shared_models.dart';
 import 'package:kinos/models/library_filters_model.dart';
 import 'package:kinos/models/seerr_credentials_model.dart';
+import 'package:kinos/plex/plex_account.dart';
 import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/image_provider.dart';
@@ -68,7 +69,8 @@ class User extends _$User {
       userState = state?.copyWith(
         name: user.name ?? state?.name ?? "",
         policy: user.policy,
-        avatar: imageUrl,
+        // La photo d'un compte Plex est sur plex.tv, pas sur son serveur.
+        avatar: isPlexServer(state?.credentials.serverId) ? state?.avatar ?? "" : imageUrl,
         serverConfiguration: systemConfiguration.body,
         userConfiguration: user.configuration,
         quickConnectState: quickConnectStatus.body ?? false,

@@ -8,6 +8,9 @@ import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/account_model.dart';
 import 'package:kinos/models/credentials_model.dart';
 import 'package:kinos/onboarding/onboarding_store.dart';
+import 'package:kinos/plex/plex_account.dart';
+import 'package:kinos/plex/plex_auth.dart';
+import 'package:kinos/plex/plex_connection.dart';
 import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/server_switcher.dart';
@@ -155,14 +158,59 @@ class ServerLinker {
         localPin: active.localPin,
         askForAuthOnLaunch: active.askForAuthOnLaunch,
         lastUsed: active.lastUsed.subtract(const Duration(days: 1)));
+    return _linkAccount(account, profile, close: () async {
+      await client(credentials).sessionsLogoutPost();
+    });
+  }
 
-    Future<LinkFailure> refuse(LinkFailure failure) async {
-      // La session ouverte pour rien ne reste pas sur le serveur.
-      try {
-        await client(credentials).sessionsLogoutPost().timeout(_limit);
-      } catch (_) {}
-      return failure;
+  /// Relie le compte Plex [owner] sur [server] au profil ouvert, comme
+  /// [link]. [deviceId] est l'appareil autorisé sur plex.tv.
+  Future<LinkFailure?> linkPlex(PlexAccount owner, PlexServer server,
+      {required String deviceId}) async {
+    final active = ref.read(userProvider);
+    final profile = ref.read(currentProfileProvider);
+    if (active == null || profile == null) return LinkFailure.notSaved;
+    Future<void> close() =>
+        ref.read(plexAuthProvider)(deviceId).signOut(owner.token);
+    if (profile.servers
+        .any((s) => s.serverId == plexServerId(server.machineId))) {
+      return _refuse(LinkFailure.alreadyLinked, close);
     }
+    final routes = await choosePlexAddress(server,
+        identityOf: ref.read(plexIdentityProvider));
+    if (routes == null) return _refuse(LinkFailure.unreachable, close);
+    return _linkAccount(
+        plexAccountModel(
+                owner: owner,
+                server: server,
+                routes: routes,
+                deviceId: deviceId)
+            .copyWith(
+                authMethod: active.authMethod,
+                localPin: active.localPin,
+                askForAuthOnLaunch: active.askForAuthOnLaunch,
+                lastUsed: active.lastUsed.subtract(const Duration(days: 1))),
+        profile,
+        plexToken: owner.token,
+        close: close);
+  }
+
+  /// La session ouverte pour rien ne reste pas sur le serveur.
+  Future<LinkFailure> _refuse(
+      LinkFailure failure, Future<void> Function() close) async {
+    try {
+      await close().timeout(_limit);
+    } catch (_) {}
+    return failure;
+  }
+
+  /// Enregistre [account] et l'ajoute à [profile]. [close] ferme sa session
+  /// s'il est refusé.
+  Future<LinkFailure?> _linkAccount(AccountModel account, KinosProfile profile,
+      {required Future<void> Function() close, String? plexToken}) async {
+    final AccountModel(id: userId, credentials: CredentialsModel(:serverId)) =
+        account;
+    Future<LinkFailure> refuse(LinkFailure failure) => _refuse(failure, close);
 
     final owner = ref.read(profilesProvider.notifier).ownerOf(account);
     final known = (await _accounts.getAccounts()).any(account.sameIdentity);
@@ -178,6 +226,10 @@ class ServerLinker {
       return refuse(LinkFailure.alreadyLinked);
     }
     try {
+      if (plexToken != null) {
+        await _accounts.secureCredentials
+            .savePlexAccountToken(serverId, userId, plexToken);
+      }
       await _accounts.updateAccounts((saved) => [
             for (final other in saved)
               if (!other.sameIdentity(account)) other,

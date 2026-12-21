@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
@@ -202,6 +203,21 @@ void main() {
         .copyWith(authMethod: Authentication.autoLogin, localPin: ''));
     expect((await accounts()).map((a) => (a.authMethod, a.localPin)).toSet(),
         {(Authentication.autoLogin, '')});
+  });
+
+  test('a removed account closes its own session on its server', () async {
+    await open();
+    await link();
+    final sent = <http.BaseRequest>[];
+    await http.runWithClient(
+        () => linker().unlink(server('b')),
+        () => MockClient((request) async {
+              sent.add(request);
+              return http.Response('', 204);
+            }));
+    expect(sent.map((r) => '${r.method} ${r.url}'),
+        ['POST https://b.test/Sessions/Logout']);
+    expect(sent.single.headers['authorization'], contains('Token="jeton-b"'));
   });
 
   test('unlink keeps the séances and forgets the account', () async {

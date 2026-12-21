@@ -13,6 +13,8 @@ import 'package:kinos/models/settings/client_settings_model.dart';
 import 'package:kinos/models/settings/home_settings_model.dart';
 import 'package:kinos/models/settings/subtitle_settings_model.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
+import 'package:kinos/plex/plex_account.dart';
+import 'package:kinos/plex/plex_auth.dart';
 import 'package:kinos/providers/service_provider.dart';
 import 'package:kinos/providers/settings/book_viewer_settings_provider.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
@@ -43,7 +45,7 @@ SharedHelper get sharedHelper => SharedHelper(
 
 class SharedUtility extends SharedHelper {
   SharedUtility({
-    required Ref ref,
+    required Ref super.ref,
     required super.sharedPreferences,
   }) : _ref = ref;
 
@@ -220,7 +222,15 @@ class SharedHelper {
     // Avec son propre jeton : le serveur ouvert peut être un autre.
     try {
       final ref = this.ref;
-      if (ref != null && account.credentials.token.isNotEmpty) {
+      if (isPlexServer(account.credentials.serverId)) {
+        final token = await secureCredentials.readPlexAccountToken(account.credentials.serverId, account.id);
+        if (ref != null && token != null) {
+          await ref
+              .read(plexAuthProvider)(account.credentials.deviceId)
+              .signOut(token)
+              .timeout(const Duration(seconds: 5));
+        }
+      } else if (ref != null && account.credentials.token.isNotEmpty) {
         await createJellyfinApiForAccount(ref, account.credentials.url,
                 account.credentials.header(ref))
             .sessionsLogoutPost()
@@ -241,6 +251,9 @@ class SharedHelper {
       return element.sameIdentity(account);
     });
     await secureCredentials.delete(account.credentials.serverId, account.id);
+    if (isPlexServer(account.credentials.serverId)) {
+      await secureCredentials.deletePlexAccountToken(account.credentials.serverId, account.id);
+    }
     await seerrCredentials.delete(account.credentials.serverId, account.id);
     _unhydratedAccountKeys.remove(_accountKey(account));
     return (await saveAccounts(savedAccounts));

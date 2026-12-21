@@ -9,8 +9,12 @@ import 'package:kinos/models/account_model.dart';
 import 'package:kinos/models/api_result.dart';
 import 'package:kinos/models/credentials_model.dart';
 import 'package:kinos/models/login_screen_model.dart';
+import 'package:kinos/plex/plex_account.dart';
+import 'package:kinos/plex/plex_auth.dart';
+import 'package:kinos/plex/plex_connection.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/profile_tiles.dart';
+import 'package:kinos/profiles/servers/server_linker.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/dashboard_provider.dart';
 import 'package:kinos/providers/favourites_provider.dart';
@@ -153,17 +157,41 @@ class AuthNotifier extends StateNotifier<LoginScreenModel> {
         credentials: credentials,
         lastUsed: DateTime.now(),
       );
-      await ref.read(sharedUtilityProvider).addAccount(newUser);
-      ref.read(userProvider.notifier).userState = newUser;
-      final currentAccounts = await ref.read(authProvider.notifier).getSavedAccounts();
-
-      state = state.copyWith(
-        accounts: currentAccounts,
-      );
+      await _openAccount(newUser);
 
       return Response(response.base, newUser);
     }
     return Response(response.base, null);
+  }
+
+  Future<void> _openAccount(AccountModel newUser) async {
+    await ref.read(sharedUtilityProvider).addAccount(newUser);
+    ref.read(userProvider.notifier).userState = newUser;
+    final currentAccounts = await ref.read(authProvider.notifier).getSavedAccounts();
+
+    state = state.copyWith(
+      accounts: currentAccounts,
+    );
+  }
+
+  /// Connecte la personne à son serveur Plex. Null si c'est fait. [deviceId]
+  /// est l'appareil autorisé sur plex.tv.
+  Future<LinkFailure?> openPlex(PlexAccount owner, PlexServer server, {required String deviceId}) async {
+    final routes = await choosePlexAddress(server, identityOf: ref.read(plexIdentityProvider));
+    if (routes == null) return LinkFailure.unreachable;
+    final account = plexAccountModel(owner: owner, server: server, routes: routes, deviceId: deviceId);
+    clearAllProviders();
+    try {
+      await ref
+          .read(sharedUtilityProvider)
+          .secureCredentials
+          .savePlexAccountToken(account.credentials.serverId, account.id, owner.token);
+      await _openAccount(account);
+    } catch (_) {
+      ref.read(userProvider.notifier).clear();
+      return LinkFailure.notSaved;
+    }
+    return null;
   }
 
   Future<void> switchUser() async => clearAllProviders();
