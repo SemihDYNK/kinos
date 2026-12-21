@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinos/profiles/servers/server_item_resolver.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
@@ -198,7 +200,7 @@ class _Header extends StatelessWidget {
       );
 }
 
-class _WorkTile extends StatelessWidget {
+class _WorkTile extends ConsumerWidget {
   const _WorkTile(
       {required this.work, required this.selected, required this.onTap});
   final LetterboxdWork work;
@@ -206,7 +208,7 @@ class _WorkTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final original =
         work.aliases.where((a) => a.isNotEmpty && a != work.title).firstOrNull;
     return ListTile(
@@ -217,7 +219,9 @@ class _WorkTile extends StatelessWidget {
       subtitle: Text([
         if (original != null) original,
         if (work.isSeries) 'Série',
-        work.jellyfinId != null ? 'Dans la bibliothèque' : 'TMDB',
+        ref.watch(serverItemResolverProvider).localWorkId(work) != null
+            ? 'Dans la bibliothèque'
+            : 'TMDB',
       ].join(' · ')),
       trailing: selected ? const Icon(Icons.check) : null,
     );

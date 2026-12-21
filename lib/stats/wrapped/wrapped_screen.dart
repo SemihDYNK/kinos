@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kinos/profiles/servers/server_item_resolver.dart';
 import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/theme/app_theme.dart';
 
@@ -236,7 +237,10 @@ class _YearWrappedScreenState extends ConsumerState<YearWrappedScreen> {
     // La musique de la diapo : l'ambiance de son acte, ou le thème du film
     // de l'année pour la clôture.
     final sound = ref.watch(wrappedSoundProvider);
-    final best = data.valueOrNull?.filmOfYear?.event.jellyfinId;
+    final film = data.valueOrNull?.filmOfYear?.event;
+    final best = film == null
+        ? null
+        : ref.watch(serverItemResolverProvider).knownId(film);
     final theme = best == null
         ? null
         : ref.watch(wrappedThemeSongProvider(best)).valueOrNull;

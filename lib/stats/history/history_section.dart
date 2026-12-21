@@ -19,7 +19,9 @@ import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/models/items/images_models.dart';
+import 'package:kinos/profiles/servers/open_elsewhere.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/profiles/servers/server_item_resolver.dart';
 import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/routes/auto_router.gr.dart' show CollectionRoute;
 import 'package:kinos/theme/app_theme.dart';
@@ -41,6 +43,7 @@ class SeanceVisual {
       required this.tint,
       this.image,
       this.item,
+      this.origin,
       this.posters = const [],
       this.backdrops = const [],
       this.zones = const [],
@@ -65,6 +68,10 @@ class SeanceVisual {
   final Color tint;
   final ImageProvider? image;
   final ItemBaseModel? item;
+
+  /// Le titre sur le serveur où il a été vu, quand il n'est pas sur celui
+  /// qui est ouvert.
+  final OriginTitle? origin;
 
   /// Les affiches au choix (Jellyfin, TMDB), la première par défaut.
   final List<ImageProvider> posters;
@@ -113,7 +120,13 @@ class _SeanceFacts {
       required this.ends,
       required this.end,
       required this.isFinale,
-      required this.resolved});
+      required this.resolved,
+      required this.localId,
+      required this.origin});
+
+  /// Le titre sur le serveur ouvert, ou sur celui où il a été vu.
+  final String? localId;
+  final OriginTitle? origin;
   final ItemBaseModel? item;
   final SeanceFilm? film;
   final String? seriesId;
@@ -128,14 +141,20 @@ _SeanceFacts _watchSeanceFacts(WidgetRef ref, Seance seance,
     required Map<String, SeanceVenue> chosen,
     bool allImages = false}) {
   final event = seance.event;
-  final id = event.jellyfinId;
+  // Vue sur un autre serveur : le titre d'ici, s'il y est.
+  final id = watchLocalId(ref, event);
   // Sans identifiant Jellyfin (Letterboxd seul), le film de la
   // bibliothèque, s'il y est, par son identifiant TMDB.
   final item = id == null
-      ? (event.isMovie && event.tmdbId != null
+      ? (event.jellyfinId == null && event.isMovie && event.tmdbId != null
           ? ref.watch(libraryFilmsByTmdbProvider)[event.tmdbId]
           : null)
-      : items[id] ?? ref.watch(seanceItemProvider(id)).valueOrNull;
+      : items[id] ??
+          ref.watch(serverItemResolverProvider).film(event) ??
+          ref.watch(seanceItemProvider(id)).valueOrNull;
+  // Le titre n'est pas ici : là où il a été vu.
+  final origin =
+      id == null ? ref.watch(serverItemResolverProvider).originOf(event) : null;
   final home = seance.venue == SeanceVenue.home;
   // Une séance du journal Letterboxd que Jellyfin a « lue » : à la maison
   // d'après la source, mais au cinéma si elle date des premiers jours de la
@@ -195,7 +214,9 @@ _SeanceFacts _watchSeanceFacts(WidgetRef ref, Seance seance,
       ends: ends,
       end: end,
       isFinale: isFinale,
-      resolved: resolved);
+      resolved: resolved,
+      localId: id,
+      origin: origin);
 }
 
 /// La séance telle que son ticket la montrera : lieu et matière affinés par
@@ -218,8 +239,12 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
   final facts = _watchSeanceFacts(ref, seance,
       items: items, chosen: chosen, allImages: allImages);
   final event = seance.event;
-  final id = event.jellyfinId;
+  final serverKey = ref.watch(activeServerKeyProvider);
+  final id = facts.localId;
   final item = facts.item;
+  final origin = facts.origin;
+  final atOrigin =
+      origin == null ? null : ref.watch(originPosterProvider(origin));
   final film = facts.film;
   final seriesId = facts.seriesId;
   final ends = facts.ends;
@@ -245,6 +270,7 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
   final posters = _distinct([
     item?.getPosters?.primary,
     item?.images?.primary,
+    atOrigin?.valueOrNull,
     tmdb(film?.poster),
     ...remote.posters.map(tmdb),
   ]);
@@ -262,10 +288,18 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
       : null;
   final shown = chosenPoster != null && own == null
       ? ImageData(path: chosenPoster, key: chosenPoster)
-      : posters.firstOrNull;
+      // Celle du serveur d'origine arrive : pas une autre en attendant.
+      : atOrigin != null && atOrigin.isLoading
+          ? null
+          : posters.firstOrNull;
   final image = own ?? shown?.imageProvider;
   final key = (
-    id: 'seance:${id ?? event.tmdbId ?? event.identity}',
+    id: 'seance:${switch ((id, event.jellyfinId)) {
+      (final id?, _) => serverKey.isEmpty ? id : '$serverKey:$id',
+      (_, final id?) =>
+        event.jellyfinServer.isEmpty ? id : '${event.jellyfinServer}:$id',
+      _ => event.tmdbId ?? event.identity,
+    }}',
     image: image,
   );
   final tint = image == null
@@ -290,7 +324,7 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
         ? null
         : ref
             .watch(seanceLooksProvider)
-            .valueOrNull?[seasonLookKey(seriesId, n)]
+            .valueOrNull?[seasonLookKey(seriesId, n, serverKey: serverKey)]
             ?.poster;
     return path != null ? ImageData(path: path, key: path) : ends?.posters[n];
   }
@@ -314,6 +348,7 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
       zones: zones,
       image: image,
       item: item,
+      origin: origin,
       posters: [if (own != null) own, for (final p in posters) p.imageProvider],
       backdrops: [for (final b in backdrops) b.imageProvider],
       posterKeys: [
@@ -801,6 +836,10 @@ class SeanceTile extends ConsumerWidget {
             key: 'R'),
         if (item != null && showFiche)
           line('Ouvrir la fiche', () => item.navigateTo(context, ref: ref),
+              key: 'F')
+        else if (visual.origin case final origin? when showFiche)
+          line('Ouvrir sur ${origin.server.label}',
+              () => openTitleOn(context, ref, origin),
               key: 'F'),
         if (review != null)
           line('Lire la critique', () => _read(context, ref, visual), key: 'L'),
@@ -836,7 +875,11 @@ class SeanceTile extends ConsumerWidget {
     const size =
         Size(AppHistoryLayout.ticketWidth, AppHistoryLayout.ticketHeight);
     final item = visual.item;
-    void fiche() => item?.navigateTo(context, ref: ref);
+    final origin = item == null ? visual.origin : null;
+    void fiche() => origin == null
+        ? item?.navigateTo(context, ref: ref)
+        : askOpenTitleOn(context, ref,
+            title: origin, name: seanceTitle(s.event));
     void read() => _read(context, ref, visual);
     final verso =
         ref.watch(flippedSeancesProvider.select((ids) => ids.contains(s.id)));
@@ -872,7 +915,7 @@ class SeanceTile extends ConsumerWidget {
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyP): onOpen,
         const SingleActivator(LogicalKeyboardKey.keyR): () => _flip(ref),
-        if (item != null && showFiche)
+        if ((item != null || origin != null) && showFiche)
           const SingleActivator(LogicalKeyboardKey.keyF): fiche,
         if (review != null)
           const SingleActivator(LogicalKeyboardKey.keyL): read,

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/images_models.dart';
+import 'package:kinos/profiles/servers/server_item_resolver.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/theme/palette_service_provider.dart';
 import 'package:kinos/recommendations/providers/recommendation_providers.dart';
@@ -32,11 +33,12 @@ typedef WrappedArt = ({ImageData? poster, ImageData? backdrop});
 /// pour la bibliothèque, TMDB (par Seerr) pour le reste.
 final wrappedArtProvider = FutureProvider.autoDispose
     .family<Map<String, WrappedArt>, int>((ref, year) async {
+  final resolver = ref.watch(serverItemResolverProvider);
   final data = await ref.watch(wrappedDataProvider(year).future);
   final films = {for (final e in data.timeline) e.identity: e};
   final ids = {
     for (final e in films.values)
-      if (e.jellyfinId case final id?) id
+      if (resolver.knownId(e) case final id?) id
   }.toList();
   final api = ref.read(jellyApiProvider);
   final items = <String, ItemBaseModel>{};
@@ -51,11 +53,9 @@ final wrappedArtProvider = FutureProvider.autoDispose
   }
   // Les séries : l'épisode donne sa série, la série ses images.
   final episodes = [
-    for (final s in data.allSeries.take(_maxSeries))
-      if (s.episodes.firstWhere((e) => e.jellyfinId != null,
-              orElse: () => s.episodes.first)
-          case final e when e.jellyfinId != null)
-        (s.name, e.jellyfinId!)
+    for (final MapEntry(key: id, value: name)
+        in (await _seriesEpisodes(data, resolver)).entries)
+      (name, id)
   ];
   final seriesArt = <String, WrappedArt>{};
   if (episodes.isNotEmpty) {
@@ -85,24 +85,42 @@ final wrappedArtProvider = FutureProvider.autoDispose
   }
   ref.keepAlive();
   return {
-    for (final e in films.values) e.identity: _artOf(e, items, data),
+    for (final e in films.values) e.identity: _artOf(e, items, data, resolver),
     ...seriesArt,
   };
 });
 
-WrappedArt _artOf(
-    ViewingEvent e, Map<String, ItemBaseModel> items, WrappedData data) {
-  final item = items[e.jellyfinId];
+/// Un épisode du serveur ouvert par série : identifiant → nom de la série.
+/// Vue ailleurs, la série est cherchée ici ; absente, elle est passée.
+Future<Map<String, String>> _seriesEpisodes(
+    WrappedData data, ServerItemResolver resolver) async {
+  final found = <String, String>{};
+  for (final s in data.allSeries.take(_maxSeries)) {
+    final known = s.episodes.map(resolver.knownId).nonNulls.firstOrNull;
+    final other =
+        s.episodes.where((e) => resolver.season(e) != null).firstOrNull;
+    final id = known ?? (other == null ? null : await resolver.localId(other));
+    if (id != null) found[id] = s.name;
+  }
+  return found;
+}
+
+WrappedArt _artOf(ViewingEvent e, Map<String, ItemBaseModel> items,
+    WrappedData data, ServerItemResolver resolver) {
+  final item = items[resolver.knownId(e)];
   final fact = e.tmdbId == null ? null : data.facts[e.tmdbId];
   ImageData? tmdb(String? path, String size) => path == null
       ? null
       : ImageData(
           path: tmdbImage(path, size: size), key: 'wrapped:$size:$path');
   return (
-    poster: item?.images?.primary ?? tmdb(fact?.poster, 'w342'),
+    poster: item?.images?.primary ??
+        tmdb(fact?.poster, 'w342') ??
+        resolver.originImage(e),
     backdrop: item?.images?.backDrop?.firstOrNull ??
         tmdb(fact?.backdrop, 'w1280') ??
-        item?.images?.primary,
+        item?.images?.primary ??
+        resolver.originImage(e, backdrop: true),
   );
 }
 
@@ -134,6 +152,7 @@ const abandonedAfter = Duration(days: 45);
 /// le nombre total d'épisodes : on le demande à Jellyfin.
 final wrappedShowsProvider =
     FutureProvider.autoDispose.family<WrappedShows, int>((ref, year) async {
+  final resolver = ref.watch(serverItemResolverProvider);
   final data = await ref.watch(wrappedDataProvider(year).future);
   final api = ref.read(jellyApiProvider);
   const empty = (
@@ -141,13 +160,7 @@ final wrappedShowsProvider =
     abandoned: <WrappedAbandoned>[],
     anime: <String>{},
   );
-  final firstEpisode = <String, String>{
-    for (final s in data.allSeries.take(_maxSeries))
-      if (s.episodes.firstWhere((e) => e.jellyfinId != null,
-              orElse: () => s.episodes.first)
-          case final e when e.jellyfinId != null)
-        e.jellyfinId!: s.name
-  };
+  final firstEpisode = await _seriesEpisodes(data, resolver);
   if (firstEpisode.isEmpty) return empty;
   final episodeItems = await api.usersUserIdItemsGet(
       ids: firstEpisode.keys.toList(), enableUserData: false);

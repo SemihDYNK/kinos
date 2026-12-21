@@ -7,6 +7,26 @@ const _defaultHeight = 576;
 const _defaultWidth = 384;
 const _defaultQuality = 90;
 
+/// L'image d'un titre à une adresse donnée, quel que soit le serveur ouvert.
+String itemImageUrl(String address, String itemId, {bool backdrop = false}) {
+  final size = backdrop ? const (2000, 2000) : const (600, 900);
+  return buildServerUriFromBase(
+        address,
+        pathSegments: [
+          'Items',
+          itemId,
+          'Images',
+          if (backdrop) ...['Backdrop', '0'] else 'Primary',
+        ],
+        queryParameters: {
+          'fillHeight': '${size.$2}',
+          'fillWidth': '${size.$1}',
+          'quality': '$_defaultQuality',
+        },
+      )?.toString() ??
+      '';
+}
+
 final imageUtilityProvider = Provider<ImageNotifier>((ref) {
   return ImageNotifier(ref: ref);
 });

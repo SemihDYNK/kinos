@@ -7,7 +7,10 @@ import 'package:intl/intl.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/letterboxd/letterboxd_import_dialog.dart';
 import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/profiles/servers/open_elsewhere.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/profiles/servers/server_item_resolver.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/seerr_api_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -47,6 +50,7 @@ final viewingEventsProvider =
 /// cent : changer d'année ne déclenche plus aucune requête.
 final statsItemsProvider = FutureProvider.autoDispose
     .family<List<ItemBaseModel>, String>((ref, key) async {
+  ref.watch(serverSessionProvider);
   if (key.isEmpty) return const [];
   final ids = key.split(',');
   final api = ref.read(jellyApiProvider);
@@ -63,13 +67,16 @@ final statsItemsProvider = FutureProvider.autoDispose
   return items;
 });
 
-/// Le film à l'affiche d'une période : le mieux noté qui est dans la
-/// bibliothèque, sinon le plus revu, sinon le plus long.
-ViewingEvent? _bannerOf(ViewingStats stats) => [
+/// Le film à l'affiche d'une période : le mieux noté qui est dans une
+/// bibliothèque du profil, sinon le plus revu, sinon le plus long.
+ViewingEvent? _bannerOf(ViewingStats stats, ServerItemResolver resolver) => [
       for (final t in stats.topRated) t.event,
       if (stats.mostSeen case final seen?) seen.event,
       if (stats.longestFilm case final film?) film,
-    ].where((e) => e.jellyfinId != null).firstOrNull;
+    ]
+        .where(
+            (e) => resolver.knownId(e) != null || resolver.originOf(e) != null)
+        .firstOrNull;
 
 /// Les affiches TMDB (par Seerr) des mieux notés absents de la
 /// bibliothèque : « 1,2,3 » → id TMDB → URL.
@@ -144,7 +151,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   /// films à l'affiche de chaque année (et de « Depuis toujours ») sont
   /// préparées d'avance. Changer d'année n'attend plus rien.
   void _warm(List<ViewingEvent> events, Map<String, KinosRating> ratings,
-      Map<String, ItemBaseModel> byId) {
+      Map<String, ItemBaseModel> byId, ServerItemResolver resolver) {
     if (_warmed) return;
     _warmed = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -154,15 +161,19 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         const StatsPeriod(),
       ]) {
         if (!mounted) return;
-        final banner = _bannerOf(computeStats(events, ratings, period));
-        final image = byId[banner?.jellyfinId]?.images?.backDrop?.firstOrNull;
-        if (banner == null || image == null) continue;
+        final banner =
+            _bannerOf(computeStats(events, ratings, period), resolver);
+        if (banner == null) continue;
+        final item = byId[resolver.knownId(banner)];
+        final image = item == null
+            ? resolver.originImage(banner, backdrop: true)
+            : item.images?.backDrop?.firstOrNull;
+        if (image == null) continue;
         await precacheImage(image.imageProvider, context, onError: (_, __) {});
         if (!mounted) return;
         // Calculée une fois, la teinte reste en cache pour la suite.
-        await ref
-            .read(paletteServiceProvider)
-            .forItem(itemId: banner.jellyfinId!, image: image.imageProvider);
+        await ref.read(paletteServiceProvider).forItem(
+            itemId: item?.id ?? banner.localKey!, image: image.imageProvider);
       }
       // Puis le Wrapped de l'année, s'il est ouvert : données, images et
       // teintes sont prêtes avant qu'on clique sur « Voir votre année ».
@@ -233,31 +244,56 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         );
 
     final topRated = stats?.topRated ?? const [];
-    final bannerEvent = stats == null ? null : _bannerOf(stats);
+    // Un film vu sur un autre serveur : celui d'ici s'il y est, sinon ses
+    // images là-bas.
+    final resolver = ref.watch(serverItemResolverProvider);
+    final bannerEvent = stats == null ? null : _bannerOf(stats, resolver);
     final allIds = events == null
         ? ''
         : ({
             for (final e in events)
-              if (e.isMovie && e.jellyfinId != null) e.jellyfinId!
+              if (e.isMovie)
+                if (resolver.knownId(e) case final id?) id
           }.toList()
               ..sort())
             .join(',');
     final posters =
         ref.watch(statsItemsProvider(allIds)).valueOrNull ?? const [];
     final byId = {for (final p in posters) p.id: p};
-    if (posters.isNotEmpty && events != null) _warm(events, ratings, byId);
-    final bannerItem =
-        posters.where((p) => p.id == bannerEvent?.jellyfinId).firstOrNull;
-    final bannerImage = bannerItem?.images?.backDrop?.firstOrNull;
+    ItemBaseModel? itemOf(ViewingEvent? e) =>
+        e == null ? null : byId[resolver.knownId(e)];
+    ImageData? imageOf(ViewingEvent e) {
+      final item = itemOf(e);
+      return item == null
+          ? resolver.originImage(e, backdrop: true)
+          : item.images?.backDrop?.firstOrNull ?? item.images?.primary;
+    }
+
+    if (posters.isNotEmpty && events != null) {
+      _warm(events, ratings, byId, resolver);
+    }
+    final bannerItem = itemOf(bannerEvent);
+    final bannerImage = bannerItem != null
+        ? bannerItem.images?.backDrop?.firstOrNull
+        : bannerEvent == null
+            ? null
+            : resolver.originImage(bannerEvent, backdrop: true);
+    // Le film à l'affiche a une image, ici ou sur son serveur.
+    final bannerTitle =
+        bannerItem?.name ?? (bannerImage == null ? null : bannerEvent?.title);
     final bannerRating = [
       for (final t in topRated)
-        if (t.event.jellyfinId == bannerItem?.id) t.rating
+        if (t.event.identity == bannerEvent?.identity) t.rating
     ].firstOrNull;
-    final palette = bannerItem == null || bannerImage == null
+    final palette = bannerEvent == null || bannerImage == null
         ? null
         : ref
-            .watch(_bannerPaletteProvider(
-                (id: bannerItem.id, image: bannerImage.imageProvider)))
+            .watch(_bannerPaletteProvider((
+              id: bannerItem?.id ??
+                  bannerEvent.localKey ??
+                  bannerEvent.identity,
+              image: bannerImage.imageProvider
+            )))
             .valueOrNull;
     // La teinte précédente tient le temps que la nouvelle arrive : jamais
     // de passage par le gris entre deux années.
@@ -306,7 +342,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                       ?.copyWith(color: AppColors.textPrimary)),
             ]),
       ),
-      if (bannerItem != null && bannerRating != null)
+      if (bannerTitle != null && bannerRating != null)
         Flexible(
           child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -318,7 +354,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                         : 'Votre mieux noté de ${_period.year}',
                     style: text.bodySmall?.copyWith(
                         color: AppColors.textPrimary.withValues(alpha: .75))),
-                Text('${bannerItem.name} · ${formatStars(bannerRating)}',
+                Text('$bannerTitle · ${formatStars(bannerRating)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: text.titleMedium
@@ -417,10 +453,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               detail: 'l\'image : votre mieux noté du genre',
               child: _GenreTiles(genres: stats.genres, images: {
                 for (final g in stats.genres)
-                  if (byId[stats.genreFilms[g.name]?.jellyfinId]
-                      case final item?)
-                    g.name: item.images?.backDrop?.firstOrNull ??
-                        item.images?.primary,
+                  if (stats.genreFilms[g.name] case final film?)
+                    if (imageOf(film) case final image?) g.name: image,
               })),
         twoColumns(
           [
@@ -465,11 +499,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                     stats: stats,
                     locale: locale,
                     color: dataColor,
-                    imageOf: (e) {
-                      final item = byId[e.jellyfinId];
-                      return item?.images?.backDrop?.firstOrNull ??
-                          item?.images?.primary;
-                    }))
+                    imageOf: imageOf))
           ],
         ),
         section('Votre Wrapped $wrappedYear',
@@ -493,7 +523,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         userProvider.select((u) => u?.seerrCredentials?.isConfigured ?? false));
     final elsewhere = [
       for (final t in topRated)
-        if (!byId.containsKey(t.event.jellyfinId) && t.event.tmdbId != null)
+        if (itemOf(t.event) == null &&
+            resolver.originOf(t.event) == null &&
+            t.event.tmdbId != null)
           t.event.tmdbId!
     ];
     final requestPosters = canRequest
@@ -504,7 +536,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         : const <int, String>{};
     final tiles = [
       for (final t in topRated)
-        if (byId[t.event.jellyfinId] case final item?)
+        if (itemOf(t.event) case final item?)
           RecommendationTile(
             identity: ('stats', item.id),
             previewImage: item.getPosters?.primary,
@@ -512,6 +544,17 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             subtitle: formatStars(t.rating),
             buildPoster: RecommendationTile.jellyfin(item: item).buildPoster,
             navigate: RecommendationTile.jellyfin(item: item).navigate,
+          )
+        else if (resolver.originOf(t.event) case final origin?)
+          RecommendationTile(
+            identity: ('stats', t.event.localKey),
+            previewImage: resolver.originImage(t.event),
+            title: t.event.title,
+            subtitle: formatStars(t.rating),
+            buildPoster: (context) =>
+                KinosImage(image: resolver.originImage(t.event)),
+            navigate: (context) => askOpenTitleOn(context, ref,
+                title: origin, name: t.event.title),
           )
         else if (canRequest && t.event.tmdbId != null)
           (() {

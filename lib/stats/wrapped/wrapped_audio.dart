@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart' as mpv;
 
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/services/background_players.dart';
 import 'package:kinos/providers/shared_provider.dart';
@@ -32,6 +33,7 @@ String wrappedMoodAsset(WrappedMood mood) =>
 /// a un sur le serveur.
 final wrappedThemeSongProvider =
     FutureProvider.autoDispose.family<String?, String>((ref, itemId) async {
+  ref.watch(serverSessionProvider);
   try {
     final response = await ref
         .read(jellyApiProvider)

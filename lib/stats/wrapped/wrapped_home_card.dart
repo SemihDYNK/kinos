@@ -2,6 +2,8 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kinos/profiles/servers/server_item_resolver.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/providers/api_provider.dart';
@@ -30,8 +32,24 @@ void _hideWrappedCard(WidgetRef ref, int year) {
 }
 
 /// L'image de fond du film de l'année et sa teinte.
-final _wrappedCardArtProvider = FutureProvider.autoDispose
-    .family<({ImageData? backdrop, Color? tint}), String>((ref, id) async {
+final _wrappedCardArtProvider = FutureProvider.autoDispose.family<
+    ({ImageData? backdrop, Color? tint}),
+    ({String? id, String? elsewhere})>((ref, key) async {
+  ref.watch(serverSessionProvider);
+  Future<({ImageData? backdrop, Color? tint})> tinted(
+      String id, ImageData backdrop) async {
+    final palette = await ref
+        .read(paletteServiceProvider)
+        .forItem(itemId: 'wrapped-card:$id', image: backdrop.imageProvider);
+    return (backdrop: backdrop, tint: palette.isFallback ? null : palette.tint);
+  }
+
+  // Vu sur un autre serveur, et absent d'ici : son image là-bas.
+  if (key.elsewhere case final url?) {
+    return tinted(url, ImageData(path: url, key: url));
+  }
+  final id = key.id;
+  if (id == null) return (backdrop: null, tint: null);
   final response = await ref
       .read(jellyApiProvider)
       .usersUserIdItemsGet(ids: [id], enableUserData: false);
@@ -40,10 +58,7 @@ final _wrappedCardArtProvider = FutureProvider.autoDispose
   final item = ItemBaseModel.fromBaseDto(dto, ref);
   final backdrop = item.images?.backDrop?.firstOrNull ?? item.images?.primary;
   if (backdrop == null) return (backdrop: null, tint: null);
-  final palette = await ref
-      .read(paletteServiceProvider)
-      .forItem(itemId: 'wrapped-card:$id', image: backdrop.imageProvider);
-  return (backdrop: backdrop, tint: palette.isFallback ? null : palette.tint);
+  return tinted(id, backdrop);
 });
 
 /// L'annonce du Wrapped sur l'accueil, à partir du 3 décembre : une carte
@@ -77,9 +92,16 @@ class WrappedHomeCard extends ConsumerWidget {
       return const SliverToBoxAdapter();
     }
     final best = stats.topRated.firstOrNull?.event;
-    final art = best?.jellyfinId == null
+    final resolver = ref.watch(serverItemResolverProvider);
+    final id = best == null ? null : resolver.knownId(best);
+    final elsewhere = best == null || id != null
         ? null
-        : ref.watch(_wrappedCardArtProvider(best!.jellyfinId!)).valueOrNull;
+        : resolver.originImageUrl(best, backdrop: true);
+    final art = id == null && elsewhere == null
+        ? null
+        : ref
+            .watch(_wrappedCardArtProvider((id: id, elsewhere: elsewhere)))
+            .valueOrNull;
     final ground = storyColor(art?.tint ?? AppColors.heroFallback);
     final ink = storyInk(ground);
     final text = Theme.of(context).textTheme;

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kinos/profiles/servers/server_item_resolver.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/screens/shared/focused_outlined_text_field.dart';
 import 'package:kinos/theme/app_theme.dart';
@@ -122,11 +123,13 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
     final top =
         MediaQuery.paddingOf(context).top + AppTopNavigation.contentInset;
     final events = ref.watch(viewingEventsProvider).valueOrNull;
+    final resolver = ref.watch(serverItemResolverProvider);
     final allIds = events == null
         ? ''
         : ({
             for (final e in events)
-              if (e.isMovie && e.jellyfinId != null) e.jellyfinId!
+              if (e.isMovie)
+                if (resolver.knownId(e) case final id?) id
           }.toList()
               ..sort())
             .join(',');

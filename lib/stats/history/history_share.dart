@@ -888,7 +888,9 @@ class _SharePageState extends ConsumerState<_SharePage> {
     final seriesId = visual.seasonSeriesId;
     final store = ref.read(seanceLookStoreProvider);
     if (seriesId == null || store == null) return;
-    await store.set(seasonLookKey(seriesId, n),
+    await store.set(
+        seasonLookKey(seriesId, n,
+            serverKey: ref.read(activeServerKeyProvider)),
         (poster: i == 0 ? null : choices[i].path, frame: Alignment.center));
     if (mounted) ref.invalidate(seanceLooksProvider);
   }

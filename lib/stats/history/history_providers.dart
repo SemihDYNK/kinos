@@ -15,13 +15,14 @@ import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/models/items/movie_model.dart';
 import 'package:kinos/models/items/season_model.dart';
 import 'package:kinos/models/items/series_model.dart';
-import 'package:kinos/recommendations/library_index/library_index_provider.dart';
 import 'package:kinos/models/syncing/database_item.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/seerr_api_provider.dart';
 import 'package:kinos/providers/theme/palette_service_provider.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/profiles/servers/server_item_resolver.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/services/tmdb_key_store.dart';
@@ -319,6 +320,8 @@ final seanceTmdbImagesProvider = FutureProvider.autoDispose
 /// La fiche Jellyfin d'une séance que la page n'a pas déjà (les épisodes).
 final seanceItemProvider =
     FutureProvider.autoDispose.family<ItemBaseModel?, String>((ref, id) async {
+  // Un même identifiant peut désigner un autre titre sur un autre serveur.
+  ref.watch(serverSessionProvider);
   final response =
       await ref.read(jellyApiProvider).usersUserIdItemsItemIdGet(itemId: id);
   final item = response.body;
@@ -332,6 +335,7 @@ final seanceItemProvider =
 final seanceRemoteImagesProvider = FutureProvider.autoDispose
     .family<({List<String> posters, List<String> backdrops}), String>(
         (ref, id) async {
+  ref.watch(serverSessionProvider);
   final api = ref.read(jellyApiProvider).api;
   Future<List<String>> images(ItemsItemIdRemoteImagesGetType type) async {
     try {
@@ -364,7 +368,7 @@ final seanceRemoteImagesProvider = FutureProvider.autoDispose
 /// affiches et ses images.
 final libraryFilmsByTmdbProvider =
     Provider.autoDispose<Map<int, ItemBaseModel>>((ref) {
-  final items = ref.watch(libraryIndexProvider).valueOrNull ?? const [];
+  final items = ref.watch(openLibraryProvider);
   return {
     for (final item in items)
       if (item is MovieModel)
@@ -499,10 +503,14 @@ final seasonPosterChoicesProvider = FutureProvider.autoDispose
 
 /// La clé, dans les affiches retenues, de l'affiche d'une saison : elle
 /// vaut pour son ticket de fin de saison et pour la fin de série.
-String seasonLookKey(String seriesId, int season) => 'season:$seriesId:$season';
+/// L'identifiant ne vaut que sur son serveur ([serverKey], vide pour celui
+/// d'origine).
+String seasonLookKey(String seriesId, int season, {String serverKey = ''}) =>
+    'season:${serverKey.isEmpty ? '' : '$serverKey:'}$seriesId:$season';
 
 final seriesEndsProvider = FutureProvider.autoDispose
     .family<SeriesEnds?, String>((ref, seriesId) async {
+  ref.watch(serverSessionProvider);
   final api = ref.read(jellyApiProvider);
   final series = (await api.usersUserIdItemsItemIdGet(itemId: seriesId)).body;
   if (series is! SeriesModel) return null;
