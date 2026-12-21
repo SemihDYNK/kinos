@@ -22,6 +22,7 @@ import 'package:kinos/providers/service_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/stats/viewing_backfill.dart';
+import 'package:kinos/stats/viewing_log.dart';
 import 'package:kinos/stats/viewing_recorder.dart';
 
 import 'kinos_profile_test.dart' show TestUser, account, both;
@@ -62,6 +63,7 @@ class _Chain implements Chain<String> {
 /// Un Jellyfin où tout est vu, qui prévient à chaque demande.
 class _Server implements JellyService {
   void Function()? onRequest;
+  Completer<void>? hold;
   final asked = <Symbol>[];
 
   @override
@@ -93,6 +95,7 @@ class _Server implements JellyService {
   Future<Response<ItemBaseModel>> _item(Invocation call) async {
     asked.add(call.memberName);
     onRequest?.call();
+    await hold?.future;
     return Response(
         http.Response('', 200), ItemBaseModel.fromBaseDto(_film, null));
   }
@@ -279,5 +282,26 @@ void main() {
     expect(container.read(letterboxdImportProvider.notifier),
         isNot(same(onAImport)));
     expect(server.asked, isEmpty);
+  });
+
+  test('a film stopped right before leaving is noted', () async {
+    await open(onA);
+    final recorder = container.read(viewingRecorderProvider);
+    const hour = 36000000000;
+    recorder.sessionForTest('film', DateTime(2026, 5, 4, 21));
+    // Comme le rapport d'arrêt : sans attendre.
+    unawaited(recorder.stopped('film', hour));
+    await recorder.settled();
+    final log = container.read(viewingLogStoreProvider)!;
+    user.become(null);
+    expect((await log.all()).single.sources, {ViewingSource.kinos});
+    // Un serveur muet ne retient personne.
+    user.become(onA);
+    server.hold = Completer<void>();
+    recorder.sessionForTest('film', DateTime(2026, 5, 5, 21));
+    unawaited(recorder.stopped('film', hour));
+    await recorder.settled(limit: const Duration(milliseconds: 20));
+    server.hold!.complete();
+    await recorder.settled();
   });
 }

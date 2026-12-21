@@ -11,16 +11,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/l10n/generated/app_localizations.dart';
 import 'package:kinos/models/account_model.dart';
+import 'package:kinos/models/seerr_credentials_model.dart';
 import 'package:kinos/models/syncing/database_item.dart';
 import 'package:kinos/providers/cultures_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/home_preferences_provider.dart';
+import 'package:kinos/providers/seerr_user_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/screens/settings/profile_settings_page.dart';
 import 'package:kinos/screens/settings/settings_list_tile.dart';
 import 'package:kinos/services/tmdb_key_store.dart';
+import 'package:kinos/seerr/seerr_models.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/upcoming/upcoming_providers.dart';
+import 'package:kinos/upcoming/upcoming_store.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout_model.dart';
 import 'package:kinos/util/poster_defaults.dart';
@@ -32,6 +37,18 @@ const _golden = String.fromEnvironment('SETTINGS_PNG');
 class _Cultures extends Cultures {
   @override
   List<CultureDto> build() => const [];
+}
+
+class _SeerrUser extends SeerrUser {
+  @override
+  SeerrUserModel? build() => null;
+}
+
+class _Upcoming extends UpcomingController {
+  _Upcoming(Ref ref) : super(ref, null) {
+    state = const UpcomingState(
+        loaded: true, settings: UpcomingSettings(enabled: true, region: 'FR'));
+  }
 }
 
 class _Preferences extends HomePreferencesNotifier {
@@ -61,7 +78,9 @@ void main() {
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final AccountModel user = account('salon', 'moi');
+    final AccountModel user = account('salon', 'moi').copyWith(
+        seerrCredentials: const SeerrCredentialsModel(
+            serverUrl: 'https://seerr.test', apiKey: 'essai'));
     await tester.pumpWidget(ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
@@ -72,6 +91,8 @@ void main() {
             ref.onDispose(db.close);
             return db;
           }),
+          seerrUserProvider.overrideWith(_SeerrUser.new),
+          upcomingProvider.overrideWith((ref) => _Upcoming(ref)),
           culturesProvider.overrideWith(_Cultures.new),
           homePreferencesProvider.overrideWith(_Preferences.new),
         ],
@@ -100,15 +121,20 @@ void main() {
     final server = top(find.text('Compte sur Serveur salon'));
     expect(person, lessThan(server));
     for (final label in [
+      'Prochainement',
       'Photo de profil',
       'Amis Letterboxd',
       'Affiches TMDB'
     ]) {
-      expect(top(find.text(label)), inExclusiveRange(person, server),
+      expect(top(find.text(label).first), inExclusiveRange(person, server),
           reason: label);
     }
-    for (final label in ['Mot de passe', 'Mode incognito sur ce compte']) {
-      expect(top(find.text(label)), greaterThan(server), reason: label);
+    for (final label in [
+      'Mot de passe',
+      'Seerr',
+      'Mode incognito sur ce compte'
+    ]) {
+      expect(top(find.text(label).first), greaterThan(server), reason: label);
     }
     // Chaque réglage n'est qu'à un endroit.
     final labels = [

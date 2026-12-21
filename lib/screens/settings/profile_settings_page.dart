@@ -205,11 +205,11 @@ class _UserSettingsPageState extends ConsumerState<ProfileSettingsPage> with Wid
             ),
           ],
         ),
-        ...settingsListGroup(
-          context,
-          null,
-          [
-            if (user?.seerrCredentials?.isConfigured ?? false) ...[
+        if (user?.seerrCredentials?.isConfigured ?? false)
+          ...settingsListGroup(
+            context,
+            const SettingsLabelDivider(label: 'Prochainement'),
+            [
               SettingsListTileCheckbox(
                 label: const Text(UpcomingStrings.settingsTitle),
                 subLabel: const Text(UpcomingStrings.settingsDesc),
@@ -232,6 +232,11 @@ class _UserSettingsPageState extends ConsumerState<ProfileSettingsPage> with Wid
                   ],
                 ),
             ],
+          ),
+        ...settingsListGroup(
+          context,
+          null,
+          [
             SettingsListTile(
               label: const Text(OnboardingStrings.replay),
               subLabel: const Text(OnboardingStrings.replayHint),

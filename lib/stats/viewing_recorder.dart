@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 
@@ -101,17 +103,42 @@ class ViewingRecorder {
     );
   }
 
-  Future<void> stopped(String? itemId, int positionTicks) async {
+  /// Une lecture commencée à [at], pour les tests : une séance de moins de
+  /// deux minutes n'est pas notée.
+  @visibleForTesting
+  void sessionForTest(String itemId, DateTime at) => _sessions[itemId] =
+      (startTicks: 0, at: at, server: ref.read(serverSessionProvider));
+
+  final _saving = <Future<void>>{};
+
+  /// Les séances arrêtées sont notées. À attendre avant de quitter un
+  /// compte : la fiche du titre se lit encore chez lui. Jamais longtemps,
+  /// un serveur muet ne doit pas retenir la personne.
+  Future<void> settled({Duration limit = const Duration(seconds: 5)}) =>
+      Future.wait([..._saving])
+          .then<void>((_) {})
+          .timeout(limit, onTimeout: () {});
+
+  Future<void> stopped(String? itemId, int positionTicks) {
+    final saving = _stopped(itemId, positionTicks);
+    _saving.add(saving);
+    return saving.whenComplete(() => _saving.remove(saving));
+  }
+
+  Future<void> _stopped(String? itemId, int positionTicks) async {
     if (itemId == null) return;
     final session = _sessions.remove(itemId);
     if (session == null) return;
     // Commencée sur un autre serveur : l'identifiant y désigne autre chose.
     if (session.server != ref.read(serverSessionProvider)) return;
     try {
-      await onThisServer(ref, (check) => _record(itemId, (
-            startTicks: session.startTicks,
-            at: session.at
-          ), positionTicks, check));
+      await onThisServer(
+          ref,
+          (check) => _record(
+              itemId,
+              (startTicks: session.startTicks, at: session.at),
+              positionTicks,
+              check));
     } on ServerChangedException {
       _log.warning('Séance non notée ($itemId) : serveur changé');
     } catch (error) {

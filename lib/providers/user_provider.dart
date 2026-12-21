@@ -17,6 +17,7 @@ import 'package:kinos/providers/service_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/sync_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
+import 'package:kinos/stats/viewing_recorder.dart' show viewingRecorderProvider;
 
 part 'user_provider.g.dart';
 
@@ -292,6 +293,7 @@ class User extends _$User {
 
   Future<void> logoutUser() async {
     await ref.read(videoPlayerProvider).stop();
+    await ref.read(viewingRecorderProvider).settled();
     if (state == null) return;
     userState = null;
   }
