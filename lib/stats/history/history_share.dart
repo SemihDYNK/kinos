@@ -1669,7 +1669,9 @@ class _SharePageState extends ConsumerState<_SharePage> {
                   _heading(choices.length > 1
                       ? 'AFFICHE · ${choices.length} AU CHOIX'
                       : 'AFFICHE'),
-                  thumbs(choices, poster.clamp(0, choices.length - 1), (i) {
+                  thumbs(
+                      choices, poster.clamp(0, math.max(0, choices.length - 1)),
+                      (i) {
                     _poster[_seance.id] = i;
                     _keep();
                   }, 2 / 3),
