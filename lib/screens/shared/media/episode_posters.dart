@@ -1,3 +1,4 @@
+import 'package:kinos/stats/seen_elsewhere.dart';
 import 'package:kinos/theme/app_icons.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
@@ -345,7 +346,9 @@ class EpisodePoster extends ConsumerWidget {
                           child: const Icon(
                             AppIcons.watched,
                           ),
-                        ),
+                        )
+                      else
+                        SeenElsewhereBadge(item: episode),
                     ],
                   ),
                 ),

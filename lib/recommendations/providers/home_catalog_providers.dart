@@ -1,3 +1,4 @@
+import 'package:kinos/stats/seen_elsewhere.dart';
 import 'package:kinos/letterboxd/letterboxd_model.dart';
 import 'package:kinos/letterboxd/letterboxd_matching.dart';
 import 'package:kinos/letterboxd/letterboxd_providers.dart';
@@ -196,6 +197,7 @@ final homeSeedRowsResultProvider =
   final playedFuture = ref.watch(playedItemsProvider.future);
   final resumableFuture = ref.watch(resumableItemsProvider.future);
   final unwatchedFuture = ref.watch(unwatchedLibraryProvider.future);
+  final seenElsewhere = ref.watch(seenElsewhereProvider);
   final registrySeed =
       ref.watch(recommendationRegistrySeedProvider).valueOrNull;
   final continueWatching = _continueWatching(ref.watch(dashboardProvider));
@@ -216,6 +218,7 @@ final homeSeedRowsResultProvider =
   final events = mergeLetterboxdEvents([
     ...buildJellyfinWatchEvents(played, now: now),
     ...buildJellyfinWatchEvents(resumable, now: now),
+    ...buildJellyfinWatchEvents(seenElsewhere.asPlayed(unwatched), now: now),
   ], imported.records,
       letterboxdLibraryWorks([...played, ...resumable, ...unwatched],
           serverKey: serverKey));
@@ -223,7 +226,7 @@ final homeSeedRowsResultProvider =
       imported.records, letterboxdLibraryWorks(unwatched, serverKey: serverKey),
       serverKey: serverKey);
   final jellyfinCandidates = buildJellyfinCandidates(unwatched)
-      .where((c) => !watchedIds.contains(c.id))
+      .where((c) => !watchedIds.contains(c.id) && !seenElsewhere.knows(c.id))
       .toList();
   final libraryStats = buildLibraryTraitStats([...played, ...unwatched]);
 
@@ -324,6 +327,7 @@ final homeCatalogInventoryResultProvider =
   final firstPage = ref.watch(unwatchedLibraryFirstPageProvider);
   final unwatchedComplete = ref.watch(unwatchedLibraryProvider).valueOrNull;
   final unwatchedFuture = ref.watch(unwatchedLibraryProvider.future);
+  final seenElsewhere = ref.watch(seenElsewhereProvider);
   final registrySeed =
       ref.watch(recommendationRegistrySeedProvider).valueOrNull;
   final seedRowsResult = ref.watch(homeSeedRowsResultProvider).valueOrNull;
@@ -397,7 +401,9 @@ final homeCatalogInventoryResultProvider =
   // `unwatched`/`jellyfinCandidates` d'origine (rangées par graine,
   // calculées dans un provider séparé, cf. [homeSeedRowsResultProvider]).
   final unwatchedDeduped = dedupeByTmdbId(unwatched)
-      .where((item) => !discoveryIds.contains(discoveryIdentityOf(item)))
+      .where((item) =>
+          !discoveryIds.contains(discoveryIdentityOf(item)) &&
+          !seenElsewhere.knows(item.id))
       .toList();
   final unwatchedMovies = unwatchedDeduped
       .where((item) => item.type == KinosItemType.movie)

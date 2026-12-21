@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kinos/stats/seen_elsewhere.dart';
 import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/screens/shared/media_navigation.dart';
@@ -304,6 +305,12 @@ class _RowEpisodeTileState extends ConsumerState<_RowEpisodeTile> {
                                   right: AppSpacing.xxs,
                                   child:
                                       StatusCard(child: Icon(AppIcons.watched)),
+                                )
+                              else
+                                Positioned(
+                                  top: AppSpacing.xxs,
+                                  right: AppSpacing.xxs,
+                                  child: SeenElsewhereBadge(item: episode),
                                 ),
                               MediaProgressBar(
                                   progress: episode.userData.played

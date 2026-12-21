@@ -34,6 +34,7 @@ import 'package:kinos/recommendations/library_index/library_index_provider.dart'
 import 'package:kinos/recommendations/engine/recommendation_scorer.dart';
 import 'package:kinos/recommendations/engine/taste_profile_builder.dart';
 import 'package:kinos/recommendations/models/scored_candidate.dart';
+import 'package:kinos/stats/seen_elsewhere.dart';
 
 /// Champs Jellyfin nécessaires à l'extraction de traits — sans `fields:`
 /// explicite, l'API ne renvoie ni les studios, ni les personnes, ni les
@@ -338,6 +339,9 @@ final recommendationResultProvider =
   final resumable = await resumableFuture;
   final unwatched = await unwatchedFuture;
   final arrEntries = await arrFuture;
+  // Vus sur un autre serveur du profil : ils comptent dans les goûts, mais ne
+  // sont plus à recommander.
+  final seenElsewhere = await readSeenElsewhere(ref, unwatched);
 
   // Les notes Kinos (données sur les fiches, ou reprises de Letterboxd)
   // fixent le poids d'un visionnage dans le profil de goût.
@@ -354,6 +358,7 @@ final recommendationResultProvider =
       mergeLetterboxdEvents([
         ...buildJellyfinWatchEvents(played, now: now),
         ...buildJellyfinWatchEvents(resumable, now: now),
+        ...buildJellyfinWatchEvents(seenElsewhere.asPlayed(unwatched), now: now),
       ], imported.records,
           letterboxdLibraryWorks([...played, ...resumable, ...unwatched],
               serverKey: serverKey)),
@@ -378,6 +383,8 @@ final recommendationResultProvider =
   // serveur.
   final excludedIds = {
     ...resumable.map((e) => e.id),
+    ...seenElsewhere.films.keys,
+    ...seenElsewhere.series,
     ...letterboxdWatchedLibraryIds(
         imported.records, letterboxdLibraryWorks(unwatched, serverKey: serverKey),
         serverKey: serverKey),

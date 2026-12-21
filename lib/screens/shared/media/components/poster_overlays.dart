@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/photos_model.dart';
 import 'package:kinos/models/items/watched_state.dart';
+import 'package:kinos/stats/seen_elsewhere.dart';
 import 'package:kinos/theme.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/humanize_duration.dart';
@@ -127,7 +128,11 @@ class UnplayedWatchedOverlay extends StatelessWidget {
     return IgnorePointer(
       child: Align(
         alignment: Alignment.topRight,
-        child: Visibility(
+        // La coche reste montée : elle s'anime quand on marque le titre.
+        child: Stack(alignment: Alignment.topRight, children: [
+          if (unplayedState is Unplayed) SeenElsewhereBadge(key: const ValueKey('seen-elsewhere'), item: poster),
+          Visibility(
+          key: const ValueKey('watched'),
           visible: unplayedState is! Unplayed,
           maintainState: true,
           maintainAnimation: true,
@@ -156,6 +161,7 @@ class UnplayedWatchedOverlay extends StatelessWidget {
             },
           ),
         )),
+        ]),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:kinos/stats/seen_elsewhere.dart';
 import 'package:kinos/screens/shared/media_navigation.dart';
 import 'package:kinos/widgets/shared/status_card.dart';
 import 'package:kinos/theme/app_icons.dart';
@@ -415,6 +416,12 @@ class _EpisodeTile extends ConsumerWidget {
                                       right: AppSpacing.xxs,
                                       child: StatusCard(
                                           child: Icon(AppIcons.watched)),
+                                    )
+                                  else
+                                    Positioned(
+                                      top: AppSpacing.xxs,
+                                      right: AppSpacing.xxs,
+                                      child: SeenElsewhereBadge(item: episode),
                                     ),
                                   MediaProgressBar(
                                       progress: episode.userData.progress),
