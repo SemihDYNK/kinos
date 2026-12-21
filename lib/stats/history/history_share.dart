@@ -682,7 +682,6 @@ class _SharePageState extends ConsumerState<_SharePage> {
   /// Les affiches au choix : les affiches, puis les images de fond.
   /// La séance affichée, pour les réglages qui la retiennent.
   SeanceVisual? _visual;
-  Timer? _remember;
 
   /// L'affiche choisie : à la main ici, sinon celle que retient la séance.
   int _posterIndex(SeanceVisual visual) =>
@@ -694,28 +693,40 @@ class _SharePageState extends ConsumerState<_SharePage> {
   List<String> _posterKeys(SeanceVisual visual) =>
       [...visual.posterKeys, ...visual.backdropKeys];
 
-  /// Retient l'affiche et le cadrage de la séance, pour que son ticket les
-  /// montre partout ; un peu après le dernier geste (le glissé en fait
-  /// beaucoup).
+  /// Les affiches et cadrages choisis, retenus en quittant la page : les
+  /// écrire au geste remet les vignettes dans un autre ordre sous la main.
+  final _pending = <String, ({String? poster, Alignment frame})>{};
+  SeanceLookStore? _lookStore;
+  ProviderContainer? _container;
+
+  /// Note l'affiche et le cadrage de la séance ; ils sont retenus (pour que
+  /// son ticket les montre partout) à la sortie de la page.
   void _keep() {
     final visual = _visual;
     if (visual == null) return;
-    final id = _seance.id;
     final keys = _posterKeys(visual);
     final index = _posterIndex(visual);
-    final frame = _frameOf(visual);
-    final store = ref.read(seanceLookStoreProvider);
-    _remember?.cancel();
-    _remember = Timer(AppDurations.pageSwap, () async {
-      await store?.set(id, (
-        poster: index >= keys.length ||
-                (index == 0 && !keys[0].startsWith(ownPosterPrefix))
-            ? null
-            : keys[index],
-        frame: frame,
-      ));
-      if (mounted) ref.invalidate(seanceLooksProvider);
-    });
+    _lookStore = ref.read(seanceLookStoreProvider);
+    _container = ProviderScope.containerOf(context);
+    _pending[_seance.id] = (
+      poster: index >= keys.length ||
+              (index == 0 && !keys[0].startsWith(ownPosterPrefix))
+          ? null
+          : keys[index],
+      frame: _frameOf(visual),
+    );
+  }
+
+  Future<void> _flushLooks() async {
+    final store = _lookStore;
+    final container = _container;
+    final pending = Map.of(_pending);
+    _pending.clear();
+    if (store == null || pending.isEmpty) return;
+    for (final entry in pending.entries) {
+      await store.set(entry.key, entry.value);
+    }
+    container?.invalidate(seanceLooksProvider);
   }
 
   /// Une affiche à soi : un fichier du disque, retenu pour la séance comme
@@ -731,6 +742,7 @@ class _SharePageState extends ConsumerState<_SharePage> {
       frame: _frame[id] ?? visual?.frame ?? Alignment.center,
     ));
     if (!mounted) return;
+    _pending.remove(id);
     setState(() => _poster.remove(id));
     ref.invalidate(seanceLooksProvider);
   }
@@ -895,7 +907,7 @@ class _SharePageState extends ConsumerState<_SharePage> {
 
   @override
   void dispose() {
-    _remember?.cancel();
+    _flushLooks();
     _pickerFocus.dispose();
     _pageFocus.dispose();
     _quoteKeep?.cancel();
