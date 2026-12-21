@@ -7,6 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/playback/playback_report_conflict.dart';
 import 'package:kinos/models/syncing/database_item.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/connectivity_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
@@ -74,33 +75,41 @@ class PlaybackReportQueueWorker extends _$PlaybackReportQueueWorker {
 
     _draining = true;
     try {
-      final db = ref.read(appDatabaseProvider);
-      final service = ref.read(jellyApiProvider);
-      final pending = await db.getPendingPlaybackEvents.get();
-      if (pending.isEmpty) return;
-
-      final now = DateTime.now();
-      for (final entry in pending) {
-        final nextAttempt = _nextAttemptAt[entry.id];
-        if (nextAttempt != null && now.isBefore(nextAttempt)) continue;
-
-        try {
-          await _sendEntry(service, db, entry);
-          _nextAttemptAt.remove(entry.id);
-        } catch (error, stackTrace) {
-          final attempts = entry.attempts + 1;
-          log('playback_queue: entry ${entry.id} failed (attempt $attempts): $error\n$stackTrace');
-          await db.incrementPlaybackEventAttempts(entry.id);
-          await db.recordPlaybackEventFailure(entry.id, error.toString());
-          _nextAttemptAt[entry.id] = now.add(backoffForAttempts(attempts));
-        }
-
-        // Connectivity may have dropped mid-drain; stop rather than fail
-        // through the rest of the batch one by one.
-        if (ref.read(offlineStateProvider)) break;
-      }
+      await onThisServer(ref, (_) => _drain());
+    } on ServerChangedException {
+      // Le reste attend le retour sur ce serveur : ce n'est pas un échec.
     } finally {
       _draining = false;
+    }
+  }
+
+  Future<void> _drain() async {
+    final db = ref.read(appDatabaseProvider);
+    final service = ref.read(jellyApiProvider);
+    final pending = await db.getPendingPlaybackEvents.get();
+    if (pending.isEmpty) return;
+
+    final now = DateTime.now();
+    for (final entry in pending) {
+      final nextAttempt = _nextAttemptAt[entry.id];
+      if (nextAttempt != null && now.isBefore(nextAttempt)) continue;
+
+      try {
+        await _sendEntry(service, db, entry);
+        _nextAttemptAt.remove(entry.id);
+      } on ServerChangedException {
+        rethrow;
+      } catch (error, stackTrace) {
+        final attempts = entry.attempts + 1;
+        log('playback_queue: entry ${entry.id} failed (attempt $attempts): $error\n$stackTrace');
+        await db.incrementPlaybackEventAttempts(entry.id);
+        await db.recordPlaybackEventFailure(entry.id, error.toString());
+        _nextAttemptAt[entry.id] = now.add(backoffForAttempts(attempts));
+      }
+
+      // Connectivity may have dropped mid-drain; stop rather than fail
+      // through the rest of the batch one by one.
+      if (ref.read(offlineStateProvider)) break;
     }
   }
 

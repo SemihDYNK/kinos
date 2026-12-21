@@ -11,6 +11,7 @@ import 'package:kinos/models/items/movie_model.dart';
 import 'package:kinos/models/items/season_model.dart';
 import 'package:kinos/models/items/series_model.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 
@@ -56,8 +57,17 @@ class WatchDateService {
   WatchDateService(this.ref);
   final Ref ref;
 
-  /// Renvoie les données utilisateur du titre une fois marqué.
+  /// Renvoie les données utilisateur du titre une fois marqué ; null si le
+  /// serveur a changé en route (une série se marque épisode par épisode).
   Future<UserData?> mark(ItemBaseModel item, WatchDate date) async {
+    try {
+      return await onThisServer(ref, (_) => _mark(item, date));
+    } on ServerChangedException {
+      return null;
+    }
+  }
+
+  Future<UserData?> _mark(ItemBaseModel item, WatchDate date) async {
     // Une tuile peut porter un titre incomplet (une série relue comme un
     // film) : le titre est relu sur le serveur avant de choisir comment
     // le marquer.
@@ -70,7 +80,9 @@ class WatchDateService {
       return response?.body;
     }
     final api = ref.read(jellyApiProvider);
+    // Retenus avant les envois : ils restent ceux de ce serveur.
     final serverKey = ref.read(activeServerKeyProvider);
+    final store = ref.read(watchMarkStoreProvider);
     if (date is! WatchNow) {
       ref.read(lastWatchDateProvider.notifier).state = date;
     }
@@ -136,7 +148,7 @@ class WatchDateService {
           (await api.usersUserIdItemsItemIdGet(itemId: item.id)).body?.userData;
     }
     if (marks.isNotEmpty) {
-      await ref.read(watchMarkStoreProvider)?.putAll(marks,
+      await store?.putAll(marks,
           serverKey: serverKey);
     }
     unawaited(_refreshJournal(item));

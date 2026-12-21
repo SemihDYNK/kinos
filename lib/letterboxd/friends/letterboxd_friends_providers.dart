@@ -16,6 +16,7 @@ import 'package:kinos/providers/connectivity_provider.dart'
     show offlineStateProvider;
 import 'package:kinos/providers/dashboard/hero_items_provider.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 
@@ -204,7 +205,7 @@ class LetterboxdFriendsSyncController
   LetterboxdFriendsSyncController(this.ref)
       : super(const LetterboxdFriendsSyncState()) {
     // Un changement de profil interrompt la synchronisation de l'ancien.
-    ref.listen(letterboxdScopeProvider, (previous, next) {
+    ref.listen(serverSessionProvider, (previous, next) {
       if (previous != next) _generation++;
       if (mounted) state = const LetterboxdFriendsSyncState();
     });
@@ -421,7 +422,7 @@ final letterboxdDiaryRefreshProvider =
 
 class LetterboxdDiarySyncController extends StateNotifier<bool> {
   LetterboxdDiarySyncController(this.ref) : super(false) {
-    ref.listen(letterboxdScopeProvider, (previous, next) {
+    ref.listen(serverSessionProvider, (previous, next) {
       if (previous != next) _generation++;
     });
   }
@@ -462,7 +463,10 @@ class LetterboxdDiarySyncController extends StateNotifier<bool> {
           snapshots: LetterboxdStore(ref.read(appDatabaseProvider), scope),
           library: _JellyfinDiaryLibrary(ref),
           resolve: resolver?.details);
-      await sync.run(account.username, cancelled: cancelled);
+      // Elle marque comme vus des films de la bibliothèque ouverte.
+      await onThisServer(ref,
+          (_) => sync.run(account.username, cancelled: cancelled));
+      if (cancelled()) return;
       _report(sync.freshEntries > 0
           ? DiaryRefresh(DiaryRefreshKind.found, count: sync.freshEntries)
           : const DiaryRefresh(DiaryRefreshKind.upToDate));
@@ -475,8 +479,11 @@ class LetterboxdDiarySyncController extends StateNotifier<bool> {
       if (mounted) ref.invalidate(viewingEventsProvider);
     } on LetterboxdPaused catch (paused) {
       _report(DiaryRefresh(DiaryRefreshKind.paused, until: paused.until));
+    } on ServerChangedException {
+      return;
     } catch (_) {
       // Réessayé à la prochaine synchronisation.
+      if (cancelled()) return;
       _report(const DiaryRefresh(DiaryRefreshKind.failed));
     } finally {
       seerr?.close();

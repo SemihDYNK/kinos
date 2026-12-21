@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
@@ -76,16 +77,16 @@ class _ImportDialogState extends ConsumerState<LetterboxdImportDialog> {
   }
 
   Future<void> pick() async {
-    final scope = ref.read(letterboxdScopeProvider);
+    final session = ref.read(serverSessionProvider);
     setState(() => picking = true);
     try {
       final bytes = await ref.read(letterboxdPickExportProvider)();
-      if (!mounted || ref.read(letterboxdScopeProvider) != scope) return;
+      if (!mounted || ref.read(serverSessionProvider) != session) return;
       if (bytes != null) {
         await ref.read(letterboxdImportProvider.notifier).prepare(bytes);
       }
     } catch (_) {
-      if (mounted && ref.read(letterboxdScopeProvider) == scope) {
+      if (mounted && ref.read(serverSessionProvider) == session) {
         ref.read(letterboxdImportProvider.notifier).fileError();
       }
     } finally {
@@ -95,7 +96,7 @@ class _ImportDialogState extends ConsumerState<LetterboxdImportDialog> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(letterboxdScopeProvider, (a, b) {
+    ref.listen(serverSessionProvider, (a, b) {
       if (a != b && mounted) Navigator.of(context).pop();
     });
     final state = ref.watch(letterboxdImportProvider);

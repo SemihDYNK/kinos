@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/models/seerr_credentials_model.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/recommendations/providers/recommendation_providers.dart';
@@ -423,13 +424,16 @@ final letterboxdImportProvider = StateNotifierProvider.autoDispose<
   // Gardé en vie : un import continue quand on ferme sa fenêtre.
   ref.keepAlive();
   final scope = ref.watch(letterboxdScopeProvider);
+  // L'import lit la bibliothèque du serveur ouvert et y marque des films :
+  // en changer l'arrête.
+  final session = ref.watch(serverSessionProvider);
   final credentials =
       ref.watch(userProvider.select((u) => u?.seerrCredentials));
   return LetterboxdImportController(
       store: LetterboxdStore(
           ref.watch(appDatabaseProvider), scope ?? 'unconnected'),
       isCurrent: () =>
-          scope != null && ref.read(letterboxdScopeProvider) == scope,
+          scope != null && ref.read(serverSessionProvider) == session,
       serverKey: ref.watch(activeServerKeyProvider),
       loadLibrary: () async {
         final sub = ref.listen(_letterboxdLibraryProvider, (_, __) {});
@@ -445,7 +449,7 @@ final letterboxdImportProvider = StateNotifierProvider.autoDispose<
         await ref.read(viewingBackfillProvider).rebuild();
         ref.invalidate(viewingEventsProvider);
       },
-      markPlayed: (films) async {
+      markPlayed: (films) => onThisServer(ref, (_) async {
         // Seulement ce que Jellyfin ne compte pas encore comme vu.
         final api = ref.read(jellyApiProvider);
         final dates = {for (final (id, at) in films) id: at};
@@ -465,7 +469,7 @@ final letterboxdImportProvider = StateNotifierProvider.autoDispose<
           }
         }
         return marked;
-      });
+      }));
 });
 
 /// Client Seerr pour résoudre les films hors bibliothèque, null sans

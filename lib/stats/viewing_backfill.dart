@@ -12,6 +12,7 @@ import 'package:kinos/models/items/season_model.dart';
 import 'package:kinos/models/items/series_model.dart';
 import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/recommendations/models/trait.dart';
@@ -333,6 +334,14 @@ extension ViewingLogRereading on ViewingLogStore {
   }
 }
 
+/// Ce que le journal demande de la fiche d'un film.
+const viewingFields = [
+  ItemFields.genres,
+  ItemFields.people,
+  ItemFields.studios,
+  ItemFields.providerids,
+];
+
 final viewingBackfillProvider =
     Provider<ViewingBackfill>((ref) => ViewingBackfill(ref));
 
@@ -354,13 +363,6 @@ class ViewingBackfill {
     return run;
   }
 
-  static const _fields = [
-    ItemFields.genres,
-    ItemFields.people,
-    ItemFields.studios,
-    ItemFields.providerids,
-  ];
-
   Future<List<ItemBaseModel>> _items(
       {List<String>? ids,
       String? parentId,
@@ -373,7 +375,7 @@ class ViewingBackfill {
         recursive: true,
         isPlayed: played ? true : null,
         includeItemTypes: kinds,
-        fields: details ? _fields : const [ItemFields.providerids],
+        fields: details ? viewingFields : const [ItemFields.providerids],
         enableImages: false,
         enableUserData: true);
     final items = response.body?.items;
@@ -388,27 +390,40 @@ class ViewingBackfill {
   /// de Kinos gardées.
   Future<void> rebuild() => _waiting ??= _next(() {
         _waiting = null;
-        return _rebuild();
+        return _onThisServer(_rebuild);
       });
+
+  /// Le serveur changé en route : rien n'est écrit, et rien n'est à dire.
+  Future<void> _onThisServer(
+      Future<void> Function(void Function() check) task) async {
+    try {
+      await onThisServer(ref, task);
+    } on ServerChangedException {
+      return;
+    }
+  }
 
   /// Après un marquage : ne relit que [item] (les épisodes d'une série ou
   /// d'une saison), jamais tout l'historique.
   Future<void> refresh(ItemBaseModel item) {
-    final scope = ref.read(letterboxdScopeProvider);
+    final session = ref.read(serverSessionProvider);
     return switch (item) {
       MovieModel() ||
       EpisodeModel() ||
       SeriesModel() ||
       SeasonModel() =>
         _next(() async {
-          // Le profil a changé pendant l'attente : ce titre n'est pas à lui.
-          if (ref.read(letterboxdScopeProvider) == scope) await _refresh(item);
+          // Le profil ou le serveur a changé pendant l'attente : ce titre
+          // n'est pas à lui.
+          if (ref.read(serverSessionProvider) != session) return;
+          await _onThisServer((check) => _refresh(item, check));
         }),
       _ => rebuild(),
     };
   }
 
-  Future<void> _refresh(ItemBaseModel item) async {
+  Future<void> _refresh(
+      ItemBaseModel item, void Function() check) async {
     final store = ref.read(viewingLogStoreProvider);
     if (store == null) return;
     final serverKey = ref.read(activeServerKeyProvider);
@@ -436,6 +451,7 @@ class ViewingBackfill {
               case final kept?)
             kept
       ];
+      check();
       await store.replaceSource(
           ViewingSource.jellyfin,
           withoutNearDuplicates(
@@ -447,12 +463,14 @@ class ViewingBackfill {
               known),
           server: serverKey,
           jellyfinIds: ids);
+    } on ServerChangedException {
+      rethrow;
     } catch (error) {
       _log.warning('Journal non relu pour ${item.id} : $error');
     }
   }
 
-  Future<void> _rebuild() async {
+  Future<void> _rebuild(void Function() check) async {
     final store = ref.read(viewingLogStoreProvider);
     final scope = ref.read(letterboxdScopeProvider);
     if (store == null || scope == null) return;
@@ -460,6 +478,7 @@ class ViewingBackfill {
     try {
       final snapshot =
           await LetterboxdStore(ref.read(appDatabaseProvider), scope).read();
+      check();
       // Les notes Letterboxd deviennent des notes Kinos (jamais par-dessus
       // une note donnée dans Kinos).
       await ref
@@ -500,11 +519,14 @@ class ViewingBackfill {
       final before = await store.all();
       final letterboxd = letterboxdViewings(snapshot,
           library: library, serverKey: serverKey, known: before);
+      check();
       await store.replaceServer(serverKey,
           before: before,
           letterboxd: letterboxd,
           jellyfin: jellyfinViewings(played,
               marks: marks, serverKey: serverKey, seriesTmdb: seriesTmdb));
+    } on ServerChangedException {
+      rethrow;
     } catch (error) {
       _log.warning('Journal de visionnage non rempli : $error');
     }

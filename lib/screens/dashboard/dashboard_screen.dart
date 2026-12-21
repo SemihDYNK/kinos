@@ -7,6 +7,7 @@ import 'package:kinos/widgets/shared/page_motion.dart';
 import 'dart:async';
 import 'package:kinos/providers/dashboard/catalog_navigation_provider.dart';
 import 'package:kinos/screens/dashboard/catalog_home_screen.dart';
+import 'package:kinos/stats/other_servers_backfill.dart';
 import 'package:kinos/stats/wrapped/wrapped_home_card.dart';
 
 import 'package:flutter/foundation.dart';
@@ -67,6 +68,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   late final Timer _timer;
+  late final Timer _otherServers;
   final GlobalKey<RefreshIndicatorState> _refreshIndicatorKey =
       GlobalKey<RefreshIndicatorState>();
 
@@ -78,11 +80,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     _timer =
         Timer.periodic(const Duration(seconds: 15), (_) => _refreshIfDue());
     Future.microtask(() => _enqueue(_open).ignore());
+    // Les séances des autres serveurs du profil, une fois l'accueil servi.
+    _otherServers = Timer(otherServersDelay,
+        () => ref.read(otherServersBackfillProvider).run().ignore());
   }
 
   @override
   void dispose() {
     _timer.cancel();
+    _otherServers.cancel();
     super.dispose();
   }
 

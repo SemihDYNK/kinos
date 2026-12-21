@@ -13,6 +13,7 @@ import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/models/items/movie_model.dart';
 import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
 
@@ -82,7 +83,8 @@ class ViewingRecorder {
   ViewingRecorder(this.ref);
   final Ref ref;
 
-  final _sessions = <String, ({int startTicks, DateTime at})>{};
+  final _sessions =
+      <String, ({int startTicks, DateTime at, ServerSession? server})>{};
 
   /// Le temps de noter le film sur Letterboxd après l'avoir vu : le journal
   /// est relu alors, pour que la note et la critique rejoignent le ticket
@@ -92,22 +94,33 @@ class ViewingRecorder {
 
   void started(String? itemId, int positionTicks) {
     if (itemId == null) return;
-    _sessions[itemId] = (startTicks: positionTicks, at: DateTime.now());
+    _sessions[itemId] = (
+      startTicks: positionTicks,
+      at: DateTime.now(),
+      server: ref.read(serverSessionProvider)
+    );
   }
 
   Future<void> stopped(String? itemId, int positionTicks) async {
     if (itemId == null) return;
     final session = _sessions.remove(itemId);
     if (session == null) return;
+    // Commencée sur un autre serveur : l'identifiant y désigne autre chose.
+    if (session.server != ref.read(serverSessionProvider)) return;
     try {
-      await _record(itemId, session, positionTicks);
+      await onThisServer(ref, (check) => _record(itemId, (
+            startTicks: session.startTicks,
+            at: session.at
+          ), positionTicks, check));
+    } on ServerChangedException {
+      _log.warning('Séance non notée ($itemId) : serveur changé');
     } catch (error) {
       _log.warning('Séance non notée ($itemId) : $error');
     }
   }
 
   Future<void> _record(String itemId, ({int startTicks, DateTime at}) session,
-      int positionTicks) async {
+      int positionTicks, void Function() check) async {
     final store = ref.read(viewingLogStoreProvider);
     if (store == null) return;
     final serverKey = ref.read(activeServerKeyProvider);
@@ -146,6 +159,7 @@ class ViewingRecorder {
         );
       }
     }
+    check();
     final movie = item is MovieModel;
     // Letterboxd ne tient que les films. Un second film vu dans le quart
     // d'heure repousse la relecture : une seule requête pour les deux.

@@ -6,6 +6,7 @@ import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart';
 import 'package:kinos/letterboxd/letterboxd_providers.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/movie_model.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
 
@@ -150,7 +151,7 @@ final letterboxdHomeRefreshProvider =
 /// fréquence) puis relit les rangées. État : vrai pendant le travail.
 class LetterboxdHomeRefreshController extends StateNotifier<bool> {
   LetterboxdHomeRefreshController(this.ref) : super(false) {
-    ref.listen(letterboxdScopeProvider, (previous, next) {
+    ref.listen(serverSessionProvider, (previous, next) {
       if (previous != next) _generation++;
     });
   }

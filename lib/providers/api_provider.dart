@@ -10,6 +10,7 @@ import 'package:punycoder/punycoder.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/auth_provider.dart';
 import 'package:kinos/providers/connectivity_provider.dart';
 import 'package:kinos/providers/service_provider.dart';
@@ -93,8 +94,12 @@ class JellyRequest implements Interceptor {
 
   @override
   FutureOr<Response<BodyType>> intercept<BodyType>(Chain<BodyType> chain) async {
+    // Un identifiant ne vaut que sur son serveur : si on en change, une
+    // requête en attente ne part pas chez l'autre, une réponse est jetée.
+    final guard = ServerGuard(ref)..check();
     final connectivityNotifier = ref.read(connectivityStatusProvider.notifier);
     await connectivityNotifier.waitForProbe();
+    guard.check();
     final serverUrl = ref.read(serverUrlProvider);
 
     if (serverUrl == null || serverUrl.isEmpty) {
@@ -115,18 +120,22 @@ class JellyRequest implements Interceptor {
 
     try {
       final response = await sendPaced(
-        () => Future.value(chain.proceed(
-          applyHeaders(
-            request.copyWith(baseUri: Uri.parse(serverUrl)),
-            headers,
-          ),
-        )),
+        () {
+          guard.check();
+          return Future.value(chain.proceed(
+            applyHeaders(
+              request.copyWith(baseUri: Uri.parse(serverUrl)),
+              headers,
+            ),
+          ));
+        },
         // Une recherche restée sans réponse est déjà remplacée par la suivante.
         repeatable: isRead && !search,
         gate: waitsItsTurn(request.method, request.url, search: search) ? jellyfinGate : null,
         serverAnswers: () => _serverAnswers(serverUrl),
         onStalled: () => unawaited(connectivityNotifier.checkConnectivity(immediate: true)),
       );
+      guard.check();
       // Une réponse prouve que le serveur répond : la sonde ne sert qu'à
       // sortir du mode hors ligne. Relancée après chaque requête, une
       // seule sonde lente (serveur distant chargé) faisait passer l'app
@@ -136,6 +145,8 @@ class JellyRequest implements Interceptor {
       }
       return response;
     } catch (_) {
+      // Le silence de l'ancien serveur ne dit rien du nouveau.
+      guard.check();
       unawaited(connectivityNotifier.checkConnectivity(immediate: true));
       rethrow;
     }
