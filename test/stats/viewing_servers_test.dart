@@ -199,6 +199,37 @@ void main() {
         {'jellyfin:b:dune-b', 'jellyfin:b:oslo', 'jellyfin:heat'});
   });
 
+  test('an episode Kinos noted earlier learns its series', () async {
+    final noted = ViewingEvent(
+        identity: 'jellyfin:pilote',
+        kind: 'episode',
+        title: 'Épisode',
+        seriesTitle: 'Dark',
+        season: 1,
+        episode: 3,
+        at: march,
+        watchedSeconds: 1200,
+        completed: false,
+        sources: const {ViewingSource.kinos},
+        jellyfinId: 'pilote');
+    // Lu par Jellyfin le lendemain, et des semaines plus tard.
+    for (final later in const [Duration(hours: 5), Duration(days: 40)]) {
+      await store.addAll([noted]);
+      await store.replaceServer('', before: await store.all(), jellyfin: [
+        episode('', 'pilote', march.add(later), seriesTmdb: 70)
+      ]);
+      final kinos = (await store.all())
+          .singleWhere((e) => e.sources.contains(ViewingSource.kinos));
+      expect(kinos.seriesTmdbId, 70);
+      expect(kinos.watchedSeconds, 1200);
+      expect(kinos.completed, isFalse);
+      expect(kinos.sources, {ViewingSource.kinos});
+      expect(kinos.servers, {''});
+      expect(kinos.at, march);
+      await db.delete(db.settings).go();
+    }
+  });
+
   test('a Letterboxd film replaces what every server said of it', () async {
     await store.addAll([
       film('b', 'x', march, tmdb: 1),

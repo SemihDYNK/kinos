@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 
@@ -330,7 +332,34 @@ extension ViewingLogRereading on ViewingLogStore {
         for (final e in known)
           if (!covered.contains(e)) e
       ]));
+      await _fillSeries(jellyfin);
     });
+  }
+
+  /// Donne aux séances qui ne l'ont pas le TMDB de leur série : celles notées
+  /// par Kinos quand le profil n'avait qu'un serveur. Sans lui, un épisode
+  /// ne se retrouve pas ailleurs.
+  Future<void> _fillSeries(List<ViewingEvent> jellyfin) async {
+    final series = {
+      for (final e in jellyfin)
+        if (!e.isMovie && e.seriesTmdbId != null) e.localKey: e.seriesTmdbId
+    };
+    if (series.isEmpty) return;
+    for (final e in await all()) {
+      if (e.isMovie || e.localKey == null || e.seriesTmdbId != null) continue;
+      if (series[e.localKey] case final tmdb?) {
+        final filled = e.merge(ViewingEvent(
+            identity: e.identity,
+            kind: e.kind,
+            title: e.title,
+            at: e.at,
+            precision: e.precision,
+            completed: false,
+            sources: const {},
+            seriesTmdbId: tmdb));
+        await db.setSetting(e.key, jsonEncode(filled.toJson()), scope: scope);
+      }
+    }
   }
 }
 
@@ -422,6 +451,17 @@ class ViewingBackfill {
     };
   }
 
+  /// De quoi reconnaître un épisode d'un serveur à l'autre : le TMDB des
+  /// séries [ids], ou de toutes. Inutile, et une requête de plus, quand le
+  /// profil n'a qu'un serveur.
+  Future<Map<String, int>> _seriesTmdb({List<String>? ids}) async => {
+        if ((ref.read(currentProfileProvider)?.servers.length ?? 0) > 1 &&
+            (ids == null || ids.isNotEmpty))
+          for (final series in await _items(
+              ids: ids, kinds: const [BaseItemKind.series], details: false))
+            if (viewingMetadata(series).tmdbId case final id?) series.id: id
+      };
+
   Future<void> _refresh(
       ItemBaseModel item, void Function() check) async {
     final store = ref.read(viewingLogStoreProvider);
@@ -444,6 +484,11 @@ class ViewingBackfill {
           await ref.read(watchMarkStoreProvider)?.all(serverKey: serverKey) ??
               const {};
       final ids = {for (final i in items) i.id};
+      final seriesTmdb = await _seriesTmdb(
+          ids: {
+        for (final i in items)
+          if (i is EpisodeModel) i.parentId
+      }.nonNulls.toList());
       final known = [
         for (final e in await store.all())
           if (withoutSource(e, ViewingSource.jellyfin,
@@ -456,7 +501,10 @@ class ViewingBackfill {
           ViewingSource.jellyfin,
           withoutNearDuplicates(
               withoutLetterboxdFilms(
-                  jellyfinViewings(items, marks: marks, serverKey: serverKey), [
+                  jellyfinViewings(items,
+                      marks: marks,
+                      serverKey: serverKey,
+                      seriesTmdb: seriesTmdb), [
                 for (final e in known)
                   if (e.sources.contains(ViewingSource.letterboxd)) e
               ]),
@@ -503,16 +551,7 @@ class ViewingBackfill {
         ...await _items(
             kinds: const [BaseItemKind.episode], played: true, details: false),
       ];
-      // De quoi reconnaître un épisode d'un serveur à l'autre : inutile, et
-      // une requête de plus, quand le profil n'en a qu'un.
-      final several =
-          (ref.read(currentProfileProvider)?.servers.length ?? 0) > 1;
-      final seriesTmdb = {
-        if (several)
-          for (final series in await _items(
-              kinds: const [BaseItemKind.series], details: false))
-            if (viewingMetadata(series).tmdbId case final id?) series.id: id
-      };
+      final seriesTmdb = await _seriesTmdb();
       final marks =
           await ref.read(watchMarkStoreProvider)?.all(serverKey: serverKey) ??
               const {};

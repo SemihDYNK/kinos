@@ -9,6 +9,8 @@ import 'package:http/http.dart' as http;
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/syncing/database_item.dart';
+import 'package:kinos/profiles/servers/kinos_profile.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/service_provider.dart';
@@ -16,6 +18,7 @@ import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/stats/viewing_backfill.dart';
 import 'package:kinos/stats/viewing_recorder.dart';
 
+import '../profiles/kinos_profile_test.dart' show account;
 import '../recommendations/discovery_connection_test.dart' show Profile;
 
 class Server implements JellyService {
@@ -42,6 +45,17 @@ class Server implements JellyService {
     if (failing) return Response(http.Response('', 500), null);
     final ids = args[#ids] as List<String>?;
     final kinds = args[#includeItemTypes] as List<BaseItemKind>;
+    if (kinds.contains(BaseItemKind.series)) {
+      return Response(
+          http.Response('', 200),
+          const BaseItemDtoQueryResult(items: [
+            BaseItemDto(
+                id: 'serie',
+                name: 'Série',
+                type: BaseItemKind.series,
+                providerIds: {'Tmdb': '70'})
+          ]));
+    }
     final items = [
       for (final id in ['film1', 'film2', 'ep1', 'ep2'])
         if (ids == null || ids.contains(id))
@@ -60,6 +74,7 @@ class Server implements JellyService {
       id: id,
       name: id,
       type: id.startsWith('film') ? BaseItemKind.movie : BaseItemKind.episode,
+      seriesId: id.startsWith('film') ? null : 'serie',
       userData: UserItemDataDto(
           played: played.contains(id),
           lastPlayedDate:
@@ -112,6 +127,36 @@ void main() {
     server.played.add('film1');
     await backfill.refresh(item(server.dto('film1')));
     expect(await journal(), {'film1', 'film2', 'ep1', 'ep2'});
+  });
+
+  test('plusieurs serveurs : marquer un épisode garde sa série', () async {
+    final several = ProviderContainer(overrides: [
+      userProvider.overrideWith(Profile.new),
+      appDatabaseProvider
+          .overrideWith((ref) => AppDatabase(ref, NativeDatabase.memory())),
+      jellyApiProvider.overrideWith(() => Api(server)),
+      currentProfileProvider.overrideWithValue(
+          KinosProfile.single(account('a', 'moi')).copyWith(servers: [
+        ProfileServer.of(account('a', 'moi')),
+        ProfileServer.of(account('b', 'moi'))
+      ])),
+    ]);
+    addTearDown(several.dispose);
+    final backfill = several.read(viewingBackfillProvider);
+    Future<Set<int?>> series() async => {
+          for (final e in await several.read(viewingLogStoreProvider)!.all())
+            if (!e.isMovie) e.seriesTmdbId
+        };
+    await backfill.rebuild();
+    expect(await series(), {70});
+    server.requests.clear();
+    await backfill.refresh(item(server.dto('ep1')));
+    expect(await series(), {70});
+    // L'épisode, puis sa série seulement.
+    expect(server.requests.map((r) => r[#ids]), [
+      ['ep1'],
+      ['serie']
+    ]);
   });
 
   test('un serveur en panne ne vide pas le journal', () async {
