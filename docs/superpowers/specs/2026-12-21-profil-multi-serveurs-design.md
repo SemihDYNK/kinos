@@ -54,7 +54,9 @@ KinosProfile  id, name, avatar, servers
 ProfileServer serverId, userId, label
 ```
 
-- Rangé dans la table `Settings` (portée `profiles:v1`). Ni nouvelle table, ni
+- Rangé dans SharedPreferences, à côté de la liste des comptes : la lecture y
+  est immédiate. Depuis la base, le profil serait inconnu un instant au
+  démarrage et des données iraient au mauvais endroit. Ni nouvelle table, ni
   nouveau champ freezed : `build_runner` reste interdit.
 - Aucun secret dedans. Les jetons restent dans le coffre, sous
   `serverId:userId`, comme aujourd'hui.
@@ -191,7 +193,8 @@ de l'utilisateur.
 
 **Réglages du profil, page « Serveurs »** : une ligne par serveur avec son nom,
 le compte, la dernière relecture et son Seerr. Ajouter, renommer, retirer. L'ajout reprend
-les formulaires de connexion existants.
+le formulaire de connexion existant (nom et mot de passe ; Quick Connect plus
+tard).
 
 - Un compte qui a déjà son propre profil est refusé, avec l'explication.
 - Retirer un serveur efface son jeton, sa file et ses caches. Ses séances
