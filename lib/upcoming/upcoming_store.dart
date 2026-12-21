@@ -40,9 +40,14 @@ class UpcomingCache {
 
 /// Persistance dans la table `Settings`, une portée par profil Kinos.
 class UpcomingStore {
-  UpcomingStore(this.db, String profileScope)
-      : scope = '$profileScope:upcoming:v1';
+  UpcomingStore(this.db, String profileScope, {String serverKey = ''})
+      : scope = '$profileScope:upcoming:v1',
+        _cacheKey = serverKey.isEmpty ? 'cache' : 'cache:$serverKey';
   final AppDatabase db;
+
+  /// La frise dit ce que possède le serveur ouvert, et vient de son Seerr :
+  /// une par serveur, alors que les suivis sont communs.
+  final String _cacheKey;
   final String scope;
 
   Future<Object?> _json(String key) async {
@@ -88,7 +93,7 @@ class UpcomingStore {
   /// La frise en cache, décodée hors du fil de l'interface (quelques
   /// centaines d'entrées).
   Future<UpcomingCache?> cache() async {
-    final row = await db.getSetting('cache', scope: scope);
+    final row = await db.getSetting(_cacheKey, scope: scope);
     if (row == null) return null;
     return Isolate.run(() => _decodeCache(row.value));
   }
@@ -99,7 +104,7 @@ class UpcomingStore {
           's': cache.signature,
           'e': [for (final e in cache.entries) e.toJson()],
         }));
-    await db.setSetting('cache', encoded, scope: scope);
+    await db.setSetting(_cacheKey, encoded, scope: scope);
   }
 
   /// Rôles principaux déjà vérifiés pour une personne (identité du titre →

@@ -103,7 +103,8 @@ Sur un serveur sans Seerr, ses pages disparaissent, comme aujourd'hui.
 retrouvée par l'identifiant TMDB ou TVDB de la série et le numéro de saison.
 Les corrections existantes, rangées par identifiant Jellyfin, restent lues sur
 le serveur d'origine. Une plage d'épisodes n'est reprise sur un autre serveur
-que si son empreinte est la même ; sinon Kinos demande, comme aujourd'hui. Un
+que s'il numérote les épisodes de la même façon ; sinon la série y est traitée
+comme jamais corrigée. Entre deux corrections, la plus récente l'emporte. Un
 titre sans identifiant externe garde une correction propre à son serveur. La
 file d'envoi reste par serveur, car elle relit l'épisode ; déconnecter AniList
 vide celles de tous les serveurs du profil.

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart' as dto;
 import 'package:kinos/models/syncing/database_item.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/connectivity_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
@@ -17,7 +18,15 @@ import 'episode_mapping.dart';
 import 'episode_store.dart';
 import 'mapping.dart';
 
+/// Le compte AniList et les corrections : à la personne, sur tous ses
+/// serveurs.
 String? anilistScopeFor(Ref ref) {
+  final id = ref.read(currentProfileProvider)?.id;
+  return id == null ? null : 'anilist:v1:$id';
+}
+
+/// La file d'envoi : au serveur ouvert, où se relisent les épisodes.
+String? anilistServerScopeFor(Ref ref) {
   final user = ref.read(userProvider);
   return user == null
       ? null
@@ -62,7 +71,8 @@ final anilistRuntimeProvider = Provider<AnilistRuntime>((ref) {
   ref.watch(incognitoProvider);
   ref.watch(anilistAccountUpdatingProvider);
   final future = ref.watch(anilistConnectionProvider.future);
-  final runtime = AnilistRuntime(ref, anilistScopeFor(ref), future);
+  final runtime = AnilistRuntime(
+      ref, anilistScopeFor(ref), anilistServerScopeFor(ref), future);
   ref.onDispose(runtime.dispose);
   return runtime;
 });
@@ -70,13 +80,14 @@ final anilistRuntimeProvider = Provider<AnilistRuntime>((ref) {
 class AnilistRuntime {
   final Ref ref;
   final String? scope;
+  final String? serverScope;
   final Future<AnilistConnection?> connection;
   bool _alive = true;
   Future<void>? _running;
   AnilistProgressWorker? _worker;
   AnilistClient? _client;
   late final Timer _timer;
-  AnilistRuntime(this.ref, this.scope, this.connection) {
+  AnilistRuntime(this.ref, this.scope, this.serverScope, this.connection) {
     _timer =
         Timer.periodic(const Duration(seconds: 30), (_) => unawaited(drain()));
     unawaited(drain());
@@ -85,6 +96,7 @@ class AnilistRuntime {
       _alive &&
       scope != null &&
       anilistScopeFor(ref) == scope &&
+      anilistServerScopeFor(ref) == serverScope &&
       !ref.read(incognitoProvider) &&
       !ref.read(anilistAccountUpdatingProvider);
   void dispose() {
@@ -93,7 +105,10 @@ class AnilistRuntime {
     _client?.close();
   }
 
-  EpisodeStore get store => EpisodeStore(ref.read(appDatabaseProvider), scope!);
+  EpisodeStore get store => EpisodeStore(ref.read(appDatabaseProvider), scope!,
+      serverScope: serverScope, serverKey: ref.read(activeServerKeyProvider));
+  AnilistStore get links => AnilistStore(ref.read(appDatabaseProvider), scope!,
+      serverKey: ref.read(activeServerKeyProvider));
   Future<String?> provenance() async {
     if (!current) return null;
     final row = await ref
@@ -236,8 +251,7 @@ class AnilistRuntime {
           title: playing.name ?? '',
           kind: AnilistTargetKind.movie,
           ids: playing.providerIds);
-      final manual = await AnilistStore(ref.read(appDatabaseProvider), scope!)
-          .read(target);
+      final manual = await links.read(target);
       check();
       if (manual != null && !manual.confirmed) {
         throw const AnilistMappingNeeded();
@@ -268,13 +282,12 @@ class AnilistRuntime {
     }
     final series = await item(seriesId);
     final target = seriesTarget(series);
-    final links = AnilistStore(ref.read(appDatabaseProvider), scope!);
     final linked = await links.read(target);
     // A stored link or plan whose fingerprint moved is still an answer the user
     // gave once: reuse it and refresh the fingerprint instead of asking again.
-    final manual = await store.readPlan(seriesId, target.fingerprint);
-    final stale = manual == null && await store.hasPlan(seriesId)
-        ? await store.readPlan(seriesId, target.fingerprint, allowStale: true)
+    final manual = await store.readPlan(target);
+    final stale = manual == null && await store.hasPlan(target)
+        ? await store.readPlan(target, allowStale: true)
         : null;
     check();
     List<AnilistCandidate> matches;
@@ -308,7 +321,7 @@ class AnilistRuntime {
     }
     // The answer was only stale, not wrong: keep it for this fingerprint.
     if (stale != null) {
-      await store.savePlan(seriesId, target.fingerprint, stale.ranges,
+      await store.savePlan(target, stale.ranges,
           isCurrent: () => current);
       check();
     } else if (linked != null && !linked.confirmed) {

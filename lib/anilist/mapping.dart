@@ -73,6 +73,22 @@ class AnilistTarget {
       : ids = AnilistIds.from(ids),
         parentIds = AnilistIds.from(parentIds);
   String get identity => '${kind.name}:$itemId';
+
+  /// L'œuvre, quel que soit le serveur : son identifiant TMDB, sinon TVDB,
+  /// et le numéro de saison. Null si rien ne la désigne sûrement.
+  String? get sharedIdentity {
+    final work = kind == AnilistTargetKind.season ? parentIds : ids;
+    if (work.conflicting) return null;
+    final id = switch (work.values) {
+      {'tmdb': final String tmdb} => 'tmdb:$tmdb',
+      {'tvdb': final String tvdb} => 'tvdb:$tvdb',
+      _ => null,
+    };
+    if (id == null) return null;
+    if (kind != AnilistTargetKind.season) return '${kind.name}:$id';
+    return season == null ? null : '${kind.name}:$id:s$season';
+  }
+
   String get fingerprint => jsonEncode([
         kind.name,
         ids.fingerprint,

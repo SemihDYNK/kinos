@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/season_model.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -20,8 +21,8 @@ class AnilistAccountSaveFailed implements Exception {
 final anilistUiServiceProvider = Provider.autoDispose<AnilistUiService>((ref) {
   ref.watch(userProvider
       .select((u) => (u?.id, u?.credentials.serverId, u?.credentials.url)));
-  final service =
-      AnilistUiService(ref, anilistScopeFor(ref), () => ref.keepAlive().close);
+  final service = AnilistUiService(ref, anilistScopeFor(ref),
+      anilistServerScopeFor(ref), () => ref.keepAlive().close);
   ref.onDispose(service.dispose);
   return service;
 });
@@ -29,11 +30,16 @@ final anilistUiServiceProvider = Provider.autoDispose<AnilistUiService>((ref) {
 class AnilistUiService {
   final Ref ref;
   final String? scope;
+  final String? serverScope;
   bool alive = true;
   final clients = <AnilistClient>{};
   final void Function() Function() retain;
-  AnilistUiService(this.ref, this.scope, this.retain);
-  bool get current => alive && scope != null && anilistScopeFor(ref) == scope;
+  AnilistUiService(this.ref, this.scope, this.serverScope, this.retain);
+  bool get current =>
+      alive &&
+      scope != null &&
+      anilistScopeFor(ref) == scope &&
+      anilistServerScopeFor(ref) == serverScope;
   void check() {
     if (!current) throw const AnilistScopeChanged();
   }
@@ -45,7 +51,23 @@ class AnilistUiService {
     }
   }
 
-  EpisodeStore get store => EpisodeStore(ref.read(appDatabaseProvider), scope!);
+  EpisodeStore get store => EpisodeStore(ref.read(appDatabaseProvider), scope!,
+      serverScope: serverScope, serverKey: ref.read(activeServerKeyProvider));
+
+  /// Vide les envois en attente du compte, sur chaque serveur du profil.
+  Future<void> _clearJobs(int accountId) async {
+    final servers = ref.read(currentProfileProvider)?.servers ?? const [];
+    for (final server in {
+      serverScope,
+      for (final s in servers)
+        anilistProfileScope(serverId: s.serverId, url: '', userId: s.userId),
+    }) {
+      await EpisodeStore(ref.read(appDatabaseProvider), scope!,
+              serverScope: server)
+          .clearAccount(accountId);
+    }
+  }
+
   Future<void> connect(String value) async {
     check();
     final token = value.trim();
@@ -70,7 +92,7 @@ class AnilistUiService {
             .getSetting('configured', scope: '$scope:account');
         check();
         if (previous != null && (previous.id != viewer.id || hint == null)) {
-          await store.clearAccount(previous.id);
+          await _clearJobs(previous.id);
         }
         check();
         await ref.read(anilistAccountStoreProvider).save(
@@ -173,7 +195,7 @@ class AnilistUiService {
           .read(appDatabaseProvider)
           .deleteSetting('configured', scope: '$scope:account');
       check();
-      if (account != null) await store.clearAccount(account.id);
+      if (account != null) await _clearJobs(account.id);
       check();
       await ref.read(anilistAccountStoreProvider).delete(scope!);
     });
@@ -197,16 +219,16 @@ class AnilistUiService {
         kind: AnilistTargetKind.series,
         ids: source.providerIds,
         seasonSource: source.displayOrder);
-    final saved = await store.readPlan(id, target.fingerprint);
+    final saved = await store.readPlan(target);
     check();
     final stale = saved == null
-        ? await store.readPlan(id, target.fingerprint, allowStale: true)
+        ? await store.readPlan(target, allowStale: true)
         : null;
     check();
     return (
       target: target,
       ranges: saved?.ranges ?? stale?.ranges ?? [],
-      changed: saved == null && await store.hasPlan(id)
+      changed: saved == null && await store.hasPlan(target)
     );
   }
 
@@ -214,7 +236,7 @@ class AnilistUiService {
       AnilistTarget target, List<EpisodeRange> ranges) async {
     check();
     EpisodePlan.manual(ranges);
-    await store.savePlan(target.itemId, target.fingerprint, ranges,
+    await store.savePlan(target, ranges,
         isCurrent: () => current);
     check();
     final account = await ref.read(anilistConnectionProvider.future);

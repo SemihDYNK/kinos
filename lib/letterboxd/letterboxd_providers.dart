@@ -1,17 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/providers/database_provider.dart';
-import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'letterboxd_model.dart';
 import 'letterboxd_store.dart';
 
+/// La portée des données de la personne (Letterboxd, et les portées `kinos:`
+/// qui en dérivent) : la même sur tous les serveurs de son profil.
 final letterboxdScopeProvider = Provider.autoDispose<String?>((ref) {
-  final identity = ref.watch(userProvider
-      .select((u) => (u?.id, u?.credentials.serverId, u?.credentials.url)));
-  if (identity.$1 == null || identity.$1!.isEmpty) return null;
-  return letterboxdProfileScope(
-      serverId: identity.$2 ?? '',
-      url: identity.$3 ?? '',
-      userId: identity.$1!);
+  final id = ref.watch(currentProfileProvider.select((p) => p?.id));
+  return id == null ? null : 'letterboxd:v1:$id';
 });
 final _scopedSnapshotProvider = StreamProvider.autoDispose
     .family<LetterboxdSnapshot, String>((ref, scope) =>

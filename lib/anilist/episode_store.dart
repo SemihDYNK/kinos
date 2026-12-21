@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:kinos/models/syncing/database_item.dart';
 import 'anilist_store.dart';
 import 'episode_mapping.dart';
+import 'mapping.dart';
 
 class AnilistJob {
   final String key, raw, itemId;
@@ -14,16 +15,44 @@ class AnilistJob {
 
 class EpisodeStore {
   final AppDatabase db;
+
+  /// Les plages corrigées à la main : à la personne.
+  final String planScope;
+
+  /// La file d'envoi : au serveur, car elle relit l'épisode chez lui.
   final String scope;
-  EpisodeStore(this.db, String profileScope)
-      : scope = '$profileScope:episodes:v1';
-  Future<EpisodePlan?> readPlan(String seriesId, String fingerprint,
+
+  /// Le serveur ouvert, vide pour celui d'origine du profil.
+  final String serverKey;
+  EpisodeStore(this.db, String profileScope,
+      {String? serverScope, this.serverKey = ''})
+      : planScope = '$profileScope:episodes:v1',
+        scope = '${serverScope ?? profileScope}:episodes:v1';
+
+  String _localKey(AnilistTarget series) => serverKey.isEmpty
+      ? 'ranges:${series.itemId}'
+      : 'ranges:$serverKey:${series.itemId}';
+
+  /// Partagée entre serveurs qui numérotent les épisodes de la même façon :
+  /// une autre numérotation est une autre série de plages.
+  String? _sharedKey(AnilistTarget series) => series.sharedIdentity == null
+      ? null
+      : 'ranges:${series.sharedIdentity}:${series.seasonSource ?? ''}';
+
+  Future<(String, Map<String, dynamic>)?> _row(AnilistTarget series) =>
+      latestSetting(db, planScope,
+          [_localKey(series), if (_sharedKey(series) case final key?) key]);
+
+  Future<EpisodePlan?> readPlan(AnilistTarget series,
       {bool allowStale = false}) async {
-    final row = await db.getSetting('ranges:$seriesId', scope: scope);
+    final row = await _row(series);
     if (row == null) return null;
+    final (key, j) = row;
+    final elsewhere = key != _localKey(series) && j['server'] != serverKey;
     try {
-      final j = jsonDecode(row.value) as Map<String, dynamic>;
-      if ((!allowStale && j['fingerprint'] != fingerprint) ||
+      if ((!allowStale &&
+              !elsewhere &&
+              j['fingerprint'] != series.fingerprint) ||
           j['version'] != 1) {
         return null;
       }
@@ -40,22 +69,23 @@ class EpisodeStore {
     }
   }
 
-  Future<bool> hasPlan(String seriesId) async =>
-      await db.getSetting('ranges:$seriesId', scope: scope) != null;
-  Future<void> savePlan(
-      String seriesId, String fingerprint, List<EpisodeRange> ranges,
+  Future<bool> hasPlan(AnilistTarget series) async =>
+      await _row(series) != null;
+  Future<void> savePlan(AnilistTarget series, List<EpisodeRange> ranges,
       {bool Function()? isCurrent}) async {
     EpisodePlan.manual(ranges);
     await db.transaction(() async {
       _check(isCurrent);
-      await db.setSetting(
-          'ranges:$seriesId',
-          jsonEncode({
-            'version': 1,
-            'fingerprint': fingerprint,
-            'ranges': [for (final r in ranges) r.toJson()]
-          }),
-          scope: scope);
+      final value = jsonEncode({
+        'version': 1,
+        'fingerprint': series.fingerprint,
+        'ranges': [for (final r in ranges) r.toJson()],
+        'server': serverKey,
+        'at': DateTime.now().millisecondsSinceEpoch,
+      });
+      for (final key in [_localKey(series), _sharedKey(series)].nonNulls) {
+        await db.setSetting(key, value, scope: planScope);
+      }
       _check(isCurrent);
     });
   }

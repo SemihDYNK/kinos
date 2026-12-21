@@ -13,6 +13,7 @@ import 'package:kinos/letterboxd/letterboxd_providers.dart'
     show letterboxdScopeProvider;
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/user_provider.dart';
 
 import 'upcoming_models.dart';
@@ -102,7 +103,8 @@ final upcomingStoreProvider = Provider.autoDispose<UpcomingStore?>((ref) {
   return scope == null
       ? null
       : UpcomingStore(ref.watch(appDatabaseProvider),
-          scope.replaceFirst('letterboxd:', 'kinos:'));
+          scope.replaceFirst('letterboxd:', 'kinos:'),
+          serverKey: ref.watch(activeServerKeyProvider));
 });
 
 /// Réglages, suivis et frise du profil actif. Gardé en vie : un calcul

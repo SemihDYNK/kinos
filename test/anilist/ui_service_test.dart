@@ -131,7 +131,7 @@ void main() {
           season: 1, first: 1, last: 10, mediaId: 177699, anilistFirst: 1)
     ]);
 
-    final plan = await service.store.readPlan('series', target.fingerprint);
+    final plan = await service.store.readPlan(target);
     expect(plan?.resolve(1, 10), (mediaId: 177699, episode: 10));
     listener.close();
     c.dispose();

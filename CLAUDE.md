@@ -20,7 +20,17 @@ Chaque version a ses notes, courtes, en français, dans
 | `lib/arr/` (Sonarr/Radarr) | Livré. Code neuf, dossiers séparés, zéro conflit avec l'amont. |
 
 `upstream` est un remote. Ne jamais restructurer la couche données sans raison :
-chaque divergence coûte à chaque merge.
+chaque divergence coûte à chaque merge. Exception validée le 21 décembre 2026 :
+les profils à plusieurs serveurs (`lib/profiles/servers/`), qui divergent là où
+il le faut.
+
+### Profil et serveurs
+
+Ce qui décrit la personne va au profil Kinos (journal, notes, goûts,
+Letterboxd, AniList, clé TMDB) : `letterboxdScopeProvider` ou
+`currentProfileProvider`. Ce qui dépend d'un serveur va à son compte Jellyfin
+(bibliothèque, reprise, Seerr) : `userProvider`. Un identifiant Jellyfin ne vaut
+que sur son serveur : dans une donnée du profil, toujours par `localIdentity`.
 
 ## Contraintes techniques
 

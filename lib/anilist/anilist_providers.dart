@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/season_model.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart' as dto;
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -288,14 +289,11 @@ class AnilistMappingController extends StateNotifier<AnilistPanelState> {
   }
 }
 
-String? _scope(Ref ref) {
-  final user = ref.read(userProvider);
-  if (user == null) return null;
-  return anilistProfileScope(
-      serverId: user.credentials.serverId,
-      url: user.credentials.url,
-      userId: user.id);
-}
+/// Le titre affiché n'est valable que pour ce profil, sur ce serveur.
+(String?, String) _scope(Ref ref) => (
+      ref.read(currentProfileProvider.select((p) => p?.id)),
+      ref.read(activeServerKeyProvider)
+    );
 
 final anilistMappingProvider = StateNotifierProvider.autoDispose
     .family<AnilistMappingController, AnilistPanelState, ItemBaseModel>(
@@ -311,8 +309,10 @@ final anilistMappingProvider = StateNotifierProvider.autoDispose
       client: AnilistClient(),
       catalog: ref.watch(anilistCatalogProvider),
       store: AnilistStore(
-          ref.watch(appDatabaseProvider), scope ?? 'anilist:unavailable'),
-      isCurrent: () => alive && scope != null && _scope(ref) == scope,
+          ref.watch(appDatabaseProvider),
+          scope.$1 == null ? 'anilist:unavailable' : 'anilist:v1:${scope.$1}',
+          serverKey: scope.$2),
+      isCurrent: () => alive && scope.$1 != null && _scope(ref) == scope,
       loadTarget: () async {
         final response =
             await api.usersUserIdItemsItemIdGetBaseItem(itemId: item.id);

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:isolate';
 import 'package:kinos/models/syncing/database_item.dart';
+import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'letterboxd_model.dart';
 
 class LetterboxdCancelled implements Exception {
@@ -8,18 +9,10 @@ class LetterboxdCancelled implements Exception {
 }
 
 String letterboxdProfileScope(
-    {required String serverId, required String url, required String userId}) {
-  final parsed = Uri.tryParse(url);
-  return 'letterboxd:v1:${jsonEncode([
-        serverId.isNotEmpty
-            ? serverId
-            : parsed
-                    ?.replace(userInfo: '', query: '', fragment: '')
-                    .toString() ??
-                '',
-        userId
-      ])}';
-}
+        {required String serverId,
+        required String url,
+        required String userId}) =>
+    'letterboxd:v1:${profileIdFor(serverId: serverId, url: url, userId: userId)}';
 
 LetterboxdSnapshot _decode(String? value) {
   if (value == null) return const LetterboxdSnapshot();

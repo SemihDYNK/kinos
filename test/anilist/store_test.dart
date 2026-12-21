@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,6 +52,56 @@ void main() {
     final stored = await store.read(changed);
     expect(stored!.id, 164);
     expect(stored.confirmed, isFalse);
+  });
+  group('two servers of one profile', () {
+    AnilistTarget movie(String item, {Map<String, Object?>? ids}) =>
+        AnilistTarget(
+            itemId: item,
+            title: 'Film',
+            kind: AnilistTargetKind.movie,
+            ids: ids);
+
+    test('a link saved on A is read on B, whatever its other ids', () async {
+      await AnilistStore(db, 'p').save(movie('a', ids: {'Tmdb': 128}), 164);
+      final onB = AnilistStore(db, 'p', serverKey: 'b');
+      final found = await onB
+          .read(movie('b', ids: {'Tmdb': 128, 'Imdb': 'tt0119698'}));
+      expect(found!.id, 164);
+      expect(found.confirmed, isTrue);
+      // Retiré sur B, il ne revient pas par A.
+      await onB.remove(movie('b', ids: {'Tmdb': 128}));
+      expect(await onB.read(movie('b', ids: {'Tmdb': 128})), isNull);
+    });
+
+    test('an old link is read on the origin server, never elsewhere', () async {
+      final target = movie('même-id', ids: {'Tmdb': 128});
+      await db.setSetting(target.identity,
+          '{"id":164,"fingerprint":${jsonEncode(target.fingerprint)}}',
+          scope: 'p');
+      expect((await AnilistStore(db, 'p').read(target))!.confirmed, isTrue);
+      expect(await AnilistStore(db, 'p', serverKey: 'b').read(target), isNull);
+    });
+
+    test('without an external id a link stays on its server', () async {
+      final onB = AnilistStore(db, 'p', serverKey: 'b');
+      await onB.save(movie('x'), 5);
+      expect((await onB.read(movie('x')))!.id, 5);
+      expect(await AnilistStore(db, 'p').read(movie('x')), isNull);
+    });
+
+    test('a season is its series and its number', () {
+      AnilistTarget season(int? n) => AnilistTarget(
+          itemId: 's',
+          title: 'S',
+          kind: AnilistTargetKind.season,
+          ids: {'Tmdb': 77},
+          parentIds: {'Tvdb': 900},
+          season: n);
+      expect(season(2).sharedIdentity, 'season:tvdb:900:s2');
+      expect(season(null).sharedIdentity, isNull);
+      expect(
+          movie('m', ids: {'Tmdb': 1, 'tmdb': 2}).sharedIdentity, isNull);
+    });
   });
   test('a confirmed choice survives closing and reopening the database',
       () async {
