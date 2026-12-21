@@ -8,6 +8,7 @@ import 'package:kinos/models/settings/client_settings_model.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
 import 'package:kinos/onboarding/onboarding_strings.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
+import 'package:kinos/screens/settings/widgets/settings_owner_header.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/upcoming/upcoming_providers.dart';
@@ -167,7 +168,7 @@ List<SettingsSearchEntry> settingsSearchEntries(
       ('Affiches TMDB', 'clé api images partage séance'),
       (OnboardingStrings.replay, OnboardingStrings.replayHint),
       (l10n.settingsLocalUrlTitle, 'adresse serveur réseau'),
-      (l10n.incognitoModeLocal, l10n.incognitoModeDesc),
+      (accountIncognitoLabel, l10n.incognitoModeDesc),
     ]),
     ...page(l10n.settingsPlayerTitle, const PlayerSettingsRoute(), [
       (l10n.videoScaling, 'format image'),

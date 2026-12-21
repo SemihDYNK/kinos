@@ -22,6 +22,7 @@ import 'package:kinos/onboarding/onboarding_gate.dart';
 import 'package:kinos/onboarding/onboarding_strings.dart';
 import 'package:kinos/providers/seerr_user_provider.dart';
 import 'package:kinos/profiles/profile_photo_dialog.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/update_notifications_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -36,6 +37,7 @@ import 'package:kinos/services/tmdb_key_store.dart';
 import 'package:kinos/screens/settings/widgets/settings_label_divider.dart';
 import 'package:kinos/screens/settings/widgets/settings_list_group.dart';
 import 'package:kinos/screens/settings/widgets/settings_message_box.dart';
+import 'package:kinos/screens/settings/widgets/settings_owner_header.dart';
 import 'package:kinos/screens/shared/authenticate_button_options.dart';
 import 'package:kinos/screens/shared/input_fields.dart';
 import 'package:kinos/seerr/seerr_models.dart';
@@ -114,6 +116,8 @@ class _UserSettingsPageState extends ConsumerState<ProfileSettingsPage> with Wid
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(userProvider);
+    final profile = ref.watch(currentProfileProvider);
+    final serverName = user?.credentials.serverName ?? '';
     final seerrUser = ref.watch(seerrUserProvider);
     final cultures = ref.watch(culturesProvider);
     final clientSettings = ref.watch(clientSettingsProvider);
@@ -129,13 +133,17 @@ class _UserSettingsPageState extends ConsumerState<ProfileSettingsPage> with Wid
     return SettingsScaffold(
       label: context.localized.settingsProfileTitle,
       items: [
+        const SettingsOwnerHeader(
+          title: kinosProfileTitle,
+          hint: 'Ce qui parle de vous : journal, notes, goûts et services liés.',
+        ),
         ...settingsListGroup(
           context,
-          SettingsLabelDivider(label: context.localized.settingsSecurity),
+          null,
           [
             SettingsListTile(
               label: const Text('Photo de profil'),
-              subLabel: Text(user?.name ?? ""),
+              subLabel: Text(profile?.name ?? user?.name ?? ""),
               onTap: () => showProfilePhotoDialog(context),
             ),
             SettingsListTile(
@@ -161,10 +169,151 @@ class _UserSettingsPageState extends ConsumerState<ProfileSettingsPage> with Wid
                     }
                   : null,
             ),
+          ],
+        ),
+        ...settingsListGroup(
+          context,
+          const SettingsLabelDivider(label: 'Services liés'),
+          [
+            SettingsListTile(
+              label: Text(context.localized.anilistTitle),
+              subLabel: Text(context.localized.anilistAccount),
+              onTap: () => showAnilistAccountDialog(context),
+            ),
+            SettingsListTile(
+              label: Text(context.localized.letterboxdTitle),
+              // Un import en cours (même fenêtre fermée) montre sa progression.
+              subLabel: Text(switch (ref.watch(letterboxdImportProvider)) {
+                final s when s.busy && s.total > 0 =>
+                  'Import en cours · ${s.done} / ${s.total} films',
+                final s when s.busy => 'Import en cours…',
+                _ => context.localized.letterboxdHint,
+              }),
+              onTap: () => showLetterboxdImportDialog(context),
+            ),
+            SettingsListTile(
+              label: const Text('Amis Letterboxd'),
+              subLabel: const Text('Notes des comptes que vous suivez, sur les fiches des films'),
+              onTap: () => showLetterboxdFriendsDialog(context),
+            ),
+            SettingsListTile(
+              label: const Text('Affiches TMDB'),
+              subLabel: Text(ref.watch(tmdbApiKeyProvider).valueOrNull != null
+                  ? 'Clé enregistrée : toutes les affiches au partage d\'une séance'
+                  : 'Facultatif : toutes les affiches d\'un film hors bibliothèque'),
+              onTap: () => showTmdbKeyDialog(context),
+            ),
+          ],
+        ),
+        ...settingsListGroup(
+          context,
+          null,
+          [
+            if (user?.seerrCredentials?.isConfigured ?? false) ...[
+              SettingsListTileCheckbox(
+                label: const Text(UpcomingStrings.settingsTitle),
+                subLabel: const Text(UpcomingStrings.settingsDesc),
+                value: ref.watch(upcomingProvider.select((s) => s.enabled)),
+                onChanged: (value) => ref
+                    .read(upcomingProvider.notifier)
+                    .setEnabled(value ?? !ref.read(upcomingProvider).enabled),
+              ),
+              if (ref.watch(upcomingProvider.select((s) => s.enabled)))
+                SettingsListTileEnum(
+                  label: const Text(UpcomingStrings.regionTitle),
+                  current: UpcomingStrings.regionName(
+                      ref.watch(upcomingProvider.select((s) => s.settings?.region)) ?? 'FR'),
+                  itemBuilder: (context) => [
+                    for (final MapEntry(key: code, value: name) in UpcomingStrings.regions.entries)
+                      ItemActionButton(
+                        label: Text(name),
+                        action: () => ref.read(upcomingProvider.notifier).setRegion(code),
+                      ),
+                  ],
+                ),
+            ],
+            SettingsListTile(
+              label: const Text(OnboardingStrings.replay),
+              subLabel: const Text(OnboardingStrings.replayHint),
+              onTap: () => replayOnboarding(context, ref),
+            ),
+          ],
+        ),
+        SettingsOwnerHeader(
+          title: serverName.isEmpty ? 'Compte Jellyfin' : 'Compte sur $serverName',
+          hint: 'Ce qui dépend du serveur, avec le compte ${user?.name ?? ''}.',
+        ),
+        ...settingsListGroup(
+          context,
+          null,
+          [
             SettingsListTile(
               label: Text(context.localized.password),
               onTap: () => openPasswordResetDialog(context),
             ),
+            SettingsListTile(
+              label: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                spacing: 8,
+                children: [
+                  if (user?.credentials.localUrl?.isNotEmpty == true)
+                    Container(
+                      width: AppManagementLayout.statusDotSize,
+                      height: AppManagementLayout.statusDotSize,
+                      decoration: BoxDecoration(
+                        color: ref.watch(localConnectionAvailableProvider) ? AppColors.success : AppColors.error,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  Text(context.localized.settingsLocalUrlTitle),
+                ],
+              ),
+              subLabel: Text(user?.credentials.localUrl ?? context.localized.none),
+              onTap: () {
+                openSimpleTextInput(
+                  context,
+                  user?.credentials.localUrl,
+                  (value) => ref.read(userProvider.notifier).setLocalURL(value),
+                  context.localized.settingsLocalUrlSetTitle,
+                  context.localized.settingsLocalUrlSetDesc,
+                );
+              },
+            ),
+            SettingsListTileCheckbox(
+              label: const Text(accountIncognitoLabel),
+              value: user?.incognitoMode ?? false,
+              subLabel: Text(context.localized.incognitoModeDesc),
+              onChanged: (value) => ref.read(userProvider.notifier).toggleIncognitoMode(),
+            ),
+          ],
+        ),
+        ...settingsListGroup(
+          context,
+          const SettingsLabelDivider(label: "Seerr"),
+          [
+            SettingsListTile(
+              label: Text(context.localized.seerr),
+              subLabel: Text(_seerrStatusLabel(context, user?.seerrCredentials, seerrUser)),
+              onTap: () => showSeerrConnectionDialog(context),
+            ),
+            if (seerrUser?.canManageRequests ?? false)
+              SettingsListTileCheckbox(
+                label: Text(context.localized.seerrRequestNotifications),
+                value: user?.seerrRequestsEnabled ?? false,
+                onChanged: (val) async {
+                  final current = ref.read(userProvider);
+                  if (current == null || val == null) return;
+
+                  ref.read(userProvider.notifier).userState = current.copyWith(seerrRequestsEnabled: val);
+
+                  if (val) {
+                    await NotificationService.requestPermission();
+                    await ref.read(updateNotificationsProvider).registerBackgroundTask();
+                  } else {
+                    await ref.read(updateNotificationsProvider).conditionallyUnregisterBackgroundTask();
+                  }
+                },
+              ),
           ],
         ),
         ...settingsListGroup(
@@ -354,138 +503,7 @@ class _UserSettingsPageState extends ConsumerState<ProfileSettingsPage> with Wid
             ],
           ),
         ],
-        ...settingsListGroup(
-          context,
-          const SettingsLabelDivider(label: "Seerr"),
-          [
-            SettingsListTile(
-              label: Text(context.localized.seerr),
-              subLabel: Text(_seerrStatusLabel(context, user?.seerrCredentials, seerrUser)),
-              onTap: () => showSeerrConnectionDialog(context),
-            ),
-            if (user?.seerrCredentials?.isConfigured ?? false) ...[
-              SettingsListTileCheckbox(
-                label: const Text(UpcomingStrings.settingsTitle),
-                subLabel: const Text(UpcomingStrings.settingsDesc),
-                value: ref.watch(upcomingProvider.select((s) => s.enabled)),
-                onChanged: (value) => ref
-                    .read(upcomingProvider.notifier)
-                    .setEnabled(value ?? !ref.read(upcomingProvider).enabled),
-              ),
-              if (ref.watch(upcomingProvider.select((s) => s.enabled)))
-                SettingsListTileEnum(
-                  label: const Text(UpcomingStrings.regionTitle),
-                  current: UpcomingStrings.regionName(
-                      ref.watch(upcomingProvider.select((s) => s.settings?.region)) ?? 'FR'),
-                  itemBuilder: (context) => [
-                    for (final MapEntry(key: code, value: name) in UpcomingStrings.regions.entries)
-                      ItemActionButton(
-                        label: Text(name),
-                        action: () => ref.read(upcomingProvider.notifier).setRegion(code),
-                      ),
-                  ],
-                ),
-            ],
-            if (seerrUser?.canManageRequests ?? false)
-              SettingsListTileCheckbox(
-                label: Text(context.localized.seerrRequestNotifications),
-                value: user?.seerrRequestsEnabled ?? false,
-                onChanged: (val) async {
-                  final current = ref.read(userProvider);
-                  if (current == null || val == null) return;
-
-                  ref.read(userProvider.notifier).userState = current.copyWith(seerrRequestsEnabled: val);
-
-                  if (val) {
-                    await NotificationService.requestPermission();
-                    await ref.read(updateNotificationsProvider).registerBackgroundTask();
-                  } else {
-                    await ref.read(updateNotificationsProvider).conditionallyUnregisterBackgroundTask();
-                  }
-                },
-              ),
-          ],
-        ),
-        SettingsListTile(
-          label: Text(context.localized.anilistTitle),
-          subLabel: Text(context.localized.anilistAccount),
-          onTap: () => showAnilistAccountDialog(context),
-        ),
-        SettingsListTile(
-          label: Text(context.localized.letterboxdTitle),
-          // Un import en cours (même fenêtre fermée) montre sa progression.
-          subLabel: Text(switch (ref.watch(letterboxdImportProvider)) {
-            final s when s.busy && s.total > 0 =>
-              'Import en cours · ${s.done} / ${s.total} films',
-            final s when s.busy => 'Import en cours…',
-            _ => context.localized.letterboxdHint,
-          }),
-          onTap: () => showLetterboxdImportDialog(context),
-        ),
-        SettingsListTile(
-          label: const Text('Amis Letterboxd'),
-          subLabel: const Text('Notes des comptes que vous suivez, sur les fiches des films'),
-          onTap: () => showLetterboxdFriendsDialog(context),
-        ),
-        SettingsListTile(
-          label: const Text('Affiches TMDB'),
-          subLabel: Text(ref.watch(tmdbApiKeyProvider).valueOrNull != null
-              ? 'Clé enregistrée : toutes les affiches au partage d\'une séance'
-              : 'Facultatif : toutes les affiches d\'un film hors bibliothèque'),
-          onTap: () => showTmdbKeyDialog(context),
-        ),
         const LibraryOrderEditor(),
-        SettingsListTile(
-          label: const Text(OnboardingStrings.replay),
-          subLabel: const Text(OnboardingStrings.replayHint),
-          onTap: () => replayOnboarding(context, ref),
-        ),
-        ...settingsListGroup(
-          context,
-          SettingsLabelDivider(label: context.localized.advanced),
-          [
-            SettingsListTile(
-              label: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                spacing: 8,
-                children: [
-                  if (user?.credentials.localUrl?.isNotEmpty == true)
-                    Container(
-                      width: AppManagementLayout.statusDotSize,
-                      height: AppManagementLayout.statusDotSize,
-                      decoration: BoxDecoration(
-                        color: ref.watch(localConnectionAvailableProvider) ? AppColors.success : AppColors.error,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  Text(context.localized.settingsLocalUrlTitle),
-                ],
-              ),
-              subLabel: Text(user?.credentials.localUrl ?? context.localized.none),
-              onTap: () {
-                openSimpleTextInput(
-                  context,
-                  user?.credentials.localUrl,
-                  (value) => ref.read(userProvider.notifier).setLocalURL(value),
-                  context.localized.settingsLocalUrlSetTitle,
-                  context.localized.settingsLocalUrlSetDesc,
-                );
-              },
-            ),
-            SettingsListTileCheckbox(
-              label: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                spacing: 8,
-                children: [
-                  Text(context.localized.incognitoModeLocal),
-                ],
-              ),
-              value: user?.incognitoMode ?? false,
-              subLabel: Text(context.localized.incognitoModeDesc),
-              onChanged: (value) => ref.read(userProvider.notifier).toggleIncognitoMode(),
-            ),
-          ],
-        ),
       ],
     );
   }

@@ -227,7 +227,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               SettingsListTile(
                 navigation: true,
                 label: Text(context.localized.settingsProfileTitle),
-                subLabel: Text(context.localized.settingsProfileDesc),
+                subLabel: const Text('Profil Kinos et compte du serveur'),
                 selected: containsRoute(const ProfileSettingsRoute()),
                 icon: IconsaxPlusLinear.security_user,
                 onTap: () => navigateTo(const ProfileSettingsRoute()),

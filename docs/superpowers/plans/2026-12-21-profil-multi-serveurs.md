@@ -288,7 +288,7 @@ Future<void> unlink(ProfileServer server);
 Future<void> signOutProfile();
 ```
 
-`link` se connecte avec `createJellyfinApiForAccount`, jamais avec `jellyApiProvider`, qui enverrait le jeton du compte actif au nouveau serveur. Le compte ajouté reprend `authMethod`, `localPin` et `askForAuthOnLaunch`, et un `lastUsed` plus ancien que l'actif pour ne pas le remplacer au démarrage. Un changement de verrouillage s'écrit sur tous les comptes du profil. `unlink` du serveur actif passe d'abord à un autre ; il efface jeton, Seerr, file de lecture, index et caches du compte, pas les séances. Il refuse le dernier. `signOutProfile` les retire tous et supprime le profil enregistré, comme la déconnexion actuelle garde les données locales.
+`link` se connecte avec `createJellyfinApiForAccount`, jamais avec `jellyApiProvider`, qui enverrait le jeton du compte actif au nouveau serveur. Le compte ajouté reprend `authMethod`, `localPin` et `askForAuthOnLaunch`, et un `lastUsed` plus ancien que l'actif pour ne pas le remplacer au démarrage. Un changement de verrouillage s'écrit sur tous les comptes du profil. Le tutoriel de premiers pas est marqué vu pour le compte ajouté (`OnboardingStore.markSeen`) : c'est la même personne. `unlink` du serveur actif passe d'abord à un autre ; il efface jeton, Seerr, file de lecture, index et caches du compte, pas les séances. Il refuse le dernier. `signOutProfile` les retire tous et supprime le profil enregistré, comme la déconnexion actuelle garde les données locales.
 
 - [ ] **Step 1: Écrire les tests** : `the active token is never sent to the new server` ; `the same server by another address is refused` ; `an account with its own profile is refused` ; `the lock is copied, then changed everywhere` ; `unlink keeps the séances` ; `unlinking the origin keeps the profile id` ; `linking the origin account again returns to the same profile` ; `the last server cannot be unlinked` ; `the active account survives a restart after linking`.
 - [ ] **Step 2:** échec. — [ ] **Step 3: Implémenter.** — [ ] **Step 4:** PASS.
@@ -319,7 +319,7 @@ La réorganisation des vignettes garde ensemble les comptes d'un profil. Changer
 **Interfaces:**
 - Consumes: `serverSwitcherProvider`, `server_linker`, `serverReadDatesProvider`
 
-Page « Serveurs » dans les réglages du profil : par ligne, nom, compte, « Lu il y a 3 h » ou « Pas encore lu », état de Seerr ; actions Ouvrir, Renommer, Retirer. Le réglage Seerr quitte la page de profil pour cette ligne quand il y a deux serveurs ou plus, et ne se modifie que sur le serveur actif : ailleurs, la ligne propose « Ouvrir ce serveur ». L'ajout est une `KinosWindow` : `LoginServerStep`, puis nom et mot de passe. Quick Connect n'est pas dans ce premier lot.
+Page « Serveurs » dans les réglages du profil : par ligne, nom, compte, « Lu il y a 3 h » ou « Pas encore lu », état de Seerr ; actions Ouvrir, Renommer, Retirer. La page de profil est déjà en deux moitiés (`SettingsOwnerHeader`, 21 décembre) : « Profil Kinos », où va la ligne « Serveurs », puis « Compte sur <serveur> », qui suit le serveur ouvert. Un seul « profil » à l'écran, la personne ; chez un serveur, c'est toujours un « compte ». « Changer d'utilisateur » devient « Changer de profil ». Le réglage Seerr quitte la page de profil pour cette ligne quand il y a deux serveurs ou plus, et ne se modifie que sur le serveur actif : ailleurs, la ligne propose « Ouvrir ce serveur ». L'ajout est une `KinosWindow` : `LoginServerStep`, puis nom et mot de passe. Quick Connect n'est pas dans ce premier lot.
 
 Messages :
 
