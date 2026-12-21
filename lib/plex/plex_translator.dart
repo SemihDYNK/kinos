@@ -10,7 +10,10 @@ import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/account_model.dart';
 import 'package:kinos/plex/plex_account.dart';
 import 'package:kinos/plex/plex_auth.dart';
+import 'package:kinos/plex/plex_call.dart';
 import 'package:kinos/plex/plex_client.dart';
+import 'package:kinos/plex/plex_items.dart';
+import 'package:kinos/plex/plex_query.dart';
 import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/connectivity_provider.dart';
@@ -18,57 +21,6 @@ import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 
 final _log = Logger('Plex');
-
-/// Une requête Jellyfin, telle que Kinos l'écrit.
-class PlexCall {
-  PlexCall(this.method, this.ids, this._parameters, this.body);
-
-  final String method;
-
-  /// Les morceaux `{…}` du chemin, dans l'ordre.
-  final List<String> ids;
-  final Map<String, List<String>> _parameters;
-  final Object? body;
-
-  Iterable<String> get names => _parameters.keys;
-  List<String> all(String name) => _parameters[name.toLowerCase()] ?? const [];
-  String? one(String name) => all(name).firstOrNull;
-  int? number(String name) => int.tryParse(one(name) ?? '');
-  bool? flag(String name) => switch (one(name)?.toLowerCase()) {
-        'true' => true,
-        'false' => false,
-        _ => null,
-      };
-}
-
-/// Une demande que le traducteur connaît. [known] : les paramètres qu'il
-/// comprend ; tout autre fait échouer la demande, sans rien envoyer.
-class PlexRoute {
-  const PlexRoute(this.method, this.path, this.answer, {this.known = const {}});
-
-  final String method;
-
-  /// En minuscules, `*` pour un identifiant.
-  final String path;
-  final Future<Object?> Function(PlexCall call) answer;
-  final Set<String> known;
-
-  List<String>? match(String method, List<String> segments) {
-    final expected = path.split('/');
-    if (method != this.method || expected.length != segments.length) {
-      return null;
-    }
-    final ids = <String>[];
-    for (final (index, part) in expected.indexed) {
-      if (part == '*') {
-        ids.add(segments[index]);
-      } else if (part != segments[index].toLowerCase()) {
-        return null;
-      }
-    }
-    return ids;
-  }
-}
 
 /// Ce qui entoure chaque demande (serveur changé, sonde du réseau).
 typedef PlexAround = Future<http.StreamedResponse> Function(
@@ -91,6 +43,9 @@ class PlexTranslator extends http.BaseClient {
   final SharedPreferences preferences;
   final PlexAround? around;
 
+  late final _library =
+      PlexLibrary(plex, plexMachineId(account.credentials.serverId));
+
   late final List<PlexRoute> _routes = [
     PlexRoute('GET', 'system/info/public', _serverInfo),
     PlexRoute('GET', 'users/me', _me),
@@ -105,6 +60,12 @@ class PlexTranslator extends http.BaseClient {
         known: {'userid', 'client'}),
     // Le jeton est retiré par `PlexAuth.signOut`.
     PlexRoute('POST', 'sessions/logout', (_) async => null),
+    PlexRoute('GET', 'userviews', _views,
+        known: {'userid', 'includehidden', 'includeexternalcontent'}),
+    PlexRoute('GET', 'users/*/items', _library.items,
+        known: plexItemsParameters),
+    PlexRoute('GET', 'items/*', (call) => _library.item(call.ids.first),
+        known: {'userid'}),
   ];
 
   @override
@@ -172,6 +133,15 @@ class PlexTranslator extends http.BaseClient {
         id: plexServerId('${identity['machineIdentifier']}'),
         serverName: account.credentials.serverName,
         version: '${identity['version']}');
+  }
+
+  Future<Object?> _views(PlexCall call) async {
+    final views = [
+      for (final library in await _library.libraries(refresh: true))
+        plexView(library, machineId: _library.machineId)
+    ];
+    return BaseItemDtoQueryResult(
+        items: views, totalRecordCount: views.length, startIndex: 0);
   }
 
   /// La personne. Jamais administratrice, même propriétaire du serveur : ces
