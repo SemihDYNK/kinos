@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 import 'package:reorderable_grid/reorderable_grid.dart';
 
-import 'package:kinos/models/account_model.dart';
+import 'package:kinos/profiles/servers/profile_tiles.dart';
 import 'package:kinos/providers/auth_provider.dart';
 import 'package:kinos/screens/shared/user_icon.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
@@ -13,12 +13,12 @@ import 'package:kinos/util/focus_provider.dart';
 import 'package:kinos/util/list_padding.dart';
 
 class LoginUserGrid extends ConsumerWidget {
-  final List<AccountModel> users;
+  final List<ProfileTile> tiles;
   final bool editMode;
-  final ValueChanged<AccountModel>? onPressed;
-  final ValueChanged<AccountModel>? onLongPress;
+  final ValueChanged<ProfileTile>? onPressed;
+  final ValueChanged<ProfileTile>? onLongPress;
   const LoginUserGrid({
-    this.users = const [],
+    this.tiles = const [],
     this.onPressed,
     this.editMode = false,
     this.onLongPress,
@@ -26,6 +26,7 @@ class LoginUserGrid extends ConsumerWidget {
   });
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final users = [for (final tile in tiles) tile.shown];
     final mainAxisExtent = 175.0;
     final maxCount = (MediaQuery.of(context).size.width / mainAxisExtent).floor().clamp(1, 3);
 
@@ -52,16 +53,16 @@ class LoginUserGrid extends ConsumerWidget {
         itemBuilder: (context, index) {
           final user = users[index];
           return Center(
-            key: Key(user.id),
+            key: Key('${user.credentials.serverId}:${user.id}'),
             child: AspectRatio(
               aspectRatio: 1.0,
               child: FocusButton(
                 autoFocus: AdaptiveLayout.inputDeviceOf(context) == InputDevice.dPad && lastUsedAccount != null
                     ? user.sameIdentity(lastUsedAccount)
                     : false,
-                onTap: () => editMode ? onLongPress?.call(user) : onPressed?.call(user),
+                onTap: () => editMode ? onLongPress?.call(tiles[index]) : onPressed?.call(tiles[index]),
                 onLongPress: switch (AdaptiveLayout.inputDeviceOf(context)) {
-                  InputDevice.dPad || InputDevice.pointer => () => onLongPress?.call(user),
+                  InputDevice.dPad || InputDevice.pointer => () => onLongPress?.call(tiles[index]),
                   InputDevice.touch => null,
                 },
                 darkOverlay: false,

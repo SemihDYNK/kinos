@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/models/account_model.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/login/widgets/login_icon.dart';
@@ -136,7 +137,7 @@ class _LockScreenState extends ConsumerState<LockScreen> with WidgetsBindingObse
                     child: Padding(
                       padding: const EdgeInsets.all(64.0),
                       child: LoginIcon(
-                        user: user,
+                        user: ref.watch(profileUserProvider) ?? user,
                         autoFocus: AdaptiveLayout.inputDeviceOf(context) == InputDevice.dPad,
                         onPressed: () => tapLoggedInAccount(user),
                       ),

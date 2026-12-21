@@ -5,7 +5,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/search/search_screen.dart';
 import 'package:kinos/util/custom_cache_manager.dart';
@@ -35,7 +35,7 @@ class FloatingSearchBar extends ConsumerStatefulWidget {
 class _FloatingSearchBarState extends ConsumerState<FloatingSearchBar> {
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(userProvider);
+    final user = ref.watch(profileUserProvider);
     return Hero(
       tag: "FloatingSearchBarHome",
       child: SizedBox(

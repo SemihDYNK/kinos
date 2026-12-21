@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:kinos/widgets/shared/glass_tabs.dart';
@@ -139,7 +139,7 @@ class _WrappedExportPanelState extends ConsumerState<WrappedExportPanel>
 
   Future<void> _export() async {
     final named =
-        widget.inputs.withName(_name ? ref.read(userProvider)?.name : null);
+        widget.inputs.withName(_name ? ref.read(profileUserProvider)?.name : null);
     // Le nom s'imprime sur les stories : elles sont refaites avec lui.
     final stories = {for (final p in wrappedStoryPages(named)) p.file: p};
     final pages = [

@@ -9,6 +9,7 @@ import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/models/account_model.dart';
 import 'package:kinos/models/login_screen_model.dart';
+import 'package:kinos/profiles/servers/profile_tiles.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/auth_provider.dart';
 import 'package:kinos/providers/discovery_provider.dart';
@@ -221,8 +222,12 @@ class _LoginScreenCredentialsState
                 : Align(
                     alignment: Alignment.centerLeft,
                     child: LoginUserGrid(
-                      users: users,
-                      onPressed: _selectUser,
+                      tiles: [
+                        for (final user in users)
+                          ProfileTile(
+                              account: user, shown: user, accounts: [user])
+                      ],
+                      onPressed: (tile) => _selectUser(tile.account),
                     ),
                   ),
           ),

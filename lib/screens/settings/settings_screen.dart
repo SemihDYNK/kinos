@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/providers/arguments_provider.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/server_linker.dart';
 import 'package:kinos/providers/update_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -310,7 +311,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 icon: IconsaxPlusLinear.logout,
                 contentColor: AppColors.error,
                 onTap: () {
-                  final user = ref.read(userProvider);
+                  final user = ref.read(profileUserProvider);
+                  final servers =
+                      ref.read(currentProfileProvider)?.servers.length ?? 1;
                   showDialog(
                     context: context,
                     builder: (context) => GlassAlertDialog(
@@ -318,8 +321,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           .logoutUserPopupTitle(user?.name ?? "")),
                       scrollable: true,
                       content: Text(
-                        context.localized.logoutUserPopupContent(
-                            user?.name ?? "", user?.credentials.url ?? ""),
+                        servers > 1
+                            ? 'Kinos oublie ce profil et ses $servers '
+                                'serveurs sur cet appareil. Le journal reste '
+                                'et revient à la prochaine connexion.'
+                            : context.localized.logoutUserPopupContent(
+                                user?.name ?? "", user?.credentials.url ?? ""),
                       ),
                       actions: [
                         OutlinedButton(

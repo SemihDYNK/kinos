@@ -4,7 +4,8 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 
-import 'package:kinos/models/account_model.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/profiles/servers/profile_tiles.dart';
 import 'package:kinos/models/login_screen_model.dart';
 import 'package:kinos/providers/auth_provider.dart';
 import 'package:kinos/screens/login/login_edit_user.dart';
@@ -63,7 +64,9 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final screen = ref.watch(authProvider.select((value) => value.screen));
-    final accounts = ref.watch(authProvider.select((value) => value.accounts));
+    final tiles = profileTiles(
+        ref.watch(authProvider.select((value) => value.accounts)),
+        ref.watch(profilesProvider));
     return RouteWrapper(
       child: CustomKeyboardWrapper(
         child: Scaffold(
@@ -97,15 +100,15 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             LoginUserGrid(
-                              users: accounts,
+                              tiles: tiles,
                               editMode: editUsersMode,
-                              onPressed: (user) =>
-                                  tapLoggedInAccount(context, user, ref),
-                              onLongPress: (user) =>
-                                  openUserEditDialogue(context, user),
+                              onPressed: (tile) => tapLoggedInAccount(
+                                  context, tile.account, ref),
+                              onLongPress: (tile) =>
+                                  openUserEditDialogue(context, tile),
                             ),
                             const SizedBox(height: AppSpacing.lg),
-                            _profileActions(context, accounts.length),
+                            _profileActions(context, tiles.length),
                           ],
                         ),
                     },
@@ -160,11 +163,11 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
     );
   }
 
-  void openUserEditDialogue(BuildContext context, AccountModel user) {
+  void openUserEditDialogue(BuildContext context, ProfileTile tile) {
     showDialog(
       context: context,
       builder: (context) => LoginEditUser(
-        user: user,
+        tile: tile,
         onTapServer: (value) {
           ref.read(authProvider.notifier).setServer(value);
           Navigator.of(context).pop();

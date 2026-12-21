@@ -14,7 +14,7 @@ import 'package:kinos/models/items/images_models.dart' show ImageData;
 import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
     show letterboxdReviewTextProvider;
 import 'package:kinos/models/item_base_model.dart';
-import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/screens/shared/focused_outlined_text_field.dart';
 import 'package:kinos/ratings/kinos_rating_button.dart' show StarRow;
 import 'package:kinos/theme/app_theme.dart';
@@ -1066,7 +1066,7 @@ class _SharePageState extends ConsumerState<_SharePage> {
       review: review,
       reviewCut: cut,
       serial: widget.serials[_seance.id],
-      name: _name ? ref.read(userProvider)?.name : null,
+      name: _name ? ref.read(profileUserProvider)?.name : null,
       showPlace: _place,
       followMouse: followMouse,
     );

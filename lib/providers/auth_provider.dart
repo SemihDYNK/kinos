@@ -9,6 +9,8 @@ import 'package:kinos/models/account_model.dart';
 import 'package:kinos/models/api_result.dart';
 import 'package:kinos/models/credentials_model.dart';
 import 'package:kinos/models/login_screen_model.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/profiles/servers/profile_tiles.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/dashboard_provider.dart';
 import 'package:kinos/providers/favourites_provider.dart';
@@ -210,8 +212,10 @@ class AuthNotifier extends StateNotifier<LoginScreenModel> {
   }
 
   void reOrderUsers(int oldIndex, int newIndex) {
-    final accounts = state.accounts.toList();
-    accounts.reorderInPlace(oldIndex, newIndex);
+    // Les vignettes sont des profils : les comptes d'une personne se suivent.
+    final tiles = profileTiles(state.accounts, ref.read(profilesProvider));
+    tiles.reorderInPlace(oldIndex, newIndex);
+    final accounts = [for (final tile in tiles) ...tile.accounts];
     state = state.copyWith(accounts: accounts);
     final order = [for (final account in accounts) account.credentials.serverId + account.id];
     ref.read(sharedUtilityProvider).updateAccounts((saved) => saved.sorted((a, b) =>

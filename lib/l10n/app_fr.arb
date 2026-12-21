@@ -596,7 +596,7 @@
     "subtitleConfigurator": "Configurateur de sous-titres",
     "subtitleConfiguratorPlaceHolder": "Ceci est un texte de démonstration, rien à voir ici.",
     "subtitles": "Sous-titres",
-    "switchUser": "Changer d'utilisateur",
+    "switchUser": "Changer de profil",
     "sync": "Synchroniser",
     "syncDeleteItemDesc": "Supprimer toutes les données synchronisées pour {item} ?",
     "@syncDeleteItemDesc": {
