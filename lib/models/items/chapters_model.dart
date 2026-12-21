@@ -46,7 +46,7 @@ class Chapter {
     return chapters
         .mapIndexed((index, element) => Chapter(
             name: element.name ?? "",
-            imageUrl: ref.read(imageUtilityProvider).getChapterUrl(itemId, index),
+            imageUrl: ref.read(imageUtilityProvider).getChapterUrl(itemId, index, tag: element.imageTag),
             startPosition: Duration(milliseconds: (element.startPositionTicks ?? 0) ~/ 10000)))
         .toList();
   }

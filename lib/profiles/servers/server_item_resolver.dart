@@ -13,6 +13,8 @@ import 'package:kinos/models/items/movie_model.dart';
 import 'package:kinos/models/items/series_model.dart';
 import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/plex/plex_account.dart';
+import 'package:kinos/plex/plex_images.dart';
 import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/image_provider.dart';
@@ -55,6 +57,8 @@ final serverAddressesProvider =
   final profile = ref.watch(currentProfileProvider);
   if (profile == null) return const {};
   final accounts = await ref.watch(sharedUtilityProvider).getAccounts();
+  // Une affiche de Plex demande un en-tête, même depuis un autre serveur.
+  accounts.forEach(PlexImageAccess.rememberAccount);
   return {
     for (final server in profile.servers)
       if (accounts.where(server.matches).firstOrNull case final account?)
@@ -183,13 +187,15 @@ class ServerItemResolver {
         : (server: server, itemId: event.jellyfinId!, movie: event.isMovie);
   }
 
-  /// L'image d'une séance chez son serveur d'origine. Une affiche se lit
-  /// sans jeton : l'adresse n'en porte jamais.
+  /// L'image d'une séance chez son serveur d'origine. L'adresse ne porte
+  /// jamais de jeton.
   String? originImageUrl(ViewingEvent event, {bool backdrop = false}) {
     final address = addresses[event.jellyfinServer];
-    return originOf(event) == null || address == null || address.isEmpty
+    final origin = originOf(event);
+    return origin == null || address == null || address.isEmpty
         ? null
-        : itemImageUrl(address, event.jellyfinId!, backdrop: backdrop);
+        : itemImageUrl(address, event.jellyfinId!,
+            backdrop: backdrop, plex: isPlexServer(origin.server.serverId));
   }
 
   ImageData? originImage(ViewingEvent event, {bool backdrop = false}) =>
@@ -253,7 +259,9 @@ final originPosterProvider = FutureProvider.autoDispose
       if (series == null) return null;
       id = series;
     }
-    final url = itemImageUrl(account.credentials.url, id);
+    PlexImageAccess.rememberAccount(account);
+    final url = itemImageUrl(account.credentials.url, id,
+        plex: isPlexServer(account.credentials.serverId));
     final image = ImageData(path: url, key: url);
     if (!await ref.read(imageLoadsProvider)(image.imageProvider)) return null;
     ref.keepAlive();

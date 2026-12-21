@@ -56,10 +56,12 @@ class ImagesData {
                   ? imageProvider.getItemsOrigImageUrl(
                       itemid,
                       type: enums.ImageType.primary,
+                    tag: item.imageTags?['Primary'],
                     )
                   : imageProvider.getItemsImageUrl(
                       itemid,
                       type: enums.ImageType.primary,
+                      tag: item.imageTags?['Primary'],
                       maxHeight: primary.height.toInt(),
                       maxWidth: primary.width.toInt(),
                     ),
@@ -73,10 +75,12 @@ class ImagesData {
                   ? imageProvider.getItemsOrigImageUrl(
                       itemid,
                       type: enums.ImageType.thumb,
+                    tag: item.imageTags?['Thumb'],
                     )
                   : imageProvider.getItemsImageUrl(
                       itemid,
                       type: enums.ImageType.thumb,
+                      tag: item.imageTags?['Thumb'],
                       maxHeight: thumb.height.toInt(),
                       maxWidth: thumb.width.toInt(),
                     ),
@@ -84,15 +88,18 @@ class ImagesData {
               hash: item.imageBlurHashes?.thumb?[item.imageTags?['Thumb']] ?? "",
             )
           : null,
-      logo: ImageData(
+      // Plex dit quand un titre n'a pas de logo : rien à demander.
+      logo: imageProvider.isPlex && item.imageTags?['Logo'] == null ? null : ImageData(
           path: getOriginalSize
               ? imageProvider.getItemsOrigImageUrl(
                   itemid,
                   type: enums.ImageType.logo,
+                tag: item.imageTags?['Logo'],
                 )
               : imageProvider.getItemsImageUrl(
                   itemid,
                   type: enums.ImageType.logo,
+                  tag: item.imageTags?['Logo'],
                   maxHeight: logo.height.toInt(),
                   maxWidth: logo.width.toInt(),
                 ),
@@ -145,6 +152,7 @@ class ImagesData {
               path: imageProvider.getItemsImageUrl(
                 item.seriesId,
                 type: enums.ImageType.primary,
+                tag: item.seriesPrimaryImageTag,
                 maxHeight: primary.height.toInt(),
                 maxWidth: primary.width.toInt(),
               ),
@@ -156,6 +164,7 @@ class ImagesData {
               path: imageProvider.getItemsImageUrl(
                 item.parentThumbItemId ?? item.seriesId ?? item.parentId,
                 type: enums.ImageType.thumb,
+                tag: item.seriesThumbImageTag ?? item.parentThumbImageTag,
                 maxHeight: thumb.height.toInt(),
                 maxWidth: thumb.width.toInt(),
               ),
@@ -164,10 +173,11 @@ class ImagesData {
               hash: item.imageBlurHashes?.thumb?[item.seriesThumbImageTag ?? item.parentThumbImageTag] ?? "",
             )
           : null,
-      logo: ImageData(
+      logo: imageProvider.isPlex && item.parentLogoImageTag == null ? null : ImageData(
           path: imageProvider.getItemsImageUrl(
             item.seriesId,
             type: enums.ImageType.logo,
+            tag: item.parentLogoImageTag,
             maxHeight: logo.height.toInt(),
             maxWidth: logo.width.toInt(),
           ),
@@ -211,6 +221,7 @@ class ImagesData {
               path: ref.read(imageUtilityProvider).getItemsImageUrl(
                     item.id ?? "",
                     type: enums.ImageType.primary,
+                    tag: item.primaryImageTag,
                     maxHeight: primary.height.toInt(),
                     maxWidth: primary.width.toInt(),
                   ),

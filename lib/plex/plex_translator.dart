@@ -13,6 +13,7 @@ import 'package:kinos/plex/plex_auth.dart';
 import 'package:kinos/plex/plex_browse.dart';
 import 'package:kinos/plex/plex_call.dart';
 import 'package:kinos/plex/plex_client.dart';
+import 'package:kinos/plex/plex_images.dart';
 import 'package:kinos/plex/plex_items.dart';
 import 'package:kinos/plex/plex_query.dart';
 import 'package:kinos/profiles/servers/server_session.dart';
@@ -232,6 +233,7 @@ final openPlexApiProvider = Provider<JellyfinOpenApi?>((ref) {
 
 JellyfinOpenApi _openPlexApi(Ref ref, ServerSession session) {
   final account = ref.read(userProvider)!;
+  PlexImageAccess.rememberAccount(account);
 
   void recheck() => unawaited(ref
       .read(connectivityStatusProvider.notifier)
@@ -270,15 +272,15 @@ JellyfinOpenApi _openPlexApi(Ref ref, ServerSession session) {
 }
 
 /// Le client d'un compte Plex, ouvert ou non, avec son jeton à lui.
-JellyfinOpenApi plexApiForAccount(Ref ref, AccountModel account) =>
-    createPlexApi(PlexTranslator(
-        plex: PlexClient(
-            server: () => (
-                  url: account.credentials.url,
-                  token: account.credentials.token
-                ),
-            deviceId: account.credentials.deviceId,
-            device: ref.read(plexDeviceProvider),
-            gate: ref.read(plexGateProvider(account.credentials.serverId))),
-        account: account,
-        preferences: ref.read(sharedPreferencesProvider)));
+JellyfinOpenApi plexApiForAccount(Ref ref, AccountModel account) {
+  PlexImageAccess.rememberAccount(account);
+  return createPlexApi(PlexTranslator(
+      plex: PlexClient(
+          server: () =>
+              (url: account.credentials.url, token: account.credentials.token),
+          deviceId: account.credentials.deviceId,
+          device: ref.read(plexDeviceProvider),
+          gate: ref.read(plexGateProvider(account.credentials.serverId))),
+      account: account,
+      preferences: ref.read(sharedPreferencesProvider)));
+}

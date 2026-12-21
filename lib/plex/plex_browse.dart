@@ -1,6 +1,7 @@
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/plex/plex_call.dart';
 import 'package:kinos/plex/plex_client.dart';
+import 'package:kinos/plex/plex_images.dart';
 import 'package:kinos/plex/plex_items.dart';
 import 'package:kinos/plex/plex_query.dart';
 
@@ -61,6 +62,9 @@ class PlexBrowse {
         (call) async => ThemeMediaResult(
             items: const [], totalRecordCount: 0, ownerId: call.ids.first),
         known: {..._harmless, 'inheritfromparent'}),
+    PlexRoute('GET', 'items/*/remoteimages', _otherImages, known: {
+      'type', 'limit', 'includealllanguages', //
+    }),
     PlexRoute('GET', 'genres', _genres, known: _listed),
     PlexRoute('GET', 'studios', _studios, known: _listed),
     PlexRoute('GET', 'years', _years, known: _listed),
@@ -271,6 +275,19 @@ class PlexBrowse {
             .pages('/library/metadata/${call.ids.first}/extras'))
           if (isPlexTitle(item)) library.dto(item, sources: true)
       ];
+
+  Future<RemoteImageResult> _otherImages(PlexCall call) async {
+    final id = call.ids.first;
+    final type = call.one('type')?.toLowerCase();
+    final urls =
+        plexPersonKey(id) != null || type != 'primary' && type != 'backdrop'
+            ? const <String>[]
+            : await plexOtherImages(_plex, id,
+                backdrops: type == 'backdrop', limit: call.number('limit'));
+    return RemoteImageResult(
+        images: [for (final url in urls) RemoteImageInfo(url: url)],
+        totalRecordCount: urls.length);
+  }
 
   /// Les valeurs d'une liste de Plex (`genre`, `studio`…) dans les
   /// bibliothèques demandées.

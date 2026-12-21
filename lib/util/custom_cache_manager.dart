@@ -5,6 +5,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'package:kinos/plex/plex_images.dart';
 import 'package:kinos/util/request_trace.dart';
 
 /// Cache des jaquettes et bandeaux.
@@ -36,9 +37,10 @@ class CustomCacheManager {
   static const _stalePeriod = Duration(days: 30);
 
   /// Les téléchargements, relevés si KINOS_TRACE_REQUESTS=1.
-  static FileService _fileService() => RequestTrace.enabled
-      ? TracedFileService(HttpFileService())
-      : HttpFileService();
+  static FileService _fileService() {
+    final service = PlexImageFileService(HttpFileService());
+    return RequestTrace.enabled ? TracedFileService(service) : service;
+  }
 
   // Un accueil complet (bandeau, reprises, genres, rangées) dépasse déjà
   // les 256 images de l'ancienne limite.

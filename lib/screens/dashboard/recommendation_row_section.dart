@@ -233,7 +233,10 @@ final _cachedRecommendationTilesProvider = FutureProvider.autoDispose
         title: row.title,
         image: ImageData(
           path: imageUtility.getItemsImageUrl(itemId),
-          key: itemId,
+          // Deux Plex donnent le même numéro à des titres différents.
+          key: imageUtility.isPlex
+              ? '${ref.read(userProvider)?.credentials.serverId}:$itemId'
+              : itemId,
         ),
       ));
     } else {
