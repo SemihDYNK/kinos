@@ -331,6 +331,8 @@ de la fiche film — détail dans `PROJET.md`.
 v0.25.1 (20 décembre) ajoute le format de projection, la citation sur
 l'affiche, sa propre affiche, la ressortie refaite à neuf et le grain nacré des
 5/5 — détail dans `PROJET.md`.
+v0.25.2 (21 décembre) ajoute la page Collection (tous les tickets) et répare
+l'actualisation du journal Letterboxd — détail dans `PROJET.md`.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 

@@ -1,6 +1,6 @@
 # État des lieux — Kinos
 
-Dernière mise à jour : 2026-12-20 (v0.25.1). Les
+Dernière mise à jour : 2026-12-21 (v0.25.2). Les
 sections par module datent en partie du 2026-10-08 ; les sections de version
 qui suivent disent ce qui a changé depuis. Ce document est un instantané factuel
 pour reprendre le travail sans repartir de zéro. Il ne répète pas les
@@ -72,6 +72,19 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
 - Le lot découverte Seerr, non committé au 2026-10-08, a été intégré
   depuis (`1c0d0942` / `35216f93`). `AGENTS.md` est une copie de
   `CLAUDE.md`.
+
+## v0.25.2 (21 décembre)
+
+- **Collection** (`lib/stats/history/collection_screen.dart`, route
+  `CollectionRoute` écrite à la main) : tous les tickets du journal en grille
+  de 6 à 8 colonnes ; filtres par matière (avec leur compte), 5/5, lieu et
+  année ; recherche par titre ; tri par date, rareté ou note. Les séances se
+  lisent par paquets de 40 (`collectionBatch`) pour limiter les demandes à
+  Seerr. `watchResolvedSeance` en est la partie légère (lieu et matière, sans
+  image).
+- **Letterboxd** : après la relecture du journal ou un import, la liste des
+  séances (`viewingEventsProvider`) est relue ; avant, rien ne s'actualisait
+  avant un redémarrage.
 
 ## v0.25.1 (20 décembre)
 
