@@ -354,6 +354,7 @@ List<Seance> buildSeances(
   required int? Function(ViewingEvent event) ratingOf,
   required Map<int, LetterboxdReview> reviews,
   Map<String, DateTime> played = const {},
+  String serverKey = '',
 }) {
   final sorted = [...events]..sort((a, b) => a.at.compareTo(b.at));
   final counts = <String, int>{};
@@ -364,7 +365,9 @@ List<Seance> buildSeances(
     if (event.isMovie && event.tmdbId != null) {
       (byFilm[event.tmdbId!] ??= []).add(seances.length);
     }
-    final playedAt = event.jellyfinId == null ? null : played[event.jellyfinId];
+    // [played] vient de la bibliothèque du serveur [serverKey].
+    final playedAt =
+        event.jellyfinServer == serverKey ? played[event.jellyfinId] : null;
     final near = playedNear(event, playedAt);
     seances.add(Seance(
       event: event,

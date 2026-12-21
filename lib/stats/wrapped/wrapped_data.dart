@@ -378,9 +378,8 @@ WrappedData computeWrapped(
   final genre = stats.genres.firstOrNull?.name;
 
   // Vos notes face au public et aux amis.
-  int? ratingOf(ViewingEvent e) => (ratings[e.identity] ??
-          (e.jellyfinId == null ? null : ratings['jellyfin:${e.jellyfinId}']))
-      ?.value;
+  int? ratingOf(ViewingEvent e) =>
+      (ratings[e.identity] ?? ratings[e.localKey])?.value;
   final takes = <HotTake>[];
   final friendTakes = <FriendTake>[];
   for (final e in films.values) {

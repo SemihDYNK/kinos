@@ -21,6 +21,7 @@ import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/seerr_api_provider.dart';
 import 'package:kinos/providers/theme/palette_service_provider.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/services/tmdb_key_store.dart';
@@ -577,5 +578,8 @@ final seriesEndsProvider = FutureProvider.autoDispose
           p.name,
       ],
       ratingIdentity: ratingIdentity(
-          movie: false, tmdbId: series.overview.tmdbId, jellyfinId: seriesId));
+          movie: false,
+          tmdbId: series.overview.tmdbId,
+          jellyfinId: seriesId,
+          serverKey: ref.read(activeServerKeyProvider)));
 });

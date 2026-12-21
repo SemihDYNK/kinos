@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:isolate';
 
 import 'package:kinos/models/syncing/database_item.dart';
+import 'package:kinos/profiles/servers/kinos_profile.dart';
 
 /// D'où vient une séance.
 enum ViewingSource {
@@ -35,8 +36,11 @@ class ViewingEvent {
     this.runtimeSeconds,
     this.completed = true,
     this.sources = const {},
+    Set<String>? servers,
     this.jellyfinId,
+    this.jellyfinServer = '',
     this.tmdbId,
+    this.seriesTmdbId,
     this.year,
     this.genres = const [],
     this.directors = const [],
@@ -44,7 +48,7 @@ class ViewingEvent {
     this.studios = const [],
     this.rewatch = false,
     this.precision = DatePrecision.day,
-  });
+  }) : _servers = servers;
 
   /// `tmdb:movie:<id>` quand on le connaît, sinon `jellyfin:<id>` ou
   /// `letterboxd:<slug>` : deux sources qui parlent du même film le même
@@ -66,8 +70,32 @@ class ViewingEvent {
   final int? runtimeSeconds;
   final bool completed;
   final Set<ViewingSource> sources;
+  final Set<String>? _servers;
+
+  /// Les serveurs du profil qui connaissent la séance, par leur clé (vide
+  /// pour celui d'origine). Aucun pour une séance lue sur Letterboxd seul.
+  Set<String> get servers => _servers ?? _defaultServers(sources);
+
+  static Set<String> _defaultServers(Set<ViewingSource> sources) =>
+      sources.contains(ViewingSource.kinos) ||
+              sources.contains(ViewingSource.jellyfin)
+          ? const {''}
+          : const {};
+
+  /// L'identifiant du titre sur [jellyfinServer] : il ne vaut que là.
   final String? jellyfinId;
+  final String jellyfinServer;
+
+  /// Le titre sur son serveur, tel que l'écrivent les identités et les
+  /// notes sans TMDB.
+  String? get localKey =>
+      jellyfinId == null ? null : localIdentity(jellyfinServer, jellyfinId!);
+
   final int? tmdbId;
+
+  /// Le TMDB de la série d'un épisode, quand on l'a demandé : l'épisode a un
+  /// autre identifiant sur chaque serveur.
+  final int? seriesTmdbId;
   final int? year;
   final List<String> genres;
   final List<String> directors;
@@ -128,8 +156,12 @@ class ViewingEvent {
       runtimeSeconds: runtimeSeconds ?? other.runtimeSeconds,
       completed: completed || other.completed,
       sources: {...sources, ...other.sources},
+      servers: {...servers, ...other.servers},
       jellyfinId: jellyfinId ?? other.jellyfinId,
+      jellyfinServer:
+          jellyfinId != null ? jellyfinServer : other.jellyfinServer,
       tmdbId: tmdbId ?? other.tmdbId,
+      seriesTmdbId: seriesTmdbId ?? other.seriesTmdbId,
       year: year ?? other.year,
       genres: pick(genres, other.genres),
       directors: pick(directors, other.directors),
@@ -139,6 +171,34 @@ class ViewingEvent {
       precision: finer,
     );
   }
+
+  ViewingEvent copyWith(
+          {DateTime? at, DatePrecision? precision, Set<String>? servers}) =>
+      ViewingEvent(
+        identity: identity,
+        kind: kind,
+        title: title,
+        seriesTitle: seriesTitle,
+        season: season,
+        episode: episode,
+        at: at ?? this.at,
+        watchedSeconds: watchedSeconds,
+        runtimeSeconds: runtimeSeconds,
+        completed: completed,
+        sources: sources,
+        servers: servers ?? _servers,
+        jellyfinId: jellyfinId,
+        jellyfinServer: jellyfinServer,
+        tmdbId: tmdbId,
+        seriesTmdbId: seriesTmdbId,
+        year: year,
+        genres: genres,
+        directors: directors,
+        cast: cast,
+        studios: studios,
+        rewatch: rewatch,
+        precision: precision ?? this.precision,
+      );
 
   // Une heure connue (Kinos) l'emporte sur un jour seul (Letterboxd, à
   // minuit) ; entre deux heures, la plus tôt.
@@ -160,8 +220,13 @@ class ViewingEvent {
         if (runtimeSeconds != null) 'r': runtimeSeconds,
         if (!completed) 'c': false,
         'o': [for (final s in sources) s.name],
+        if (!_sameServers(servers, _defaultServers(sources)))
+          'sv': [...servers],
         if (jellyfinId != null) 'j': jellyfinId,
+        if (jellyfinId != null && jellyfinServer.isNotEmpty)
+          'js': jellyfinServer,
         if (tmdbId != null) 'tm': tmdbId,
+        if (seriesTmdbId != null) 'stm': seriesTmdbId,
         if (year != null) 'y': year,
         if (genres.isNotEmpty) 'g': genres,
         if (directors.isNotEmpty) 'd': directors,
@@ -170,6 +235,9 @@ class ViewingEvent {
         if (rewatch) 'rw': true,
         if (precision != DatePrecision.day) 'p': precision.name,
       };
+
+  static bool _sameServers(Set<String> a, Set<String> b) =>
+      a.length == b.length && a.containsAll(b);
 
   static List<String> _strings(Object? value) => [
         if (value is List)
@@ -203,8 +271,11 @@ class ViewingEvent {
         for (final s in _strings(json['o']))
           if (ViewingSource.values.asNameMap()[s] case final source?) source
       },
+      servers: json['sv'] is List ? _strings(json['sv']).toSet() : null,
       jellyfinId: json['j'] is String ? json['j'] as String : null,
+      jellyfinServer: json['js'] is String ? json['js'] as String : '',
       tmdbId: integer(json['tm']),
+      seriesTmdbId: integer(json['stm']),
       year: integer(json['y']),
       genres: _strings(json['g']),
       directors: _strings(json['d']),
@@ -215,6 +286,25 @@ class ViewingEvent {
           DatePrecision.values.asNameMap()[json['p']] ?? DatePrecision.day,
     );
   }
+}
+
+/// [event] sans ce que [source] en dit : null s'il ne venait que d'elle.
+/// Avec [server], seulement ce qu'en dit ce serveur : une séance connue d'un
+/// autre reste. Avec [jellyfinIds], ces titres de ce serveur seulement.
+ViewingEvent? withoutSource(ViewingEvent event, ViewingSource source,
+    {String? server, Set<String>? jellyfinIds}) {
+  if (event.sources.length != 1 || !event.sources.contains(source)) {
+    return event;
+  }
+  if (server == null) return null;
+  if (!event.servers.contains(server)) return event;
+  if (jellyfinIds != null &&
+      !(event.jellyfinServer == server &&
+          jellyfinIds.contains(event.jellyfinId))) {
+    return event;
+  }
+  final others = {...event.servers}..remove(server);
+  return others.isEmpty ? null : event.copyWith(servers: others);
 }
 
 /// Le journal de visionnage d'un profil, une ligne par séance dans la
@@ -254,24 +344,28 @@ class ViewingLogStore {
     return Isolate.run(() => values.map(_decode).nonNulls.toList());
   }
 
-  /// Oublie les séances venues de [source] (avant de les relire) ; celles
-  /// des titres Jellyfin [jellyfinIds] seulement, si on les donne.
-  Future<void> removeSource(ViewingSource source,
-      {Set<String>? jellyfinIds}) async {
-    await db.transaction(() async {
-      for (final row in await db.getSettingsForScope(scope).get()) {
-        if (!row.key.startsWith('v:')) continue;
-        final event = _decode(row.value);
-        if (event == null || !event.sources.contains(source)) continue;
-        if (jellyfinIds != null && !jellyfinIds.contains(event.jellyfinId)) {
-          continue;
+  /// Remplace ce que [source] dit du journal (cf. [withoutSource]) par
+  /// [events], en une fois : une interruption ne laisse pas un journal à
+  /// moitié vidé.
+  Future<void> replaceSource(
+          ViewingSource source, Iterable<ViewingEvent> events,
+          {String? server, Set<String>? jellyfinIds}) =>
+      db.transaction(() async {
+        for (final row in await db.getSettingsForScope(scope).get()) {
+          if (!row.key.startsWith('v:')) continue;
+          final event = _decode(row.value);
+          if (event == null) continue;
+          final kept = withoutSource(event, source,
+              server: server, jellyfinIds: jellyfinIds);
+          if (kept == null) {
+            await db.deleteSetting(row.key, scope: scope);
+          } else if (!identical(kept, event)) {
+            await db.setSetting(row.key, jsonEncode(kept.toJson()),
+                scope: scope);
+          }
         }
-        if (event.sources.length == 1) {
-          await db.deleteSetting(row.key, scope: scope);
-        }
-      }
-    });
-  }
+        await addAll(events);
+      });
 
   static ViewingEvent? _decode(String value) {
     try {

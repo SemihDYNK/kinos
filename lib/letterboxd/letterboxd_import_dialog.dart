@@ -166,11 +166,12 @@ class _ImportDialogState extends ConsumerState<LetterboxdImportDialog> {
                               ? null
                               : (value) => _setMarkPlayed(value ?? false,
                                   LetterboxdImportController.playable(
-                                          state.records)
+                                          state.records,
+                                          serverKey: controller.serverKey)
                                       .length),
                           title: Text(state.ready
                               ? 'Marquer aussi comme vus dans Jellyfin '
-                                  '(${LetterboxdImportController.playable(state.records).length} films)'
+                                  '(${LetterboxdImportController.playable(state.records, serverKey: controller.serverKey).length} films)'
                               : 'Marquer aussi comme vus dans Jellyfin')),
                       if (busy) ...[
                         Text(picking

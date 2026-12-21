@@ -156,28 +156,7 @@ ViewingEvent? withMark(
   if (mark == null || !mark.matches(lastPlayed)) return event;
   final precision = mark.precision;
   if (precision == null) return null;
-  return ViewingEvent(
-    identity: event.identity,
-    kind: event.kind,
-    title: event.title,
-    seriesTitle: event.seriesTitle,
-    season: event.season,
-    episode: event.episode,
-    at: mark.sent,
-    watchedSeconds: event.watchedSeconds,
-    runtimeSeconds: event.runtimeSeconds,
-    completed: event.completed,
-    sources: event.sources,
-    jellyfinId: event.jellyfinId,
-    tmdbId: event.tmdbId,
-    year: event.year,
-    genres: event.genres,
-    directors: event.directors,
-    cast: event.cast,
-    studios: event.studios,
-    rewatch: event.rewatch,
-    precision: precision,
-  );
+  return event.copyWith(at: mark.sent, precision: precision);
 }
 
 /// Les marquages d'un profil, un par titre (film ou épisode), dans la
@@ -188,22 +167,35 @@ class WatchMarkStore {
   final AppDatabase db;
   final String scope;
 
-  Future<void> putAll(Map<String, WatchMark> marks) async {
+  /// Un identifiant Jellyfin ne vaut que sur son serveur ; celui d'origine
+  /// garde l'écriture d'avant.
+  static String _prefix(String serverKey) =>
+      serverKey.isEmpty ? 'w:' : 'w:$serverKey:';
+
+  Future<void> putAll(Map<String, WatchMark> marks,
+      {String serverKey = ''}) async {
     if (marks.isEmpty) return;
     await db.transaction(() async {
       for (final MapEntry(key: id, value: mark) in marks.entries) {
-        await db.setSetting('w:$id', jsonEncode(mark.toJson()), scope: scope);
+        await db.setSetting(
+            '${_prefix(serverKey)}$id', jsonEncode(mark.toJson()),
+            scope: scope);
       }
     });
   }
 
-  Future<Map<String, WatchMark>> all() async {
+  /// Les marquages d'un serveur : identifiant du titre → marquage.
+  Future<Map<String, WatchMark>> all({String serverKey = ''}) async {
+    final prefix = _prefix(serverKey);
     final marks = <String, WatchMark>{};
     for (final row in await db.getSettingsForScope(scope).get()) {
-      if (!row.key.startsWith('w:')) continue;
+      if (!row.key.startsWith(prefix)) continue;
+      final id = row.key.substring(prefix.length);
+      // Celui d'un autre serveur, dont la clé précède l'identifiant.
+      if (id.contains(':')) continue;
       try {
         if (WatchMark.fromJson(jsonDecode(row.value)) case final mark?) {
-          marks[row.key.substring(2)] = mark;
+          marks[id] = mark;
         }
       } on FormatException {
         continue;

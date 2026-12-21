@@ -16,6 +16,7 @@ import 'package:intl/intl.dart';
 
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/providers/items/movies_details_provider.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/screens/dashboard/single_row_section.dart';
 import 'package:kinos/screens/details_screens/components/media_info_formatters.dart';
@@ -210,7 +211,8 @@ class _ItemDetailScreenState extends ConsumerState<MovieDetailScreen> {
           identity: ratingIdentity(
               movie: true,
               tmdbId: details?.overview.tmdbId,
-              jellyfinId: item.id),
+              jellyfinId: item.id,
+              serverKey: ref.watch(activeServerKeyProvider)),
           title: item.name),
       watchedMenu: (_, close) => WatchDateMenu(
           item: item,

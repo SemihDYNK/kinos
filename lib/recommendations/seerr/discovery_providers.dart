@@ -14,6 +14,7 @@ import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/recommendations/adapters/jellyfin_watch_event_adapter.dart';
 import 'package:kinos/recommendations/adapters/jellyfin_trait_extraction.dart';
@@ -211,7 +212,9 @@ final seerrDiscoveryProvider = FutureProvider.autoDispose
       ...resumable,
     ], now: now);
     final events = mergeLetterboxdEvents(
-            jellyfinEvents, imported.records, letterboxdLibraryWorks(library))
+            jellyfinEvents, imported.records, 
+            letterboxdLibraryWorks(library,
+                serverKey: ref.read(activeServerKeyProvider)))
         .map((event) => WatchEvent(
               itemId: event.itemId,
               signal: event.signal,

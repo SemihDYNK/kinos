@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/models/seerr_credentials_model.dart';
 import 'package:kinos/providers/api_provider.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/recommendations/providers/recommendation_providers.dart';
@@ -46,6 +47,9 @@ class LetterboxdImportController extends StateNotifier<LetterboxdImportState> {
   final LetterboxdStore store;
   final Future<List<LetterboxdWork>> Function() loadLibrary;
   final bool Function() isCurrent;
+
+  /// Le serveur dont la bibliothèque reçoit l'import (cf. [LetterboxdWork]).
+  final String serverKey;
   final DiscoveryClient? Function()? createClient;
 
   /// Appelé après chaque enregistrement de l'import (journal de visionnage).
@@ -60,10 +64,13 @@ class LetterboxdImportController extends StateNotifier<LetterboxdImportState> {
   bool markPlayedInJellyfin = false;
 
   /// Films de la bibliothèque avec une date de visionnage Letterboxd.
-  static List<(String, DateTime)> playable(List<LetterboxdRecord> records) => [
+  static List<(String, DateTime)> playable(List<LetterboxdRecord> records,
+          {String serverKey = ''}) =>
+      [
         for (final r in records)
-          if ((r.work?.jellyfinId, r.film.watchedAt)
-              case (final String id, final DateTime at))
+          if (r.work case final work? when work.jellyfinServer == serverKey)
+            if ((work.jellyfinId, r.film.watchedAt)
+                case (final String id, final DateTime at))
             (id, at)
       ];
   DiscoveryClient? _client;
@@ -78,6 +85,7 @@ class LetterboxdImportController extends StateNotifier<LetterboxdImportState> {
       {required this.store,
       required this.loadLibrary,
       required this.isCurrent,
+      this.serverKey = '',
       this.createClient,
       this.onSaved,
       this.markPlayed})
@@ -362,7 +370,7 @@ class LetterboxdImportController extends StateNotifier<LetterboxdImportState> {
           isCurrent: () => _active(generation));
       if (markPlayedInJellyfin && markPlayed != null) {
         try {
-          await markPlayed!(playable(preview.records));
+          await markPlayed!(playable(preview.records, serverKey: serverKey));
         } catch (_) {
           // L'import est enregistré ; le marquage se refait à la main.
         }
@@ -407,7 +415,8 @@ final _letterboxdLibraryProvider =
     FutureProvider.autoDispose<List<LetterboxdWork>>((ref) async {
   final played = ref.watch(playedItemsProvider.future);
   final unwatched = ref.watch(unwatchedLibraryProvider.future);
-  return letterboxdLibraryWorks([...await played, ...await unwatched]);
+  return letterboxdLibraryWorks([...await played, ...await unwatched],
+      serverKey: ref.read(activeServerKeyProvider));
 });
 final letterboxdImportProvider = StateNotifierProvider.autoDispose<
     LetterboxdImportController, LetterboxdImportState>((ref) {
@@ -421,6 +430,7 @@ final letterboxdImportProvider = StateNotifierProvider.autoDispose<
           ref.watch(appDatabaseProvider), scope ?? 'unconnected'),
       isCurrent: () =>
           scope != null && ref.read(letterboxdScopeProvider) == scope,
+      serverKey: ref.watch(activeServerKeyProvider),
       loadLibrary: () async {
         final sub = ref.listen(_letterboxdLibraryProvider, (_, __) {});
         try {

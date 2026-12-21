@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/appear_in.dart';
 
 import '../stats_screen.dart' show viewingEventsProvider;
+import '../viewing_backfill.dart' show sameWork, shownWork;
 import 'history_model.dart' show Seance;
 import 'history_providers.dart';
 import 'history_section.dart';
@@ -31,10 +33,11 @@ class ItemSeancesSection extends ConsumerWidget {
     final items = {item.id: item};
     // Toutes les séances : le numéro de chaque ticket est celui du journal.
     final all = watchSeances(ref, events, items: items);
+    final shown = shownWork(item,
+        tmdbId: tmdbId, serverKey: ref.watch(activeServerKeyProvider));
     final seances = [
       for (final s in all)
-        if (s.event.jellyfinId == item.id ||
-            (tmdbId != null && s.event.isMovie && s.event.tmdbId == tmdbId))
+        if (sameWork(s.event, shown))
           s,
     ];
     if (seances.isEmpty) return const SizedBox.shrink();

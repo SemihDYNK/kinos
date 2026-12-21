@@ -99,7 +99,7 @@ Future<int> resolveWrappedSlugs(WidgetRef ref, int year) async {
           e.at.year == year &&
           e.tmdbId != null &&
           !known.containsKey(e.identity) &&
-          (ratings[e.identity] ?? ratings['jellyfin:${e.jellyfinId}']) != null)
+          (ratings[e.identity] ?? ratings[e.localKey]) != null)
         e.tmdbId!
   };
   final client = ref.read(letterboxdFriendsClientProvider);

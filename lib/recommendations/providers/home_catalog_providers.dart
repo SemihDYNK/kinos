@@ -1,6 +1,7 @@
 import 'package:kinos/letterboxd/letterboxd_model.dart';
 import 'package:kinos/letterboxd/letterboxd_matching.dart';
 import 'package:kinos/letterboxd/letterboxd_providers.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/recommendations/seerr/discovery_providers.dart';
 import 'package:kinos/recommendations/seerr/discovery_registry.dart';
@@ -211,13 +212,16 @@ final homeSeedRowsResultProvider =
     );
   }
 
+  final serverKey = ref.read(activeServerKeyProvider);
   final events = mergeLetterboxdEvents([
     ...buildJellyfinWatchEvents(played, now: now),
     ...buildJellyfinWatchEvents(resumable, now: now),
   ], imported.records,
-      letterboxdLibraryWorks([...played, ...resumable, ...unwatched]));
+      letterboxdLibraryWorks([...played, ...resumable, ...unwatched],
+          serverKey: serverKey));
   final watchedIds = letterboxdWatchedLibraryIds(
-      imported.records, letterboxdLibraryWorks(unwatched));
+      imported.records, letterboxdLibraryWorks(unwatched, serverKey: serverKey),
+      serverKey: serverKey);
   final jellyfinCandidates = buildJellyfinCandidates(unwatched)
       .where((c) => !watchedIds.contains(c.id))
       .toList();

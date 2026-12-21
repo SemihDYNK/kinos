@@ -20,6 +20,7 @@ import 'package:kinos/models/syncing/database_item.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/dashboard/home_row_random_seed_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/recommendations/adapters/arr_candidate_adapter.dart';
 import 'package:kinos/recommendations/adapters/jellyfin_candidate_adapter.dart';
@@ -340,19 +341,22 @@ final recommendationResultProvider =
 
   // Les notes Kinos (données sur les fiches, ou reprises de Letterboxd)
   // fixent le poids d'un visionnage dans le profil de goût.
+  final serverKey = ref.read(activeServerKeyProvider);
   final identities = {
     for (final item in [...played, ...resumable, ...unwatched])
       item.id: ratingIdentity(
           movie: item.type == KinosItemType.movie,
           tmdbId: item.overview.tmdbId,
-          jellyfinId: item.id)
+          jellyfinId: item.id,
+          serverKey: serverKey)
   };
   final events = applyKinosRatings(
       mergeLetterboxdEvents([
         ...buildJellyfinWatchEvents(played, now: now),
         ...buildJellyfinWatchEvents(resumable, now: now),
       ], imported.records,
-          letterboxdLibraryWorks([...played, ...resumable, ...unwatched])),
+          letterboxdLibraryWorks([...played, ...resumable, ...unwatched],
+              serverKey: serverKey)),
       ref.read(kinosRatingsProvider),
       (id) => identities[id]);
   final jellyfinCandidates = buildJellyfinCandidates(unwatched);
@@ -375,7 +379,8 @@ final recommendationResultProvider =
   final excludedIds = {
     ...resumable.map((e) => e.id),
     ...letterboxdWatchedLibraryIds(
-        imported.records, letterboxdLibraryWorks(unwatched)),
+        imported.records, letterboxdLibraryWorks(unwatched, serverKey: serverKey),
+        serverKey: serverKey),
   };
 
   // Candidats Arr déjà connus de Jellyfin (peu importe l'état : joué, en

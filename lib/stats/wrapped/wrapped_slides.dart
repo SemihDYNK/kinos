@@ -107,9 +107,8 @@ class WrappedInputs {
   Color seriesTint(String? name) =>
       (name == null ? null : tints['series:$name']) ?? AppColors.heroFallback;
 
-  int? rating(ViewingEvent e) => (ratings[e.identity] ??
-          (e.jellyfinId == null ? null : ratings['jellyfin:${e.jellyfinId}']))
-      ?.value;
+  int? rating(ViewingEvent e) =>
+      (ratings[e.identity] ?? ratings[e.localKey])?.value;
 }
 
 const _locale = 'fr';

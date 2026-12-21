@@ -11,6 +11,8 @@ import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/models/items/movie_model.dart';
+import 'package:kinos/profiles/servers/kinos_profile.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
 
@@ -108,6 +110,7 @@ class ViewingRecorder {
       int positionTicks) async {
     final store = ref.read(viewingLogStoreProvider);
     if (store == null) return;
+    final serverKey = ref.read(activeServerKeyProvider);
     // Le temps regardé : l'avance dans le titre, bornée par le temps écoulé
     // (un saut en avant ne compte pas comme regardé).
     final advanced =
@@ -126,11 +129,13 @@ class ViewingRecorder {
             position.inSeconds >= runtime.inSeconds * completedFraction);
     // Un épisode prend les genres et le casting de sa série.
     var meta = viewingMetadata(item);
+    int? seriesTmdb;
     if (item is EpisodeModel && item.parentId != null) {
       final series =
           (await api.usersUserIdItemsItemIdGet(itemId: item.parentId)).body;
       if (series != null) {
         final s = viewingMetadata(series);
+        seriesTmdb = s.tmdbId;
         meta = (
           tmdbId: s.tmdbId,
           year: meta.year ?? s.year,
@@ -154,7 +159,7 @@ class ViewingRecorder {
     await store.add(ViewingEvent(
       identity: movie && meta.tmdbId != null
           ? 'tmdb:movie:${meta.tmdbId}'
-          : 'jellyfin:${item.id}',
+          : localIdentity(serverKey, item.id),
       kind: movie ? 'movie' : 'episode',
       title: item.name,
       seriesTitle: item is EpisodeModel ? item.seriesName : null,
@@ -165,8 +170,11 @@ class ViewingRecorder {
       runtimeSeconds: runtime?.inSeconds,
       completed: completed,
       sources: const {ViewingSource.kinos},
+      servers: {serverKey},
       jellyfinId: item.id,
+      jellyfinServer: serverKey,
       tmdbId: movie ? meta.tmdbId : null,
+      seriesTmdbId: seriesTmdb,
       year: meta.year,
       genres: meta.genres,
       directors: meta.directors,

@@ -10,6 +10,7 @@ import 'package:kinos/models/items/item_shared_models.dart';
 import 'package:kinos/models/items/movie_model.dart';
 import 'package:kinos/models/items/season_model.dart';
 import 'package:kinos/models/items/series_model.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 
@@ -69,6 +70,7 @@ class WatchDateService {
       return response?.body;
     }
     final api = ref.read(jellyApiProvider);
+    final serverKey = ref.read(activeServerKeyProvider);
     if (date is! WatchNow) {
       ref.read(lastWatchDateProvider.notifier).state = date;
     }
@@ -134,7 +136,8 @@ class WatchDateService {
           (await api.usersUserIdItemsItemIdGet(itemId: item.id)).body?.userData;
     }
     if (marks.isNotEmpty) {
-      await ref.read(watchMarkStoreProvider)?.putAll(marks);
+      await ref.read(watchMarkStoreProvider)?.putAll(marks,
+          serverKey: serverKey);
     }
     unawaited(_refreshJournal(item));
     return result;

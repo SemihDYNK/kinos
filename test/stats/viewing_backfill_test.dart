@@ -23,6 +23,7 @@ class Server implements JellyService {
   final played = {'film1', 'film2', 'ep1', 'ep2'};
   Completer<void>? hold;
 
+  bool failing = false;
   static const parents = {'ep1': 'saison', 'ep2': 'saison'};
 
   @override
@@ -38,6 +39,7 @@ class Server implements JellyService {
   Future<Response<BaseItemDtoQueryResult>> _answer(
       Map<Symbol, dynamic> args) async {
     await hold?.future;
+    if (failing) return Response(http.Response('', 500), null);
     final ids = args[#ids] as List<String>?;
     final kinds = args[#includeItemTypes] as List<BaseItemKind>;
     final items = [
@@ -108,6 +110,15 @@ void main() {
     expect(await journal(), {'film2', 'ep1', 'ep2'});
 
     server.played.add('film1');
+    await backfill.refresh(item(server.dto('film1')));
+    expect(await journal(), {'film1', 'film2', 'ep1', 'ep2'});
+  });
+
+  test('un serveur en panne ne vide pas le journal', () async {
+    final backfill = container.read(viewingBackfillProvider);
+    await backfill.rebuild();
+    server.failing = true;
+    await backfill.rebuild();
     await backfill.refresh(item(server.dto('film1')));
     expect(await journal(), {'film1', 'film2', 'ep1', 'ep2'});
   });

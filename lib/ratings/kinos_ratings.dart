@@ -6,6 +6,7 @@ import 'package:kinos/letterboxd/letterboxd_model.dart';
 import 'package:kinos/letterboxd/letterboxd_providers.dart'
     show letterboxdScopeProvider;
 import 'package:kinos/models/syncing/database_item.dart';
+import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/recommendations/models/watch_event.dart';
 
@@ -43,12 +44,15 @@ class KinosRating {
 }
 
 /// Identité d'une œuvre notée : `tmdb:movie:<id>`, `tmdb:tv:<id>`, sinon
-/// `jellyfin:<id>`.
+/// l'identifiant Jellyfin du titre sur [serverKey] (cf. [localIdentity]).
 String ratingIdentity(
-        {required bool movie, String? tmdbId, required String jellyfinId}) =>
+        {required bool movie,
+        String? tmdbId,
+        required String jellyfinId,
+        String serverKey = ''}) =>
     tmdbId != null && tmdbId.isNotEmpty
         ? 'tmdb:${movie ? 'movie' : 'tv'}:$tmdbId'
-        : 'jellyfin:$jellyfinId';
+        : localIdentity(serverKey, jellyfinId);
 
 /// Les notes Letterboxd d'un import, à reprendre : identité → (note sur 10,
 /// date).
@@ -61,7 +65,7 @@ Map<String, (int, DateTime)> letterboxdRatings(LetterboxdSnapshot snapshot) {
     final identity = work.tmdbIdentity != null
         ? work.tmdbIdentity!
         : work.jellyfinId != null
-            ? 'jellyfin:${work.jellyfinId}'
+            ? work.identity
             : null;
     if (identity == null) continue;
     final at = record.film.ratedAt ?? record.film.watchedAt ?? DateTime(2000);

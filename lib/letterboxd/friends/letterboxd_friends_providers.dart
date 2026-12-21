@@ -15,6 +15,7 @@ import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/connectivity_provider.dart'
     show offlineStateProvider;
 import 'package:kinos/providers/dashboard/hero_items_provider.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 
@@ -560,7 +561,7 @@ class _JellyfinDiaryLibrary implements LetterboxdDiaryLibrary {
     return letterboxdLibraryWorks([
       for (final item in response.body?.items ?? const [])
         ItemBaseModel.fromBaseDto(item, ref)
-    ]);
+    ], serverKey: ref.read(activeServerKeyProvider));
   }
 
   @override

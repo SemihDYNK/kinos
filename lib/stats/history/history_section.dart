@@ -19,6 +19,7 @@ import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/models/items/images_models.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/routes/auto_router.gr.dart' show CollectionRoute;
 import 'package:kinos/theme/app_theme.dart';
@@ -390,6 +391,7 @@ List<Seance> watchSeances(WidgetRef ref, List<ViewingEvent> events,
       chosen: chosen,
       ratingOf: (e) => e.isMovie ? ratings[e.identity]?.value : null,
       reviews: reviews,
+      serverKey: ref.watch(activeServerKeyProvider),
       played: {
         for (final MapEntry(:key, :value) in items.entries)
           if (value.userData.lastPlayed case final at?) key: at.toLocal(),

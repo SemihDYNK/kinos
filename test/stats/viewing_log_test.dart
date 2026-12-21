@@ -102,7 +102,7 @@ void main() {
       event('b', DateTime(2026, 1, 2), sources: {ViewingSource.letterboxd}),
     ]);
     expect((await store.all()).length, 2);
-    await store.removeSource(ViewingSource.letterboxd);
+    await store.replaceSource(ViewingSource.letterboxd, const []);
     final left = await store.all();
     // « a » vient aussi de Kinos : il reste ; « b » ne venait que de
     // Letterboxd.

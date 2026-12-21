@@ -1,4 +1,5 @@
 import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'package:kinos/recommendations/adapters/jellyfin_trait_extraction.dart';
 import 'package:kinos/recommendations/engine/arr_jellyfin_dedup.dart';
 import 'package:kinos/recommendations/models/watch_event.dart';
@@ -8,13 +9,17 @@ import 'package:kinos/recommendations/seerr/discovery_client.dart';
 import 'package:kinos/recommendations/seerr/discovery_models.dart';
 import 'letterboxd_model.dart';
 
-List<LetterboxdWork> letterboxdLibraryWorks(List<ItemBaseModel> items) => [
+/// Les films de [items], de la bibliothèque du serveur [serverKey].
+List<LetterboxdWork> letterboxdLibraryWorks(List<ItemBaseModel> items,
+        {String serverKey = ''}) =>
+    [
       for (final item in items)
         if (item.type == KinosItemType.movie)
           LetterboxdWork(
               title: item.name,
               year: item.overview.yearAired,
               jellyfinId: item.id,
+              jellyfinServer: serverKey,
               aliases: [
                 if (item.originalTitle?.isNotEmpty == true) item.originalTitle!
               ],
@@ -155,8 +160,11 @@ class LetterboxdResolver {
   }
 }
 
+/// Les films de [library], celle du serveur [serverKey], déjà vus d'après
+/// Letterboxd.
 Set<String> letterboxdWatchedLibraryIds(
-    List<LetterboxdRecord> records, List<LetterboxdWork> library) {
+    List<LetterboxdRecord> records, List<LetterboxdWork> library,
+    {String serverKey = ''}) {
   final ids = <String>{};
   final byIdentity = <String, List<LetterboxdWork>>{};
   for (final item in library) {
@@ -165,7 +173,9 @@ Set<String> letterboxdWatchedLibraryIds(
   final matcher = LetterboxdMatcher(library);
   for (final record in records) {
     final work = record.work;
-    if (work?.jellyfinId != null) ids.add(work!.jellyfinId!);
+    if (work?.jellyfinId != null && work!.jellyfinServer == serverKey) {
+      ids.add(work.jellyfinId!);
+    }
     final linked = work == null
         ? const <LetterboxdWork>[]
         : byIdentity[work.identity] ?? const <LetterboxdWork>[];
@@ -203,7 +213,10 @@ List<WatchEvent> mergeLetterboxdEvents(List<WatchEvent> original,
   for (final work in library) {
     byIdentity.putIfAbsent(work.identity, () => []).add(work);
     if (work.jellyfinId != null) {
-      byIdentity.putIfAbsent('jellyfin:${work.jellyfinId}', () => []).add(work);
+      byIdentity
+          .putIfAbsent(
+              localIdentity(work.jellyfinServer, work.jellyfinId!), () => [])
+          .add(work);
     }
     for (final t in work.traits) {
       if (t.kind == TraitKind.genre) {

@@ -1,3 +1,4 @@
+import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'package:kinos/recommendations/models/trait.dart';
 
 class LetterboxdFilm {
@@ -110,7 +111,11 @@ String letterboxdFilmUri(String raw) {
 class LetterboxdWork {
   final String title;
   final int? year;
+
+  /// L'identifiant du film sur [jellyfinServer] (la clé du serveur dans le
+  /// profil, vide pour celui d'origine) : il ne vaut que là.
   final String? jellyfinId;
+  final String jellyfinServer;
   final int? tmdbId;
   final List<TraitKey> traits;
   final List<String> aliases;
@@ -122,6 +127,7 @@ class LetterboxdWork {
       {required this.title,
       this.year,
       this.jellyfinId,
+      this.jellyfinServer = '',
       this.tmdbId,
       this.aliases = const [],
       this.mediaType = 'movie',
@@ -132,12 +138,15 @@ class LetterboxdWork {
   /// `tmdb:movie:<id>` ou `tmdb:tv:<id>`, null sans identifiant TMDB.
   String? get tmdbIdentity =>
       tmdbId == null ? null : 'tmdb:$mediaType:$tmdbId';
-  String get identity => tmdbIdentity ?? 'jellyfin:$jellyfinId';
+  String get identity => 
+      tmdbIdentity ?? localIdentity(jellyfinServer, '$jellyfinId');
   Map<String, dynamic> toJson() => {
         'title': title,
         'aliases': aliases,
         'year': year,
         'jellyfinId': jellyfinId,
+        if (jellyfinId != null && jellyfinServer.isNotEmpty)
+          'jellyfinServer': jellyfinServer,
         'tmdbId': tmdbId,
         if (isSeries) 'mediaType': mediaType,
         'traits': [
@@ -160,6 +169,7 @@ class LetterboxdWork {
         aliases: List<String>.from(json['aliases'] as List? ?? const []),
         mediaType: json['mediaType'] == 'tv' ? 'tv' : 'movie',
         jellyfinId: local,
+        jellyfinServer: json['jellyfinServer'] as String? ?? '',
         traits: [
           for (final t in values)
             trait(TraitKind.values.byName(t['kind'] as String),

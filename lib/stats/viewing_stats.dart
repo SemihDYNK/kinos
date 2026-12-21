@@ -196,8 +196,7 @@ ViewingStats computeStats(List<ViewingEvent> all,
   // Les notes : celles des films de la période, ou toutes.
   final rated = <String, ({ViewingEvent event, int rating})>{};
   for (final e in movies) {
-    final r = ratings[e.identity] ??
-        (e.jellyfinId == null ? null : ratings['jellyfin:${e.jellyfinId}']);
+    final r = ratings[e.identity] ?? ratings[e.localKey];
     if (r != null) rated[e.identity] = (event: e, rating: r.value);
   }
   final values = period.year == null
