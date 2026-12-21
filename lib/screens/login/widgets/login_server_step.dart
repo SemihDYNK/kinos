@@ -31,6 +31,7 @@ class LoginServerStep extends StatelessWidget {
     this.allowDiscovery = true,
     this.showHeader = true,
     this.addLabel,
+    this.onPlex,
     super.key,
   });
 
@@ -51,6 +52,9 @@ class LoginServerStep extends StatelessWidget {
 
   /// Le bouton qui demande une adresse, s'il ne dit pas « Ajouter ».
   final String? addLabel;
+
+  /// « Se connecter avec Plex », s'il est proposé.
+  final VoidCallback? onPlex;
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +103,7 @@ class LoginServerStep extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           for (var index = 0; index < savedServers.length; index++) ...[
             if (index > 0) const SizedBox(height: AppSpacing.xs),
-            _ServerRow(
+            LoginServerRow(
               key: ValueKey(savedServers[index].address),
               server: savedServers[index],
               autofocus: index == 0,
@@ -141,6 +145,21 @@ class LoginServerStep extends StatelessWidget {
             ),
           ),
         ),
+        if (onPlex != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          LoginFocusAction(
+            onActivate: connecting ? null : onPlex,
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const Key('login.plex'),
+                onPressed: connecting ? null : onPlex,
+                icon: const Icon(IconsaxPlusLinear.export_3),
+                label: const Text('Se connecter avec Plex'),
+              ),
+            ),
+          ),
+        ],
         if (connectingAddress != null) ...[
           const SizedBox(height: AppSpacing.sm),
           Semantics(
@@ -242,7 +261,7 @@ class _DiscoveryContent extends StatelessWidget {
           children: [
             for (var index = 0; index < servers.length; index++) ...[
               if (index > 0) const SizedBox(height: AppSpacing.xs),
-              _ServerRow(
+              LoginServerRow(
                 key: ValueKey(servers[index].address),
                 server: servers[index],
                 selected: selectedAddress == servers[index].address,
@@ -277,11 +296,13 @@ class _RetryDiscoveryButton extends StatelessWidget {
   }
 }
 
-class _ServerRow extends StatefulWidget {
-  const _ServerRow({
+/// Un serveur à choisir. [detail] remplace son adresse.
+class LoginServerRow extends StatefulWidget {
+  const LoginServerRow({
     super.key,
     required this.server,
     required this.onTap,
+    this.detail,
     this.selected = false,
     this.connecting = false,
     this.disabled = false,
@@ -289,6 +310,7 @@ class _ServerRow extends StatefulWidget {
   });
 
   final DiscoveryInfo server;
+  final String? detail;
   final VoidCallback onTap;
   final bool selected;
   final bool connecting;
@@ -296,10 +318,10 @@ class _ServerRow extends StatefulWidget {
   final bool autofocus;
 
   @override
-  State<_ServerRow> createState() => _ServerRowState();
+  State<LoginServerRow> createState() => _LoginServerRowState();
 }
 
-class _ServerRowState extends State<_ServerRow> {
+class _LoginServerRowState extends State<LoginServerRow> {
   bool _hovered = false;
 
   @override
@@ -308,6 +330,7 @@ class _ServerRowState extends State<_ServerRow> {
     final title = widget.server.name.trim().isEmpty
         ? widget.server.address
         : widget.server.name;
+    final detail = widget.detail ?? widget.server.address;
     final canActivate = !widget.disabled && !widget.connecting;
     final motion = !MediaQuery.disableAnimationsOf(context);
     final background = widget.selected
@@ -319,7 +342,7 @@ class _ServerRowState extends State<_ServerRow> {
     return Semantics(
       button: true,
       selected: widget.selected,
-      label: '$title, ${widget.server.address}',
+      label: '$title, $detail',
       excludeSemantics: true,
       child: FocusRing(
         autofocus: widget.autofocus,
@@ -372,7 +395,7 @@ class _ServerRowState extends State<_ServerRow> {
                       ),
                       const SizedBox(height: AppSpacing.xxs),
                       Text(
-                        widget.server.address,
+                        detail,
                         style: textTheme.bodySmall,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

@@ -9,6 +9,8 @@ import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/models/account_model.dart';
 import 'package:kinos/models/login_screen_model.dart';
+import 'package:kinos/plex/plex_account.dart';
+import 'package:kinos/plex/plex_link_window.dart';
 import 'package:kinos/profiles/servers/profile_tiles.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/auth_provider.dart';
@@ -125,6 +127,9 @@ class _LoginScreenCredentialsState
                   discoveredServers: discoveredServers,
                   onServerSelected: _onServerSelected,
                   onAddServer: _openAddServer,
+                  onPlex: !hasBaseUrl && ref.watch(plexVisibleProvider)
+                      ? _openPlex
+                      : null,
                   onRetryDiscovery: () =>
                       ref.invalidate(serverDiscoveryProvider),
                   onRequestPermission: _requestDiscoveryPermission,
@@ -387,6 +392,12 @@ class _LoginScreenCredentialsState
         endPointAddress: null,
       ),
     );
+  }
+
+  Future<void> _openPlex() async {
+    if (await showPlexLinkWindow(context, firstLogin: true) && mounted) {
+      await loggedInGoToHome(context, ref);
+    }
   }
 
   Future<void> _requestDiscoveryPermission() async {

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kinos/plex/plex_account.dart';
+import 'package:kinos/plex/plex_link_window.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/server_linker.dart';
 import 'package:kinos/providers/discovery_provider.dart';
@@ -88,6 +90,12 @@ class _AddServerWindowState extends ConsumerState<AddServerWindow> {
     await _find(address);
   }
 
+  Future<void> _plex() async {
+    if (await showPlexLinkWindow(context, firstLogin: false) && mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
   Future<void> _link() async {
     final server = _server;
     if (server == null || _busy) return;
@@ -167,6 +175,7 @@ class _AddServerWindowState extends ConsumerState<AddServerWindow> {
         allowDiscovery: !kIsWeb,
         onServerSelected: (server) => _find(server.address),
         onAddServer: _type,
+        onPlex: ref.watch(plexVisibleProvider) ? _plex : null,
         onRetryDiscovery: () => ref.invalidate(serverDiscoveryProvider),
         onRequestPermission: () async {
           if (await requestLocalNetworkPermission() ==

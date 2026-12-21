@@ -223,6 +223,7 @@ void main() {
       expect(await login(), LinkFailure.unreachable);
       expect(container.read(userProvider), isNull);
       expect(await accounts(), isEmpty);
+      expect(closed, [('pc', 'jeton-compte')]);
     });
   });
 }

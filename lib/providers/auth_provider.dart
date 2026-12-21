@@ -178,7 +178,15 @@ class AuthNotifier extends StateNotifier<LoginScreenModel> {
   /// est l'appareil autorisé sur plex.tv.
   Future<LinkFailure?> openPlex(PlexAccount owner, PlexServer server, {required String deviceId}) async {
     final routes = await choosePlexAddress(server, identityOf: ref.read(plexIdentityProvider));
-    if (routes == null) return LinkFailure.unreachable;
+    Future<LinkFailure> refuse(LinkFailure failure) async {
+      // L'accord donné pour rien ne reste pas sur plex.tv.
+      try {
+        await ref.read(plexAuthProvider)(deviceId).signOut(owner.token).timeout(const Duration(seconds: 5));
+      } catch (_) {}
+      return failure;
+    }
+
+    if (routes == null) return refuse(LinkFailure.unreachable);
     final account = plexAccountModel(owner: owner, server: server, routes: routes, deviceId: deviceId);
     clearAllProviders();
     try {
@@ -189,7 +197,7 @@ class AuthNotifier extends StateNotifier<LoginScreenModel> {
       await _openAccount(account);
     } catch (_) {
       ref.read(userProvider.notifier).clear();
-      return LinkFailure.notSaved;
+      return refuse(LinkFailure.notSaved);
     }
     return null;
   }
