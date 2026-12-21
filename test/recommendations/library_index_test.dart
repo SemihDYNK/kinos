@@ -93,6 +93,40 @@ void main() {
                     ]);
     }
 
+    test('l\'inventaire léger ne vide ni les genres ni les personnes',
+        () async {
+      // Tel que le client Jellyfin le rend : vide, jamais absent.
+      final lean = compactLibraryItem(
+          BaseItemDto.fromJson(const {'Id': 'a', 'Name': 'Nouveau nom'})
+              .toJson());
+      expect(lean['People'], isEmpty);
+      final known = <String, dynamic>{
+        'Id': 'a',
+        'Name': 'Ancien nom',
+        'People': [
+          {'Name': 'Jo', 'Id': 'p'}
+        ],
+        'Genres': ['Drama'],
+        'GenreItems': [
+          {'Name': 'Drama', 'Id': 'g'}
+        ],
+        'Studios': [
+          {'Name': 'S', 'Id': 's'}
+        ],
+        'Tags': ['mer'],
+      };
+      final result = (await sync([
+        known
+      ], {
+        'léger': [lean]
+      }))
+          .single;
+      expect(result['Name'], 'Nouveau nom');
+      for (final key in ['People', 'Genres', 'GenreItems', 'Studios', 'Tags']) {
+        expect(result[key], known[key], reason: key);
+      }
+    });
+
     test('ajout, modification, suppression et état vu', () async {
       final result = await sync([
         {

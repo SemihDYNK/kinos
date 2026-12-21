@@ -11,10 +11,17 @@ typedef LibraryFetch = Future<List<LibraryJson>> Function(
 
 /// À augmenter quand la forme de l'index change : l'ancien est alors
 /// ignoré et reconstruit au lancement suivant.
-const libraryIndexVersion = 1;
+///
+/// 2 : la synchro légère vidait les genres, personnes, studios et mots-clés.
+const libraryIndexVersion = 2;
 const libraryIndexKey = 'index:v$libraryIndexVersion';
 
 const _personKeys = ['Name', 'Id', 'Type', 'Role', 'PrimaryImageTag'];
+
+/// Ce que l'inventaire léger ne demande pas. Il ne l'omet pas pour autant : le
+/// client Jellyfin rend une liste vide pour une liste absente, et Plex n'en
+/// donne que le début.
+const _heavyKeys = {'People', 'Genres', 'GenreItems', 'Studios', 'Tags'};
 
 /// Allège un titre avant de le garder : les personnes sans leurs aperçus
 /// d'image, qui pèsent plus que tout le reste.
@@ -85,7 +92,11 @@ Future<List<LibraryJson>> syncLibraryIndex({
   return [
     for (final lean in inventory)
       if (heavy[lean['Id']] case final known?)
-        compactLibraryItem({...known, ...lean})
+        compactLibraryItem({
+          ...known,
+          for (final MapEntry(:key, :value) in lean.entries)
+            if (!_heavyKeys.contains(key)) key: value
+        })
       else
         throw StateError('Titre sans métadonnées')
   ];
