@@ -12,9 +12,11 @@ import 'package:kinos/arr/providers/arr_providers.dart';
 import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/server_switcher.dart';
+import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
+import 'package:kinos/screens/shared/user_icon.dart';
 import 'package:kinos/theme/app_icons.dart';
 import 'package:kinos/widgets/navigation_scaffold/components/side_navigation_bar.dart';
 
@@ -57,14 +59,14 @@ void main() {
   });
 
   Future<RootStackRouter> show(WidgetTester tester,
-      {required bool several}) async {
+      {required bool several, PageRouteInfo? page}) async {
     _Switcher.chosen.clear();
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final router = CatalogRouter();
     addTearDown(router.dispose);
-    await router.navigate(LibrarySearchRoute());
+    await router.navigate(page ?? LibrarySearchRoute());
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final container = ProviderContainer(overrides: [
@@ -94,21 +96,58 @@ void main() {
     return router;
   }
 
-  testWidgets('one server: no selector', (tester) async {
+  Future<void> openMenu(WidgetTester tester) async {
+    // Atteint au clavier, comme le reste de la barre.
+    Focus.of(tester.element(find.byType(UserIcon))).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('one server: the menu says nothing of servers', (tester) async {
     await show(tester, several: false);
-    expect(find.byIcon(AppIcons.servers), findsNothing);
+    await openMenu(tester);
+    expect(find.text('Serveur a'), findsNothing);
+    expect(find.text('Gérer les serveurs'), findsNothing);
+    expect(find.text('Changer de profil'), findsOneWidget);
+    expect(find.text('Déplier la barre'), findsOneWidget);
+  });
+
+  testWidgets('the open page is lit, statistics included', (tester) async {
+    final router =
+        await show(tester, several: false, page: const DashboardRoute());
+    expect(find.byIcon(AppIcons.homeSelected), findsOneWidget);
+    expect(find.byIcon(AppIcons.statisticsSelected), findsNothing);
+    await tester.tap(find.byIcon(AppIcons.statistics));
+    await tester.pumpAndSettle();
+    expect(router.current.name, StatsRoute.name);
+    await tester.pumpWidget(const SizedBox());
+    await show(tester, several: false, page: const StatsRoute());
+    expect(find.byIcon(AppIcons.statisticsSelected), findsOneWidget);
+    expect(find.byIcon(AppIcons.homeSelected), findsNothing);
+  });
+
+  testWidgets('unfolded: the open server under the name', (tester) async {
+    await show(tester, several: true);
+    ProviderScope.containerOf(tester.element(find.byType(SideNavigationRail)))
+        .read(clientSettingsProvider.notifier)
+        .toggleSideBar();
+    await tester.pumpAndSettle();
+    expect(find.text('Serveur a'), findsOneWidget);
+    expect(find.text('Statistiques'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    if (_shots.isNotEmpty) {
+      await expectLater(find.byType(MaterialApp),
+          matchesGoldenFile(File('$_shots/barre-depliee.png').absolute.uri));
+    }
+    // Le réglage s'enregistre après un délai.
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('arrows and Enter switch server, then open the home',
       (tester) async {
     final router = await show(tester, several: true);
-    // Atteint au clavier, comme le reste de la barre.
-    final row = find.byIcon(AppIcons.servers);
-    expect(row, findsOneWidget);
-    Focus.of(tester.element(row)).requestFocus();
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
+    await openMenu(tester);
     expect(find.text('Serveur a'), findsOneWidget);
     expect(find.text('Serveur b'), findsOneWidget);
     if (_shots.isNotEmpty) {

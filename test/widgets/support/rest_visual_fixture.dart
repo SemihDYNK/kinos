@@ -1,3 +1,4 @@
+import 'package:kinos/arr/arr_strings.dart';
 import 'package:kinos/screens/details_screens/components/movie_hero_content.dart';
 import 'package:kinos/screens/details_screens/components/media_info_section.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
@@ -401,7 +402,7 @@ Widget restVisualFixture(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      const AppPageHeader(title: 'Arr'),
+                                      const AppPageHeader(title: arrTitle),
                                       const SizedBox(height: 24),
                                       Wrap(
                                           spacing: 8,

@@ -88,8 +88,13 @@ vrai : changer de serveur pendant un film, et retirer un serveur.
   changement par `ServerSwitcher` (le film en cours est noté d'abord, 5 s au
   plus). `ServerSession` et `onThisServer` arrêtent une tâche si le serveur
   change en route.
-- **Écrans** : Réglages › Profil › Serveurs, sélecteur dans la barre latérale
-  dès deux serveurs, une tuile par profil à la connexion.
+- **Écrans** : Réglages › Profil › Serveurs, choix du serveur dans le menu de
+  la photo dès deux serveurs, une tuile par profil à la connexion.
+- **Barre latérale refaite** (21 décembre, `profile_menu.dart`) : en haut,
+  seulement des pages (Accueil, bibliothèques, Demandes, Prochainement,
+  Statistiques, Téléchargements — l'ancien « Arr »), la page ouverte allumée.
+  La photo, en bas, ouvre un menu : serveurs, « Changer de profil », largeur
+  de la barre et son raccourci. Plus de chevron ni de ligne du serveur.
 - **Journal** : chaque séance retient ses serveurs. Les serveurs fermés sont
   relus au plus toutes les 12 h (`OtherServersBackfill`). Une séance vue sur
   deux serveurs à un jour près ne compte qu'une fois.

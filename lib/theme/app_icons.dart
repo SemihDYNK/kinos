@@ -2,6 +2,8 @@ import 'package:flutter/cupertino.dart';
 
 /// Une famille vectorielle commune aux commandes cinéma de Kinos.
 abstract final class AppIcons {
+  static const home = CupertinoIcons.house;
+  static const homeSelected = CupertinoIcons.house_fill;
   static const films = CupertinoIcons.film;
   static const filmsSelected = CupertinoIcons.film_fill;
   static const series = CupertinoIcons.tv;
@@ -10,6 +12,10 @@ abstract final class AppIcons {
   static const requestsSelected = CupertinoIcons.paperplane_fill;
   static const upcoming = CupertinoIcons.calendar;
   static const upcomingSelected = CupertinoIcons.calendar_today;
+  static const statistics = CupertinoIcons.chart_bar;
+  static const statisticsSelected = CupertinoIcons.chart_bar_fill;
+  static const downloads = CupertinoIcons.tray_arrow_down;
+  static const downloadsSelected = CupertinoIcons.tray_arrow_down_fill;
   static const activity = CupertinoIcons.chart_bar;
   static const activitySelected = CupertinoIcons.chart_bar_fill;
   static const servers = CupertinoIcons.square_stack_3d_up;

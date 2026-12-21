@@ -14,7 +14,6 @@ import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/profile_tiles.dart';
 import 'package:kinos/profiles/servers/server_linker.dart';
-import 'package:kinos/profiles/servers/server_selector.dart';
 import 'package:kinos/profiles/servers/servers_screen.dart';
 import 'package:kinos/providers/discovery_provider.dart';
 import 'package:kinos/providers/seerr_user_provider.dart';
@@ -25,6 +24,8 @@ import 'package:kinos/screens/login/login_user_grid.dart';
 import 'package:kinos/screens/settings/search/settings_search_index.dart';
 import 'package:kinos/seerr/seerr_models.dart';
 import 'package:kinos/stats/other_servers_backfill.dart';
+import 'package:kinos/theme/app_icons.dart';
+import 'package:kinos/widgets/navigation_scaffold/components/profile_menu.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/upcoming/upcoming_providers.dart';
 import 'package:kinos/upcoming/upcoming_store.dart';
@@ -301,17 +302,15 @@ void main() {
                 alignment: Alignment.topLeft,
                 child: Consumer(
                     builder: (context, ref, _) => TextButton(
-                        onPressed: () => showServerMenu(context, ref),
+                        onPressed: () => showProfileMenu(context, ref),
                         child: const Text('menu'))))));
     await tester.tap(find.text('menu'));
     await tester.pumpAndSettle();
-    Color? check(String label) => tester
-        .widget<Icon>(find.descendant(
-            of: find.ancestor(of: find.text(label), matching: find.byType(Row)),
-            matching: find.byType(Icon)))
-        .color;
-    expect(check('Maison'), AppColors.textPrimary);
-    expect(check('Chez Léa'), Colors.transparent);
+    Finder check(String label) => find.descendant(
+        of: find.ancestor(of: find.text(label), matching: find.byType(Row)),
+        matching: find.byIcon(AppIcons.watched));
+    expect(check('Maison'), findsOneWidget);
+    expect(check('Chez Léa'), findsNothing);
     // Choisir celui qui est ouvert ne fait rien.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);

@@ -1,3 +1,4 @@
+import 'package:kinos/widgets/navigation_scaffold/components/profile_menu.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/app_icons.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
@@ -300,10 +301,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 label: Text(context.localized.switchUser),
                 icon: IconsaxPlusLinear.arrow_swap_horizontal,
                 contentColor: AppColors.textPrimary,
-                onTap: () async {
-                  await ref.read(userProvider.notifier).logoutUser();
-                  context.router.replaceAll([LoginRoute()]);
-                },
+                onTap: () => switchProfile(context, ref),
               ),
               SettingsListTile(
                 navigation: true,

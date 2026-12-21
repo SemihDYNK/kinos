@@ -2,7 +2,9 @@ import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/server_selector.dart';
 import 'package:kinos/profiles/servers/server_switcher.dart';
 import 'package:kinos/theme/app_icons.dart';
+import 'package:kinos/arr/arr_strings.dart';
 import 'package:kinos/upcoming/upcoming_providers.dart';
+import 'package:kinos/widgets/navigation_scaffold/components/profile_menu.dart';
 import 'package:kinos/upcoming/upcoming_strings.dart';
 import 'package:kinos/screens/shared/kinos_icon.dart';
 import 'dart:ui' as ui;
@@ -105,17 +107,17 @@ class SideNavigationRail extends ConsumerWidget {
 
     final seerrAvailable = ref.watch(userProvider
         .select((value) => value?.seerrCredentials?.isConfigured ?? false));
-    // Le bouton Arr n'apparaît que si Radarr ou Sonarr est configuré
+    // Les téléchargements n'apparaissent que si Radarr ou Sonarr est configuré
     // (comme « Demandes » pour Seerr) ; on les configure dans les réglages.
     final arrAvailable = ArrService.values.any((service) =>
         ref.watch(arrCredentialsProvider(service)).valueOrNull?.isConfigured ??
         false);
     final user = ref.watch(profileUserProvider);
-    final severalServers = ref.watch(currentProfileProvider
-        .select((profile) => (profile?.servers.length ?? 1) > 1));
+    final openServerName = _openServerName(ref);
 
     final destinations = _railDestinations(
       context: context,
+      ref: ref,
       seerrAvailable: seerrAvailable,
       arrAvailable: arrAvailable,
       upcomingAvailable: ref.watch(upcomingAvailableProvider),
@@ -219,15 +221,8 @@ class SideNavigationRail extends ConsumerWidget {
                                                   borderRadius:
                                                       AppNavigation.railPill,
                                                   hoverOutline: false,
-                                                  onActivate: () {
-                                                    ref
-                                                        .read(
-                                                            catalogScopeProvider
-                                                                .notifier)
-                                                        .state = allCatalog;
-                                                    context.router.navigate(
-                                                        const DashboardRoute());
-                                                  },
+                                                  onActivate: () =>
+                                                      _openHome(context, ref),
                                                   child: _HoverVeil(
                                                       child: SizedBox(
                                                     height: AppNavigation
@@ -237,41 +232,6 @@ class SideNavigationRail extends ConsumerWidget {
                                                             progress:
                                                                 progress)),
                                                   )),
-                                                ),
-                                              ),
-                                              if (severalServers)
-                                                _ServerRow(expansion: progress),
-                                              Padding(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal:
-                                                            AppSpacing.xs,
-                                                        vertical:
-                                                            AppSpacing.xxs),
-                                                child: _RailHint(
-                                                  message: expanded
-                                                      ? 'Réduire la barre'
-                                                      : 'Déployer la barre',
-                                                  child: FocusRing(
-                                                    borderRadius:
-                                                        AppNavigation.railPill,
-                                                    hoverOutline: false,
-                                                    onActivate: () => ref
-                                                        .read(
-                                                            clientSettingsProvider
-                                                                .notifier)
-                                                        .toggleSideBar(),
-                                                    child: _RailRow(
-                                                      icon: expanded
-                                                          ? Icons.chevron_left
-                                                          : Icons.chevron_right,
-                                                      label: expanded
-                                                          ? 'Réduire'
-                                                          : 'Déployer',
-                                                      selected: false,
-                                                      expansion: progress,
-                                                    ),
-                                                  ),
                                                 ),
                                               ),
                                               const _RailDivider(),
@@ -375,23 +335,30 @@ class SideNavigationRail extends ConsumerWidget {
                                                         AppSpacing.sm,
                                                         AppSpacing.xs,
                                                         AppSpacing.sm),
-                                                // Votre photo ouvre vos
-                                                // statistiques ; changer de profil
-                                                // se fait dans les paramètres.
                                                 child: _RailHint(
-                                                  message: 'Vos statistiques',
-                                                  child: FocusRing(
-                                                    borderRadius:
-                                                        AppNavigation.railPill,
-                                                    hoverOutline: false,
-                                                    onActivate: () =>
-                                                        context.router.navigate(
-                                                            const StatsRoute()),
-                                                    child: _HoverVeil(
-                                                        child: _ProfileRow(
-                                                            user: user,
-                                                            expansion:
-                                                                progress)),
+                                                  message: [
+                                                    user?.name ?? '',
+                                                    if (openServerName != null)
+                                                      openServerName
+                                                  ].join(' · '),
+                                                  child: Builder(
+                                                    builder: (context) =>
+                                                        FocusRing(
+                                                      borderRadius:
+                                                          AppNavigation
+                                                              .railPill,
+                                                      hoverOutline: false,
+                                                      onActivate: () =>
+                                                          showProfileMenu(
+                                                              context, ref),
+                                                      child: _HoverVeil(
+                                                          child: _ProfileRow(
+                                                              user: user,
+                                                              server:
+                                                                  openServerName,
+                                                              expansion:
+                                                                  progress)),
+                                                    ),
                                                   ),
                                                 ),
                                               ),
@@ -422,9 +389,26 @@ class SideNavigationRail extends ConsumerWidget {
     }
   }
 
-  /// Bibliothèques du serveur, puis Demandes et Arr. Les accueils sont en haut.
+  /// Le serveur ouvert, ou celui qui s'ouvre ; null si le profil n'en a qu'un.
+  String? _openServerName(WidgetRef ref) {
+    final several = ref.watch(currentProfileProvider
+        .select((profile) => (profile?.servers.length ?? 1) > 1));
+    final server =
+        ref.watch(serverSwitcherProvider) ?? ref.watch(openServerProvider);
+    return several ? server?.label : null;
+  }
+
+  /// L'accueil entier, quel que soit l'onglet choisi en haut.
+  void _openHome(BuildContext context, WidgetRef ref) {
+    ref.read(catalogScopeProvider.notifier).state = allCatalog;
+    context.router.navigate(const DashboardRoute());
+  }
+
+  /// Seulement des pages : l'accueil, les bibliothèques du serveur, puis ce
+  /// qui les entoure.
   List<_RailDestination> _railDestinations({
     required BuildContext context,
+    required WidgetRef ref,
     required bool seerrAvailable,
     required bool arrAvailable,
     required bool upcomingAvailable,
@@ -433,6 +417,13 @@ class SideNavigationRail extends ConsumerWidget {
     final currentRouteName = context.router.current.name;
     final args = context.router.current.args;
     return [
+      _RailDestination(
+        label: 'Accueil',
+        icon: AppIcons.home,
+        selectedIcon: AppIcons.homeSelected,
+        selected: currentRouteName == DashboardRoute.name,
+        onTap: () => _openHome(context, ref),
+      ),
       for (final view in views)
         _RailDestination(
           label: view.name,
@@ -463,11 +454,19 @@ class SideNavigationRail extends ConsumerWidget {
           selected: currentRouteName == UpcomingRoute.name,
           onTap: () => context.router.navigate(const UpcomingRoute()),
         ),
+      _RailDestination(
+        label: 'Statistiques',
+        icon: AppIcons.statistics,
+        selectedIcon: AppIcons.statisticsSelected,
+        selected: currentRouteName == StatsRoute.name ||
+            currentRouteName == CollectionRoute.name,
+        onTap: () => context.router.navigate(const StatsRoute()),
+      ),
       if (arrAvailable)
         _RailDestination(
-          label: 'Arr',
-          icon: AppIcons.activity,
-          selectedIcon: AppIcons.activitySelected,
+          label: arrTitle,
+          icon: AppIcons.downloads,
+          selectedIcon: AppIcons.downloadsSelected,
           selected: currentRouteName.startsWith('Arr'),
           onTap: () => context.router.push(const ArrHomeRoute()),
         ),
@@ -617,8 +616,12 @@ class _RailLabel extends StatelessWidget {
       {required this.label,
       required this.expansion,
       required this.color,
+      this.detail,
       this.maxLines = 2});
   final String label;
+
+  /// Une deuxième ligne, plus discrète.
+  final String? detail;
   final double expansion;
   final Color color;
   final int maxLines;
@@ -627,6 +630,8 @@ class _RailLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final reveal =
         AppMotion.navigationLabels.transform(expansion.clamp(0.0, 1.0));
+    final style =
+        Theme.of(context).textTheme.bodyMedium?.copyWith(color: color);
     return Expanded(
         child: expansion == 0
             ? const SizedBox.shrink()
@@ -654,13 +659,28 @@ class _RailLabel extends StatelessWidget {
                           child: Padding(
                               padding: const EdgeInsetsDirectional.only(
                                   start: AppSpacing.sm),
-                              child: Text(label,
-                                  maxLines: maxLines,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
-                                      ?.copyWith(color: color))),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Un mot seul se resserre plutôt que de
+                                  // se couper, en gros texte.
+                                  if (maxLines > 1 && !label.contains(' '))
+                                    FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(label, style: style))
+                                  else
+                                    Text(label,
+                                        maxLines: maxLines,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: style),
+                                  if (detail case final detail?)
+                                    Text(detail,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.meta),
+                                ],
+                              )),
                         )),
                   ),
                 ),
@@ -703,61 +723,36 @@ class _HoverVeilState extends State<_HoverVeil> {
       );
 }
 
-/// Le serveur ouvert, quand le profil en a plusieurs : son menu en change.
-class _ServerRow extends ConsumerWidget {
-  const _ServerRow({required this.expansion});
-  final double expansion;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final opening = ref.watch(serverSwitcherProvider);
-    final label = (opening ?? ref.watch(openServerProvider))?.label ?? '';
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
-      child: _RailHint(
-        message: 'Serveur : $label',
-        child: Semantics(
-          button: true,
-          label: 'Serveur : $label',
-          child: Builder(
-            builder: (context) => FocusRing(
-              borderRadius: AppNavigation.railPill,
-              hoverOutline: false,
-              onActivate: () => showServerMenu(context, ref),
-              child: _RailRow(
-                icon: AppIcons.servers,
-                label: label,
-                selected: false,
-                expansion: expansion,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ProfileRow extends StatelessWidget {
   final AccountModel? user;
   final double expansion;
-  const _ProfileRow({required this.user, required this.expansion});
+
+  /// Le serveur ouvert, sous le nom ; null si le profil n'en a qu'un.
+  final String? server;
+  const _ProfileRow(
+      {required this.user, required this.server, required this.expansion});
 
   @override
   Widget build(BuildContext context) => Row(children: [
+        // La photo sous les icônes, le nom sous les libellés.
+        const SizedBox(width: AppSpacing.xs),
         SizedBox(
             width: AppNavigation.collapsedWidth -
-                AppSpacing.xs * 2 -
+                AppSpacing.xs * 4 -
                 FocusRing.boxInset(context),
-            child: Center(
-                child: SizedBox.square(
-              dimension: AppNavigation.avatarSize,
-              child: UserIcon(
-                  user: user, cornerRadius: AppNavigation.avatarSize / 2),
-            ))),
+            height: AppNavigation.avatarSize,
+            // Un peu plus large que sa place : jamais écrasée pour autant.
+            child: OverflowBox(
+              maxWidth: AppNavigation.avatarSize,
+              child: SizedBox.square(
+                dimension: AppNavigation.avatarSize,
+                child: UserIcon(
+                    user: user, cornerRadius: AppNavigation.avatarSize / 2),
+              ),
+            )),
         _RailLabel(
             label: user?.name ?? '',
+            detail: server,
             expansion: expansion,
             color: AppColors.textPrimary,
             maxLines: 1),

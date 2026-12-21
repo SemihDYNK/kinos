@@ -1,3 +1,4 @@
+import 'package:kinos/arr/arr_strings.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
 
@@ -109,7 +110,7 @@ class _ArrHomeContent extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Text('Arr', style: AppTypography.sectionTitle),
+            const Text(arrTitle, style: AppTypography.sectionTitle),
             const SizedBox(width: AppSpacing.lg),
             if (availableServices.length > 1)
               FrostedSurface(
@@ -282,7 +283,7 @@ class _ArrInvite extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Expanded(child: AppPageHeader(title: 'Arr')),
+          const Expanded(child: AppPageHeader(title: arrTitle)),
           const SizedBox(height: AppSpacing.xs),
           Text(
             'Configurez Radarr et/ou Sonarr pour activer la file d\'attente, '

@@ -53,6 +53,9 @@ class CatalogRouter extends RootStackRouter {
             page: PageInfo(ArrHomeRoute.name,
                 builder: (_) => const SizedBox.shrink())),
         AutoRoute(
+            page: PageInfo(StatsRoute.name,
+                builder: (_) => const SizedBox.shrink())),
+        AutoRoute(
             initial: true,
             page: PageInfo(DashboardRoute.name,
                 builder: (_) => const SizedBox.shrink()))

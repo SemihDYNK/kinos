@@ -99,6 +99,13 @@ est découpé à ses contours, jamais appliqué au bandeau. La largeur
 `AdaptiveLayout.of(context).sideBarWidth` réserve l'espace des textes et actions,
 pas celui de l'image ou du dégradé. Les grilles de jaquettes restent neutres.
 
+Contenu de la barre, validé le 21 décembre 2026 : en haut, seulement des pages
+(Accueil, bibliothèques, Demandes, Prochainement, Statistiques,
+Téléchargements), la page ouverte toujours allumée. En bas, les réglages et la
+photo, dont le menu réunit les serveurs du profil, « Changer de profil » et la
+largeur de la barre avec son raccourci. Ni chevron, ni ligne du serveur parmi
+les pages. « Arr » ne s'affiche plus : c'est « Téléchargements ».
+
 Depuis le 3 décembre, la zone teintée de l'accueil reçoit aussi un
 maillage discret (`HomeMeshPainter`) : les couleurs de l'image de la
 diapo, là où elles s'y trouvent (`meshZones` : cinq colonnes lues sur la

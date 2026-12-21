@@ -51,7 +51,7 @@ void main() {
             (_) async => Directory.systemTemp.path);
   });
   testWidgets(
-      'logo returns to all home and a dedicated button expands the rail',
+      'logo returns to all home and the profile menu expands the rail',
       (tester) async {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
@@ -89,13 +89,19 @@ void main() {
     expect(container.read(catalogScopeProvider), allCatalog);
     expect(container.read(clientSettingsProvider).expandSideBar,
         initiallyExpanded);
-    final toggle = tester.getRect(find.byIcon(Icons.chevron_right));
-    expect(
-        toggle.top, greaterThan(tester.getRect(find.byType(KinosIcon)).bottom));
-    expect(toggle.bottom,
-        lessThan(tester.getRect(find.byType(Divider).first).top));
+    // Plus de chevron parmi les pages : la largeur se règle dans le menu.
+    expect(find.byIcon(Icons.chevron_right), findsNothing);
+    Future<void> toggle(String label) async {
+      await tester.tap(find.byType(UserIcon));
+      await tester.pumpAndSettle();
+      expect(find.text('Q'), findsOneWidget);
+      await tester.tap(find.text(label));
+      await tester.pump();
+    }
+
     final collapsedBounds = tester.getRect(find.byType(BackdropFilter));
-    await tester.tap(find.byIcon(Icons.chevron_right));
+    final settings = container.read(clientSettingsProvider.notifier);
+    settings.toggleSideBar();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 80));
     final openingBounds = tester.getRect(find.byType(BackdropFilter));
@@ -105,20 +111,20 @@ void main() {
         tester.getTopLeft(find.byKey(const ValueKey('rail-content-anchor'))).dx,
         closeTo(openingBounds.width + AppNavigation.inset * 2, .01));
     final labelOpacity =
-        find.ancestor(of: find.text('Réduire'), matching: find.byType(Opacity));
+        find.ancestor(of: find.text('Accueil'), matching: find.byType(Opacity));
     expect(labelOpacity, findsOneWidget);
     expect(tester.widget<Opacity>(labelOpacity).opacity, lessThan(1));
-    await tester.tap(find.byIcon(Icons.chevron_left));
+    settings.toggleSideBar();
     await tester.pump();
     expect(tester.getRect(find.byType(BackdropFilter)).width,
         closeTo(openingBounds.width, .01));
     await tester.pump(const Duration(milliseconds: 40));
-    await tester.tap(find.byIcon(Icons.chevron_right));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    await toggle('Déplier la barre');
     await tester.pumpAndSettle();
     expect(container.read(clientSettingsProvider).expandSideBar, isTrue);
     expect(find.byType(KinosWordmark), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.chevron_left));
+    await toggle('Replier la barre');
     await tester.pumpAndSettle();
     expect(container.read(clientSettingsProvider).expandSideBar, isFalse);
     await tester.pump(const Duration(seconds: 1));
@@ -171,7 +177,7 @@ void main() {
       expect(tester.getSize(find.byType(BackdropFilter)).width,
           AppNavigation.expandedWidth);
       final labelOpacity = find.ancestor(
-          of: find.text('Réduire'), matching: find.byType(Opacity));
+          of: find.text('Accueil'), matching: find.byType(Opacity));
       expect(tester.widget<Opacity>(labelOpacity).opacity, 1);
       expect(tester.takeException(), isNull);
       await tester.pump(const Duration(seconds: 1));
@@ -274,7 +280,7 @@ void main() {
                       height: 750,
                       child: SideNavigationRail(child: SizedBox.expand())))))));
       await tester.pumpAndSettle();
-      expect(find.byIcon(AppIcons.activity),
+      expect(find.byIcon(AppIcons.downloads),
           configured ? findsOneWidget : findsNothing);
       expect(find.byIcon(AppIcons.settings), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -305,11 +311,11 @@ void main() {
                 textScale: 1.5))));
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 4; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pumpAndSettle();
     }
-    final arr = tester.getRect(find.byIcon(AppIcons.activity));
+    final arr = tester.getRect(find.byIcon(AppIcons.downloads));
     final viewport = tester.getRect(find.byType(SingleChildScrollView));
     expect(viewport.contains(arr.topLeft), isTrue);
     expect(viewport.contains(arr.bottomRight), isTrue);
@@ -419,7 +425,7 @@ void main() {
     expect(tester.getRect(dividers.first).top,
         greaterThan(tester.getRect(find.byType(KinosIcon)).bottom));
     expect(tester.getRect(dividers.last).top,
-        greaterThan(tester.getRect(find.byIcon(AppIcons.activity)).bottom));
+        greaterThan(tester.getRect(find.byIcon(AppIcons.downloads)).bottom));
     expect(tester.getRect(dividers.last).bottom, lessThan(settings.top));
     expect(avatar.center.dy, greaterThan(settings.center.dy));
     expect(avatar.left, greaterThan(12));
@@ -431,8 +437,10 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Arr', findRichText: true), findsOneWidget,
+    expect(find.text('Téléchargements', findRichText: true), findsOneWidget,
         reason: 'Collapsed navigation must show its label at keyboard focus');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
