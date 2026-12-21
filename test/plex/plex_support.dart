@@ -69,11 +69,11 @@ AccountModel plexAccount(
 
 /// Un serveur Plex qui répond [answers] par chemin ; les requêtes vont dans
 /// [sent]. Une réponse est un `MediaContainer`, un code d'erreur, ou une
-/// fonction de l'adresse. `Metadata` est rendu par pages, comme chez Plex.
+/// fonction de l'adresse ; `*` répond au reste. `Metadata` est rendu par pages, comme chez Plex.
 http.Client fakePlex(Map<String, Object> answers, List<http.Request> sent) =>
     MockClient((request) async {
       sent.add(request);
-      var answer = answers[request.url.path];
+      var answer = answers[request.url.path] ?? answers['*'];
       if (answer is Object Function(Uri)) answer = answer(request.url);
       return switch (answer) {
         final int status => http.Response('', status),
