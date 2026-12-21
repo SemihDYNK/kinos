@@ -3,34 +3,81 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:logging/logging.dart';
 
+import 'package:kinos/profiles/servers/kinos_profile.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/services/platform_secure_storage.dart';
+
+final _log = Logger('TMDB');
 
 /// La clé TMDB facultative de l'utilisateur, dans le coffre du système
 /// comme les autres identifiants (jamais dans SharedPreferences). Une par
-/// installation : ce n'est pas un compte, juste un accès à l'API.
+/// profil Kinos, comme Letterboxd et AniList.
 class TmdbKeyStore {
   const TmdbKeyStore({FlutterSecureStorage? storage})
       : _storage = storage ?? platformSecureStorage;
 
   final FlutterSecureStorage _storage;
-  static const _key = 'tmdb:apiKey';
 
-  Future<String?> read() async {
-    final value = (await _storage.read(key: _key))?.trim();
+  /// Avant les profils à plusieurs serveurs : une seule clé par appareil.
+  static const _deviceKey = 'tmdb:apiKey';
+  static String keyFor(String profileId) => '$_deviceKey:$profileId';
+
+  Future<String?> _value(String key) async {
+    final value = (await _storage.read(key: key))?.trim();
     return value == null || value.isEmpty ? null : value;
   }
 
-  Future<void> save(String key) => _storage.write(key: _key, value: key.trim());
+  Future<String?> read(String profileId) => _value(keyFor(profileId));
 
-  Future<void> delete() => _storage.delete(key: _key);
+  Future<void> save(String profileId, String key) =>
+      _storage.write(key: keyFor(profileId), value: key.trim());
+
+  Future<void> delete(String profileId) =>
+      _storage.delete(key: keyFor(profileId));
+
+  /// Donne une fois la clé de l'appareil à chacun de [profileIds], puis
+  /// l'efface. Elle reste tant qu'une copie n'a pas été relue.
+  Future<void> migrate(Iterable<String> profileIds) async {
+    final ids = profileIds.toSet();
+    if (ids.isEmpty) return;
+    final shared = await _value(_deviceKey);
+    if (shared == null) return;
+    for (final id in ids) {
+      if (await read(id) != null) continue;
+      await save(id, shared);
+      if (await read(id) != shared) {
+        throw StateError('Clé TMDB non recopiée');
+      }
+    }
+    await _storage.delete(key: _deviceKey);
+  }
 }
 
 final tmdbKeyStoreProvider =
     Provider<TmdbKeyStore>((ref) => const TmdbKeyStore());
 
-final tmdbApiKeyProvider =
-    FutureProvider<String?>((ref) => ref.watch(tmdbKeyStoreProvider).read());
+/// La clé du profil ouvert, la même sur tous ses serveurs.
+final tmdbApiKeyProvider = FutureProvider<String?>((ref) async {
+  final profile = ref.watch(currentProfileProvider.select((p) => p?.id));
+  if (profile == null) return null;
+  final store = ref.watch(tmdbKeyStoreProvider);
+  try {
+    final profiles = ref.read(profilesProvider.notifier);
+    final accounts = await ref.read(sharedUtilityProvider).getAccounts();
+    await store.migrate([
+      profile,
+      for (final account in accounts)
+        (profiles.ownerOf(account) ?? KinosProfile.single(account)).id,
+    ]);
+  } catch (error) {
+    // Retenté à la prochaine ouverture : l'ancienne clé est toujours là.
+    _log.warning('Clé TMDB de l\'appareil non recopiée', error);
+  }
+  return store.read(profile);
+});
 
 /// Une requête à l'API v3 de TMDB : la clé API (32 caractères) passe dans
 /// l'adresse, le jeton de lecture (v4, bien plus long) dans l'en-tête.

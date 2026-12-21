@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/screens/shared/adaptive_dialog.dart';
 import 'package:kinos/screens/shared/focused_outlined_text_field.dart';
 import 'package:kinos/services/tmdb_key_store.dart';
@@ -33,7 +34,8 @@ class _TmdbKeyDialogState extends ConsumerState<TmdbKeyDialog> {
 
   Future<void> _save() async {
     final key = _controller.text.trim();
-    if (key.isEmpty || _busy) return;
+    final profile = ref.read(currentProfileProvider)?.id;
+    if (key.isEmpty || _busy || profile == null) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -48,13 +50,15 @@ class _TmdbKeyDialogState extends ConsumerState<TmdbKeyDialog> {
       });
       return;
     }
-    await ref.read(tmdbKeyStoreProvider).save(key);
+    await ref.read(tmdbKeyStoreProvider).save(profile, key);
     ref.invalidate(tmdbApiKeyProvider);
     if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _remove() async {
-    await ref.read(tmdbKeyStoreProvider).delete();
+    final profile = ref.read(currentProfileProvider)?.id;
+    if (profile == null) return;
+    await ref.read(tmdbKeyStoreProvider).delete(profile);
     ref.invalidate(tmdbApiKeyProvider);
     if (mounted) Navigator.of(context).pop();
   }
