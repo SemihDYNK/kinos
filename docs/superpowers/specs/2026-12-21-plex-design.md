@@ -1,6 +1,6 @@
 # Kinos — serveurs Plex
 
-Statut : à relire par l'utilisateur avant le plan d'implémentation.
+Statut : validée le 21 décembre 2026. Plan : `../plans/2026-12-21-plex.md`.
 Remplace `2026-10-29-kinos-plex-design.md` et s'appuie sur
 `2026-12-21-profil-multi-serveurs-design.md`.
 
@@ -45,9 +45,9 @@ refus s'affiche en clair, avec ce qu'il faut faire.
 ## Principe : un traducteur
 
 `JellyService` parle à un `JellyfinOpenApi`, que `FakeJellyfinOpenApi`
-remplace déjà pour les tests. Un compte Plex reçoit de la même façon un
-`PlexOpenApi` : il traduit chaque demande en appel Plex, et la réponse en
-objets Jellyfin. Les écrans, les fiches, l'accueil, la file de lecture et le
+remplace déjà pour les tests. Un compte Plex garde ce client, mais ses
+requêtes HTTP vont à un `PlexTranslator` au lieu du réseau : il traduit chaque
+demande en appel Plex, et la réponse en JSON Jellyfin. Les écrans, les fiches, l'accueil, la file de lecture et le
 journal ne savent pas à quel serveur ils parlent.
 
 Écarté :
@@ -63,7 +63,8 @@ une demande oubliée ne se voit qu'à l'usage. D'où deux règles :
 
 - une demande non traduite échoue avec `PlexUnsupported`, qui nomme la
   demande. Jamais une réponse vide, qui passerait pour une bibliothèque vide ;
-- un filtre ou un tri inconnu échoue aussi, au lieu d'être ignoré.
+- un filtre ou un tri inconnu échoue aussi. Plex, lui, ignore un filtre
+  inconnu et rend toute la bibliothèque (vérifié).
 
 ## Structure
 
@@ -72,7 +73,7 @@ lib/plex/
   plex_auth.dart          PIN, compte, liste des serveurs
   plex_connection.dart    choix de l'adresse d'un serveur
   plex_client.dart        requêtes : en-têtes, délais, erreurs, pages
-  plex_open_api.dart      le traducteur (extends JellyfinOpenApi)
+  plex_translator.dart    le traducteur (client HTTP de JellyfinOpenApi)
   plex_items.dart         titre Plex vers BaseItemDto
   plex_query.dart         filtres et tris Jellyfin vers Plex
   plex_playback.dart      pistes, adresse de lecture, repères
@@ -162,7 +163,7 @@ derniers ajouts, collections, titres proches, bonus.
   dans le traducteur seulement (1 ms = 10 000 ticks).
 - **Genres, distribution, studios.** Une liste Plex n'en donne que quelques-uns
   par titre. L'index local, qui nourrit les recommandations, relit donc les
-  titres complets par paquets. À mesurer sur le vrai serveur.
+  titres complets par paquets de 50 (1,2 s le paquet sur le vrai serveur).
 - **Images.** Demandées au serveur à la taille voulue. L'adresse est gardée en
   base avec certains caches : elle ne contient pas le jeton, que le
   gestionnaire d'images ajoute en en-tête pour ce serveur. Les teintes et le
