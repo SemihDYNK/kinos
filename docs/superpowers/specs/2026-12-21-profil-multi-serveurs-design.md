@@ -70,6 +70,10 @@ ProfileServer serverId, userId, label
 
 ## Où va chaque donnée
 
+Règle posée par l'utilisateur : ce qui décrit **la personne** va au profil
+Kinos (AniList, Letterboxd, TMDB, journal, notes) ; ce qui dépend **d'un
+serveur** va au compte de ce serveur (Seerr, bibliothèque, reprise).
+
 `letterboxdScopeProvider` suit aujourd'hui le compte actif. Il suivra le
 profil, et toutes les portées `kinos:` qui en dérivent avec lui.
 
@@ -81,19 +85,31 @@ profil, et toutes les portées `kinos:` qui en dérivent avec lui.
 | Letterboxd, réglages des recommandations | Profil | Portée |
 | Suivis de Prochainement | Profil | Portée |
 | Cache de Prochainement | Serveur | Clé par serveur |
-| Compte AniList | Profil | Portée |
-| Liens, plages et file AniList | Serveur | Aucun |
+| Compte AniList, liens et plages corrigés à la main | Profil | Portée ; clé par TMDB ou TVDB |
+| File d'envoi AniList | Serveur | Aucun |
+| Clé TMDB | Profil | Aujourd'hui par appareil : à déplacer |
 | Index, « Du moment », recommandations calculées | Serveur | Aucun |
 | Pistes et décalage de sous-titres retenus | Serveur | Aucun |
 | Téléchargements, file de lecture | Serveur | Aucun |
 | Compte Seerr | Serveur | Aucun |
 | Sonarr, Radarr | Appareil | Aucun |
 
-Deux conséquences assumées :
+**Seerr** sait ce que **ce** serveur possède : il change avec le serveur actif.
+Sur un serveur sans Seerr, ses pages disparaissent, comme aujourd'hui.
 
-- Seerr reste lié à un serveur, puisqu'il sait ce que **ce** serveur possède.
-  Sur un serveur sans Seerr, ses pages disparaissent, comme aujourd'hui.
-- Un lien AniList corrigé à la main sur A est à refaire sur B.
+**AniList.** Une correction faite à la main sur A vaut aussi sur B. Elle est
+retrouvée par l'identifiant TMDB ou TVDB de la série et le numéro de saison.
+Les corrections existantes, rangées par identifiant Jellyfin, restent lues sur
+le serveur d'origine. Une plage d'épisodes n'est reprise sur un autre serveur
+que si son empreinte est la même ; sinon Kinos demande, comme aujourd'hui. Un
+titre sans identifiant externe garde une correction propre à son serveur. La
+file d'envoi reste par serveur, car elle relit l'épisode ; déconnecter AniList
+vide celles de tous les serveurs du profil.
+
+**Clé TMDB.** Elle est aujourd'hui commune à tous les profils de l'appareil
+(`tmdb:apiKey` dans le coffre). Une seule fois, elle est copiée dans chaque
+profil existant, relue pour vérification, puis l'ancienne est supprimée. Un
+nouveau profil commence sans clé.
 
 ### Identifiants locaux
 
@@ -174,7 +190,7 @@ de l'utilisateur.
 ## Interface
 
 **Réglages du profil, page « Serveurs »** : une ligne par serveur avec son nom,
-le compte et la dernière relecture. Ajouter, renommer, retirer. L'ajout reprend
+le compte, la dernière relecture et son Seerr. Ajouter, renommer, retirer. L'ajout reprend
 les formulaires de connexion existants.
 
 - Un compte qui a déjà son propre profil est refusé, avec l'explication.
@@ -182,6 +198,10 @@ les formulaires de connexion existants.
   restent au journal. Une confirmation le dit.
 - Le dernier serveur ne se retire pas : c'est « Se déconnecter », qui concerne
   tout le profil.
+
+Letterboxd, AniList et TMDB restent dans les réglages du profil. Seerr se règle
+depuis la ligne de son serveur : on voit ainsi ce qui suit la personne et ce
+qui suit le serveur.
 
 **Capsule latérale** : le nom du serveur actif, visible à partir de deux
 serveurs. Un clic ouvre le menu de verre habituel, entièrement utilisable au
@@ -211,6 +231,10 @@ La règle de fork de `CLAUDE.md` sera mise à jour avec le lot 1.
 - Relire A garde les séances de B ; relire un serveur en panne n'enlève rien.
 - Même épisode sur A et B : fusionné le même jour, deux séances à cinq jours
   d'écart.
+- Correction AniList faite sur A retrouvée sur B, et anciennes corrections
+  toujours lues.
+- Clé TMDB copiée dans chaque profil ; en retirer une ne touche pas les autres.
+- Seerr de A jamais interrogé quand B est actif.
 - Même identifiant Jellyfin sur A et B pour deux titres : jamais confondus.
 - Réponse en retard de A ignorée après le passage à B.
 - Changement pendant une lecture : position envoyée à A, séance notée une fois.
