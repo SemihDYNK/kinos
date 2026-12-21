@@ -102,17 +102,35 @@ List<ViewingEvent> jellyfinViewings(Iterable<ItemBaseModel> items,
               event,
     ];
 
+/// Les clés par lesquelles une œuvre se reconnaît : son identité, mais aussi
+/// son identifiant Jellyfin, son film TMDB, ou à défaut son titre et son
+/// année. Deux séances de la même œuvre n'ont pas toujours la même identité
+/// (un film de la bibliothèque sans TMDB d'un côté, le même avec TMDB de
+/// l'autre) : sans ces clés, elles faisaient de faux doublons.
+Set<String> workKeys(ViewingEvent e) {
+  final title = e.title
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')
+      .trim();
+  return {
+    e.identity,
+    if (e.jellyfinId != null && e.isMovie) 'j:${e.jellyfinId}',
+    if (e.tmdbId != null && e.isMovie) 'tmdb:movie:${e.tmdbId}',
+    if (e.isMovie && e.year != null && title.isNotEmpty) 't:$title|${e.year}',
+  };
+}
+
 /// La date Letterboxd prime sur tout : un film du journal Letterboxd ne
 /// garde aucune séance venue seulement de Jellyfin.
 List<ViewingEvent> withoutLetterboxdFilms(
     List<ViewingEvent> jellyfin, List<ViewingEvent> letterboxd) {
   final films = {
     for (final e in letterboxd)
-      if (e.isMovie) e.identity
+      if (e.isMovie) ...workKeys(e)
   };
   return [
     for (final e in jellyfin)
-      if (!(e.isMovie && films.contains(e.identity))) e
+      if (!(e.isMovie && workKeys(e).any(films.contains))) e
   ];
 }
 
@@ -151,16 +169,19 @@ List<ViewingEvent> withoutNearDuplicates(
     if (e.sources.length == 1 && e.sources.contains(ViewingSource.jellyfin)) {
       continue;
     }
-    (days[e.identity] ??= []).add(DateTime(e.at.year, e.at.month, e.at.day));
+    final day = DateTime(e.at.year, e.at.month, e.at.day);
+    for (final key in workKeys(e)) {
+      (days[key] ??= []).add(day);
+    }
   }
   return [
     for (final e in candidates)
-      if (!(days[e.identity] ?? const <DateTime>[]).any((d) =>
+      if (!workKeys(e).any((key) => (days[key] ?? const <DateTime>[]).any((d) =>
           DateTime(e.at.year, e.at.month, e.at.day)
               .difference(d)
               .inDays
               .abs() <=
-          1))
+          1)))
         e
   ];
 }
@@ -226,7 +247,10 @@ class ViewingBackfill {
   Future<void> refresh(ItemBaseModel item) {
     final scope = ref.read(letterboxdScopeProvider);
     return switch (item) {
-      MovieModel() || EpisodeModel() || SeriesModel() || SeasonModel() =>
+      MovieModel() ||
+      EpisodeModel() ||
+      SeriesModel() ||
+      SeasonModel() =>
         _next(() async {
           // Le profil a changé pendant l'attente : ce titre n'est pas à lui.
           if (ref.read(letterboxdScopeProvider) == scope) await _refresh(item);
@@ -240,9 +264,12 @@ class ViewingBackfill {
     if (store == null) return;
     try {
       final items = await switch (item) {
-        MovieModel() => _items(ids: [item.id], kinds: const [BaseItemKind.movie]),
+        MovieModel() =>
+          _items(ids: [item.id], kinds: const [BaseItemKind.movie]),
         EpisodeModel() => _items(
-            ids: [item.id], kinds: const [BaseItemKind.episode], details: false),
+            ids: [item.id],
+            kinds: const [BaseItemKind.episode],
+            details: false),
         _ => _items(
             parentId: item.id,
             kinds: const [BaseItemKind.episode],
