@@ -190,13 +190,19 @@ void main() {
   });
 
   test('un seul nom par genre, et tous ses noms pour le retrouver', () {
-    expect(item(film).genres, ['Comédie', 'Science-fiction']);
+    expect(item(film).genres, ['Comédie', 'Science-Fiction']);
     expect(item(film).genreItems!.first.id, 'genre-Comédie');
     expect(plexGenreNames('Comédie'), containsAll(['Comédie', 'comedy']));
     expect(plexGenreNames('Comedy'), contains('Comédie'));
     expect(plexGenreNames('Science-fiction et fantastique'),
         containsAll(['sci-fi & fantasy', 'science-fiction & fantastique']));
     expect(plexGenreNames('Suspense'), {'Suspense'});
+    // Les noms d'un Jellyfin en français, pour que les goûts se rejoignent.
+    expect(plexGenre('Action/Adventure'), 'Action & Adventure');
+    expect(plexGenre('Sci-Fi & Fantasy'), 'Science-Fiction & Fantastique');
+    expect(plexGenre('Biography'), 'Biographie');
+    expect(plexGenreNames('Action & Adventure'),
+        containsAll(['action et aventure', 'action/adventure']));
   });
 
   test('les identifiants des autres sites', () {

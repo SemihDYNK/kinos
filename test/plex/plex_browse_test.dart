@@ -297,7 +297,11 @@ void main() {
           names((await api.studiosGet()).body!.items), ['Aube', 'Deux Mers']);
       final found = (await api.studiosGet(searchTerm: 'mers')).body!.items!;
       expect(found.single.id, 'studio-Deux Mers');
-      expect(names((await api.yearsGet(parentId: 'section-6')).body!.items),
+      // Les filtres de la bibliothèque demandent aussi `recursive`.
+      expect(
+          names((await api.yearsGet(parentId: 'section-6', recursive: true))
+              .body!
+              .items),
           ['1999', '2020']);
     });
 

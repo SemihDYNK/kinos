@@ -67,7 +67,7 @@ class PlexBrowse {
     }),
     PlexRoute('GET', 'genres', _genres, known: _listed),
     PlexRoute('GET', 'studios', _studios, known: _listed),
-    PlexRoute('GET', 'years', _years, known: _listed),
+    PlexRoute('GET', 'years', _years, known: {..._listed, 'recursive'}),
     PlexRoute('GET', 'persons', _persons,
         known: {..._harmless, 'limit', 'searchterm', 'persontypes'}),
     PlexRoute('GET', 'persons/*', _person, known: _harmless),

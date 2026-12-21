@@ -128,13 +128,20 @@ void main() {
             .key));
   });
 
-  test('un portrait part vers plex.tv, tel quel', () {
+  test('un portrait public est réduit par le serveur', () {
     final person = open(
         plexAccount(),
         (ref) => Person.fromBasePerson(
             plexItem(film, machineId: 'abc').people!.single, ref));
-    expect(person.image!.path, 'https://portraits.test/jo.jpg');
-    expect(PlexImageAccess.headersFor(Uri.parse(person.image!.path)), isEmpty);
+    final url = Uri.parse(person.image!.path);
+    expect(url.path, '/photo/:/transcode');
+    expect(url.queryParameters['url'], 'https://portraits.test/jo.jpg');
+    expect(url.queryParameters['width'], '500');
+    // Sans taille, l'original, sans jeton.
+    const original = 'https://portraits.test/jo.jpg';
+    expect(plexImageUrl('https://plex.test', 'person-aaa', tag: ':$original'),
+        original);
+    expect(PlexImageAccess.headersFor(Uri.parse(original)), isEmpty);
   });
 
   test('un chapitre sans image n’en demande pas', () {

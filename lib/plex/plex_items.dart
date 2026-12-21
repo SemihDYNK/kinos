@@ -37,11 +37,31 @@ String? plexPersonKey(String id) => _after(_personPrefix, id);
 String? plexGenreOf(String id) => _after(_genrePrefix, id);
 String? plexStudioOf(String id) => _after(_studioPrefix, id);
 
-/// Les genres que Plex nomme autrement que TMDB en anglais.
+/// Les genres que Plex nomme autrement que TMDB, ou en anglais. Les noms rendus
+/// sont ceux d'un Jellyfin en français : les goûts se rejoignent d'un serveur à
+/// l'autre.
 const _genreNames = {
-  'science-fiction & fantastique': 'Science-fiction et fantastique',
-  'science-fiction': 'Science-fiction',
-  'action & aventure': 'Action et aventure',
+  'action & adventure': 'Action & Adventure',
+  'action & aventure': 'Action & Adventure',
+  'action et aventure': 'Action & Adventure',
+  'action/adventure': 'Action & Adventure',
+  'biography': 'Biographie',
+  'children': 'Enfants',
+  'food': 'Cuisine',
+  'game show': 'Jeu télévisé',
+  'home and garden': 'Maison et jardin',
+  'indie': 'Indépendant',
+  'martial arts': 'Arts martiaux',
+  'mini-series': 'Mini-série',
+  'sci-fi & fantasy': 'Science-Fiction & Fantastique',
+  'science fiction': 'Science-Fiction',
+  'science-fiction': 'Science-Fiction',
+  'science-fiction & fantastique': 'Science-Fiction & Fantastique',
+  'science-fiction et fantastique': 'Science-Fiction & Fantastique',
+  'short': 'Court métrage',
+  'talk show': 'Talk-show',
+  'travel': 'Voyage',
+  'war & politics': 'War & Politics',
 };
 
 /// Un seul nom par genre : Plex mêle le français et l'anglais (« Comédie » et
@@ -56,8 +76,8 @@ Set<String> plexGenreNames(String name) {
     name,
     genre,
     for (final names in [_genreNames, defaultGenreLabelTranslations])
-      for (final MapEntry(:key, :value) in names.entries)
-        if (value == genre) key,
+      for (final known in names.keys)
+        if (plexGenre(known) == genre) known,
   };
 }
 

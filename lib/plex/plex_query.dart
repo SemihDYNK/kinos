@@ -4,6 +4,7 @@ import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/plex/plex_call.dart';
 import 'package:kinos/plex/plex_client.dart';
 import 'package:kinos/plex/plex_items.dart';
+import 'package:kinos/util/request_pacing.dart';
 
 /// Une bibliothèque de Plex et ce qu'on y cherche.
 typedef PlexSource = ({String key, int type});
@@ -356,6 +357,10 @@ class PlexLibrary {
   final String machineId;
   final Random _random;
 
+  /// L'index relit toute la bibliothèque : il laisse des places aux rangées
+  /// que la personne regarde.
+  final _bulk = RequestGate(3);
+
   Future<List<PlexJson>>? _libraries;
 
   /// Les bibliothèques de films et de séries, gardées pour la session.
@@ -606,13 +611,16 @@ class PlexLibrary {
         wanted.sublist(i, min(i + _idsPerRequest, wanted.length))
     ];
     final found = <String, PlexJson>{};
+    Future<PlexJson> read(List<String> group) =>
+        plex.get('/library/metadata/${group.join(',')}', query: _whole);
     await Future.wait([
       for (final group in groups)
         () async {
           try {
             for (final item in plexList(
-                await plex.get('/library/metadata/${group.join(',')}',
-                    query: _whole),
+                await (groups.length == 1
+                    ? read(group)
+                    : _bulk.run(() => read(group))),
                 'Metadata')) {
               found['${item['ratingKey']}'] = item;
             }

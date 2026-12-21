@@ -95,10 +95,13 @@ String plexImageUrl(String address, String itemId,
       : kind == null
           ? ''
           : '/library/metadata/$itemId/$kind';
-  // Un portrait est public, sur les serveurs de Plex.
-  if (path.isEmpty || path.startsWith('https://')) return path;
+  // Un portrait est public, sur les serveurs de Plex, mais souvent en
+  // 2000 × 2000 : le serveur le réduit comme le reste.
+  final public = path.startsWith('https://');
+  if (path.isEmpty || public && (width == null || height == null)) return path;
   final base = Uri.tryParse(address);
-  if (base == null || !base.hasAuthority || !path.startsWith('/')) return '';
+  if (base == null || !base.hasAuthority) return public ? path : '';
+  if (!public && !path.startsWith('/')) return '';
   final prefix = base.path.endsWith('/')
       ? base.path.substring(0, base.path.length - 1)
       : base.path;
@@ -130,8 +133,12 @@ Future<List<String>> plexOtherImages(PlexClient plex, String itemId,
   return [
     if (answer['Metadata'] case final List images)
       for (final image in images)
-        if (image is PlexJson && image['key'] is String)
-          plexImageUrl(address, itemId,
-              tag: ':${image['key']}', width: width, height: height)
+        if (image case {'key': final String key})
+          // Une affiche publique garde son adresse : un ticket la retient, et
+          // doit la retrouver sans ce serveur.
+          key.startsWith('https://')
+              ? key
+              : plexImageUrl(address, itemId,
+                  tag: ':$key', width: width, height: height)
   ];
 }
