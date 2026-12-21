@@ -19,6 +19,7 @@ import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 
 import 'package:kinos/ratings/kinos_ratings.dart' show kinosRatingsProvider;
+import 'package:kinos/stats/stats_screen.dart' show viewingEventsProvider;
 import 'package:kinos/stats/viewing_backfill.dart' show viewingBackfillProvider;
 
 import 'letterboxd_diary.dart';
@@ -468,6 +469,9 @@ class LetterboxdDiarySyncController extends StateNotifier<bool> {
       ref.invalidate(letterboxdReviewsIndexProvider);
       // Les nouvelles séances du journal vont dans les statistiques.
       await ref.read(viewingBackfillProvider).rebuild();
+      // L'Historique, la page Statistiques et la fiche relisent le journal :
+      // sans cela, la nouvelle séance n'apparaît qu'au redémarrage.
+      if (mounted) ref.invalidate(viewingEventsProvider);
     } on LetterboxdPaused catch (paused) {
       _report(DiaryRefresh(DiaryRefreshKind.paused, until: paused.until));
     } catch (_) {

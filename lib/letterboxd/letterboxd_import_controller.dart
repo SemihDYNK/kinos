@@ -10,6 +10,7 @@ import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/recommendations/providers/recommendation_providers.dart';
 import 'package:kinos/recommendations/seerr/discovery_client.dart';
 import 'package:kinos/util/kinos_config.dart';
+import 'package:kinos/stats/stats_screen.dart' show viewingEventsProvider;
 import 'package:kinos/stats/viewing_backfill.dart' show viewingBackfillProvider;
 import 'letterboxd_model.dart';
 import 'letterboxd_matching.dart';
@@ -326,13 +327,12 @@ class LetterboxdImportController extends StateNotifier<LetterboxdImportState> {
         client.close();
       }
     }
-    LetterboxdRecord update(LetterboxdRecord record) =>
-        record.film.uri != uri
-            ? record
-            : LetterboxdRecord(record.film, work: chosen, choices: [
-                if (chosen != null) chosen,
-                ...record.choices.where((c) => c.identity != chosen?.identity)
-              ]);
+    LetterboxdRecord update(LetterboxdRecord record) => record.film.uri != uri
+        ? record
+        : LetterboxdRecord(record.film, work: chosen, choices: [
+            if (chosen != null) chosen,
+            ...record.choices.where((c) => c.identity != chosen?.identity)
+          ]);
     if (state.ready) {
       state = LetterboxdImportState(
           ready: true,
@@ -431,7 +431,10 @@ final letterboxdImportProvider = StateNotifierProvider.autoDispose<
       },
       createClient: () => letterboxdDiscoveryClient(credentials),
       // Les dates du journal Letterboxd alimentent les statistiques.
-      onSaved: () => ref.read(viewingBackfillProvider).rebuild(),
+      onSaved: () async {
+        await ref.read(viewingBackfillProvider).rebuild();
+        ref.invalidate(viewingEventsProvider);
+      },
       markPlayed: (films) async {
         // Seulement ce que Jellyfin ne compte pas encore comme vu.
         final api = ref.read(jellyApiProvider);
