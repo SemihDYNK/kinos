@@ -10,6 +10,7 @@ import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/account_model.dart';
 import 'package:kinos/plex/plex_account.dart';
 import 'package:kinos/plex/plex_auth.dart';
+import 'package:kinos/plex/plex_browse.dart';
 import 'package:kinos/plex/plex_call.dart';
 import 'package:kinos/plex/plex_client.dart';
 import 'package:kinos/plex/plex_items.dart';
@@ -64,6 +65,8 @@ class PlexTranslator extends http.BaseClient {
         known: {'userid', 'includehidden', 'includeexternalcontent'}),
     PlexRoute('GET', 'users/*/items', _library.items,
         known: plexItemsParameters),
+    ...PlexBrowse(_library).routes,
+    // En dernier : `items/filters2` lui ressemble.
     PlexRoute('GET', 'items/*', (call) => _library.item(call.ids.first),
         known: {'userid'}),
   ];

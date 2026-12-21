@@ -220,6 +220,16 @@ typedef PlexQuery = ({
   bool sources,
 });
 
+/// Ce que [call] veut de chaque titre : la fiche entière, et ses fichiers.
+({bool full, bool sources}) plexDetail(PlexCall call) {
+  final fields = {for (final field in call.all('fields')) field.toLowerCase()};
+  final sources = fields.any(_sourceFields.contains);
+  return (
+    full: sources || fields.any(_peopleFields.contains),
+    sources: sources
+  );
+}
+
 /// Traduit [call]. [libraries] : les bibliothèques du serveur.
 PlexQuery plexQuery(PlexCall call, List<PlexJson> libraries) {
   if (call.flag('isFavorite') ?? false) {
@@ -292,8 +302,7 @@ PlexQuery plexQuery(PlexCall call, List<PlexJson> libraries) {
     }
   }
 
-  final fields = {for (final field in call.all('fields')) field.toLowerCase()};
-  final sources = fields.any(_sourceFields.contains);
+  final (:full, :sources) = plexDetail(call);
   final orders = call.all('sortOrder');
   final sorts = <PlexSort>[];
   for (final (index, name) in call.all('sortBy').indexed) {
@@ -333,7 +342,7 @@ PlexQuery plexQuery(PlexCall call, List<PlexJson> libraries) {
     sorts: sorts,
     start: call.number('startIndex') ?? 0,
     limit: call.number('limit'),
-    full: sources || fields.any(_peopleFields.contains),
+    full: full,
     sources: sources,
   );
 }
