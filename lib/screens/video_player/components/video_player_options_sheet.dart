@@ -42,6 +42,7 @@ import 'package:kinos/widgets/shared/item_actions.dart';
 import 'package:kinos/widgets/shared/labeled_selector.dart';
 import 'package:kinos/widgets/shared/modal_bottom_sheet.dart';
 import 'package:kinos/widgets/shared/spaced_list_tile.dart';
+import 'package:kinos/widgets/shared/smooth_paint.dart';
 
 Future<void> showVideoPlayerOptions(
     BuildContext context, Function() minimizePlayer) {
@@ -699,7 +700,9 @@ class _RemoteSubtitleSearchDialogState
                 future: _results(itemId),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
+                    return const Center(
+                        child: SmoothPaint(
+                            child: CircularProgressIndicator()));
                   }
                   if (snapshot.hasError) {
                     return Center(

@@ -3,6 +3,7 @@ import 'package:kinos/util/localization_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:kinos/theme/app_icons.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/smooth_paint.dart';
 
 class PlayerControlsMotion extends StatelessWidget {
   const PlayerControlsMotion(
@@ -123,14 +124,16 @@ class _PlayerBufferingIndicatorState extends State<PlayerBufferingIndicator> {
           dimension: AppMotion.iconGrid * 2,
           child: TickerMode(
               enabled: _visible,
-              child: CircularProgressIndicator(
-                value: AppMotion.enabled(context)
-                    ? null
-                    : AppPlayerStyle.staticLoadingProgress,
-                color: AppColors.textPrimary,
-                backgroundColor: AppColors.progressTrack,
-                strokeWidth: AppMotion.iconStroke,
-                semanticsLabel: context.localized.loading,
+              child: SmoothPaint(
+                child: CircularProgressIndicator(
+                  value: AppMotion.enabled(context)
+                      ? null
+                      : AppPlayerStyle.staticLoadingProgress,
+                  color: AppColors.textPrimary,
+                  backgroundColor: AppColors.progressTrack,
+                  strokeWidth: AppMotion.iconStroke,
+                  semanticsLabel: context.localized.loading,
+                ),
               )),
         )),
       );

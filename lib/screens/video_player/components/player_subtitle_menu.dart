@@ -15,6 +15,7 @@ import 'package:kinos/screens/video_player/components/video_subtitle_controls.da
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
 import 'package:kinos/widgets/shared/track_label.dart';
+import 'package:kinos/widgets/shared/smooth_paint.dart';
 
 /// « 0,35 s plus tôt » : le sens se lit, sans avoir à retenir un signe.
 String subtitleDelayLabel(Duration delay) {
@@ -332,7 +333,8 @@ class _Line extends StatelessWidget {
         if (busy)
           const SizedBox.square(
               dimension: AppSpacing.md,
-              child: CircularProgressIndicator(strokeWidth: 2)),
+              child: SmoothPaint(
+                  child: CircularProgressIndicator(strokeWidth: 2))),
         if (opens)
           const Icon(Icons.chevron_right_rounded,
               size: AppDetailLayout.popoverCheckSize,
