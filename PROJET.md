@@ -1096,7 +1096,9 @@ publication groupée à la fin, sur accord de l'utilisateur.
 - [x] Plusieurs serveurs et Plex : validés en vrai.
 - [x] Collection et tickets : piles par saison (déjà sur `main`).
 - [x] Optimisations : index, goûts, correspondance Arr (22 décembre).
-- [ ] Direction artistique : évaluation des possibilités en cours.
+- [ ] Direction artistique : maquette tour 4, conception à relire dans
+      `docs/superpowers/specs/2026-12-22-direction-artistique-1-0-design.md`.
+      Cinq lots : matière, panneau unique, accueil, pages, fenêtres longues.
 - [ ] Version d'essai Windows et macOS, dont une personne sur Plex seul :
       branche `essai/1.0` (0.99.0, consignes dans `docs/desktop-testing.md`),
       construite par « Run workflow » et envoyée à la main (une préversion

@@ -1,0 +1,300 @@
+# Kinos 1.0 — direction artistique
+
+Statut : à relire par l'utilisateur avant le plan d'implémentation.
+
+Maquette de référence : `.superpowers/brainstorm/kinos-1-0/tour-4.html`
+(locale, jamais versionnée : elle contient des affiches de films).
+
+## But
+
+Le verre actuel est jugé « pas mal », mais trop impersonnel hors des fiches et
+trop défini : chaque choix est dans sa boîte. La 1.0 garde la structure
+(bandeau, barre latérale, menu du haut) et change deux choses :
+
+- **la couleur vient des films** : du bandeau, de la fiche, ou de la tuile
+  survolée, jamais d'un gris posé par-dessus ;
+- **l'accueil parle de la personne** : ses séances, ses notes, ses sorties.
+
+Réussi si :
+
+- aucune commande n'a de contour, et aucun sélecteur n'est dans un cadre ;
+- aucun panneau opaque ne s'ouvre au milieu de l'écran ;
+- aucune couleur diffuse n'est coupée net, où que soit la tuile ;
+- tout reste atteignable aux flèches, avec un focus visible ;
+- le texte garde un contraste d'au moins 4,5:1, même sur une image blanche ;
+- le défilement de l'accueil n'est pas moins fluide qu'avant.
+
+## Décisions prises avec l'utilisateur (22 décembre 2026)
+
+- Base « Halo » (A), avec trois éléments du « Fil » (C). « En toutes lettres »
+  (B) est écartée.
+- Au survol, seule la tuile diffuse sa couleur. La page ne change jamais.
+- « Votre fil » et « Continuer à regarder » sont deux rangées.
+- Le comportement des séances sur la fiche est validé tel que maquetté.
+- La critique Letterboxd s'ouvre toujours au clic.
+- Tout ce qui s'ouvre prend le verre de la critique, plus transparent. Aucune
+  fenêtre opaque.
+- La barre du haut doit être discrète et garder la couleur du film.
+- Aucune coupure de couleur, nulle part.
+
+Proposé dans la maquette, sans objection de l'utilisateur, à confirmer à la
+relecture : bibliothèque sur fond noir, image des genres tirée de ses notes,
+rangée « Vos préférés », fenêtres longues centrées.
+
+## Hors de ce chantier
+
+- Le lecteur, la disposition des réglages, la fiche série et le mode salon :
+  chacun aura sa maquette. Les réglages et la fiche série reçoivent les boutons
+  et le verre par les composants communs, sans changer de disposition. Le
+  lecteur garde le verre d'aujourd'hui jusqu'à sa maquette.
+- Les tickets (matières, recto-verso, 5/5, partage), le Wrapped, l'intro et le
+  logo ne changent pas.
+- La couche données ne change pas, sauf ce qui est écrit ici.
+
+## 1. La matière
+
+### Le verre
+
+Un seul verre pour tout ce qui flotte : barre du haut une fois la page défilée,
+bouton retour, menus, panneaux, critique. Il est flou, sans contour, sans
+liseré, sans lueur. Il respecte les couleurs sombres et moyennes, et ne calme
+que les zones claires : c'est ce qui garde la teinte tout en rendant le texte
+lisible.
+
+- Flou de 26, puis plafond des clairs à environ 37 % par canal. Dans Flutter :
+  `ImageFilter.compose` d'un flou et d'un `ColorFilter` en `BlendMode.darken`
+  avec un gris fixe. Pas de shader : il faudrait Impeller, absent de certaines
+  de nos plateformes.
+- Un panneau ajoute un voile sombre de 22 % et une ombre portée. La barre du
+  haut n'a ni voile ni ombre.
+- Rayon : 30 pour un panneau, gélule pour une commande.
+- Contraste élevé demandé par le système : fond opaque, comme aujourd'hui.
+
+`FrostedSurface` est dans 26 fichiers. Il prend le nouveau verre ; le lecteur
+reçoit l'ancien sous un nom à lui.
+
+### Les commandes
+
+Une seule forme, la gélule, et une seule hauteur (46 à l'échelle de la
+maquette, à rapporter aux jetons de densité). Bord net, sans trait.
+
+| État | Aspect |
+|---|---|
+| Repos | voile blanc à 11 % |
+| Survol | voile dans la teinte claire du film, halo court |
+| Choix actif | gélule dans la teinte ; les autres choix n'ont aucune forme |
+| Principale (Lire) | pleine, dans la teinte claire, halo court |
+| Focus | blanche, texte noir, anneau blanc net et halo |
+
+- Le focus l'emporte toujours sur le survol.
+- Dans la barre du haut défilée et la barre latérale, le choix actif éclaircit
+  ce qui passe dessous. Jamais un gris posé dessus, ni la couleur d'un film
+  sorti de l'écran.
+- Hors d'une page teintée, la teinte claire est le blanc.
+- Une action destructrice est le seul bouton rouge.
+
+`FilterButton`, `GlassTabs` et les boutons de verre prennent ces états. Les
+contours, liserés, points de brillance et croissants de `MaterialLight`
+disparaissent des commandes et des panneaux.
+
+### Le halo
+
+La tuile survolée ou focalisée diffuse les couleurs de son affiche, chacune du
+côté où elle se trouve. Le halo passe derrière toutes les tuiles de la rangée.
+Au clavier s'ajoutent un bord blanc net et sa brillance : on distingue toujours
+survol et focus.
+
+- Source : une très petite version de l'affiche, étirée et floutée, calculée au
+  premier survol puis gardée. Rien n'est calculé pour les tuiles au repos.
+- Une affiche presque noire reçoit un peu de sa couleur dominante.
+- Une seule tuile est allumée à la fois ; entrée et sortie en fondu.
+- L'écart entre les jaquettes double (24 au lieu de 12) pour le laisser passer.
+- Réduction des animations : le halo apparaît sans fondu.
+
+### Aucune coupure de couleur
+
+Une couleur diffuse (halo, teinte de page, maillage, ombre) s'éteint toujours
+d'elle-même. Elle n'est jamais tranchée par le bord d'une rangée, d'un
+défilement ou d'une section.
+
+- Une rangée défilante réserve autour d'elle au moins la portée entière du halo
+  (son débord plus trois fois le flou), sans prendre cette place dans la mise en
+  page. `PosterLiftRoom` fait déjà cela pour le grossissement : sa marge passe à
+  la portée du halo, partagée par un seul jeton.
+- Cette marge ne capte ni le clic ni le survol des rangées voisines.
+- Les titres de rangée restent au-dessus du halo.
+- Aux bords gauche et droit d'une rangée, un fondu, jamais une coupe.
+- Un dégradé de page finit exactement sur la couleur qui suit.
+- Un test de rendu allume la première, une médiane et la dernière tuile de
+  chaque sorte de rangée, et vérifie qu'aucune marche de couleur n'apparaît
+  sur les bords de la rangée.
+
+## 2. La navigation
+
+- En haut de page : ni capsule ni fond. Seul l'onglet actif a une forme.
+- Au-delà d'environ 50 pixels, les onglets et la recherche se posent sur un
+  seul verre. Même seuil et même transition que le bouton retour.
+- La barre latérale repliée n'a pas de fond. Dépliée, elle se pose sur le verre,
+  car ses libellés couvrent le contenu. Son contenu et le rôle du K ne changent
+  pas.
+- Le menu du profil et les résultats de la recherche prennent le verre.
+- L'option « s'efface en descendant » de la maquette n'est pas retenue.
+
+## 3. L'accueil
+
+Ordre : bandeau, « Continuer à regarder », « Votre fil », « Après … », puis les
+rangées d'aujourd'hui, dont « Genres ». Les rangées restent réglables et
+réordonnables comme maintenant.
+
+### Votre fil
+
+Une rangée qui s'ouvre sur « Aujourd'hui », avec les séances passées à gauche et
+les sorties suivies à droite.
+
+- **À gauche** : les 20 dernières séances datées du journal, avec la date et la
+  note. Plusieurs épisodes d'une même série le même jour font une tuile. Les
+  titres sans date de visionnage n'y sont pas. Un trou de poinçon marque ces
+  affiches, et n'apparaît nulle part ailleurs.
+- **À droite** : les 20 prochaines sorties des titres suivis, avec la date et
+  « au cinéma », « premier épisode », etc. Vide si Prochainement est désactivé.
+- **Au clic** : une séance ouvre la fiche, retrouvée par
+  `serverItemResolverProvider` ; une sortie ouvre ce qu'ouvre Prochainement.
+- **Profil neuf** : sans séance ni sortie, la rangée n'existe pas. Avec un seul
+  des deux côtés, elle commence à « Aujourd'hui » ou s'y termine.
+- Données déjà locales (journal, notes, frise de Prochainement) : la rangée
+  n'ajoute aucun calcul au serveur, hors images et résolution au clic.
+
+### Après Collateral, noté 5 sur 5
+
+Ce sont les rangées « Car vous avez aimé … » d'aujourd'hui. Le titre change
+quand la personne a donné au moins 4 sur 5 à l'œuvre de départ. Sinon l'ancien
+titre reste. Le calcul des goûts ne change pas.
+
+### Genres
+
+Tuiles larges, nom en grand en bas à gauche, halo au survol ; l'image avance
+toujours un peu dans son cadre. Image : le titre du genre que la personne a le
+mieux noté et qui a une image de fond, un titre différent par genre. À défaut,
+le tirage actuel.
+
+## 4. Découvrir et la bibliothèque
+
+- **Découvrir** : « Tout, Films, Séries » devient trois choix sans cadre, à côté
+  du titre. Les filtres s'ouvrent dans un menu ancré à leur bouton.
+- **Bibliothèque** : fond noir, sans teinte. La couleur vient des affiches et de
+  leur halo. Mêmes filtres ancrés.
+
+## 5. La page d'un genre
+
+L'image vole de la tuile jusqu'au bandeau, comme aujourd'hui, et la page prend
+sa teinte avant de revenir au noir. Nom du genre en très grand à la place d'un
+logo, puis une ligne : nombre de titres, nombre vus, titre le mieux noté (omis
+s'il n'y en a pas).
+
+Rangée ajoutée en premier : « Vos préférés », les titres du genre notés 4 ou
+plus, à partir de quatre titres. Les autres rangées restent.
+
+## 6. La fiche d'un film
+
+Ordre : logo, informations, boutons, synopsis, pistes, amis Letterboxd, « Vos
+séances », distribution. Une partie absente ne laisse pas de trou.
+
+- **Synopsis** : l'image commence plus à droite, pour rester lisible sur un film
+  clair.
+- **Amis** : photos, notes et repère de critique comme aujourd'hui.
+- **Critique** : elle naît de la photo, se referme dedans, ← et → passent à la
+  suivante, Échap ferme. Texte plus grand, auteur et note sur une ligne, puis la
+  date et les mentions « j'aime ». Le voile des spoilers reste.
+- **Vos séances** : la pile garde sa place et son dépliage. Fermée, ses
+  informations sont à droite (date, lieu, note, critique) ; au survol ou au
+  focus, le texte s'efface, puis les tickets s'étalent à sa place. Au-delà de
+  trois séances, « et 2 autres ».
+
+La teinte des fiches (bridée ou vive) reste un réglage.
+
+## 7. Menus, confirmations et fenêtres
+
+### Un seul panneau
+
+Le panneau s'ouvre là où l'action est demandée : à la souris pour un clic droit,
+sous le bouton pour un menu, sur la tuile au clavier. Un sous-menu, un choix de
+collection, une création ou une confirmation sont des **pages de ce panneau** :
+il change de taille et son contenu glisse. Jamais une fenêtre sur une autre.
+
+- En tête d'une page : petite image du titre, nom, ligne de contexte. C'est la
+  disposition de la critique.
+- « Annuler », « Retour » et la flèche gauche (sur une ligne de menu) reviennent
+  à la page précédente, avec le focus sur la ligne quittée. Échap ferme tout et
+  rend le focus à l'élément de départ.
+- Une suppression place le focus sur « Annuler » et dit ce qui est effacé, pour
+  qui, et ce qui reste.
+- La page derrière n'est pas assombrie. Un clic à côté ferme le panneau ; si un
+  texte a été saisi, il est gardé et le panneau reste ouvert.
+- Le panneau ne sort jamais de la fenêtre. Trop haut, son contenu défile et ses
+  actions restent visibles.
+
+### Les fenêtres longues
+
+Identification Letterboxd, ajout d'un serveur, correspondances AniList, demande
+Seerr et formulaires des réglages ne tiennent pas à côté d'un bouton. Ils
+gardent le centre de l'écran, dans le même verre, avec la même tête de page à la
+place du bandeau d'image. Leurs étapes sont aussi des pages. Une maquette courte
+précédera ce lot.
+
+`KinosWindow` (14 fichiers), `GlassDialog` (41) et `showGlassMenu` convergent
+vers ce panneau. Les fenêtres héritées d'amont hors périmètre (livres, musique)
+changent de matière seulement.
+
+## 8. Le mouvement
+
+Les règles actuelles restent : l'ancien sort, puis le nouveau entre.
+
+| Moment | Mouvement |
+|---|---|
+| Menu | se déroule depuis son bouton en 200 ms, lignes en cascade |
+| Page d'un panneau | sort en 90 ms, entre en 200 ms, la taille suit |
+| Fermeture | 90 ms |
+| Critique | cercle depuis la photo, 340 ms |
+| Tuile vers fiche ou genre | l'image vole, son halo devient la teinte de la page |
+| Retour | même page, même défilement, focus sur la tuile de départ |
+
+L'envol existe déjà ; le halo qui s'étend est nouveau. S'il coûte des images par
+seconde, l'envol seul est gardé.
+
+## 9. Découpage
+
+Un plan et une validation à l'écran par lot. L'app reste utilisable et cohérente
+à la fin de chacun.
+
+1. **Matière** : verre, commandes, halo, marges des rangées, barre du haut,
+   bouton retour, barre latérale. Toute l'app change d'un coup.
+2. **Panneau unique** : menus, sous-menus, confirmations, collections, critique.
+3. **Accueil** : « Votre fil », « Après … », genres et leur page.
+4. **Pages** : fiche film, Découvrir, bibliothèque.
+5. **Fenêtres longues**, après leur maquette.
+
+Le lot 1 commence par un essai jetable : le verre et la gélule active, sur Linux
+au minimum, avec une mesure du défilement de l'accueil avant et après. Si le
+flou coûte trop, la barre du haut passe à un flou précalculé.
+
+## 10. Vérification
+
+- **Tests** : états des commandes (focus avant survol), pages et retours du
+  panneau, focus rendu, contenu du fil (sans date, même jour, côté vide, profil
+  neuf), titre « Après … » sous 4 sur 5, image de genre et son repli.
+- **Rendu** : contraste sur image blanche, noire et très colorée ; coupures de
+  couleur (section 1) ; fiches des cinq films de la maquette.
+- **À l'écran** : chaque écran aux flèches seules, puis validation de
+  l'utilisateur, lot par lot.
+- **Plateformes** : Linux à chaque lot ; Windows et macOS par la version d'essai.
+
+## 11. Règles à réécrire dans `CLAUDE.md`
+
+À la fin du lot concerné, jamais avant :
+
+- barre latérale et capsule graphite ; barre du haut en gélule permanente ;
+- « Matériau des boutons et panneaux » et « Boutons de verre » ;
+- `KinosWindow` et fenêtres à bandeau d'image ;
+- place des informations dans « Vos séances » ;
+- ajouts : verre unique, halo, aucune coupure de couleur, panneau unique,
+  « Votre fil ».
