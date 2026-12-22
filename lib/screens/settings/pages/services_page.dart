@@ -65,6 +65,7 @@ List<SettingsSection> servicesSections(BuildContext context, WidgetRef ref) {
       onTap: () => showKinosWindow<void>(context,
           builder: (_) => KinosWindow(
               title: service.label,
+              scrolls: true,
               kind: hint,
               child: ArrServiceSettingsCard(service: service))),
     );
@@ -140,6 +141,7 @@ List<SettingsSection> servicesSections(BuildContext context, WidgetRef ref) {
         onTap: () => showKinosWindow<void>(context,
             builder: (_) => const KinosWindow(
                 title: 'qBittorrent',
+                scrolls: true,
                 kind: 'Une seule instance, partagée par Radarr et Sonarr. '
                     'Sert à mettre en pause et à reprendre un téléchargement.',
                 child: QBittorrentSettingsCard())),

@@ -69,6 +69,7 @@ List<SettingsSection> aboutSections(BuildContext context, WidgetRef ref) {
       showKinosWindow<void>(context,
           builder: (_) => KinosWindow(
                 title: title,
+                scrolls: true,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: AppSpacing.xs,

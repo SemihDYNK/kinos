@@ -16,17 +16,25 @@ class FrostedSurface extends m.StatelessWidget {
       {required this.child,
       this.borderRadius = AppRadii.sheetBorder,
       this.depth = true,
+      this.plain = false,
       super.key});
   final m.Widget child;
   final m.BorderRadius borderRadius;
   final bool depth;
+
+  /// Posé sur une page noire ([PlainGround]).
+  final bool plain;
 
   @override
   m.Widget build(m.BuildContext context) {
     final opaque = m.MediaQuery.highContrastOf(context);
     final surface = m.DecoratedBox(
       decoration: m.BoxDecoration(
-          color: opaque ? AppColors.surfaceHigh : AppGlass.panelVeil),
+          color: opaque
+              ? AppColors.surfaceHigh
+              : plain
+                  ? AppGlass.plainVeil
+                  : AppGlass.panelVeil),
       // Ink must paint above the veil rather than on the page's Material.
       child: m.Material(
           type: m.MaterialType.transparency,
@@ -41,6 +49,18 @@ class FrostedSurface extends m.StatelessWidget {
     if (!depth || opaque) return panel;
     return m.CustomPaint(painter: MaterialShadow(borderRadius), child: panel);
   }
+}
+
+/// Une page noire et sans image : les menus et fenêtres qu'elle ouvre prennent
+/// un verre un peu plus clair, sinon ils s'y fondent.
+class PlainGround extends m.InheritedWidget {
+  const PlainGround({required super.child, super.key});
+
+  static bool of(m.BuildContext context) =>
+      context.getInheritedWidgetOfExactType<PlainGround>() != null;
+
+  @override
+  bool updateShouldNotify(PlainGround old) => false;
 }
 
 /// Ce que [MaterialLight] éclaire.

@@ -38,6 +38,7 @@ class _AddHomeRowState extends ConsumerState<_AddHomeRow> {
     final type = _type;
     return KinosWindow(
       title: type?.label ?? 'Ajouter une rangée',
+      scrolls: true,
       onBack: type == null ? null : () => setState(() => _type = null),
       child: type == null
           ? Column(children: [

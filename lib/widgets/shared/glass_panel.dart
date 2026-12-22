@@ -51,6 +51,7 @@ Future<T?> showGlassPanel<T>(
     label: semanticLabel ??
         MaterialLocalizations.of(context).popupMenuLabel,
     motion: AppMotion.enabled(context),
+    plain: PlainGround.of(context),
   ));
   return result as T?;
 }
@@ -154,7 +155,10 @@ class _PanelPage {
 
 class _GlassPanelRoute extends PopupRoute<Object?> {
   _GlassPanelRoute(this.first,
-      {required this.anchor, required this.label, required this.motion});
+      {required this.anchor,
+      required this.label,
+      required this.motion,
+      required this.plain});
 
   /// Le panneau à l'écran : les pages suivantes s'y ajoutent.
   static _GlassPanelRoute? _open;
@@ -163,6 +167,9 @@ class _GlassPanelRoute extends PopupRoute<Object?> {
   final RelativeRect? anchor;
   final String label;
   final bool motion;
+
+  /// Demandé depuis une page noire (cf. [PlainGround]).
+  final bool plain;
   final _panel = GlobalKey<GlassPanelState>();
 
   @override
@@ -211,14 +218,16 @@ class _GlassPanelRoute extends PopupRoute<Object?> {
 
   @override
   Widget buildPage(BuildContext context, Animation<double> animation,
-          Animation<double> secondaryAnimation) =>
-      GlassPanel._(
-          key: _panel,
-          route: this,
-          first: first,
-          anchor: anchor,
-          label: label,
-          animation: animation);
+          Animation<double> secondaryAnimation) {
+    final panel = GlassPanel._(
+        key: _panel,
+        route: this,
+        first: first,
+        anchor: anchor,
+        label: label,
+        animation: animation);
+    return plain ? PlainGround(child: panel) : panel;
+  }
 }
 
 /// Le panneau unique de Kinos : menus, confirmations et choix sont ses pages.
@@ -452,6 +461,7 @@ class GlassPanelState extends State<GlassPanel>
             child: pages)
         : pages;
     final surface = FrostedSurface(
+      plain: PlainGround.of(context),
       child: AnimatedBuilder(
         animation: _swap,
         child: sized,

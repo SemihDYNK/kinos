@@ -340,6 +340,7 @@ class _PopoverOverlay extends StatelessWidget {
                         child: AnimatedBuilder(
                           animation: reveal,
                           child: FrostedSurface(
+                              plain: PlainGround.of(context),
                               child: builder(context)),
                           builder: (context, child) {
                             final panel = panelKey.currentContext
@@ -400,7 +401,8 @@ extension on _PopoverOverlay {
       // dès la première image et l'animation ne se voit plus.
       child: AnimatedBuilder(
         animation: reveal,
-        child: FrostedSurface(child: content),
+        child: FrostedSurface(
+            plain: PlainGround.of(context), child: content),
         builder: (context, child) => UnrollReveal(
             factor: reveal.value.clamp(0.0, 1.0),
             anchorY: anchor.center.dy,

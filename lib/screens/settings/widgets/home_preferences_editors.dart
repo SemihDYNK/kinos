@@ -37,6 +37,7 @@ class LibraryOrderEditor extends ConsumerWidget {
 
     return KinosWindow(
       title: l10n.libraryOrderTitle,
+      scrolls: true,
       kind: l10n.libraryOrderDescription,
       actions: [
         OutlinedButton(

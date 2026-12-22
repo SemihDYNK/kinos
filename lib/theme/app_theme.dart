@@ -373,6 +373,10 @@ abstract final class AppGlass {
   /// Voile sombre d'un panneau, pour le détacher de la page.
   static const panelVeil = Color(0x38141416);
 
+  /// Sur une page noire et sans image, un voile clair : le panneau s'en
+  /// détache.
+  static const plainVeil = Color(0x523A3A3F);
+
   static const border = Color(0x33FFFFFF);
   static const episodeTargetWidth = 260.0;
 }

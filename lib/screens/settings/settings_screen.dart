@@ -13,6 +13,7 @@ import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
+import 'package:kinos/widgets/shared/frosted_surface.dart';
 
 /// Les réglages : la liste des pages à gauche avec sa recherche, la page à
 /// côté. En fenêtre étroite, la liste tient dans un bouton.
@@ -80,7 +81,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               SettingsResults(hits, onOpen: (hit) => _openHit(tabs, hit)),
           ]);
 
-          return ColoredBox(
+          return PlainGround(
+              child: ColoredBox(
             color: AppColors.background,
             child: Padding(
               padding: EdgeInsetsDirectional.only(
@@ -125,7 +127,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                     ]),
             ),
-          );
+          ));
         },
       );
 }
@@ -164,7 +166,7 @@ class _Navigation extends ConsumerWidget {
                 Padding(
                   padding: EdgeInsets.fromLTRB(
                       AppSpacing.lg,
-                      index == 0 ? 0 : AppSpacing.md,
+                      index == 0 ? AppSpacing.xs : AppSpacing.md,
                       AppSpacing.lg,
                       AppSpacing.xxs),
                   child: page.group.isEmpty
