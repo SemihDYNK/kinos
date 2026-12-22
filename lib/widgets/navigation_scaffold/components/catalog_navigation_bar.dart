@@ -25,9 +25,9 @@ import 'package:kinos/util/kinos_image.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
 import 'package:kinos/widgets/shared/scroll_glass.dart';
 
-/// Le verre de la barre, pour les tests.
+/// L'ombre de la barre défilée, pour les tests.
 @visibleForTesting
-const topGlassKey = ValueKey('top-glass');
+const topShadeKey = ValueKey('top-shade');
 
 final _capsuleKey = GlobalKey(debugLabel: 'CatalogCapsule');
 
@@ -42,7 +42,7 @@ class CatalogNavigationBar extends ConsumerStatefulWidget {
 
 class _CatalogNavigationBarState extends ConsumerState<CatalogNavigationBar> {
   /// Les pages défilées, par route et par onglet : en y revenant, la barre
-  /// retrouve tout de suite son verre.
+  /// retrouve tout de suite son ombre.
   final _scrolled = <(String, CatalogScope)>{};
 
   /// Celles dont l'image n'est plus à l'écran : la lueur devient neutre.
@@ -110,7 +110,8 @@ class _CatalogNavigationBarState extends ConsumerState<CatalogNavigationBar> {
     }
     final scope = ref.watch(catalogScopeProvider);
     _page = (route, scope);
-    // En haut de page, ni verre ni fond : la barre se lit sur la page même.
+    // Jamais de verre ni de forme : la barre se lit sur la page même, que
+    // l'ombre du haut assombrit davantage une fois défilée.
     final scrolled = _scrolled.contains(_page);
     final veil = veilStrength(
         // Le bandeau des statistiques n'a pas de palette.
@@ -120,8 +121,10 @@ class _CatalogNavigationBarState extends ConsumerState<CatalogNavigationBar> {
         ground: AppNavigation.topInkGround,
         atInk: AppNavigation.topVeilAtInk,
         max: AppNavigation.topVeil);
-    _tell(scrolled: _past.contains(_page), veil: scrolled ? 0 : veil);
-    final glass = scrolled || _searching;
+    final shaded = scrolled || _searching;
+    _tell(
+        scrolled: _past.contains(_page),
+        veil: shaded ? AppNavigation.topShade : veil);
     final configured = ref.watch(userProvider
         .select((user) => user?.seerrCredentials?.isConfigured ?? false));
     void select(CatalogScope value) {
@@ -193,111 +196,112 @@ class _CatalogNavigationBarState extends ConsumerState<CatalogNavigationBar> {
                 ceiling: AppNavigation.topGlowCeiling))));
     return Stack(fit: StackFit.passthrough, children: [
       ServerPassageView(child: page),
-      Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: AppNavigation.topVeilExtent,
-          child: AnimatedOpacity(
-              opacity: scrolled ? 0 : 1,
-              duration: AppMotion.enabled(context)
-                  ? AppDurations.scrollGlass
-                  : Duration.zero,
-              child:
-                  NavigationVeil(from: Alignment.topCenter, strength: veil))),
+      for (final (key, on, extent, strength) in [
+        (null, !shaded, AppNavigation.topVeilExtent, veil),
+        (
+          topShadeKey,
+          shaded,
+          AppNavigation.topShadeExtent,
+          AppNavigation.topShade
+        ),
+      ])
+        Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: extent,
+            child: AnimatedOpacity(
+                key: key,
+                opacity: on ? 1 : 0,
+                duration: AppMotion.enabled(context)
+                    ? AppDurations.scrollGlass
+                    : Duration.zero,
+                child: NavigationVeil(
+                    from: Alignment.topCenter, strength: strength))),
       PositionedDirectional(
           end: AppSpacing.screenPadding,
           top: top,
-          child: ProfileBubble(glass: glass)),
+          child: const ProfileBubble()),
       PositionedDirectional(
         start: start,
         end: end,
         top: top,
         child: Align(
             alignment: AlignmentDirectional.topStart,
-            child: Stack(key: _capsuleKey, clipBehavior: Clip.none, children: [
-              Positioned.fill(
-                  child: ScrollGlass(
-                      key: topGlassKey,
-                      visible: glass,
-                      borderRadius: AppTopNavigation.capsuleBorder,
-                      child: const SizedBox.expand())),
-              Material(
-                  type: MaterialType.transparency,
-                  // Même retrait partout : la pastille de l'onglet actif suit
-                  // la courbe de la capsule.
-                  child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.xxs),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Flexible(
-                            child: GlowRoom(
-                                child: SingleChildScrollView(
-                                    clipBehavior: Clip.none,
-                                    scrollDirection: Axis.horizontal,
-                                    child: GlassTabs(
-                                        glow: glow,
-                                        activeIndex: route ==
-                                                DashboardRoute.name
-                                            ? scope == allCatalog
-                                                ? 0
-                                                : scope.libraryId == null &&
-                                                        scope.kind ==
-                                                            BaseItemKind.movie
-                                                    ? 1
-                                                    : scope.libraryId == null &&
-                                                            scope.kind ==
-                                                                BaseItemKind
-                                                                    .series
-                                                        ? 2
-                                                        : null
-                                            : configured &&
-                                                    route ==
-                                                        SeerrSearchRoute.name
-                                                ? 3
-                                                : null,
-                                        children: [
+            child: Material(
+                key: _capsuleKey,
+                type: MaterialType.transparency,
+                // Même retrait partout : la pastille de l'onglet actif suit
+                // la courbe de la capsule.
+                child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.xxs),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Flexible(
+                          child: GlowRoom(
+                              child: SingleChildScrollView(
+                                  clipBehavior: Clip.none,
+                                  scrollDirection: Axis.horizontal,
+                                  child: GlassTabs(
+                                      glow: glow,
+                                      activeIndex: route == DashboardRoute.name
+                                          ? scope == allCatalog
+                                              ? 0
+                                              : scope.libraryId == null &&
+                                                      scope.kind ==
+                                                          BaseItemKind.movie
+                                                  ? 1
+                                                  : scope.libraryId == null &&
+                                                          scope.kind ==
+                                                              BaseItemKind
+                                                                  .series
+                                                      ? 2
+                                                      : null
+                                          : configured &&
+                                                  route == SeerrSearchRoute.name
+                                              ? 3
+                                              : null,
+                                      children: [
+                                        tab(
+                                            'À la une',
+                                            route == DashboardRoute.name &&
+                                                scope == allCatalog,
+                                            () => select(allCatalog)),
+                                        tab(
+                                            'Films',
+                                            route == DashboardRoute.name &&
+                                                scope.kind ==
+                                                    BaseItemKind.movie &&
+                                                scope.libraryId == null,
+                                            () => select((
+                                                  kind: BaseItemKind.movie,
+                                                  libraryId: null
+                                                ))),
+                                        tab(
+                                            'Séries',
+                                            route == DashboardRoute.name &&
+                                                scope.kind ==
+                                                    BaseItemKind.series &&
+                                                scope.libraryId == null,
+                                            () => select((
+                                                  kind: BaseItemKind.series,
+                                                  libraryId: null
+                                                ))),
+                                        if (configured)
                                           tab(
-                                              'À la une',
-                                              route == DashboardRoute.name &&
-                                                  scope == allCatalog,
-                                              () => select(allCatalog)),
-                                          tab(
-                                              'Films',
-                                              route == DashboardRoute.name &&
-                                                  scope.kind ==
-                                                      BaseItemKind.movie &&
-                                                  scope.libraryId == null,
-                                              () => select((
-                                                    kind: BaseItemKind.movie,
-                                                    libraryId: null
-                                                  ))),
-                                          tab(
-                                              'Séries',
-                                              route == DashboardRoute.name &&
-                                                  scope.kind ==
-                                                      BaseItemKind.series &&
-                                                  scope.libraryId == null,
-                                              () => select((
-                                                    kind: BaseItemKind.series,
-                                                    libraryId: null
-                                                  ))),
-                                          if (configured)
-                                            tab(
-                                                'Découvrir',
-                                                route == SeerrSearchRoute.name,
-                                                () => context.router.navigate(
-                                                    SeerrSearchRoute(
-                                                        mode: SeerrSearchMode
-                                                            .search))),
-                                        ])))),
-                        const SizedBox(width: AppSpacing.xs),
-                        _CatalogSearchButton(
-                            pageContext: context,
-                            anchorKey: _capsuleKey,
-                            onActiveChanged: (active) =>
-                                setState(() => _searching = active)),
-                      ]))),
-            ])),
+                                              'Découvrir',
+                                              route == SeerrSearchRoute.name,
+                                              () => context.router.navigate(
+                                                  SeerrSearchRoute(
+                                                      mode: SeerrSearchMode
+                                                          .search))),
+                                      ])))),
+                      const SizedBox(width: AppSpacing.xs),
+                      _CatalogSearchButton(
+                          pageContext: context,
+                          anchorKey: _capsuleKey,
+                          onActiveChanged: (active) =>
+                              setState(() => _searching = active)),
+                    ])))),
       ),
     ]);
   }

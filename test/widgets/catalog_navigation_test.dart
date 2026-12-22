@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kinos/widgets/shared/glass_tabs.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart';
 import 'package:kinos/models/views_model.dart';
 import 'package:kinos/models/view_model.dart';
@@ -65,9 +66,10 @@ class CatalogRouter extends RootStackRouter {
 
 final searchButton = find.byIcon(Icons.search);
 
-/// Le verre de la capsule, pas celui de la bulle du profil.
-final capsuleGlass = find.descendant(
-    of: find.byKey(topGlassKey), matching: find.byType(BackdropFilter));
+/// Les onglets et la recherche, en un seul bloc.
+Rect barRect(WidgetTester tester) => tester
+    .getRect(find.byType(GlassTabs))
+    .expandToInclude(tester.getRect(searchButton));
 
 void main() {
   setUpAll(() {
@@ -270,7 +272,9 @@ void main() {
     await tester.pumpAndSettle();
     final message = tester.getRect(find.text('Aucun résultat'));
     expect(message.top, greaterThan(field.bottom));
-    final capsule = tester.getRect(find.byKey(topGlassKey));
+    final capsule = tester.getRect(find
+        .ancestor(of: find.byType(GlassTabs), matching: find.byType(Material))
+        .first);
     final popover = tester.getRect(find
         .ancestor(
             of: find.text('Aucun résultat'),
@@ -439,8 +443,7 @@ void main() {
   testWidgets('capsule fits its commands and labels share a centre line',
       (tester) async {
     await mount(tester);
-    final glass = tester.getRect(capsuleGlass);
-    expect(glass.width, lessThan(1200));
+    expect(barRect(tester).width, lessThan(1200));
     final baseline = tester.getCenter(find.text('Films')).dy;
     for (final label in ['À la une', 'Séries', 'Découvrir']) {
       expect(tester.getCenter(find.text(label)).dy, closeTo(baseline, 1));
@@ -474,8 +477,8 @@ void main() {
     }
   });
 
-  bool glassOn(WidgetTester tester) =>
-      tester.widget<BackdropFilter>(capsuleGlass).enabled;
+  bool shadeOn(WidgetTester tester) =>
+      tester.widget<AnimatedOpacity>(find.byKey(topShadeKey)).opacity == 1;
   // Une page qui défile, avec une rangée horizontale.
   Widget scrollable([Color color = Colors.black]) => ColoredBox(
       color: color,
@@ -490,26 +493,22 @@ void main() {
       ]));
   final page = find.byKey(const ValueKey('page'));
 
-  testWidgets('en haut de page, la barre n’a pas de verre ; défilée, si',
+  testWidgets('en haut de page, l’ombre est légère ; défilée, elle se renforce',
       (tester) async {
     await mount(tester, page: scrollable());
-    expect(glassOn(tester), isFalse);
+    expect(shadeOn(tester), isFalse);
     await tester.drag(
         find.byKey(const ValueKey('row')), const Offset(-600, 0));
     await tester.pumpAndSettle();
-    expect(glassOn(tester), isFalse, reason: 'une rangée ne compte pas');
+    expect(shadeOn(tester), isFalse, reason: 'une rangée ne compte pas');
     await tester.drag(page, const Offset(0, -300));
     await tester.pumpAndSettle();
-    expect(glassOn(tester), isTrue);
-    expect(
-        tester
-            .getRect(capsuleGlass)
-            .contains(tester.getCenter(searchButton)),
-        isTrue,
-        reason: 'un seul verre, recherche comprise');
+    expect(shadeOn(tester), isTrue);
+    expect(find.byType(BackdropFilter), findsNothing,
+        reason: 'une ombre, jamais de verre');
     await tester.drag(page, const Offset(0, 400));
     await tester.pumpAndSettle();
-    expect(glassOn(tester), isFalse);
+    expect(shadeOn(tester), isFalse);
   });
 
   testWidgets('chaque onglet retient s’il était défilé', (tester) async {
@@ -519,21 +518,21 @@ void main() {
     final scope = container.read(catalogScopeProvider.notifier);
     scope.state = (kind: BaseItemKind.movie, libraryId: null);
     await tester.pumpAndSettle();
-    expect(glassOn(tester), isFalse);
+    expect(shadeOn(tester), isFalse);
     scope.state = allCatalog;
     await tester.pumpAndSettle();
-    expect(glassOn(tester), isTrue);
+    expect(shadeOn(tester), isTrue);
   });
 
-  testWidgets('recherche ouverte en haut de page : verre présent',
+  testWidgets('recherche ouverte en haut de page : ombre renforcée',
       (tester) async {
     await mount(tester, page: scrollable());
     await tester.tap(searchButton);
     await tester.pumpAndSettle();
-    expect(glassOn(tester), isTrue);
+    expect(shadeOn(tester), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(glassOn(tester), isFalse);
+    expect(shadeOn(tester), isFalse);
   });
 
   for (final scrolled in [false, true]) {

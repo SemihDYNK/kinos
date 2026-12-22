@@ -173,7 +173,8 @@ abstract final class AppBrand {
 abstract final class AppNavigation {
   static const glassBorder = Color(0x33FFFFFF);
 
-  /// Au-delà de ce défilement, les commandes du haut se posent sur du verre.
+  /// Au-delà de ce défilement, l'ombre du haut se renforce, et le bouton
+  /// retour d'une fiche se pose sur du verre.
   static const scrollThreshold = 50.0;
 
   /// Part de la fenêtre défilée où l'image du bandeau n'est plus à l'écran.
@@ -186,6 +187,11 @@ abstract final class AppNavigation {
   /// connue, `veilStrength` n'en garde que ce qu'il faut.
   static const topVeil = .84;
   static const topVeilExtent = 220.0;
+
+  /// L'ombre du haut une fois la page défilée. Plus forte et plus courte :
+  /// un titre ou une affiche qui passe sous les onglets s'y éteint.
+  static const topShade = .94;
+  static const topShadeExtent = 170.0;
   static const sideVeil = .45;
   static const sideVeilExtent = 320.0;
   static const sideVeilFade = [.45, .8];
