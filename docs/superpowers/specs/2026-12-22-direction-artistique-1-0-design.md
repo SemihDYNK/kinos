@@ -235,6 +235,14 @@ séances », distribution. Une partie absente ne laisse pas de trou.
 
 La teinte des fiches (bridée ou vive) reste un réglage.
 
+### Studios et chaînes
+
+Ouverts depuis les noms d'une fiche, la recherche et les suivis. En bandeau,
+l'image du titre le plus connu ; sa teinte descend comme sur un genre. Le logo,
+en clair, tient lieu de titre, sur un voile de la teinte partant du coin bas
+gauche. Puis « Suivre », les sorties à venir, la bibliothèque et le catalogue.
+Sans Seerr, le nom d'un studio ouvre la bibliothèque filtrée sur lui.
+
 ## 7. Menus, confirmations et fenêtres
 
 ### Un seul panneau
