@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:kinos/util/localization_helper.dart';
 
 /// En-tête commun aux deux étapes de connexion : compteur, titre éditorial
@@ -61,6 +62,7 @@ class LoginSectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (KinosWindow.holds(context)) return WindowLabel(label);
     return Text(label, style: Theme.of(context).textTheme.labelMedium);
   }
 }
@@ -130,18 +132,21 @@ class LoginStatusBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final window = KinosWindow.holds(context);
     return Semantics(
       container: true,
       liveRegion: true,
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: AppRadii.controlBorder,
-          border: Border.all(
-            color: AppColors.border,
-            width: AppLoginLayout.statusBorder,
-          ),
+          color: window ? AppWindow.fill : AppColors.surface,
+          borderRadius: window ? AppPanel.rowRadius : AppRadii.controlBorder,
+          border: window
+              ? null
+              : Border.all(
+                  color: AppColors.border,
+                  width: AppLoginLayout.statusBorder,
+                ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,7 +176,9 @@ class LoginStatusBlock extends StatelessWidget {
                     Text(
                       description!,
                       style: textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: window
+                            ? AppWindow.secondary.color
+                            : AppColors.textSecondary,
                       ),
                     ),
                   ],

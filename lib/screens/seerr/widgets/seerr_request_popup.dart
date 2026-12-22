@@ -495,7 +495,7 @@ class _AutoApprove extends StatelessWidget {
             size: AppSpacing.md, color: AppColors.textSecondary),
         const SizedBox(width: AppSpacing.xs),
         Flexible(
-          child: Text(context.localized.seerrAutoApproveNotice,
+          child: Text('Approuvée aussitôt',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppWindow.secondary),

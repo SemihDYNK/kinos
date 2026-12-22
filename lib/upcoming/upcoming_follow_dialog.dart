@@ -198,7 +198,7 @@ class _Row extends StatelessWidget {
                         style: text.bodyMedium),
                     Text(kind,
                         style: text.bodySmall
-                            ?.copyWith(color: AppColors.textSecondary)),
+                            ?.copyWith(color: AppWindow.secondary.color)),
                   ]),
             ),
             Icon(

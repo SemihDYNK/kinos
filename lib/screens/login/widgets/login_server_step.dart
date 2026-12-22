@@ -404,7 +404,10 @@ class _LoginServerRowState extends State<LoginServerRow> {
                       const SizedBox(height: AppSpacing.xxs),
                       Text(
                         detail,
-                        style: textTheme.bodySmall,
+                        style: window
+                            ? textTheme.bodySmall
+                                ?.copyWith(color: AppWindow.secondary.color)
+                            : textTheme.bodySmall,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

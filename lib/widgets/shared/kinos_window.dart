@@ -130,11 +130,16 @@ class KinosWindow extends StatelessWidget {
                   ]),
                 ),
                 Flexible(
+                    // Une liste ajouterait en haut la marge de la barre de titre.
+                    child: MediaQuery.removePadding(
+                  context: context,
+                  removeTop: true,
+                  removeBottom: true,
                   child: scrolls
                       ? SingleChildScrollView(
                           padding: AppWindow.bodyPadding, child: child)
                       : child,
-                ),
+                )),
                 if (actions.isNotEmpty || leading != null)
                   Padding(
                     padding: AppWindow.footerPadding,
@@ -143,7 +148,7 @@ class KinosWindow extends StatelessWidget {
                         : Row(children: [
                             Expanded(child: leading!),
                             const SizedBox(width: AppSpacing.md),
-                            Flexible(flex: 2, child: buttons),
+                            Expanded(flex: 2, child: buttons),
                           ]),
                   ),
               ],

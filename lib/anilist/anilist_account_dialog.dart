@@ -147,6 +147,7 @@ class _AccountPanelState extends ConsumerState<AnilistAccountPanel> {
                         if (account == null || status == 'auth') ...[
                           const SizedBox(height: AppSpacing.md),
                           Text(l.anilistAuthInstructions),
+                          const SizedBox(height: AppSpacing.sm),
                           Align(
                               alignment: Alignment.centerLeft,
                               child: OutlinedButton.icon(
@@ -171,6 +172,7 @@ class _AccountPanelState extends ConsumerState<AnilistAccountPanel> {
                                       ? null
                                       : (_) => run(
                                           () => actions.connect(token.text)))),
+                          const SizedBox(height: AppSpacing.sm),
                           Align(
                               alignment: Alignment.centerLeft,
                               child: FilledButton(
