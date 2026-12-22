@@ -196,13 +196,14 @@ class _CatalogNavigationBarState extends ConsumerState<CatalogNavigationBar> {
                 ceiling: AppNavigation.topGlowCeiling))));
     return Stack(fit: StackFit.passthrough, children: [
       ServerPassageView(child: page),
-      for (final (key, on, extent, strength) in [
-        (null, !shaded, AppNavigation.topVeilExtent, veil),
+      for (final (key, on, extent, strength, curve) in [
+        (null, !shaded, AppNavigation.topVeilExtent, veil, AppMotion.veil),
         (
           topShadeKey,
           shaded,
           AppNavigation.topShadeExtent,
-          AppNavigation.topShade
+          AppNavigation.topShade,
+          AppMotion.topShade
         ),
       ])
         Positioned(
@@ -217,7 +218,9 @@ class _CatalogNavigationBarState extends ConsumerState<CatalogNavigationBar> {
                     ? AppDurations.scrollGlass
                     : Duration.zero,
                 child: NavigationVeil(
-                    from: Alignment.topCenter, strength: strength))),
+                    from: Alignment.topCenter,
+                    strength: strength,
+                    curve: curve))),
       PositionedDirectional(
           end: AppSpacing.screenPadding,
           top: top,

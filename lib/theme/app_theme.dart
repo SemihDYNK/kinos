@@ -188,10 +188,11 @@ abstract final class AppNavigation {
   static const topVeil = .84;
   static const topVeilExtent = 220.0;
 
-  /// L'ombre du haut une fois la page défilée. Plus forte et plus courte :
-  /// un titre ou une affiche qui passe sous les onglets s'y éteint.
-  static const topShade = .94;
-  static const topShadeExtent = 170.0;
+  /// L'ombre du haut une fois la page défilée. Pleine jusque sous le texte des
+  /// onglets ([AppMotion.topShade]) : un titre qui passe dessous s'y éteint, au
+  /// lieu de se mélanger à eux. Puis elle s'efface en douceur.
+  static const topShade = .97;
+  static const topShadeExtent = 200.0;
   static const sideVeil = .45;
   static const sideVeilExtent = 320.0;
   static const sideVeilFade = [.45, .8];
@@ -1985,6 +1986,9 @@ abstract final class AppDurations {
 abstract final class AppMotion {
   /// La descente d'un voile de navigation : pleine sous l'encre, puis éteinte.
   static const veil = Curves.easeInOutCubic;
+
+  /// L'ombre du haut défilée : tenue sous les onglets, puis éteinte.
+  static const topShade = Interval(.3, 1, curve: Curves.easeInOutSine);
 
   /// Celui de gauche s'étale davantage : plus raide, il dessinait une bande.
   static const sideVeil = Curves.easeInOutSine;

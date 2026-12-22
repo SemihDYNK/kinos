@@ -566,6 +566,8 @@ void main() {
         final contrast = (ink.computeLuminance() + .05) /
             (under.computeLuminance() + .05);
         expect(contrast, greaterThanOrEqualTo(4.5), reason: '$label $under');
+        // Défilée, même un titre blanc ne transparaît plus sous l'onglet.
+        if (scrolled) expect(contrast, greaterThan(14), reason: '$label $under');
       }
     });
   }
