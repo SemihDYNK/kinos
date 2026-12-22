@@ -1076,6 +1076,10 @@ Conception : `docs/superpowers/specs/2026-12-21-plex-design.md`.
   pages de 200 + concurrence 4 → ~28-29 s (plancher réseau mesuré, pas un
   goulot côté app). Réglage retenu dans
   `recommendation_providers.dart:110-112`.
+- **Fréquence d'affichage sous Linux** : Flutter 3.47 y est bloqué à 60 images
+  par seconde quel que soit l'écran (`vsync_waiter_fallback.cc`, aucun
+  `vsync_callback` dans la version GTK). Windows suit l'écran. La molette
+  glisse (`smooth_wheel.dart`) au lieu de sauter d'un cran à l'autre.
 - **Calcul de notation lui-même** (hors réseau) : de l'ordre de la
   dizaine de millisecondes, négligeable face au réseau mais sensible pour la
   fluidité. Depuis le 22 décembre, candidats, traits et goûts se calculent une

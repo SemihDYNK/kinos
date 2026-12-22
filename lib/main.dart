@@ -28,6 +28,7 @@ import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/themes_data.dart';
 import 'package:kinos/widgets/media_query_scaler.dart';
 import 'package:kinos/widgets/pip_lifecycle_controller.dart';
+import 'package:kinos/widgets/shared/smooth_wheel.dart';
 
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -88,7 +89,7 @@ class _KinosApp extends ConsumerWidget {
     final mouseDrag = ref.watch(clientSettingsProvider.select((value) => value.mouseDragSupport));
     final language = ref.watch(clientSettingsProvider
         .select((value) => value.selectedLocale ?? WidgetsBinding.instance.platformDispatcher.locale));
-    final scrollBehaviour = const MaterialScrollBehavior();
+    final scrollBehaviour = const SmoothScrollBehavior();
     final theme = ref.watch(appThemeProvider);
 
     // Thème sombre unique (lib/theme/app_theme.dart) : pas de variante claire,
