@@ -562,7 +562,7 @@ class _Choice extends StatelessWidget {
   final bool inRange;
   final bool center;
 
-  /// Une case du calendrier : sans contour au repos.
+  /// Une case du calendrier : sans fond au repos.
   final bool compact;
   final bool autofocus;
 
@@ -571,14 +571,14 @@ class _Choice extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final enabled = onTap != null;
     return FocusRing(
-      borderRadius: AppRadii.controlBorder,
+      borderRadius: AppMaterial.pill,
       autofocus: autofocus,
       onActivate: onTap,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
           canRequestFocus: false,
-          borderRadius: AppRadii.controlBorder,
+          borderRadius: AppMaterial.pill,
           hoverColor: AppDetailLayout.popoverHighlight,
           onTap: onTap,
           child: AnimatedContainer(
@@ -588,19 +588,16 @@ class _Choice extends StatelessWidget {
             padding: compact || center
                 ? EdgeInsets.zero
                 : const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+                    horizontal: AppSpacing.md, vertical: AppSpacing.xs),
             decoration: BoxDecoration(
-              borderRadius: AppRadii.controlBorder,
+              borderRadius: AppMaterial.pill,
               color: selected
                   ? AppColors.textPrimary
                   : inRange
                       ? AppDetailLayout.popoverHighlight
-                      : Colors.transparent,
-              border: compact
-                  ? null
-                  : Border.all(
-                      color:
-                          selected ? AppColors.textPrimary : AppMaterial.edge),
+                      : compact || center
+                          ? Colors.transparent
+                          : AppPanel.rowHover,
             ),
             child: Text(label,
                 style: text.bodyMedium?.copyWith(

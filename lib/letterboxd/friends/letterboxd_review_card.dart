@@ -342,7 +342,8 @@ class _ReviewPageState extends ConsumerState<_ReviewPage> {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              Text(widget.position, style: secondary),
+              if (widget.onPrevious != null || widget.onNext != null)
+                Text(widget.position, style: secondary),
             ]),
             const SizedBox(height: AppSpacing.md),
             Flexible(
@@ -359,15 +360,18 @@ class _ReviewPageState extends ConsumerState<_ReviewPage> {
             ),
             const SizedBox(height: AppSpacing.md),
             Row(children: [
-              _CardButton(
-                  icon: Icons.chevron_left_rounded,
-                  tooltip: 'Critique précédente',
-                  onActivate: widget.onPrevious),
-              const SizedBox(width: AppSpacing.xxs),
-              _CardButton(
-                  icon: Icons.chevron_right_rounded,
-                  tooltip: 'Critique suivante',
-                  onActivate: widget.onNext),
+              // Une seule critique : rien à parcourir.
+              if (widget.onPrevious != null || widget.onNext != null) ...[
+                _CardButton(
+                    icon: Icons.chevron_left_rounded,
+                    tooltip: 'Critique précédente',
+                    onActivate: widget.onPrevious),
+                const SizedBox(width: AppSpacing.xxs),
+                _CardButton(
+                    icon: Icons.chevron_right_rounded,
+                    tooltip: 'Critique suivante',
+                    onActivate: widget.onNext),
+              ],
               const Spacer(),
               _CardButton(
                   icon: Icons.open_in_new_rounded,

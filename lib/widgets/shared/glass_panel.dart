@@ -761,6 +761,11 @@ class _PanelMenuItemState<T> extends PopupMenuItemState<T, PanelMenuItem<T>> {
     final panel = GlassPanel.maybeOf(context);
     final action = widget.onTap;
     if (panel != null && widget.opensPage && action != null) {
+      // Au retour, le focus retombe sur cette ligne, même après un clic.
+      Focus.maybeOf(context, createDependency: false)
+          ?.traversalDescendants
+          .firstOrNull
+          ?.requestFocus();
       unawaited(panel.runOpening(action));
       return;
     }
