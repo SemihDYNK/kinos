@@ -32,6 +32,7 @@ import 'package:kinos/widgets/shared/frosted_surface.dart';
 
 import '../viewing_log.dart';
 import '../viewing_stats.dart' show StatsPeriod;
+import 'awards.dart';
 import 'history_model.dart';
 import 'history_providers.dart';
 import 'history_share.dart';
@@ -200,6 +201,17 @@ _SeanceFacts _watchSeanceFacts(WidgetRef ref, Seance seance,
   final end = ends?.endOf(event.season, event.episode);
   final isFinale = ends != null && end != null && ends.isFinale(end);
   final isSeasonEnd = ends != null && end != null && !isFinale;
+  // Un film : ses prix ; une fin de saison : les Emmy de cette saison ; une
+  // fin de série : ceux de toutes.
+  final awards = event.isMovie
+      ? filmAwards(
+          titles: {event.title, item?.originalTitle, item?.name}.nonNulls,
+          year: event.year)
+      : [
+          if (end != null)
+            for (final a in ends!.awards)
+              if (isFinale || a.season == end.season) a
+        ];
   final special = pickSpecial([
     if (isFinale) (SeanceSpecial.seriesFinale, '${ends.seasons} saisons'),
     if (isSeasonEnd)
@@ -208,7 +220,7 @@ _SeanceFacts _watchSeanceFacts(WidgetRef ref, Seance seance,
       specialOf(event, release: film?.release, year: event.year)
     else
       classicOf(event, release: film?.release, year: event.year),
-    oscarOf(event, original: item?.originalTitle),
+    prizeOf(awards),
   ]);
   // Le ticket de fin de série porte la note de la série entière : un
   // épisode n'a pas de note à lui.
@@ -223,6 +235,8 @@ _SeanceFacts _watchSeanceFacts(WidgetRef ref, Seance seance,
       specialDetail: special?.$2,
       release: film?.release,
       runtimeMinutes: film?.runtime,
+      prizes: {for (final a in awards) a.prize}.toList(),
+      awards: awardLine(awards),
       clearSpecial: special == null);
   return _SeanceFacts(
       settled: settled,
@@ -416,7 +430,8 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
             totalEpisodes: ends.episodes,
             span: ends.span,
             studios: ends.studios,
-            cast: ends.cast),
+            cast: ends.cast,
+            awarded: ends.awards.map((a) => a.season).nonNulls.toSet()),
         _ => null,
       });
 }

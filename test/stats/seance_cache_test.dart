@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kinos/models/syncing/database_item.dart';
 import 'package:kinos/providers/database_provider.dart';
+import 'package:kinos/stats/history/awards.dart';
 import 'package:kinos/stats/history/history_model.dart';
 import 'package:kinos/stats/history/seance_cache.dart';
 import 'package:kinos/stats/viewing_log.dart';
@@ -36,6 +37,7 @@ void main() {
           fingerprint: print,
           venue: SeanceVenue.cinema,
           special: SeanceSpecial.preview,
+          prizes: const [SeancePrize.palme, SeancePrize.cesar],
           detail: '2 jours avant la sortie',
           release: DateTime(2026, 1, 3),
           runtime: 155,
@@ -46,6 +48,7 @@ void main() {
     final seance = read.apply(_seance(), chosen: null, onPlex: false);
     expect(seance.venue, SeanceVenue.cinema);
     expect(seance.special, SeanceSpecial.preview);
+    expect(seance.prizes, [SeancePrize.palme, SeancePrize.cesar]);
     expect(seance.runtimeMinutes, 155);
     // Fixé : jamais relu.
     expect(read.expired(DateTime(2030)), isFalse);

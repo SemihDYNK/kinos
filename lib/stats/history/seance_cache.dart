@@ -7,6 +7,7 @@ import 'package:kinos/letterboxd/letterboxd_providers.dart'
 import 'package:kinos/models/syncing/database_item.dart';
 import 'package:kinos/providers/database_provider.dart';
 
+import 'awards.dart';
 import 'history_model.dart';
 
 /// Après combien de temps un résultat qui peut encore changer (série en
@@ -21,6 +22,7 @@ class CachedSeance {
     required this.venue,
     required this.readAt,
     this.special,
+    this.prizes = const [],
     this.detail,
     this.release,
     this.runtime,
@@ -32,6 +34,7 @@ class CachedSeance {
   final String fingerprint;
   final SeanceVenue venue;
   final SeanceSpecial? special;
+  final List<SeancePrize> prizes;
   final String? detail;
   final DateTime? release;
   final int? runtime;
@@ -54,6 +57,7 @@ class CachedSeance {
           venue: chosen ?? venue,
           onPlex: onPlex,
           special: special,
+          prizes: prizes,
           specialDetail: detail,
           release: release,
           runtimeMinutes: runtime,
@@ -64,6 +68,7 @@ class CachedSeance {
         'v': venue.name,
         't': readAt.millisecondsSinceEpoch,
         if (special != null) 's': special!.name,
+        if (prizes.isNotEmpty) 'p': [for (final p in prizes) p.name],
         if (detail != null) 'd': detail,
         if (release != null) 'r': release!.millisecondsSinceEpoch,
         if (runtime != null) 'm': runtime,
@@ -82,6 +87,10 @@ class CachedSeance {
         venue: SeanceVenue.values.byName(json['v'] as String),
         readAt: date(json['t']),
         special: SeanceSpecial.values.asNameMap()[json['s']],
+        prizes: [
+          for (final name in json['p'] as List? ?? const [])
+            if (SeancePrize.values.asNameMap()[name] case final prize?) prize
+        ],
         detail: json['d'] as String?,
         release: json['r'] == null ? null : date(json['r']),
         runtime: json['m'] as int?,
@@ -110,7 +119,7 @@ String seanceFingerprint(Seance s,
 /// règles des matières demande de changer la version de la portée.
 class SeanceCacheStore {
   SeanceCacheStore(this.db, String profileScope)
-      : scope = '$profileScope:collection:v1';
+      : scope = '$profileScope:collection:v2';
   final AppDatabase db;
   final String scope;
 

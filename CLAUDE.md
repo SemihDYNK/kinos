@@ -280,6 +280,16 @@ platine est écarté. Les effets qui suivent la souris sont figés à l'export
 (l'or reste uni). Le verre de chaque ticket reflète les couleurs de
 l'affiche, là où elles s'y trouvent — comme les fiches.
 
+Prix (validé le 22 décembre, maquette `kinos-ticket-prix-maquette.html`) :
+Oscar, Palme d'or et César du meilleur film ont chacun leur tranche (or, cristal
+aux couleurs du film, bronze froissé), dans cet ordre si le film en a plusieurs ;
+la ligne gravée les cite tous. Un Emmy (série dramatique, comédie, mini-série) se
+pose sur la fin de saison primée ou la fin de série, sans changer leur matière :
+le rond de la saison est plein, en or. À 5/5 seulement, le prix se dessine dans
+le grain (`PrizeGrain`), à peine visible, plus net sous la souris. Listes
+embarquées (`award_lists.dart`, `season_lists.dart`) : à compléter après chaque
+cérémonie, avec la version de `SeanceCacheStore`.
+
 Fins de saison (étude du 20 décembre, carte à poinçons) : le dernier épisode
 vu de chaque saison finie a son ticket, l'affiche de la saison en plein cadre
 et un rond par saison, percé jusqu'à celle-ci ; au dernier épisode d'une

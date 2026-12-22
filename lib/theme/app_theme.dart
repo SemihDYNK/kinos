@@ -1521,6 +1521,68 @@ abstract final class AppHistoryLayout {
   static const punch = 20.0;
   static const seasonGap = 2.0;
   static const giltWidth = 3.0;
+
+  /// Le prix dessiné dans le grain du 5/5 : sa force au repos, ce que la
+  /// souris y ajoute autour d'elle, l'ombre qui le détache d'une image
+  /// claire ; la part des points posés, leur taille, la finesse de l'image et
+  /// combien on en garde.
+  static const prizeForce = .42;
+  static const prizeLit = .48;
+  static const prizeLitRadius = .52;
+  static const prizeShade = .28;
+  static const prizeShift = .8;
+  static const prizeFill = .85;
+  static const prizeGrainWidth = .9;
+  static const prizeDensity = 2.0;
+  static const prizeImages = 12;
+
+  /// Les encres du dessin, plus claires que le métal d'un texte.
+  static const prizeGold = [
+    Color(0xFFD9A646),
+    Color(0xFFECC474),
+    Color(0xFFFFF6D6),
+    Color(0xFFECC474),
+    Color(0xFFD9A646),
+  ];
+  static const prizeBronze = [
+    Color(0xFFC98A5C),
+    Color(0xFFE0A878),
+    Color(0xFFFFE3C8),
+    Color(0xFFE0A878),
+    Color(0xFFC98A5C),
+  ];
+
+  /// La tranche de cristal de la Palme d'or, aux couleurs du film.
+  static const crystalWidth = 6.5;
+  static const crystalGrey = .08;
+  static const crystalVivid = 1.6;
+  static const crystalSaturationMin = .5;
+  static const crystalSaturationMax = .85;
+  static const crystalLightnessMin = .58;
+  static const crystalLightnessMax = .72;
+
+  /// La tranche de bronze du César, et l'encre de ses textes.
+  static const bronzeWidth = 4.8;
+  static const bronzeStrip = 4.0;
+  static const bronzeEdge = Color(0xFFB8764C);
+  static const bronze = [
+    Color(0xFF7A4A2E),
+    Color(0xFFC07C50),
+    Color(0xFFF3CDA6),
+    Color(0xFFC98658),
+    Color(0xFF7A4A2E),
+  ];
+  static const bronzeFlat = [
+    Color(0xFFA5673F),
+    Color(0xFFC98658),
+    Color(0xFFEBC09A),
+    Color(0xFFC98658),
+    Color(0xFFA5673F),
+  ];
+
+  /// Le reflet qui court sur ces tranches.
+  static const edgeSheen = .5;
+  static const edgeSheenReach = .7;
   static const roundSize = 30.0;
 
   /// L'icône du bouton « Relire Letterboxd » de l'historique.
@@ -1558,6 +1620,7 @@ abstract final class AppHistoryLayout {
   static const quoteFootLogo = .17;
   static const quoteFootOscar = .09;
   static const quoteFootSeasons = .26;
+  static const quoteFootAwarded = .3;
   static const quoteFootPrint = .16;
   static const flipIcon = 15.0;
   static const flipInset = 8.0;

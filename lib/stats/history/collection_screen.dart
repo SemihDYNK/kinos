@@ -18,6 +18,7 @@ import 'package:kinos/widgets/shared/scroll_pinned_back_button.dart';
 
 import 'package:kinos/ratings/kinos_ratings.dart';
 import '../stats_screen.dart' show statsItemsProvider, viewingEventsProvider;
+import 'awards.dart';
 import 'collection_pile.dart';
 import 'seance_cache.dart';
 import 'history_model.dart';
@@ -56,8 +57,9 @@ enum CollectionWhere {
 }
 
 /// La matière d'un ticket, en filtre : une des séances spéciales, le 5/5
-/// (un modificateur, pas une matière), ou aucune.
-enum CollectionMaterial { all, special, five, plain }
+/// (un modificateur, pas une matière), ou aucune. Un prix réunit tous ses
+/// lauréats, même ceux dont une matière plus rare l'emporte.
+enum CollectionMaterial { all, special, prize, five, plain }
 
 /// Le rang de rareté d'une séance : la matière la plus rare d'abord (l'ordre
 /// de [SeanceSpecial]), le 5/5 devant les autres à matière égale.
@@ -131,6 +133,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
   var _material = CollectionMaterial.all;
   var _kind = HistoryFilter.all;
   SeanceSpecial? _special;
+  SeancePrize? _prize;
   int _year = 0;
 
   /// Les séances lues depuis l'ouverture ; les autres viennent du disque
@@ -245,6 +248,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
   bool _matchesMaterial(Seance s) => switch (_material) {
         CollectionMaterial.all => true,
         CollectionMaterial.special => s.special == _special,
+        CollectionMaterial.prize => s.prizes.contains(_prize),
         CollectionMaterial.five => s.rating == 10,
         CollectionMaterial.plain => s.special == null,
       };
@@ -351,6 +355,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                 seanceFingerprint(s, chosen: chosen[s.id], seerr: seerr),
             venue: read.seance.venue,
             special: read.seance.special,
+            prizes: read.seance.prizes,
             detail: read.seance.specialDetail,
             release: read.seance.release,
             runtime: read.seance.runtimeMinutes,
@@ -378,6 +383,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
 
     // Ce qui est là : les matières et les années présentes, avec leur compte.
     final counts = <SeanceSpecial, int>{};
+    final prizes = <SeancePrize, int>{};
     var fives = 0;
     var plain = 0;
     final years = <int>{};
@@ -387,6 +393,9 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
         counts[special] = (counts[special] ?? 0) + 1;
       } else {
         plain++;
+      }
+      for (final prize in s.prizes) {
+        prizes[prize] = (prizes[prize] ?? 0) + 1;
       }
       if (s.rating == 10) fives++;
       if (s.event.knowsYear) years.add(s.event.at.year);
@@ -645,13 +654,21 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
               chip('Tout', _material == CollectionMaterial.all,
                   () => _material = CollectionMaterial.all),
               for (final special in SeanceSpecial.values)
-                if ((counts[special] ?? 0) > 0)
+                if (!special.isPrize && (counts[special] ?? 0) > 0)
                   chip(
                       '${special.label} · ${counts[special]}',
                       _material == CollectionMaterial.special &&
                           _special == special, () {
                     _material = CollectionMaterial.special;
                     _special = special;
+                  }),
+              for (final prize in SeancePrize.values)
+                if ((prizes[prize] ?? 0) > 0)
+                  chip('${prize.label} · ${prizes[prize]}',
+                      _material == CollectionMaterial.prize && _prize == prize,
+                      () {
+                    _material = CollectionMaterial.prize;
+                    _prize = prize;
                   }),
               if (fives > 0)
                 chip('5/5 · $fives', _material == CollectionMaterial.five,

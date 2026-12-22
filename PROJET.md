@@ -73,6 +73,14 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
   depuis (`1c0d0942` / `35216f93`). `AGENTS.md` est une copie de
   `CLAUDE.md`.
 
+## À venir
+
+- **Prix sur les tickets** (`lib/stats/history/awards.dart`, `award_lists.dart`,
+  `award_paint.dart`) : Palme d'or, César et Emmy rejoignent l'Oscar ; dessin du
+  prix dans le grain à 5/5 ; ligne « Prix » au verso ; filtres par prix dans la
+  Collection, dont le cache est relu une fois (`collection:v2`). Neuf Palmes
+  manquantes (1972 à 1982) ajoutées à `palmeDor`, qui sert aussi « Du moment ».
+
 ## v1.0.0 : plusieurs serveurs par profil
 
 Un profil Kinos relie plusieurs serveurs Jellyfin, un seul ouvert à la fois.
