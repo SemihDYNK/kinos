@@ -51,10 +51,8 @@ void main() {
     expect(marked(batch(4)), 4);
     // Un long lot dépasse la minute : il reste un seul lot.
     expect(marked(batch(430)), 430);
-    // Un par un, toutes les dix minutes : trop vite pour des films d'une
-    // heure, mais pas toutes les vingt.
-    expect(marked(batch(10, every: 600)), 10);
-    expect(marked(batch(10, every: 1200)), 0);
+    // Parcourus en avance rapide, peut-être : leur date est vraie.
+    expect(marked(batch(10, every: 61)), 0);
   });
 
   test('les autres serveurs et les autres sources ne sont pas concernés', () {
