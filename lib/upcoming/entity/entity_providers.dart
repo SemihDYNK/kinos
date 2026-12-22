@@ -6,6 +6,7 @@ import 'package:kinos/letterboxd/letterboxd_import_controller.dart'
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/person_model.dart';
+import 'package:kinos/models/items/series_model.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -378,19 +379,94 @@ class EntityController extends StateNotifier<EntityState> {
   }
 }
 
-/// Identifiant TMDB d'une personne de Jellyfin, pour ouvrir sa page.
-final jellyfinPersonTmdbProvider =
-    FutureProvider.autoDispose.family<int?, String>((ref, personId) async {
-  final response = await ref
-      .read(jellyApiProvider)
-      .usersUserIdItemsItemIdGet(itemId: personId);
-  final person = response.body;
-  if (person is! PersonModel) return null;
-  final ids = person.providerIds ?? const <String, dynamic>{};
-  for (final MapEntry(:key, :value) in ids.entries) {
-    if (key.toLowerCase() == 'tmdb') return int.tryParse('$value');
+/// L'identifiant TMDB de [name] au générique d'un titre lu dans Seerr.
+int? personIn(Map<String, dynamic> details, String name) {
+  final wanted = name.trim().toLowerCase();
+  final credits = details['credits'];
+  for (final list in [
+    if (credits is Map) ...[credits['cast'], credits['crew']],
+    details['createdBy'],
+  ]) {
+    if (list is! List) continue;
+    for (final person in list.whereType<Map>()) {
+      final id = person['id'], label = person['name'];
+      if (id is int &&
+          label is String &&
+          label.trim().toLowerCase() == wanted) {
+        return id;
+      }
+    }
   }
   return null;
+}
+
+/// Identifiant TMDB d'une personne du serveur, pour ouvrir sa page. Plex ne
+/// le donne jamais, Jellyfin pas toujours : il se lit alors dans Seerr, au
+/// générique de ses titres (sans homonyme possible), puis par son nom.
+final personTmdbProvider = FutureProvider.autoDispose
+    .family<int?, ({String id, String name})>((ref, key) async {
+  final api = ref.read(jellyApiProvider);
+  final newClient = ref.read(entityClientProvider);
+  var name = key.name;
+  try {
+    final person = (await api.usersUserIdItemsItemIdGet(itemId: key.id)).body;
+    if (person is PersonModel) {
+      if (person.name.isNotEmpty) name = person.name;
+      for (final MapEntry(:key, :value)
+          in (person.providerIds ?? const <String, dynamic>{}).entries) {
+        if (key.toLowerCase() != 'tmdb') continue;
+        if (int.tryParse('$value') case final id?) return id;
+      }
+    }
+  } catch (_) {
+    // Le nom suffit pour chercher dans Seerr.
+  }
+  if (name.trim().isEmpty) return null;
+  final client = newClient();
+  if (client == null) return null;
+
+  Future<int?> search() async {
+    try {
+      final titles = await api.itemsGet(
+          personIds: [key.id],
+          recursive: true,
+          limit: 3,
+          fields: [ItemFields.providerids],
+          includeItemTypes: [BaseItemKind.movie, BaseItemKind.series]);
+      for (final item in (titles.body?.items ?? const []).take(3)) {
+        final id = int.tryParse(item.overview.tmdbId ?? '');
+        if (id == null) continue;
+        try {
+          final details =
+              await client.get('${item is SeriesModel ? 'tv' : 'movie'}/$id');
+          if (personIn(details, name) case final found?) return found;
+        } on DiscoveryUnavailable {
+          // Titre inconnu de Seerr : le suivant.
+        }
+      }
+    } catch (_) {
+      // Filmographie illisible : le nom.
+    }
+    final found = await client.get('search',
+        query: {'query': Uri.encodeComponent(name.trim()), 'page': '1'});
+    final people = found['results'];
+    return people is! List
+        ? null
+        : personIn({
+            'createdBy': [
+              for (final p in people)
+                if (p is Map && p['mediaType'] == 'person') p
+            ]
+          }, name);
+  }
+
+  try {
+    return await search().timeout(const Duration(seconds: 10));
+  } catch (_) {
+    return null;
+  } finally {
+    client.close();
+  }
 });
 
 /// Ce que Jellyfin range sous un studio ou une chaîne (même nom que dans

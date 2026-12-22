@@ -23,6 +23,7 @@ import '../upcoming_screen.dart' show openUpcoming, upcomingTile;
 import '../upcoming_strings.dart';
 import 'entity_models.dart';
 import 'entity_providers.dart';
+import 'title_in_library.dart';
 
 /// La teinte d'un studio ou d'une chaîne, prise dans l'image du bandeau.
 final _entityTintProvider = FutureProvider.autoDispose.family<Color, String>(
@@ -186,15 +187,22 @@ class _EntityScreenState extends ConsumerState<EntityScreen> {
         if ((item is SeriesModel) == (_kind == UpcomingFollowKind.network))
           if (item.overview.tmdbId case final id?) id
     };
+    // L'index du serveur ouvert fait foi ; Seerr répond tant qu'il se charge,
+    // ou pour un titre trop récent pour y être.
+    final indexed = ref.watch(libraryByTmdbProvider);
+    final seerrIds = ref.watch(seerrIdsAreLocalProvider);
+    bool inLibrary(EntityTitle t) =>
+        indexed.containsKey((movie: t.isMovie, id: t.id)) ||
+        (seerrIds && (indexed.isEmpty ? t.inLibrary : t.jellyfinId != null));
     final library = jellyfin != null
         ? const <EntityTitle>[]
         : [
             for (final t in released)
-              if (t.inLibrary) t
+              if (inLibrary(t)) t
           ];
     final rest = [
       for (final t in released)
-        if (!t.inLibrary && !owned.contains('${t.id}')) t
+        if (!inLibrary(t) && !owned.contains('${t.id}')) t
     ];
 
     Widget heading(String title, [String? detail]) => SliverPadding(
