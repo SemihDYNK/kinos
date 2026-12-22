@@ -1403,6 +1403,11 @@ abstract final class AppHistoryLayout {
 
   /// L'assombrissement de la grille floutée sous une pile dépliée.
   static const pileScrim = .55;
+
+  /// La pile de la Collection : chaque ticket derrière monte de [deckLift]
+  /// et rétrécit de [deckShrink].
+  static const deckLift = 9.0;
+  static const deckShrink = .055;
   static const pileGap = 16.0;
   static const pileCount = 28.0;
   static const thumbHeight = 72.0;

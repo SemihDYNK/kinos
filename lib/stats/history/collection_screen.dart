@@ -743,8 +743,9 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
   }
 }
 
-/// La pile d'une saison : deux tickets dépassent derrière celui de devant,
-/// qui porte le nombre d'épisodes.
+/// La pile d'une saison : les tranches de deux tickets dépassent au-dessus
+/// de celui de devant, qui porte le nombre d'épisodes. Rien ne sort de la
+/// case sur les côtés, ni ne se voit dans les encoches.
 class _PileCell extends StatelessWidget {
   const _PileCell(
       {required this.count, required this.behind, required this.child});
@@ -757,20 +758,34 @@ class _PileCell extends StatelessWidget {
       Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
         // Le plus loin d'abord.
         for (var i = behind.length; i > 0; i--)
-          Transform.translate(
-            offset: Offset(AppHistoryLayout.pilePeek * i / 2,
-                -AppHistoryLayout.pileLift * i),
-            child: Transform.rotate(
-              angle: AppHistoryLayout.pileTilt * i,
-              alignment: Alignment.bottomCenter,
-              child: ExcludeFocus(
-                  child: ExcludeSemantics(
-                      child: IgnorePointer(child: behind[i - 1]))),
+          ClipRect(
+            clipper: const _AboveFront(),
+            child: Transform.translate(
+              offset: Offset(0, -AppHistoryLayout.deckLift * i),
+              child: Transform.scale(
+                scale: 1 - AppHistoryLayout.deckShrink * i,
+                alignment: Alignment.topCenter,
+                child: ExcludeFocus(
+                    child: ExcludeSemantics(
+                        child: IgnorePointer(child: behind[i - 1]))),
+              ),
             ),
           ),
         child,
         _Badge('$count épisodes'),
       ]);
+}
+
+/// Ce qui dépasse au-dessus du ticket de devant (ses coins arrondis compris).
+class _AboveFront extends CustomClipper<Rect> {
+  const _AboveFront();
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(0, -size.height, size.width, AppHistoryLayout.radius);
+
+  @override
+  bool shouldReclip(_AboveFront old) => false;
 }
 
 /// Un mot dans le coin haut droit d'un ticket.

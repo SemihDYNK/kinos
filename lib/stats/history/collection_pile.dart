@@ -108,9 +108,8 @@ class PileSpreadState extends State<PileSpread>
           final shift = _scroll.hasClients ? _scroll.offset : 0.0;
           final home = widget.origin.shift(Offset(0, shift));
           // Dans la case, les tickets sont en pile.
-          Rect start(int i) => home.shift(Offset(
-              AppHistoryLayout.pilePeek * math.min(i, 2) / 2,
-              -AppHistoryLayout.pileLift * math.min(i, 2)));
+          Rect start(int i) => home
+              .shift(Offset(0, -AppHistoryLayout.deckLift * math.min(i, 2)));
           return Stack(children: [
             Positioned.fill(
               child: ClipRect(
@@ -159,13 +158,7 @@ class PileSpreadState extends State<PileSpread>
                         Positioned.fromRect(
                           key: ValueKey(i),
                           rect: Rect.lerp(start(i), target(i), t)!,
-                          child: Transform.rotate(
-                            angle: AppHistoryLayout.pileTilt *
-                                math.min(i, 2) *
-                                (1 - t),
-                            alignment: Alignment.bottomCenter,
-                            child: widget.itemBuilder(context, i),
-                          ),
+                          child: widget.itemBuilder(context, i),
                         ),
                     ]),
                   ),
