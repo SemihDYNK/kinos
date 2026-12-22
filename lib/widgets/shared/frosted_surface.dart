@@ -1,4 +1,3 @@
-import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart' as m;
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/glass_filter.dart';
