@@ -1,6 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinos/stats/follow_elsewhere.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/settings/home_row_model.dart';
@@ -42,6 +43,7 @@ class CatalogHomeScreen extends ConsumerWidget {
                     ? CollectionType.movies
                     : CollectionType.tvshows))
         .toList();
+    final followed = ref.watch(followedElsewhereProvider).valueOrNull;
     void browse() => context.router.push(LibrarySearchRoute(
         parentId: scope.libraryId == null ? null : [scope.libraryId!],
         recursive: true,
@@ -72,7 +74,11 @@ class CatalogHomeScreen extends ConsumerWidget {
                       child: SizedBox(height: AppTopNavigation.contentInset)),
                 HomeHeroSection(
                     heroItems: home.hero,
-                    resumeItems: home.resume,
+                    resumeItems: scope.libraryId != null
+                        ? home.resume
+                        : followed?.applyTo(home.resume,
+                                addSeries: scope.kind == BaseItemKind.series) ??
+                            home.resume,
                     contentPadding: padding),
                 // Les genres juste sous le bandeau : accès direct, sans défiler.
                 if (scope.libraryId == null &&

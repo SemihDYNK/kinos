@@ -7,6 +7,7 @@ import 'package:kinos/widgets/shared/page_motion.dart';
 import 'dart:async';
 import 'package:kinos/providers/dashboard/catalog_navigation_provider.dart';
 import 'package:kinos/screens/dashboard/catalog_home_screen.dart';
+import 'package:kinos/stats/follow_elsewhere.dart';
 import 'package:kinos/stats/other_servers_backfill.dart';
 import 'package:kinos/stats/wrapped/wrapped_home_card.dart';
 
@@ -338,10 +339,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ref.watch(heroItemsProvider).asData?.value ?? const <ItemBaseModel>[];
     // resumeVideo d'abord (déjà en cours), puis nextUp — dédoublonnés.
     final seenContinue = <String>{};
-    final continueWatching = [
-      ...dashboardData.resumeVideo,
-      ...dashboardData.nextUp
-    ].where((item) => seenContinue.add(item.id)).toList();
+    // Et ce qui a été regardé sur un autre serveur du profil.
+    final followed = ref.watch(followedElsewhereProvider).valueOrNull;
+    final here = [...dashboardData.resumeVideo, ...dashboardData.nextUp]
+        .where((item) => seenContinue.add(item.id))
+        .toList();
+    final continueWatching = followed?.applyTo(here) ?? here;
 
     return NestedScaffold(
       body: PullToRefresh(
