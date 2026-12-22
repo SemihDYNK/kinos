@@ -207,6 +207,15 @@ verre, jamais de boîte autour d'un groupe. Une page noire et sans image se
 déclare par `PlainGround` : ses menus et fenêtres prennent un verre un peu plus
 clair, sinon ils s'y fondent.
 
+### Fiche série
+
+Validé en maquette le 22 décembre 2026 (`series_episodes.dart`,
+`episode_row.dart`) : la saison entière se lit à l'ouverture, sans défiler. La
+rangée s'ouvre sur l'épisode en cours, et un seul résumé, dessous, suit le
+survol ou le focus. « Tout voir » déplie la saison sur place. L'audio et les
+sous-titres sont sur la ligne des boutons. « Fins de saison » est une pile, son
+texte à droite. Détail : « La fiche d'une série » dans la conception de la 1.0.
+
 ### Lecteur
 
 Validé le 12 décembre 2026 (maquettes `kinos-lecteur-maquette.html`, piste

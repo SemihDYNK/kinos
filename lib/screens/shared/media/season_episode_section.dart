@@ -3,8 +3,8 @@ import 'package:kinos/screens/shared/media_navigation.dart';
 import 'package:kinos/widgets/shared/status_card.dart';
 import 'package:kinos/theme/app_icons.dart';
 import 'package:flutter/services.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
+import 'package:kinos/widgets/shared/frosted_surface.dart' show showGlassMenu;
 
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,10 +21,7 @@ import 'package:kinos/widgets/shared/item_actions.dart';
 import 'package:kinos/widgets/shared/labeled_selector.dart';
 import 'package:kinos/widgets/shared/media_progress_bar.dart';
 import 'package:kinos/widgets/shared/media_thumbnail.dart';
-import 'package:kinos/widgets/shared/glass_button.dart'
-    show glassIconButtonStyle;
-import 'package:kinos/widgets/shared/glass_tabs.dart';
-import 'package:kinos/screens/shared/media/episode_row.dart';
+import 'package:kinos/screens/shared/media/series_episodes.dart';
 import 'package:kinos/stats/watch_date/watch_date_menu.dart'
     show showWatchDateDialog;
 import 'package:kinos/util/refresh_state.dart';
@@ -63,41 +60,10 @@ class SeasonEpisodeSection extends ConsumerStatefulWidget {
 class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
   String? _selectedSeasonId;
 
-  /// Sens du dernier changement de saison : la rangée arrive de ce côté.
-  int _direction = 1;
-
   @override
   void initState() {
     super.initState();
     _selectedSeasonId = widget.initialSeasonId;
-  }
-
-  /// Toute la saison au journal, d'un coup : aujourd'hui, à la sortie ou
-  /// une autre date, comme pour un film. Le menu s'ouvre sous le bouton.
-  Future<void> _markSeason(BuildContext button, SeasonModel season) async {
-    final box = button.findRenderObject() as RenderBox?;
-    final at = box != null && box.hasSize
-        ? box.localToGlobal(box.size.bottomLeft(Offset.zero))
-        : null;
-    await showWatchDateDialog(context, ref, season, at: at, onChanged: (_) {
-      if (mounted) context.refreshData();
-    });
-  }
-
-  /// Une coche ronde au bout de la capsule : toute la saison au journal.
-  /// Le même menu s'ouvre au clic droit sur l'onglet de la saison.
-  Widget _seasonButton(SeasonModel season) {
-    final seen = season.episodes.isNotEmpty &&
-        season.episodes.every((e) => e.userData.played);
-    return Builder(
-      builder: (button) => IconButton(
-        style: glassIconButtonStyle,
-        tooltip:
-            seen ? 'Saison vue · modifier la date' : 'Marquer la saison vue',
-        onPressed: () => _markSeason(button, season),
-        icon: Icon(seen ? AppIcons.watchedSelected : AppIcons.watched),
-      ),
-    );
   }
 
   String _seasonLabel(BuildContext context, SeasonModel season) =>
@@ -116,91 +82,20 @@ class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
             .firstWhereOrNull((season) => season.id == _selectedSeasonId) ??
         withEpisodes.first;
 
-    // Fiche série : les saisons dans une capsule de verre (pastille qui
-    // glisse), puis une seule rangée d'épisodes, ouverte là où on en est.
     if (widget.seriesPresentation) {
-      final index = withEpisodes.indexOf(selected);
-      return Padding(
-        padding: widget.contentPadding.copyWith(top: 0, bottom: 0),
-        child: FocusTraversalGroup(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                if (withEpisodes.length > 1)
-                  Flexible(
-                      child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: GlassTabs(activeIndex: index, children: [
-                      for (final season in withEpisodes)
-                        // Clic droit : toute la saison au journal.
-                        GestureDetector(
-                          onSecondaryTapDown: (details) {
-                            showWatchDateDialog(context, ref, season,
-                                at: details.globalPosition, onChanged: (_) {
-                              if (mounted) context.refreshData();
-                            });
-                          },
-                          child: GlassTab(
-                            compact: true,
-                            label: _seasonLabel(context, season),
-                            active: season.id == selected.id,
-                            onTap: () {
-                              setState(() {
-                                _direction =
-                                    withEpisodes.indexOf(season) >= index
-                                        ? 1
-                                        : -1;
-                                _selectedSeasonId = season.id;
-                              });
-                              widget.onSeasonSelected?.call(season.id);
-                            },
-                          ),
-                        ),
-                    ]),
-                  ))
-                else
-                  Text(_seasonLabel(context, selected),
-                      style: AppTypography.sectionTitleSmall),
-                const SizedBox(width: AppSpacing.md),
-                _seasonButton(selected),
-              ]),
-              const SizedBox(height: AppSpacing.md),
-              AnimatedSwitcher(
-                duration: AppMotion.enabled(context)
-                    ? AppDurations.pillSlide
-                    : Duration.zero,
-                // L'ancienne rangée sort d'abord (le premier tiers), la
-                // nouvelle n'entre qu'ensuite : jamais deux rangées, ni
-                // leurs titres, superposées.
-                switchInCurve: const Interval(AppDetailLayout.seasonSwapGap, 1,
-                    curve: Curves.easeOutCubic),
-                switchOutCurve: const Interval(
-                    1 - AppDetailLayout.seasonSwapGap, 1,
-                    curve: Curves.easeInCubic),
-                layoutBuilder: (current, previous) => Stack(
-                    alignment: Alignment.topLeft,
-                    children: [...previous, if (current != null) current]),
-                transitionBuilder: (child, animation) {
-                  final incoming = child.key == ValueKey(selected.id);
-                  final offset = Tween(
-                          begin: Offset(
-                              AppDetailLayout.episodeRowSlide *
-                                  _direction *
-                                  (incoming ? 1 : -1),
-                              0),
-                          end: Offset.zero)
-                      .animate(animation);
-                  return FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(position: offset, child: child));
-                },
-                child: EpisodeRow(
-                    key: ValueKey(selected.id), episodes: selected.episodes),
-              ),
-            ],
-          ),
-        ),
+      return SeriesEpisodes(
+        seasons: withEpisodes,
+        selected: selected,
+        labelOf: (season) => _seasonLabel(context, season),
+        padding: widget.contentPadding,
+        onMark: (season, at) =>
+            showWatchDateDialog(context, ref, season, at: at, onChanged: (_) {
+          if (mounted) context.refreshData();
+        }),
+        onSelected: (season) {
+          setState(() => _selectedSeasonId = season.id);
+          widget.onSeasonSelected?.call(season.id);
+        },
       );
     }
 
@@ -208,17 +103,11 @@ class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
       padding: widget.contentPadding.copyWith(top: 0, bottom: 0),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final targetTileWidth = widget.seriesPresentation
-              ? AppDetailLayout.seriesEpisodeWidth
-              : AppGlass.episodeTargetWidth;
+          const targetTileWidth = AppGlass.episodeTargetWidth;
           final columns =
               (constraints.maxWidth / (targetTileWidth + AppSpacing.sm))
                   .floor()
-                  .clamp(
-                      2,
-                      widget.seriesPresentation
-                          ? AppDetailLayout.seriesEpisodeColumns
-                          : 5);
+                  .clamp(2, 5);
           final tileWidth =
               (constraints.maxWidth - (columns - 1) * AppSpacing.sm) / columns;
           // Vignette 16:9 + libellé (numéro/titre, une ligne) + durée (une
@@ -255,45 +144,7 @@ class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (widget.seriesPresentation) ...[
-                  Wrap(
-                      spacing: AppSpacing.md,
-                      runSpacing: AppSpacing.sm,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(context.localized.episode(2),
-                            style: AppTypography.sectionTitleSmall),
-                        FrostedSurface(
-                            borderRadius: AppRadii.controlBorder,
-                            child: Padding(
-                                padding: const EdgeInsets.all(AppSpacing.xs),
-                                child: withEpisodes.length > 1
-                                    ? LabeledSelector(
-                                        label: '',
-                                        value: _seasonLabel(context, selected),
-                                        options: withEpisodes
-                                            .map((season) => (
-                                                  label: _seasonLabel(
-                                                      context, season),
-                                                  selected:
-                                                      season.id == selected.id,
-                                                  subtitle: null,
-                                                  onSelect: () => setState(() =>
-                                                      _selectedSeasonId =
-                                                          season.id)
-                                                ))
-                                            .toList())
-                                    : Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: AppSpacing.xs),
-                                        child: Text(
-                                            _seasonLabel(context, selected))))),
-                        Text(
-                            '${selected.episodes.length} ${context.localized.episode(selected.episodes.length)}',
-                            style: Theme.of(context).textTheme.bodySmall),
-                      ]),
-                  const SizedBox(height: AppSpacing.md),
-                ] else if (withEpisodes.length > 1) ...[
+                if (withEpisodes.length > 1) ...[
                   LabeledSelector(
                     label: context.localized.season(1),
                     value: _seasonLabel(context, selected),

@@ -17,10 +17,14 @@ class MediaStreamSelectors extends StatelessWidget {
   final ValueChanged<MediaStreamsModel> onChanged;
   final VoidCallback? onSearchSubtitles;
 
+  /// Un bouton de verre par piste, pour la ligne des boutons d'une série.
+  final bool pills;
+
   const MediaStreamSelectors({
     required this.mediaStream,
     required this.onChanged,
     this.onSearchSubtitles,
+    this.pills = false,
     super.key,
   });
 
@@ -29,6 +33,7 @@ class MediaStreamSelectors extends StatelessWidget {
     final selectors = <Widget>[
       if (mediaStream.versionStreams.length > 1)
         LabeledSelector(
+          pill: pills,
           label: context.localized.version,
           value: mediaStream.currentVersionStream?.name ?? '',
           options: mediaStream.versionStreams
@@ -43,6 +48,7 @@ class MediaStreamSelectors extends StatelessWidget {
         ),
       if (mediaStream.audioStreams.isNotEmpty)
         LabeledSelector(
+          pill: pills,
           label: context.localized.audio(1),
           value: formatAudioTrackLabel(context,
                   mediaStream.currentAudioStream ?? AudioStreamModel.no())
@@ -71,6 +77,7 @@ class MediaStreamSelectors extends StatelessWidget {
           children: [
             if (mediaStream.subStreams.isNotEmpty)
               LabeledSelector(
+                pill: pills,
                 label: context.localized.subtitle,
                 value: formatSubtitleTrackLabel(context,
                         mediaStream.currentSubStream ?? SubStreamModel.no())
@@ -109,7 +116,7 @@ class MediaStreamSelectors extends StatelessWidget {
     if (selectors.isEmpty) return const SizedBox.shrink();
 
     return Wrap(
-      spacing: AppSpacing.lg,
+      spacing: pills ? AppSpacing.xs : AppSpacing.lg,
       runSpacing: AppSpacing.sm,
       children: selectors,
     );

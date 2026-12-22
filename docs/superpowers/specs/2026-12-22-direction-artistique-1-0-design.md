@@ -44,9 +44,7 @@ rangée « Vos préférés », fenêtres longues centrées.
 
 ## Hors de ce chantier
 
-- La disposition des réglages, la fiche série et le mode salon :
-  chacun aura sa maquette. Les réglages et la fiche série reçoivent les boutons
-  et le verre par les composants communs, sans changer de disposition.
+- Le mode salon : il aura sa maquette.
 - Les tickets (matières, recto-verso, 5/5, partage), le Wrapped, l'intro et le
   logo ne changent pas.
 - La couche données ne change pas, sauf ce qui est écrit ici.
@@ -370,3 +368,22 @@ flou coûte trop, la barre du haut passe à un flou précalculé.
   mène à la ligne.
 - Page noire et sans image : les menus et fenêtres y prennent un voile un peu
   plus clair (`PlainGround`), sinon ils s'y fondent.
+
+## La fiche d'une série (maquette validée et construite le 22 décembre)
+
+- À l'ouverture, en grande fenêtre, la saison se lit sans défiler : logo,
+  boutons, deux lignes de synopsis, saisons, épisodes, résumé.
+- Une ligne de boutons : Lire (« Reprendre », « Revoir » une fois tout vu),
+  Noter, « Suivre » si la série n'est pas finie, vu, favori, trois points, puis
+  l'audio et les sous-titres. Oublier les langues de la série est dans les
+  trois points.
+- Ligne des saisons : onglets, coche de la saison, avancée, et « Tout voir » au
+  bout à droite, qui déplie la saison sur place (plus de cinq épisodes). Trop de
+  saisons : les onglets défilent et s'effacent au bord.
+- La rangée s'ouvre sur l'épisode en cours, le précédent entier à sa gauche. Un
+  seul résumé, dessous, suit le survol ou le focus.
+- « Fins de saison » : une pile, son texte à droite.
+- Au clavier, on entre par le haut sur la saison ouverte, par le bas sur le
+  dernier épisode montré, où que soit l'élément quitté.
+- L'image et le flou de ses couleurs s'éteignent avant la rangée : jamais un pan
+  clair à côté des épisodes.

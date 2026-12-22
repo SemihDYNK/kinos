@@ -817,15 +817,56 @@ abstract final class AppDetailLayout {
 
   /// Marque d'une critique sous la note d'un ami.
   static const reviewMarkSize = 12.0;
-  static const seriesViewportFraction = .68;
-  static const seriesMinHeight = 560.0;
+
+  /// Le bandeau d'une série est court : à l'ouverture, toute la saison tient
+  /// à l'écran (onglets, rangée d'épisodes et résumé).
+  static const seriesViewportFraction = .47;
+  static const seriesMinHeight = 440.0;
+  static const seriesTopPadding = 104.0;
+  static const seriesBottomPadding = 24.0;
+  static const seriesSynopsisLines = 2;
+
+  /// L'image d'une série s'efface plus haut que celle d'un film : la ligne des
+  /// saisons et les épisodes se lisent dessus. Parts de la hauteur, et part de
+  /// l'image qui reste à chacune.
+  static const seriesImageStops = [0.0, .34, .55, .70, 1.0];
+  static const seriesImageLeft = [1.0, 1.0, .30, .10, 0.0];
+
+  /// Le flou de ses couleurs, dessous, s'éteint avec elle : sur une image
+  /// claire, il ferait un pan gris à côté des épisodes.
+  static const seriesBleedStart = .40;
+  static const seriesBleedEnd = .92;
+
+  /// Le fond sombre des pistes posées sur l'image, sous leur verre.
+  static const trackPillScrim = .38;
   static const seriesTintTailHeight = 24.0;
-  static const seriesEpisodeWidth = 320.0;
-  static const seriesEpisodeColumns = 4;
+  static const seriesEpisodeWidth = 304.0;
+  static const seriesEpisodeGap = 22.0;
+
+  /// La saison dépliée (« Tout voir ») : la largeur visée d'une case, et le
+  /// nombre d'épisodes à partir duquel la rangée ne suffit plus.
+  static const seriesGridCell = 256.0;
+
+  /// La ligne des saisons : la place de la coche, de « Tout voir » et des
+  /// écarts, et la part des onglets quand la fenêtre est étroite.
+  static const seasonLineControls = 200.0;
+  static const seasonTabsMinShare = .4;
+  static const seasonTabsFade = 32.0;
+  static const seriesGridColumns = 6;
+  static const seriesRowFull = 5;
+
+  /// Le résumé sous la rangée : il suit l'épisode survolé.
+  static const episodeSummaryWidth = 1010.0;
+  static const episodeSummarySize = 19.0;
+  static const episodeSummaryHeight = 1.5;
+  static const episodeSummaryLines = 3;
+
+  /// Une rangée laissée entre deux épisodes revient sur l'un d'eux après
+  /// ce délai.
+  static const episodeRowSettle = Duration(milliseconds: 140);
 
   /// Rangée d'épisodes d'une série : glissement à l'arrivée d'une saison
-  /// (part de la largeur), flou d'un épisode masqué (anti-spoil), et
-  /// grossissement d'une vignette survolée.
+  /// (part de la largeur) et flou d'un épisode masqué (anti-spoil).
   static const episodeRowSlide = .04;
 
   /// Au changement de saison, la part du fondu où l'ancienne rangée sort
@@ -837,7 +878,6 @@ abstract final class AppDetailLayout {
   static const seasonTabHeight = 36.0;
   static const spoilerBlur = 14.0;
   static const spoilerVeil = .35;
-  static const episodeHoverScale = 1.03;
   // La teinte couvre toute la fiche : la marge sous le bandeau ne réserve
   // plus la place du dégradé, et le contenu suit de près.
   static const tintTailHeight = 24.0;
@@ -1610,6 +1650,9 @@ abstract final class AppHistoryLayout {
   static const asideWidth = 520.0;
   static const asideMinWidth = 240.0;
   static const asideSeances = 3;
+
+  /// Les fins de saison ne prennent qu'une ligne chacune : on en dit plus.
+  static const asideSeasons = 8;
   static const asideOut = .35;
   static const pileStart = .25;
   static const pileCount = 28.0;

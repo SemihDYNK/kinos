@@ -102,6 +102,12 @@ class MediaDetailScaffold extends ConsumerStatefulWidget {
   /// La note Kinos, après « Vu » dans la rangée des actions.
   final Widget? rating;
 
+  /// « Suivre », après la note : une série qui n'est pas terminée.
+  final Widget? follow;
+
+  /// Au bout de la ligne des boutons : les pistes d'une série.
+  final Widget? tracks;
+
   /// Menu "..." — null si rien à proposer (masque le bouton).
   final List<ItemAction>? Function(BuildContext context)? actions;
 
@@ -135,6 +141,8 @@ class MediaDetailScaffold extends ConsumerStatefulWidget {
     this.onTogglePlayed,
     this.watchedMenu,
     this.rating,
+    this.follow,
+    this.tracks,
     this.actions,
     required this.content,
     super.key,
@@ -197,7 +205,8 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
             MediaNavigationOrigin origin => origin.image,
             _ => null,
           },
-          cinematic: widget.cinematic));
+          cinematic: widget.cinematic,
+          early: widget.seriesLayout));
 
   void _pushTitle() {
     final isCurrent = ModalRoute.of(context)?.isCurrent ?? false;
@@ -398,25 +407,48 @@ class _MediaDetailScaffoldState extends ConsumerState<MediaDetailScaffold> {
                                                     sidebar +
                                                         AppSpacing
                                                             .screenPadding,
-                                                    AppDetailLayout.topPadding,
-                                                    AppSpacing.screenPadding,
-                                                    widget.cinematic
+                                                    widget.seriesLayout
                                                         ? AppDetailLayout
-                                                            .movieBottomPadding
-                                                        : AppHeroLayout
-                                                            .titleBottomSpace),
+                                                            .seriesTopPadding
+                                                        : AppDetailLayout
+                                                            .topPadding,
+                                                    AppSpacing.screenPadding,
+                                                    widget.seriesLayout
+                                                        ? AppDetailLayout
+                                                            .seriesBottomPadding
+                                                        : widget.cinematic
+                                                            ? AppDetailLayout
+                                                                .movieBottomPadding
+                                                            : AppHeroLayout
+                                                                .titleBottomSpace),
                                             child: SizedBox(
-                                                width: available *
-                                                    (available <
-                                                            AppHeroLayout
-                                                                .narrowWidth
-                                                        ? AppHeroLayout
-                                                            .narrowTextWidthFraction
-                                                        : AppHeroLayout
-                                                            .textWidthFraction),
+                                                // La ligne des boutons d'une
+                                                // série porte aussi ses
+                                                // pistes : toute la largeur.
+                                                width: widget.seriesLayout
+                                                    ? null
+                                                    : available *
+                                                        (available <
+                                                                AppHeroLayout
+                                                                    .narrowWidth
+                                                            ? AppHeroLayout
+                                                                .narrowTextWidthFraction
+                                                            : AppHeroLayout
+                                                                .textWidthFraction),
                                                 child: _TitleBlock(
                                                     widget: widget,
                                                     availableWidth: available,
+                                                    readingWidth: widget
+                                                            .seriesLayout
+                                                        ? available *
+                                                            (available <
+                                                                    AppHeroLayout
+                                                                        .narrowWidth
+                                                                ? AppHeroLayout
+                                                                    .narrowTextWidthFraction
+                                                                : AppHeroLayout
+                                                                    .textWidthFraction)
+                                                        : null,
                                                     onMore: widget.actions ==
                                                             null
                                                         ? null
@@ -469,10 +501,15 @@ class _TitleBlock extends ConsumerWidget {
   const _TitleBlock(
       {required this.widget,
       required this.availableWidth,
-      required this.onMore});
+      required this.onMore,
+      this.readingWidth});
   final MediaDetailScaffold widget;
   final double availableWidth;
   final VoidCallback? onMore;
+
+  /// La largeur du titre et des textes, quand la ligne des boutons va plus
+  /// loin qu'eux.
+  final double? readingWidth;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -502,6 +539,17 @@ class _TitleBlock extends ConsumerWidget {
                     selected: widget.isPlayed,
                     size: AppDetailLayout.watchedIconSize))));
     final parent = widget.parentLink;
+    Widget reading(Widget child) => readingWidth == null
+        ? child
+        : ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: readingWidth!), child: child);
+    final series = widget.seriesLayout;
+    final rating = widget.rating;
+    final favourite = widget.onToggleFavourite != null &&
+            ref.watch(serverCapabilitiesProvider).favourites
+        ? action(AnimatedFavouriteIcon(selected: widget.isFavourite),
+            context.localized.favorite, widget.onToggleFavourite!)
+        : null;
     // Le bloc est ancré au bas du bandeau : ce qui arrive en différé en
     // dessous (pistes, amis Letterboxd…) le ferait sauter vers le haut. Sa
     // hauteur suit en douceur, et les nouveaux éléments entrent en fondu.
@@ -513,14 +561,15 @@ class _TitleBlock extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              MediaArtwork(
+              reading(MediaArtwork(
                   title: true,
                   child: MediaHeroTitle(
                       title: widget.title,
+                      low: series,
                       logo: widget.useTitleLogo && widget.parentLink == null
                           ? widget.backDrops?.logo ?? widget.item?.tvPosterLogo
                           : null,
-                      availableWidth: availableWidth)),
+                      availableWidth: availableWidth))),
               if (parent != null)
                 Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.xs),
@@ -550,7 +599,7 @@ class _TitleBlock extends ConsumerWidget {
                 RouteEntrance(
                     step: 0,
                     child: AppearIn(
-                        child: Padding(
+                        child: reading(Padding(
                             padding: const EdgeInsets.only(top: AppSpacing.md),
                             child: Text(widget.metaLine,
                                 maxLines: 3,
@@ -558,8 +607,8 @@ class _TitleBlock extends ConsumerWidget {
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall
-                                    ?.copyWith(color: secondary))))),
-              const SizedBox(height: AppSpacing.lg),
+                                    ?.copyWith(color: secondary)))))),
+              SizedBox(height: series ? AppSpacing.md : AppSpacing.lg),
               RouteEntrance(
                   step: 1,
                   child: Wrap(
@@ -580,13 +629,11 @@ class _TitleBlock extends ConsumerWidget {
                                       icon: Icon(widget.playIcon),
                                       label: Text(widget.playLabel ??
                                           context.localized.playLabel)))),
-                        if (widget.onToggleFavourite != null &&
-                            ref.watch(serverCapabilitiesProvider).favourites)
-                          action(
-                              AnimatedFavouriteIcon(
-                                  selected: widget.isFavourite),
-                              context.localized.favorite,
-                              widget.onToggleFavourite!),
+                        if (series) ...[
+                          if (rating != null) rating,
+                          if (widget.follow case final follow?) follow,
+                        ] else if (favourite != null)
+                          favourite,
                         if (widget.watchedMenu case final menu?)
                           _PopoverAction(
                               popoverBuilder: menu,
@@ -603,15 +650,20 @@ class _TitleBlock extends ConsumerWidget {
                                   ? context.localized.markAsUnwatched
                                   : context.localized.markAsWatched,
                               widget.onTogglePlayed!),
-                        if (widget.rating != null) widget.rating!,
+                        if (series) ...[
+                          if (favourite != null) favourite,
+                        ] else if (rating != null)
+                          rating,
                         if (onMore != null)
                           action(const Icon(AppIcons.more),
                               context.localized.moreOptions, onMore!),
+                        if (widget.tracks case final tracks?) tracks,
                       ])),
               if (widget.heroContent != null) ...[
                 const SizedBox(height: AppSpacing.md),
                 RouteEntrance(
-                    step: 2, child: AppearIn(child: widget.heroContent!)),
+                    step: 2,
+                    child: AppearIn(child: reading(widget.heroContent!))),
               ],
             ]));
   }

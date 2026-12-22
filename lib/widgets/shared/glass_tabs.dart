@@ -114,7 +114,9 @@ class GlassTab extends StatelessWidget {
       required this.onTap,
       this.borderRadius = AppTopNavigation.tabBorder,
       this.compact = false,
+      this.focusNode,
       super.key});
+  final FocusNode? focusNode;
   final String label;
   final bool active;
   final VoidCallback onTap;
@@ -126,6 +128,7 @@ class GlassTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FocusRing(
         onActivate: onTap,
+        focusNode: focusNode,
         borderRadius: borderRadius,
         child: SizedBox(
           height: compact

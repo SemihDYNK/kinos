@@ -9,6 +9,7 @@ class MediaHeroTitle extends StatelessWidget {
       required this.logo,
       required this.availableWidth,
       this.textScale = 1,
+      this.low = false,
       super.key});
   final String title;
   final ImageData? logo;
@@ -16,6 +17,9 @@ class MediaHeroTitle extends StatelessWidget {
 
   /// Taille du titre écrit (sans logo), relative à celle de l'accueil.
   final double textScale;
+
+  /// Le logo posé au bas de son cadre, contre la ligne qui le suit.
+  final bool low;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +43,9 @@ class MediaHeroTitle extends StatelessWidget {
                   .clamp(0, AppHeroLayout.logoWidth * density.scale),
               height: AppHeroLayout.logoHeight * density.scale,
               fit: BoxFit.contain,
-              alignment: AlignmentDirectional.centerStart,
+              alignment: low
+                  ? AlignmentDirectional.bottomStart
+                  : AlignmentDirectional.centerStart,
               frameBuilder: (context, child, frame, synchronous) =>
                   Opacity(opacity: frame == null ? 0 : 1, child: child),
               errorBuilder: (context, error, stack) => fallback);

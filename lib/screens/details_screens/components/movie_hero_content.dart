@@ -71,8 +71,12 @@ class MovieHeroContent extends StatelessWidget {
 /// Synopsis replié à [AppDetailLayout.synopsisCollapsedLines] lignes, avec
 /// « Voir plus » quand il dépasse ; le dépliage s'anime.
 class ExpandableSynopsis extends StatefulWidget {
-  const ExpandableSynopsis(this.text, {super.key});
+  const ExpandableSynopsis(this.text,
+      {this.lines = AppDetailLayout.synopsisCollapsedLines, super.key});
   final String text;
+
+  /// Les lignes montrées avant « Voir plus ».
+  final int lines;
 
   @override
   State<ExpandableSynopsis> createState() => _ExpandableSynopsisState();
@@ -90,7 +94,7 @@ class _ExpandableSynopsisState extends State<ExpandableSynopsis> {
     return LayoutBuilder(builder: (context, constraints) {
       final painter = TextPainter(
         text: TextSpan(text: widget.text, style: style),
-        maxLines: AppDetailLayout.synopsisCollapsedLines,
+        maxLines: widget.lines,
         textDirection: Directionality.of(context),
         textScaler: MediaQuery.textScalerOf(context),
       )..layout(maxWidth: constraints.maxWidth);
@@ -101,7 +105,7 @@ class _ExpandableSynopsisState extends State<ExpandableSynopsis> {
       final folded = overflows && !_expanded;
       final text = Text(widget.text,
           style: style,
-          maxLines: folded ? AppDetailLayout.synopsisCollapsedLines : null,
+          maxLines: folded ? widget.lines : null,
           overflow: folded ? TextOverflow.ellipsis : null);
       if (!overflows) return text;
       // Jamais d'AnimatedSize à durée nulle : sans mouvement, pas

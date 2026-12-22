@@ -1,6 +1,7 @@
 import 'package:kinos/anilist/anilist_mapping_dialog.dart';
 import 'package:kinos/ratings/kinos_rating_button.dart';
 import 'package:kinos/ratings/kinos_ratings.dart' show ratingIdentity;
+import 'package:kinos/upcoming/series_follow_button.dart';
 import 'package:kinos/upcoming/upcoming_follow_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:kinos/stats/history/item_seances.dart';
@@ -11,6 +12,8 @@ import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/l10n/generated/app_localizations.dart';
+import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/models/items/series_model.dart';
 import 'package:kinos/providers/items/series_details_provider.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
@@ -20,10 +23,9 @@ import 'package:kinos/screens/details_screens/components/media_info_formatters.d
 import 'package:kinos/screens/details_screens/components/media_info_section.dart';
 import 'package:kinos/screens/details_screens/components/media_meta_line.dart';
 import 'package:kinos/screens/details_screens/components/movie_hero_content.dart';
-import 'package:kinos/models/items/media_streams_model.dart';
 import 'package:kinos/screens/shared/media/season_episode_section.dart';
 import 'package:kinos/playback/series_track_preferences.dart';
-import 'package:kinos/screens/details_screens/components/series_track_memory.dart';
+import 'package:kinos/screens/details_screens/components/media_stream_selectors.dart';
 import 'package:kinos/screens/shared/media_detail_scaffold.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/upcoming/entity/studio_links.dart';
@@ -33,6 +35,18 @@ import 'package:kinos/util/item_base_model/play_item_helpers.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/router_extension.dart';
 import 'package:kinos/widgets/shared/item_actions.dart';
+
+/// « Reprendre S1 É5 », « Lire S2 É8 », ou « Revoir » quand toute la série est
+/// vue.
+String seriesPlayLabel(AppLocalizations l10n, EpisodeModel episode,
+    {required bool allSeen}) {
+  if (allSeen && episode.userData.progress == 0) return 'Revoir';
+  final number = '${episode.seasonAnnotation(l10n)}${episode.season} '
+      '${episode.episodeAnnotation(l10n)}${episode.episodeRange}';
+  return episode.userData.progress > 0
+      ? l10n.resume(number)
+      : l10n.play(number);
+}
 
 class SeriesDetailScreen extends ConsumerStatefulWidget {
   final ItemBaseModel item;
@@ -54,8 +68,6 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
 
   /// Saison choisie dans la capsule, pour les actions qui la visent.
   String? _shownSeasonId;
-
-  /// Largeur de lecture confortable pour le résumé — ~80 caractères.
 
   @override
   Widget build(BuildContext context) {
@@ -188,30 +200,42 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
       seriesLayout: true,
       heroContent: details == null
           ? null
-          : MovieHeroContent(
-              summary: details.overview.summary,
-              streams: currentEpisode?.mediaStreams ??
-                  MediaStreamsModel(versionStreams: const []),
-              trackMemory: SeriesTrackMemory(seriesId: item.id),
-              onStreamsChanged: (changed) {
-                if (currentEpisode != null) {
-                  ref.read(providerId.notifier).updateEpisodeInfo(
-                      currentEpisode.copyWith(mediaStreams: changed));
-                  ref
-                      .read(seriesTracksProvider)
-                      .remember(currentEpisode, changed);
-                }
+          : details.overview.summary.isEmpty
+              ? null
+              : ConstrainedBox(
+                  constraints: const BoxConstraints(
+                      maxWidth: AppDetailLayout.movieSynopsisWidth),
+                  child: ExpandableSynopsis(details.overview.summary,
+                      lines: AppDetailLayout.seriesSynopsisLines)),
+      tracks: currentEpisode == null
+          ? null
+          : MediaStreamSelectors(
+              pills: true,
+              mediaStream: currentEpisode.mediaStreams,
+              onChanged: (changed) {
+                ref.read(providerId.notifier).updateEpisodeInfo(
+                    currentEpisode.copyWith(mediaStreams: changed));
+                ref
+                    .read(seriesTracksProvider)
+                    .remember(currentEpisode, changed);
               },
             ),
+      follow: details == null
+          ? null
+          : SeriesFollowButton(
+              tmdbId: details.overview.tmdbId,
+              name: details.name,
+              ended: details.status.toLowerCase() == 'ended'),
       onPlay: currentEpisode != null
           ? () async {
               await currentEpisode.play(context, ref);
               ref.read(providerId.notifier).fetchDetails(widget.item);
             }
           : null,
-      // "Reprendre S1 E3" / "Lire S1 E1" selon l'état de visionnage de
-      // l'épisode "à suivre" — cf. EpisodeModel.playButtonLabel.
-      playLabel: currentEpisode?.playButtonLabel(context.localized),
+      playLabel: currentEpisode == null
+          ? null
+          : seriesPlayLabel(context.localized, currentEpisode,
+              allSeen: item.userData.played),
       isFavourite: item.userData.isFavourite,
       onToggleFavourite: () async {
         final response = await ref.read(userProvider.notifier).setAsFavorite(
@@ -259,6 +283,13 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                     action: () =>
                         showAnilistMappingDialog(context, shownSeason),
                   ),
+                if (seriesTracks != null && !seriesTracks.isEmpty)
+                  ItemActionButton(
+                    icon: const Icon(Icons.restart_alt_rounded),
+                    label: const Text('Oublier les langues de la série'),
+                    action: () =>
+                        ref.read(seriesTracksProvider).forget(item.id),
+                  ),
                 ...upcomingFollowActions(
                     context, ref, 'tv', details.overview.tmdbId),
                 ...details.generateActions(
@@ -282,7 +313,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
           : [
               if (details.seasons?.isNotEmpty ?? false)
                 SliverPadding(
-                  padding: const EdgeInsets.only(top: AppSpacing.xl),
+                  padding: EdgeInsets.zero,
                   sliver: SliverToBoxAdapter(
                     child: SeasonEpisodeSection(
                       seriesPresentation: true,

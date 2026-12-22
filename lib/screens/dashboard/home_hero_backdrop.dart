@@ -8,10 +8,18 @@ import 'package:kinos/util/kinos_image.dart';
 /// Image limitée au bandeau ; le dégradé de couleur appartient à la section.
 class HomeHeroBackdrop extends StatefulWidget {
   const HomeHeroBackdrop(
-      {required this.image, this.fallback, this.cinematic = false, super.key});
+      {required this.image,
+      this.fallback,
+      this.cinematic = false,
+      this.early = false,
+      super.key});
   final ImageData? image;
   final ImageData? fallback;
   final bool cinematic;
+
+  /// L'image s'efface plus haut ([AppDetailLayout.seriesImageStops]) : des
+  /// textes et des vignettes sont posés sur son bas.
+  final bool early;
 
   @override
   State<HomeHeroBackdrop> createState() => _HomeHeroBackdropState();
@@ -91,14 +99,20 @@ class _HomeHeroBackdropState extends State<HomeHeroBackdrop> {
               blendMode: BlendMode.dstIn,
               shaderCallback: (rect) {
                 final visible = (rect.height - guard) / rect.height;
-                final from = (cinematic
-                        ? AppDetailLayout.movieImageFadeStart
-                        : AppHeroLayout.imageFadeStart) *
+                final from = (widget.early
+                        ? AppDetailLayout.seriesBleedStart
+                        : cinematic
+                            ? AppDetailLayout.movieImageFadeStart
+                            : AppHeroLayout.imageFadeStart) *
                     AppHeroLayout.bleedFadeEnd *
                     visible;
                 // Éteint un peu avant le bas : rien de sombre au raccord.
-                final fade =
-                    easedFade(from, visible * AppHeroLayout.bleedOutBy);
+                final fade = easedFade(
+                    from,
+                    visible *
+                        (widget.early
+                            ? AppDetailLayout.seriesBleedEnd
+                            : AppHeroLayout.bleedOutBy));
                 return LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
@@ -133,6 +147,20 @@ class _HomeHeroBackdropState extends State<HomeHeroBackdrop> {
             shaderCallback: (rect) {
               // Fractions relatives à la zone affichée, pas à la garde.
               final visible = (rect.height - guard) / rect.height;
+              if (widget.early) {
+                return LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: [
+                    for (final stop in AppDetailLayout.seriesImageStops)
+                      stop * visible
+                  ],
+                  colors: [
+                    for (final left in AppDetailLayout.seriesImageLeft)
+                      Colors.white.withValues(alpha: left)
+                  ],
+                ).createShader(rect);
+              }
               // Un fondu en courbe : l'image s'efface d'abord à peine, puis
               // franchement, puis se dissout ; jamais de ligne de coupe.
               final start = (cinematic

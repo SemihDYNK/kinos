@@ -195,7 +195,8 @@ class SeriesEndsSection extends ConsumerWidget {
       bySeason.putIfAbsent(s.event.season!, () => []).add(s);
     }
     if (bySeason.isEmpty) return const SizedBox.shrink();
-    final seasons = bySeason.keys.toList()..sort();
+    // La dernière saison devant, comme la dernière séance d'un film.
+    final seasons = bySeason.keys.toList()..sort((a, b) => b.compareTo(a));
     final flat = [for (final n in seasons) ...bySeason[n]!];
     final serials = seanceSerials(all);
     final chosen = ref.watch(seanceVenuesProvider).valueOrNull ?? const {};
@@ -207,35 +208,100 @@ class SeriesEndsSection extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Fins de saison',
-                style: text.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+            Text('Fins de saison', style: text.headlineMedium),
             const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.lg,
-              runSpacing: AppSpacing.lg,
-              children: [
-                for (final n in seasons)
-                  SeancePile(
-                    count: bySeason[n]!.length,
-                    builder: (i) => SeanceTile(
-                      key: ValueKey(bySeason[n]![i].id),
-                      seance: bySeason[n]![i],
-                      serial: serials[bySeason[n]![i].id],
-                      items: const {},
-                      chosen: chosen,
-                      revealOnFocus: false,
-                      onOpen: () => showSeanceShare(context,
-                          seances: flat,
-                          index: flat.indexOf(bySeason[n]![i]),
-                          items: const {},
-                          serials: serials),
-                    ),
-                  ),
-              ],
+            SeancePile(
+              count: flat.length,
+              aside: _SeasonEndsText(
+                  ends: ends,
+                  seasons: [for (final n in seasons) bySeason[n]!.first],
+                  chosen: chosen),
+              builder: (i) => SeanceTile(
+                key: ValueKey(flat[i].id),
+                seance: flat[i],
+                serial: serials[flat[i].id],
+                items: const {},
+                chosen: chosen,
+                revealOnFocus: false,
+                onOpen: () => showSeanceShare(context,
+                    seances: flat,
+                    index: i,
+                    items: const {},
+                    serials: serials),
+              ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Ce que disent les tickets d'une pile de fins de saison : chaque saison finie,
+/// sa date et sa note, la dernière d'abord.
+class _SeasonEndsText extends ConsumerWidget {
+  const _SeasonEndsText(
+      {required this.ends, required this.seasons, required this.chosen});
+  final SeriesEnds ends;
+
+  /// La dernière séance de chaque saison finie.
+  final List<Seance> seasons;
+  final Map<String, SeanceVenue> chosen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final shown = [
+      for (final s in seasons.take(AppHistoryLayout.asideSeasons))
+        watchResolvedSeance(ref, s, items: const {}, chosen: chosen)
+    ];
+    final others = seasons.length - shown.length;
+    // Une série cochée d'un coup n'a aucune date : on ne le répète pas.
+    final dated = shown.any((s) => s.event.knowsDay);
+    final last = ends.endOf(seasons.first.event.season, seasons.first.event.episode);
+    final over = last != null && ends.isFinale(last);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (over || seasons.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Text(
+                [
+                  over ? 'Série terminée' : '${seasons.length} saisons finies',
+                  // La note du ticket de fin est celle de la série entière.
+                  if (over && (shown.first.rating ?? 0) > 0)
+                    formatStars(shown.first.rating!),
+                ].join('  '),
+                style: text.titleLarge),
+          ),
+        for (final s in shown)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(
+                    text: 'Saison ${s.event.season}',
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                TextSpan(
+                    text: s.event.knowsDay
+                        ? ', ${DateFormat('d MMMM y', 'fr').format(s.event.at)}'
+                        : dated ? ', date inconnue' : ''),
+                if (s.rating case final stars?
+                    when stars > 0 && !(over && s == shown.first))
+                  TextSpan(text: '   ${formatStars(stars)}'),
+              ]),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodyLarge?.copyWith(color: AppColors.textPrimary),
+            ),
+          ),
+        if (others > 0)
+          Text(others == 1 ? 'et une autre' : 'et $others autres',
+              style: text.bodyMedium?.copyWith(
+                  color: AppColors.textPrimary.withValues(alpha: .75))),
+      ],
     );
   }
 }
