@@ -202,6 +202,7 @@ _SeanceFacts _watchSeanceFacts(WidgetRef ref, Seance seance,
   final resolved = seance.copyWith(
       rating: seriesRating,
       venue: venue,
+      onPlex: ref.watch(serverItemResolverProvider).seenOnPlex(event),
       special: special?.$1,
       specialDetail: special?.$2,
       release: film?.release,

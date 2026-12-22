@@ -187,6 +187,20 @@ class ServerItemResolver {
         : (server: server, itemId: event.jellyfinId!, movie: event.isMovie);
   }
 
+  /// Vrai si la séance a été vue sur Plex. Une séance qui ne vient d'aucun
+  /// serveur a été reconnue par celui qui est ouvert.
+  bool seenOnPlex(ViewingEvent event) {
+    bool plex(String key) => key.isEmpty
+        ? profile?.servers.any((s) =>
+                profile!.serverKey(s.serverId).isEmpty &&
+                isPlexServer(s.serverId)) ??
+            false
+        : isPlexServer(key);
+    final keys =
+        event.jellyfinId == null ? event.servers : {event.jellyfinServer};
+    return keys.isEmpty ? plex(serverKey) : keys.every(plex);
+  }
+
   /// L'image d'une séance chez son serveur d'origine. L'adresse ne porte
   /// jamais de jeton.
   String? originImageUrl(ViewingEvent event, {bool backdrop = false}) {

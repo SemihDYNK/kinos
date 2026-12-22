@@ -188,6 +188,7 @@ class Seance {
     this.rating,
     this.review,
     this.playedAt,
+    this.onPlex = false,
     this.release,
     this.runtimeMinutes,
     this.format,
@@ -204,6 +205,9 @@ class Seance {
   /// L'heure de la lecture dans Jellyfin, quand le journal ne la donne
   /// pas (une séance notée sur Letterboxd, lue à la maison).
   final DateTime? playedAt;
+
+  /// Lue sur un serveur Plex, pas Jellyfin.
+  final bool onPlex;
 
   /// La sortie en salle en France (TMDB, par Seerr), quand on la connaît.
   final DateTime? release;
@@ -241,6 +245,7 @@ class Seance {
 
   Seance copyWith({
     SeanceVenue? venue,
+    bool? onPlex,
     SeanceSpecial? special,
     String? specialDetail,
     DateTime? release,
@@ -261,6 +266,7 @@ class Seance {
         rating: rating ?? this.rating,
         review: review,
         playedAt: playedAt,
+        onPlex: onPlex ?? this.onPlex,
         release: release ?? this.release,
         runtimeMinutes: runtimeMinutes ?? this.runtimeMinutes,
         format: clearFormat ? null : format ?? this.format,

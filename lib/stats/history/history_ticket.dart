@@ -2093,7 +2093,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
         final reader = sources.contains(ViewingSource.kinos)
             ? 'Kinos'
             : sources.contains(ViewingSource.jellyfin) || s.playedAt != null
-                ? 'Jellyfin'
+                ? (s.onPlex ? 'Plex' : 'Jellyfin')
                 : null;
         final cells = [
           if (s.timed) ('Début', DateFormat('HH:mm').format(s.time!)),
