@@ -887,7 +887,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
 
   /// Le grain du papier (au cinéma). À 5/5 il se fait nacré, et suit la
   /// souris, même à la maison ; sur l'or d'un jour de sortie ou d'un Oscar,
-  /// il prend la dorure.
+  /// il prend la dorure ; sur un César, le bronze.
   Widget _grain() {
     final seed = s.id.hashCode;
     if (!_perfect) return CustomPaint(painter: _Grain(seed));
@@ -898,9 +898,11 @@ class _SeanceTicketState extends State<SeanceTicket> {
     final paper = _special == SeanceSpecial.rerelease;
     final colors = gold
         ? _foilColors
-        : paper
-            ? AppHistoryLayout.nacrePaper
-            : AppHistoryLayout.nacreStars;
+        : _special == SeanceSpecial.cesar
+            ? AppHistoryLayout.prizeBronze
+            : paper
+                ? AppHistoryLayout.nacrePaper
+                : AppHistoryLayout.nacreStars;
     return ValueListenableBuilder<double>(
       valueListenable: _sheen,
       builder: (context, c, child) => ShaderMask(
