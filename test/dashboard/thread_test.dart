@@ -103,6 +103,33 @@ void main() {
     expect(full.every((e) => e.reasons.isNotEmpty), isTrue);
   });
 
+  test('announced films of followed people close the row, two each', () {
+    UpcomingEntry soon(int id, String who, {String? poster = '/a.jpg'}) =>
+        UpcomingEntry(
+            type: 'movie',
+            id: id,
+            title: 'Annoncé $id',
+            release: UpcomingRelease.unknown,
+            posterPath: poster,
+            popularity: 100.0 - id,
+            reasons: [who]);
+    final next = threadNext(
+        [
+          soon(1, 'Martin Scorsese'),
+          soon(2, 'Martin Scorsese', poster: null),
+          soon(3, 'Martin Scorsese'),
+          soon(4, 'Martin Scorsese'),
+          soon(5, 'Michael Mann'),
+          soon(6, 'A24'),
+          entry(7, day.add(const Duration(days: 400))),
+        ],
+        day,
+        persons: {'Martin Scorsese', 'Michael Mann'});
+    expect([for (final e in next) e.id], [7, 1, 3, 5]);
+    expect(threadPerson(next.last, {'Michael Mann'}), 'Michael Mann');
+    expect(threadPerson(next.first, {'Michael Mann'}), isNull);
+  });
+
   test('watchlist films that can still come out', () {
     LetterboxdFilmPage page(String slug, String id, int? year,
             {bool movie = true}) =>

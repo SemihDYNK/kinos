@@ -172,7 +172,9 @@ les sorties suivies à droite.
   ligne des autres. La rangée s'ouvre toujours sur un ticket entier.
 - **À droite** : les 20 prochaines sorties attendues (suivis, films de la
   watchlist Letterboxd pas encore sortis, Radarr et Sonarr), en affiches, avec la
-  date et « au cinéma », « premier épisode », etc. À moins de cinq, les grandes
+  date et « au cinéma », « premier épisode », etc., ou le nom de la personne
+  suivie. Ses films annoncés sans date ferment la rangée (« Date à venir »),
+  deux par personne, avec affiche seulement. À moins de cinq, les grandes
   sorties complètent, marquées « grande sortie ». Vide si Prochainement est
   désactivé.
 - **Au clic** : un ticket s'ouvre en grand, comme dans l'historique ; F ou le clic

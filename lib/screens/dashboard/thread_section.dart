@@ -68,7 +68,12 @@ class ThreadSection extends ConsumerWidget {
           detail: _seanceDetail(p),
         )
     ].where((p) => p.seances.isNotEmpty).toList();
-    final next = threadNext(upcoming.valueOrNull ?? const [], now);
+    final persons = {
+      for (final f in ref.watch(upcomingProvider.select((s) => s.follows)))
+        if (f.kind == UpcomingFollowKind.person) f.name
+    };
+    final next =
+        threadNext(upcoming.valueOrNull ?? const [], now, persons: persons);
     if (past.isEmpty && next.isEmpty) return empty;
     return SliverPadding(
       padding: contentPadding.copyWith(top: AppSpacing.xl),
@@ -95,7 +100,11 @@ class ThreadSection extends ConsumerWidget {
               : _ReleaseCard(
                   key: ValueKey(next[index - past.length].identity),
                   entry: next[index - past.length],
-                  date: threadDay(next[index - past.length].date!, now, locale),
+                  person: threadPerson(next[index - past.length], persons),
+                  date: switch (next[index - past.length].date) {
+                    final at? => threadDay(at, now, locale),
+                    null => 'Date à venir',
+                  },
                   locale: locale,
                   focusNode: focusNode),
         ),
@@ -317,8 +326,12 @@ class _ReleaseCard extends StatelessWidget {
       required this.date,
       required this.locale,
       required this.focusNode,
+      this.person,
       super.key});
   final UpcomingEntry entry;
+
+  /// La personne suivie qui l'amène : son nom, plutôt que le type de sortie.
+  final String? person;
   final String date;
   final String locale;
   final FocusNode focusNode;
@@ -327,14 +340,17 @@ class _ReleaseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tile = upcomingTile(entry, locale, pill: false, label: false);
     return Tooltip(
-      message: entry.title,
+      message: [
+        entry.title,
+        if (person != null && entry.date != null) threadRelease(entry),
+      ].join(' · '),
       child: RecommendationTileCard(
         focusNode: focusNode,
         tile: RecommendationTile(
           identity: ('fil', entry.identity),
           previewImage: tile.previewImage,
           title: date,
-          subtitle: threadRelease(entry),
+          subtitle: person ?? threadRelease(entry),
           buildPoster: tile.buildPoster,
           navigate: tile.navigate,
           shortcuts: tile.shortcuts,
