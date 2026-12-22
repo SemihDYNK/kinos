@@ -119,6 +119,34 @@ void main() {
         ('Les Vagues', 2, 3));
   });
 
+  test('un épisode sans titre compte, par sa série et son numéro', () async {
+    Map<String, Object> untitled({String? id, int? number, int day = 1}) => {
+          'type': 'episode',
+          if (id != null) 'ratingKey': id,
+          'grandparentTitle': 'Les Vagues',
+          'parentIndex': 2,
+          if (number != null) 'index': number,
+          'viewedAt': _at(day),
+          'accountID': 42,
+        };
+    final history = await read(plex([
+      untitled(id: '8', number: 3, day: 4),
+      untitled(number: 4, day: 3),
+      untitled(day: 2),
+      // Rien ne dit ce que c'était.
+      {'type': 'episode', 'viewedAt': _at(1), 'accountID': 42},
+      {'type': 'movie', 'viewedAt': _at(1), 'accountID': 42},
+    ]));
+    expect([
+      for (final s in history) (s.itemId, s.title, s.episode)
+    ], [
+      ('8', 'Épisode 3', 3),
+      (null, 'Épisode 4', 4),
+      (null, 'Épisode', null)
+    ]);
+    expect({for (final s in history) s.seriesTitle}, {'Les Vagues'});
+  });
+
   test('450 lignes : trois pages, puis seulement les nouvelles', () async {
     final rows = [for (var i = 0; i < 450; i++) row(i, _at(1) - i * 60)];
     final client = plex(rows);

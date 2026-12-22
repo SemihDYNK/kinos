@@ -991,8 +991,8 @@ Conception : `docs/superpowers/specs/2026-12-21-plex-design.md`.
 - **Modification** des fiches, images et collections : propriétaire seulement.
 - **Journal** (`plex_history`) : chaque séance de l'historique, titres retirés
   compris. Un film daté sur Letterboxd ne reçoit aucune séance de Plex.
-- **Pas essayé** : le compte d'un propriétaire (modification, suppression,
-  historique) n'a été vérifié que sur un faux serveur ; le vrai refus de Plex à
+- **Pas essayé** : la modification et la suppression par le propriétaire n'ont
+  été vérifiées que sur un faux serveur ; le vrai refus de Plex à
   distance non plus.
 
 ## Décisions d'architecture transversales

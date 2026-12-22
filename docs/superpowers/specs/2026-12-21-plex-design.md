@@ -35,7 +35,8 @@ et sans Plex Pass, le propriétaire en ayant un :
 | Repères d'intro, aperçus au survol | Aucun sur 50 titres |
 | Conversion (qualité réduite) | Oui : Plex la refuse (400) à une plateforme qu'il ne connaît pas, annoncée dans l'en-tête `X-Plex-Platform` |
 
-Pas essayé : un serveur sans Plex Pass, le compte d'un propriétaire.
+Pas essayé : un serveur sans Plex Pass, la modification des fiches par le
+propriétaire.
 
 **Règle de Plex.** La lecture vidéo à distance demande un Pass : celui du
 propriétaire, ou celui de la personne. Kinos ne contourne pas cette règle. Un
@@ -200,6 +201,8 @@ derniers ajouts, collections, titres proches, bonus.
 - Une séance dont le titre a quitté le serveur n'a plus de lien. Elle est
   retrouvée par titre et année sur TMDB, par Seerr s'il est configuré. Sinon elle
   est gardée avec son titre seul, jamais jetée ni devinée.
+- Plus de la moitié des épisodes de l'historique peuvent être sans titre : la
+  série, la saison et le numéro suffisent, le ticket dit « Épisode 3 ».
 - Un titre encore là mais démarqué n'a aucune séance, comme sur Jellyfin.
 - Plex ne prend pas de date de visionnage : il note l'instant du marquage.
   Kinos retient cet instant à côté de la date choisie, et le journal montre la

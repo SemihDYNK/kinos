@@ -100,21 +100,26 @@ Future<String?> _localAccount(PlexClient plex,
 
 PlexSeance? _seance(PlexJson row) {
   final movie = row['type'] == 'movie';
-  final viewed = row['viewedAt'], title = row['title'];
+  final viewed = row['viewedAt'];
   // Musique, bandes-annonces et vidéos personnelles : hors du journal.
-  if (!movie && row['type'] != 'episode' ||
-      viewed is! num ||
-      title is! String) {
-    return null;
-  }
+  if (!movie && row['type'] != 'episode' || viewed is! num) return null;
   int? number(Object? value) => value is num ? value.toInt() : null;
+  final series = row['grandparentTitle'];
+  // Plex laisse le titre de beaucoup d'épisodes vide : leur série et leur
+  // numéro suffisent à les reconnaître.
+  final title = switch (row['title']) {
+    final String title when title.trim().isNotEmpty => title,
+    _ when !movie && (series != null || row['ratingKey'] != null) =>
+      ['Épisode', number(row['index'])].nonNulls.join(' '),
+    _ => null,
+  };
+  if (title == null) return null;
   final id = row['ratingKey'];
   return (
     itemId: id == null ? null : '$id',
     movie: movie,
     title: title,
-    seriesTitle:
-        movie ? null : (row['grandparentTitle'] as Object?)?.toString(),
+    seriesTitle: movie ? null : (series as Object?)?.toString(),
     season: movie ? null : number(row['parentIndex']),
     episode: movie ? null : number(row['index']),
     released: DateTime.tryParse('${row['originallyAvailableAt'] ?? ''}'),
