@@ -69,9 +69,16 @@ y est (celui de Letterboxd est en anglais).
 
 ## Les sons
 
-Propres à cette intro, CC0, choisis avec l'utilisateur : une note par ligne, une
-montée qui s'arrête net avant l'impact, un seul coup. Joués au moment où
-l'animation les franchit.
+Choisis avec l'utilisateur, en CC0 sur Freesound, crédités dans `NOTICE`
+(`UpdateIntroSounds`). Chacun part d'un moment de l'animation
+(`UpdateIntroCues`), jamais d'une piste figée :
 
-Les moments sont en place (`UpdateIntroCues`) ; les fichiers attendent son
-choix sur la page d'écoute.
+- **Les lignes** : un crotale par film nommé ou ouvert, à six hauteurs.
+- **La montée** : un orchestre qui s'accorde, coupé quand les lignes ne font
+  plus qu'un faisceau.
+- **L'impact**, « la signature » : deux coups de timbale, un chœur et le
+  crotale, en ré. Le premier coup tombe un quart de seconde avant l'impact.
+- **L'ouverture** reste silencieuse ; l'impact finit de résonner dessus.
+
+Même volume que les sons de Galaxie, même réglage « Son au démarrage ».
+Passée d'un clic, l'intro se tait aussitôt.
