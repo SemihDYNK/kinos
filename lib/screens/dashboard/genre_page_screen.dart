@@ -134,6 +134,9 @@ class GenrePageScreen extends ConsumerWidget {
           backgroundColor: AppColors.background,
           body: ScrollPinnedBackButton(
               restLeft: padding.left,
+              // Sous les onglets, jamais dessus.
+              restTop: MediaQuery.paddingOf(context).top +
+                  AppTopNavigation.contentInset,
               child: CustomScrollView(slivers: [
             SliverToBoxAdapter(
               child: SizedBox(
