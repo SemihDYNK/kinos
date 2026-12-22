@@ -2125,6 +2125,12 @@ abstract final class AppRadii {
 }
 
 abstract final class AppDurations {
+  /// Un filtre s'applique quand le geste s'arrête, pas à chaque pas.
+  static const filterSettle = Duration(milliseconds: 400);
+
+  /// Une fenêtre qui a réussi le dit, puis se ferme.
+  static const windowDone = Duration(milliseconds: 1200);
+
   static const bufferingDelay = Duration(milliseconds: 180);
   static const hover = Duration(milliseconds: 120);
   static const selection = Duration(milliseconds: 240);

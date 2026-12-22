@@ -1,22 +1,21 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/providers/seerr_api_provider.dart';
 import 'package:kinos/providers/seerr_search_provider.dart';
-import 'package:kinos/screens/shared/outlined_text_field.dart';
+import 'package:kinos/screens/settings/rows/setting_row.dart';
+import 'package:kinos/screens/shared/chips/filter_menu.dart';
 import 'package:kinos/seerr/seerr_models.dart';
-import 'package:kinos/theme.dart';
-import 'package:kinos/util/custom_cache_manager.dart';
-import 'package:kinos/util/debouncer.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/refresh_state.dart';
-import 'package:kinos/widgets/shared/adaptive_range_input.dart';
-import 'package:kinos/widgets/shared/ensure_visible.dart';
+import 'package:kinos/widgets/shared/anchored_popover.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 String yearLabel(BuildContext context, (int? minYear, int? maxYear) yearRange) {
   final minYear = yearRange.$1;
@@ -60,536 +59,425 @@ String runtimeLabel(BuildContext context, SeerrFilterModel filters) {
   return '${context.localized.runTime}: <=$maxRuntime';
 }
 
-Future<void> openSearchModeDialog(
-  BuildContext context,
-  SeerrSearch notifier,
-  SeerrSearchMode selectedMode,
-) async {
-  return showDialog(
-    context: context,
-    builder: (dialogContext) {
-      return GlassAlertDialog(
-        title: Text(context.localized.search),
-        content: SizedBox(
-          width: MediaQuery.of(context).size.width * 0.65,
-          child: ListView(
-            shrinkWrap: true,
-            children: SeerrSearchMode.values
-                .map(
-                  (mode) => CheckboxListTile(
-                    value: mode == selectedMode,
-                    onChanged: (_) {
-                      Navigator.pop(dialogContext);
-                      notifier.setSearchMode(mode);
-                      context.refreshData();
-                    },
-                    title: Row(
-                      spacing: 8,
-                      children: [
-                        Icon(mode.icon),
-                        Text(mode.label(context)),
-                      ],
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-        ),
-      );
-    },
-  );
+/// Sous le bouton qui l'ouvre, au clic comme au clavier.
+RelativeRect _under(BuildContext context) {
+  final box = context.findRenderObject()! as RenderBox;
+  final overlay = Navigator.of(context, rootNavigator: true)
+      .overlay
+      ?.context
+      .findRenderObject();
+  final at = box.localToGlobal(Offset(0, box.size.height + AppSpacing.xs),
+      ancestor: overlay);
+  return RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy);
 }
 
-Future<void> openYearDialog(
-  BuildContext context,
-  Function(int? first, int? last) onYearRangeSelected,
-  (int? minYear, int? maxYear) yearRange, {
-  (int? minYear, int? maxYear)? fullYearRange,
-}) async {
-  final currentYear = DateTime.now().year;
-  final sliderMin = fullYearRange?.$1 ?? currentYear - 100;
-  final sliderMax = fullYearRange?.$2 ?? currentYear + 10;
-
-  return _showRangeDialog(
-    context: context,
-    title: context.localized.year(1),
-    min: sliderMin.toDouble(),
-    max: sliderMax.toDouble(),
-    initialStart: yearRange.$1?.toDouble(),
-    initialEnd: yearRange.$2?.toDouble(),
-    divisions: 110,
-    wholeNumbers: true,
-    allowEmpty: true,
-    labelsBuilder: (start, end) => RangeLabels(
-      (start ?? sliderMin).toStringAsFixed(0),
-      (end ?? sliderMax).toStringAsFixed(0),
-    ),
-    summaryBuilder: (start, end) => [
-      start?.toStringAsFixed(0) ?? context.localized.none,
-      end?.toStringAsFixed(0) ?? context.localized.none,
-    ].join(' - '),
-    onClear: () async {
-      onYearRangeSelected(null, null);
-      await context.refreshData();
-    },
-    onSave: (start, end) async {
-      onYearRangeSelected(
-        start?.round(),
-        end?.round(),
-      );
-      await context.refreshData();
-    },
-  );
-}
-
-Future<void> openRatingDialog(
-  BuildContext context,
-  SeerrSearch notifier,
-  SeerrFilterModel filters,
-) {
-  return _showRangeDialog(
-    context: context,
-    title: context.localized.rating(1),
-    min: 0,
-    max: 10,
-    initialStart: filters.voteAverageGte ?? 0,
-    initialEnd: filters.voteAverageLte ?? 10,
-    divisions: 100,
-    labelsBuilder: (start, end) => RangeLabels(
-      (start ?? 0).toStringAsFixed(1),
-      (end ?? 10).toStringAsFixed(1),
-    ),
-    wholeNumbers: false,
-    summaryBuilder: (start, end) =>
-        '${(start ?? 0).toStringAsFixed(1)} - ${(end ?? 10).toStringAsFixed(1)}',
-    onClear: () async {
-      notifier.setVoteAverageRange(null, null);
-      await context.refreshData();
-    },
-    onSave: (start, end) async {
-      notifier.setVoteAverageRange(
-        (start ?? 0) > 0 ? start : null,
-        (end ?? 10) < 10 ? end : null,
-      );
-      await context.refreshData();
-    },
-  );
-}
-
-Future<void> openRuntimeDialog(
-  BuildContext context,
-  SeerrSearch notifier,
-  SeerrFilterModel filters,
-) {
-  return _showRangeDialog(
-    context: context,
-    title: context.localized.runtimeMinutesTitle,
-    min: 0,
-    max: 300,
-    initialStart: (filters.runtimeGte ?? 0).toDouble(),
-    initialEnd: (filters.runtimeLte ?? 300).toDouble(),
-    divisions: 60,
-    labelsBuilder: (start, end) => RangeLabels(
-      context.localized.minutesShort((start ?? 0).round()),
-      context.localized.minutesShort((end ?? 300).round()),
-    ),
-    summaryBuilder: (start, end) => context.localized.runtimeRangeMinutes(
-      (start ?? 0).round(),
-      (end ?? 300).round(),
-    ),
-    wholeNumbers: true,
-    allowEmpty: true,
-    onClear: () async {
-      notifier.setRuntimeRange(null, null);
-      await context.refreshData();
-    },
-    onSave: (start, end) async {
-      notifier.setRuntimeRange(
-        (start ?? 0) > 0 ? start?.round() : null,
-        (end ?? 300) < 300 ? end?.round() : null,
-      );
-      await context.refreshData();
-    },
-  );
-}
-
-Future<void> openSortDialog(
-  BuildContext context,
-  SeerrSearch notifier,
-  SeerrFilterModel filters,
-) async {
-  return showDialog(
-    context: context,
-    builder: (dialogContext) {
-      return GlassAlertDialog(
-        title: Text(context.localized.sortBy),
-        content: SizedBox(
-          width: MediaQuery.of(context).size.width * 0.65,
-          child: ListView(
-            shrinkWrap: true,
-            children: SeerrSortBy.values
-                .map(
-                  (sortBy) => CheckboxListTile(
-                    value: sortBy == filters.sortBy,
-                    onChanged: (_) {
-                      if (sortBy != filters.sortBy) {
-                        notifier.setSortBy(sortBy);
-                        Navigator.pop(dialogContext);
-                        context.refreshData();
-                      }
-                    },
-                    title: Text(sortBy.label(context)),
-                  ),
-                )
-                .toList(),
-          ),
-        ),
-      );
-    },
-  );
-}
-
-Future<void> openWatchRegionDialog(
-  BuildContext context,
-  SeerrSearch notifier,
-  SeerrFilterModel filters,
-  List<SeerrWatchProviderRegion> watchRegions,
-) async {
-  final rootContext = context;
-  final currentRegion = (filters.watchRegion ?? 'US').toUpperCase();
-  final regionDisplayNames = <SeerrWatchProviderRegion, String>{
-    for (final region in watchRegions)
-      region: region.englishName ?? region.nativeName ?? region.iso31661 ?? '',
-  };
-  final sortedRegions = [...watchRegions]
-    ..sort((a, b) => regionDisplayNames[a]!.compareTo(regionDisplayNames[b]!));
-
-  return showDialog(
-    context: context,
-    builder: (dialogContext) {
-      return GlassAlertDialog(
-        title: Text(context.localized.countryRegion),
-        content: SizedBox(
-          width: MediaQuery.of(context).size.width * 0.65,
-          child: ListView(
-            shrinkWrap: true,
-            children: sortedRegions.map(
-              (region) {
-                final code = (region.iso31661 ?? 'US').toUpperCase();
-                final isSelected = code == currentRegion;
-                return Builder(builder: (context) {
-                  return CheckboxListTile(
-                    title: Text(
-                        '${region.englishName ?? region.nativeName ?? region.iso31661 ?? ''} ($code)'),
-                    value: isSelected,
-                    selected: isSelected,
-                    onFocusChange: (value) {
-                      if (value) {
-                        context.ensureVisible();
-                      }
-                    },
-                    onChanged: (value) async {
-                      await notifier.setWatchRegionWithoutSubmit(code);
-                      Navigator.pop(dialogContext);
-                      await rootContext.refreshData();
-                    },
-                  );
-                });
-              },
-            ).toList(),
-          ),
-        ),
-      );
-    },
-  );
-}
-
-Future<void> _showRangeDialog({
-  required BuildContext context,
-  required String title,
-  required double min,
-  required double max,
-  required double? initialStart,
-  required double? initialEnd,
-  required bool wholeNumbers,
-  bool allowEmpty = false,
-  int? divisions,
-  RangeLabels Function(double? start, double? end)? labelsBuilder,
-  String Function(double? start, double? end)? summaryBuilder,
-  required Future<void> Function(double? start, double? end) onSave,
-  Future<void> Function()? onClear,
-}) {
-  double? currentStart = initialStart;
-  double? currentEnd = initialEnd;
-
-  String defaultSummary(double? start, double? end) {
-    if (wholeNumbers) {
-      return '${(start ?? min).round()} - ${(end ?? max).round()}';
-    }
-    return '${(start ?? min).toStringAsFixed(1)} - ${(end ?? max).toStringAsFixed(1)}';
-  }
-
-  RangeLabels? buildLabels() {
-    if (labelsBuilder == null) return null;
-    return labelsBuilder(currentStart, currentEnd);
-  }
-
-  void handleRangeChange(double? start, double? end) {
-    double? newStart = start;
-    double? newEnd = end;
-
-    if (newStart == null && allowEmpty) {
-      currentStart = null;
-    } else if (newStart != null) {
-      newStart = newStart.clamp(min, max).toDouble();
-      if (currentEnd != null && newStart > currentEnd!) {
-        newStart = currentEnd;
-      }
-      currentStart = newStart;
-    }
-
-    if (newEnd == null && allowEmpty) {
-      currentEnd = null;
-    } else if (newEnd != null) {
-      newEnd = newEnd.clamp(min, max).toDouble();
-      if (newStart != null && newStart > newEnd) {
-        newEnd = newStart;
-      }
-      currentEnd = newEnd;
-    }
-  }
-
-  return showDialog(
-    context: context,
-    builder: (dialogContext) {
-      return StatefulBuilder(
-        builder: (context, setState) {
-          return GlassAlertDialog(
-            title: Text(title),
-            content: SizedBox(
-              width: MediaQuery.of(context).size.width * 0.65,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 12,
-                children: [
-                  Text((summaryBuilder ?? defaultSummary)(
-                      currentStart, currentEnd)),
-                  AdaptiveRangeInput(
-                    min: min,
-                    max: max,
-                    start: currentStart,
-                    end: currentEnd,
-                    divisions: divisions,
-                    labels: buildLabels(),
-                    wholeNumbers: wholeNumbers,
-                    allowEmpty: allowEmpty,
-                    onChanged: (start, end) {
-                      setState(() {
-                        handleRangeChange(start, end);
-                      });
-                    },
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              if (onClear != null)
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(dialogContext);
-                    unawaited(onClear());
-                  },
-                  child: Text(context.localized.clear),
-                ),
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: Text(context.localized.cancel),
-              ),
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(dialogContext);
-                  unawaited(onSave(currentStart, currentEnd));
-                },
-                child: Text(context.localized.save),
-              ),
-            ],
-          );
-        },
-      );
-    },
-  );
-}
-
-Future<void> openStudioDialog(
-  BuildContext context,
-  SeerrSearch notifier,
-  SeerrFilterModel filters,
-) async {
-  return showDialog(
-    context: context,
-    builder: (dialogContext) {
-      return _StudioSearchDialog(
-        notifier: notifier,
-        parentContext: context,
-        selectedStudio: filters.studio,
-      );
-    },
-  );
-}
-
-class _StudioSearchDialog extends StatefulWidget {
+/// Films, séries, tendances ou recherche.
+class SeerrModeMenu extends StatelessWidget {
+  const SeerrModeMenu(
+      {required this.notifier, required this.current, super.key});
   final SeerrSearch notifier;
-  final BuildContext parentContext;
-  final SeerrCompany? selectedStudio;
-
-  const _StudioSearchDialog({
-    required this.notifier,
-    required this.parentContext,
-    this.selectedStudio,
-  });
+  final SeerrSearchMode current;
 
   @override
-  State<_StudioSearchDialog> createState() => _StudioSearchDialogState();
+  Widget build(BuildContext context) => FilterMenu(
+        isSelected: true,
+        icon: current.icon,
+        label: Text(current.label(context)),
+        options: [
+          for (final mode in SeerrSearchMode.values)
+            PopoverOption(
+              content: Text(mode.label(context)),
+              selected: mode == current,
+              onSelect: () {
+                if (mode == current) return;
+                notifier.setSearchMode(mode);
+                context.refreshData();
+              },
+            ),
+        ],
+      );
 }
 
-class _StudioSearchDialogState extends State<_StudioSearchDialog> {
-  late final TextEditingController _searchController =
-      TextEditingController(text: widget.selectedStudio?.name ?? '');
-  final Debouncer _debouncer = Debouncer(const Duration(milliseconds: 500));
-  List<SeerrCompany> _searchResults = [];
-  bool _isSearching = false;
-  SeerrCompany? _selectedStudio;
+/// Le pays dont on montre les plateformes ; le choix actuel en tête.
+class SeerrRegionMenu extends StatelessWidget {
+  const SeerrRegionMenu(
+      {required this.notifier,
+      required this.current,
+      required this.regions,
+      super.key});
+  final SeerrSearch notifier;
+  final String? current;
+  final List<SeerrWatchProviderRegion> regions;
 
   @override
-  void initState() {
-    super.initState();
-    _selectedStudio = widget.selectedStudio;
+  Widget build(BuildContext context) {
+    final chosen = (current ?? 'US').toUpperCase();
+    final choices = [
+      for (final region in regions)
+        (
+          code: (region.iso31661 ?? 'US').toUpperCase(),
+          name:
+              region.englishName ?? region.nativeName ?? region.iso31661 ?? '',
+        )
+    ]..sort((a, b) => a.code == chosen
+        ? -1
+        : b.code == chosen
+            ? 1
+            : a.name.compareTo(b.name));
+    return FilterMenu(
+      isSelected: true,
+      icon: Icons.public,
+      label: Text('${context.localized.countryRegion}: $chosen'),
+      options: [
+        for (final region in choices)
+          PopoverOption(
+            content: Text('${region.name} (${region.code})'),
+            selected: region.code == chosen,
+            onSelect: () async {
+              await notifier.setWatchRegionWithoutSubmit(region.code);
+              if (context.mounted) await context.refreshData();
+            },
+          ),
+      ],
+    );
   }
+}
+
+class SeerrSortMenu extends StatelessWidget {
+  const SeerrSortMenu(
+      {required this.notifier, required this.current, super.key});
+  final SeerrSearch notifier;
+  final SeerrSortBy current;
+
+  @override
+  Widget build(BuildContext context) => FilterMenu(
+        icon: IconsaxPlusLinear.sort,
+        label: Text(current.label(context)),
+        options: [
+          for (final sort in SeerrSortBy.values)
+            PopoverOption(
+              content: Text(sort.label(context)),
+              selected: sort == current,
+              onSelect: () {
+                if (sort == current) return;
+                notifier.setSortBy(sort);
+                context.refreshData();
+              },
+            ),
+        ],
+      );
+}
+
+/// Les bornes d'un filtre : aux extrémités, sans limite.
+class SeerrRange {
+  const SeerrRange({
+    required this.min,
+    required this.max,
+    required this.step,
+    required this.first,
+    required this.last,
+    required this.format,
+  });
+  final double min;
+  final double max;
+  final double step;
+
+  /// Là où part un premier pas quand il n'y a pas encore de limite.
+  final double first;
+  final double last;
+  final String Function(double value) format;
+
+  static SeerrRange years() {
+    final now = DateTime.now().year.toDouble();
+    return SeerrRange(
+        min: now - 100,
+        max: now + 10,
+        step: 1,
+        first: now - 10,
+        last: now,
+        format: (value) => '${value.round()}');
+  }
+
+  static final rating = SeerrRange(
+      min: 0,
+      max: 10,
+      step: .5,
+      first: 7,
+      last: 8,
+      format: (value) => value.toStringAsFixed(1).replaceAll('.', ','));
+
+  static final runtime = SeerrRange(
+      min: 0,
+      max: 300,
+      step: 5,
+      first: 90,
+      last: 120,
+      format: (value) => '${value.round()} min');
+}
+
+/// Ouvre un filtre à deux bornes sous sa puce. [onChanged] part peu après le
+/// dernier geste, puis à la fermeture s'il reste un changement.
+Future<void> openRangeFilter(
+  BuildContext context, {
+  required String title,
+  required SeerrRange range,
+  required double? start,
+  required double? end,
+  required void Function(double? start, double? end) onChanged,
+}) =>
+    showGlassPanel<void>(
+      context,
+      anchor: _under(context),
+      builder: (_) => _RangePage(
+          title: title,
+          range: range,
+          start: start,
+          end: end,
+          onChanged: onChanged),
+    );
+
+class _RangePage extends StatefulWidget {
+  const _RangePage(
+      {required this.title,
+      required this.range,
+      required this.start,
+      required this.end,
+      required this.onChanged});
+  final String title;
+  final SeerrRange range;
+  final double? start;
+  final double? end;
+  final void Function(double? start, double? end) onChanged;
+
+  @override
+  State<_RangePage> createState() => _RangePageState();
+}
+
+class _RangePageState extends State<_RangePage> {
+  late double? _start = widget.start;
+  late double? _end = widget.end;
+  Timer? _timer;
+
+  SeerrRange get _range => widget.range;
 
   @override
   void dispose() {
-    _searchController.dispose();
+    if (_timer?.isActive ?? false) {
+      _timer!.cancel();
+      final start = _start, end = _end;
+      // Jamais pendant le démontage de la page.
+      scheduleMicrotask(() => widget.onChanged(start, end));
+    }
     super.dispose();
   }
 
-  Future<void> _performSearch(String query) async {
-    if (query.isEmpty) {
-      setState(() {
-        _searchResults = [];
-      });
+  void _set(double? start, double? end) {
+    final from = start == null || start <= _range.min ? null : start;
+    final to = end == null || end >= _range.max ? null : end;
+    if (from == _start && to == _end) return;
+    setState(() {
+      _start = from;
+      _end = to;
+    });
+    _timer?.cancel();
+    _timer =
+        Timer(AppDurations.filterSettle, () => widget.onChanged(_start, _end));
+  }
+
+  void _stepStart(int by) {
+    final value = _start == null ? _range.first : _start! + by * _range.step;
+    _set(value.clamp(_range.min, _end ?? _range.max).toDouble(), _end);
+  }
+
+  void _stepEnd(int by) {
+    final value = _end == null ? _range.last : _end! + by * _range.step;
+    _set(_start, value.clamp(_start ?? _range.min, _range.max).toDouble());
+  }
+
+  String _say(double? value) =>
+      value == null ? 'Sans limite' : _range.format(value);
+
+  @override
+  Widget build(BuildContext context) => PanelPage(
+        title: widget.title,
+        actions: [
+          if (_start != null || _end != null)
+            OutlinedButton(
+                onPressed: () => _set(null, null),
+                child: Text(context.localized.clear)),
+        ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // À la souris ; au clavier, les deux lignes font la même chose.
+            ExcludeFocus(
+              child: ExcludeSemantics(
+                child: RangeSlider(
+                  min: _range.min,
+                  max: _range.max,
+                  divisions: ((_range.max - _range.min) / _range.step).round(),
+                  values: RangeValues(
+                      (_start ?? _range.min)
+                          .clamp(_range.min, _range.max)
+                          .toDouble(),
+                      (_end ?? _range.max)
+                          .clamp(_range.min, _range.max)
+                          .toDouble()),
+                  onChanged: (values) => _set(values.start, values.end),
+                ),
+              ),
+            ),
+            SettingRow.stepper(
+                label: 'Au moins', value: _say(_start), onAdjust: _stepStart),
+            SettingRow.stepper(
+                label: 'Au plus', value: _say(_end), onAdjust: _stepEnd),
+          ],
+        ),
+      );
+}
+
+/// Cherche un studio et l'applique au clic, sous sa puce.
+Future<void> openStudioFilter(
+        BuildContext context, SeerrSearch notifier, SeerrCompany? selected) =>
+    showGlassPanel<void>(
+      context,
+      anchor: _under(context),
+      builder: (_) => _StudioPage(
+        selected: selected,
+        onPick: (studio) {
+          notifier.setStudio(studio);
+          if (context.mounted) unawaited(context.refreshData());
+        },
+      ),
+    );
+
+class _StudioPage extends ConsumerStatefulWidget {
+  const _StudioPage({required this.selected, required this.onPick});
+  final SeerrCompany? selected;
+  final ValueChanged<SeerrCompany?> onPick;
+
+  @override
+  ConsumerState<_StudioPage> createState() => _StudioPageState();
+}
+
+class _StudioPageState extends ConsumerState<_StudioPage> {
+  final _query = TextEditingController();
+  Timer? _timer;
+  List<SeerrCompany>? _found;
+  bool _failed = false;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _query.dispose();
+    super.dispose();
+  }
+
+  void _typed(String text) {
+    _timer?.cancel();
+    _timer = Timer(AppDurations.filterSettle, () => _search(text.trim()));
+  }
+
+  Future<void> _search(String text) async {
+    if (text.isEmpty) {
+      setState(() => _found = null);
       return;
     }
-
-    setState(() => _isSearching = true);
+    List<SeerrCompany>? found;
     try {
-      final api = widget.notifier.ref.read(seerrApiProvider);
-      final response = await api.searchCompany(query: query);
-      setState(() {
-        _searchResults = response.body?.results ?? [];
-      });
-    } catch (error) {
-      setState(() => _searchResults = []);
-    } finally {
-      setState(() => _isSearching = false);
+      final response =
+          await ref.read(seerrApiProvider).searchCompany(query: text);
+      if (response.isSuccessful) found = response.body?.results ?? const [];
+    } catch (_) {
+      // Dit plus bas : la recherche n'a pas abouti.
     }
+    // Une autre recherche a pu partir entre-temps.
+    if (!mounted || _query.text.trim() != text) return;
+    setState(() {
+      _failed = found == null;
+      _found = found ?? const [];
+    });
+  }
+
+  void _pick(SeerrCompany? studio) {
+    Navigator.of(context).pop();
+    widget.onPick(studio);
+  }
+
+  KeyEventResult _leaveField(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent ||
+        event.logicalKey != LogicalKeyboardKey.arrowDown) {
+      return KeyEventResult.ignored;
+    }
+    FocusManager.instance.primaryFocus
+        ?.focusInDirection(TraversalDirection.down);
+    return KeyEventResult.handled;
   }
 
   @override
   Widget build(BuildContext context) {
-    return GlassAlertDialog(
-      title: Text(context.localized.studio(1)),
-      content: SizedBox(
-        width: MediaQuery.of(context).size.width * 0.65,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            OutlinedTextField(
-              controller: _searchController,
-              label: '${context.localized.search}...',
-              onChanged: (value) {
-                _debouncer.run(() {
-                  _performSearch(value);
-                });
-              },
+    final found = _found;
+    return PanelPage(
+      title: context.localized.studio(1),
+      subtitle: widget.selected?.name,
+      actions: [
+        if (widget.selected != null)
+          OutlinedButton(
+              onPressed: () => _pick(null),
+              child: Text(context.localized.clear)),
+      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Theme(
+            data: Theme.of(context)
+                .copyWith(inputDecorationTheme: AppWindow.fields),
+            child: Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              onKeyEvent: _leaveField,
+              child: TextField(
+                controller: _query,
+                autofocus: true,
+                onChanged: _typed,
+                decoration:
+                    const InputDecoration(hintText: 'Chercher un studio'),
+              ),
             ),
-            const SizedBox(height: 16),
-            if (_isSearching)
-              const SizedBox(
-                height: 200,
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_searchResults.isEmpty)
-              Center(
-                child: Text(context.localized.noResults),
-              )
-            else
-              Flexible(
+          ),
+          if (found != null && found.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Text(
+                  _failed
+                      ? 'La recherche n\'a pas abouti.'
+                      : context.localized.noResults,
+                  style: AppWindow.secondary),
+            )
+          else if (found != null)
+            Flexible(
+              child: ConstrainedBox(
+                constraints:
+                    const BoxConstraints(maxHeight: AppPanel.listHeight),
                 child: ListView(
                   shrinkWrap: true,
-                  children: _searchResults.map(
-                    (studio) {
-                      final selected = _selectedStudio?.id == studio.id;
-                      return ListTile(
-                        selected: selected,
-                        selectedTileColor:
-                            Theme.of(context).colorScheme.primaryContainer,
-                        trailing: studio.logoUrl != null
-                            ? Container(
-                                width: 120,
-                                height: 40,
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .surfaceContainerHighest,
-                                  borderRadius:
-                                      KinosTheme.smallShape.borderRadius,
-                                ),
-                                child: CachedNetworkImage(
-                                  imageUrl: studio.logoUrl!,
-                                  cacheManager: CustomCacheManager.instance,
-                                  fit: BoxFit.contain,
-                                  errorWidget: (context, url, error) {
-                                    return const Icon(IconsaxPlusBold.building);
-                                  },
-                                ),
-                              )
-                            : const Icon(IconsaxPlusBold.building),
-                        title: Text(studio.name),
-                        onTap: () {
-                          setState(() => _selectedStudio = studio);
-                        },
-                      );
-                    },
-                  ).toList(),
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  children: [
+                    for (final studio in found)
+                      PanelChoice(
+                        label: Text(studio.name,
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                        selected: studio.id == widget.selected?.id,
+                        onTap: () => _pick(studio),
+                      ),
+                  ],
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
-      actions: [
-        if (_selectedStudio != null)
-          TextButton(
-            onPressed: () {
-              widget.notifier.setStudio(null);
-              Navigator.pop(context);
-              unawaited(widget.parentContext.refreshData());
-            },
-            child: Text(context.localized.clear),
-          ),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(context.localized.cancel),
-        ),
-        TextButton(
-          onPressed: () {
-            widget.notifier.setStudio(_selectedStudio);
-            Navigator.pop(context);
-            unawaited(widget.parentContext.refreshData());
-          },
-          child: Text(context.localized.save),
-        ),
-      ],
     );
   }
 }

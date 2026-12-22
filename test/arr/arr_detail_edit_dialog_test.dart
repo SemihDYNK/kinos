@@ -86,7 +86,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Surveillé.
-    await tester.tap(find.byType(Checkbox));
+    await tester.tap(find.text('Surveillé'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Enregistrer'));

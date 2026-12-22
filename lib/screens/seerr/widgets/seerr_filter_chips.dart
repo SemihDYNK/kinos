@@ -48,32 +48,42 @@ class SeerrFilterChips extends ConsumerWidget {
             },
           ),
         if (searchMode == SeerrSearchMode.discoverMovies)
-          FilterButton(
-            isSelected: filters.studio != null,
-            icon: filters.studio != null ? IconsaxPlusBold.building : null,
-            label: Text(filters.studio?.name ?? context.localized.studio(1)),
-            onPressed: () => openStudioDialog(context, notifier, filters),
-          ),
-        FilterButton(
-          isSelected: filters.yearGte != null || filters.yearLte != null,
-          icon: IconsaxPlusBold.calendar_1,
-          label: Text(yearLabel(context, (filters.yearGte, filters.yearLte))),
-          onPressed: () => openYearDialog(
-            context,
-            (first, last) => notifier.setYearRangeWithoutSubmit(
-                minYear: first, maxYear: last),
-            (filters.yearGte, filters.yearLte),
-          ),
-        ),
+          Builder(
+              builder: (context) => FilterButton(
+                    isSelected: filters.studio != null,
+                    icon: filters.studio != null
+                        ? IconsaxPlusBold.building
+                        : null,
+                    label: Text(
+                        filters.studio?.name ?? context.localized.studio(1)),
+                    onPressed: () =>
+                        openStudioFilter(context, notifier, filters.studio),
+                  )),
+        Builder(
+            builder: (context) => FilterButton(
+                  isSelected:
+                      filters.yearGte != null || filters.yearLte != null,
+                  icon: IconsaxPlusBold.calendar_1,
+                  label: Text(
+                      yearLabel(context, (filters.yearGte, filters.yearLte))),
+                  onPressed: () => openRangeFilter(
+                    context,
+                    title: context.localized.year(1),
+                    range: SeerrRange.years(),
+                    start: filters.yearGte?.toDouble(),
+                    end: filters.yearLte?.toDouble(),
+                    onChanged: (start, end) {
+                      notifier.setYearRangeWithoutSubmit(
+                          minYear: start?.round(), maxYear: end?.round());
+                      if (context.mounted) context.refreshData();
+                    },
+                  ),
+                )),
         if (watchRegions.isNotEmpty)
-          FilterButton(
-            isSelected: true,
-            icon: Icons.public,
-            label: Text(
-                '${context.localized.countryRegion}: ${filters.watchRegion ?? 'US'}'),
-            onPressed: () =>
-                openWatchRegionDialog(context, notifier, filters, watchRegions),
-          ),
+          SeerrRegionMenu(
+              notifier: notifier,
+              current: filters.watchRegion,
+              regions: watchRegions),
         if (filters.watchProviders.isNotEmpty)
           CategoryChip<SeerrWatchProvider>(
             label: Text(
@@ -110,15 +120,27 @@ class SeerrFilterChips extends ConsumerWidget {
               context.refreshData();
             },
           ),
-        FilterButton(
-          isSelected:
-              filters.voteAverageGte != null || filters.voteAverageLte != null,
-          icon: filters.voteAverageGte != null || filters.voteAverageLte != null
-              ? IconsaxPlusBold.star
-              : null,
-          label: Text(ratingLabel(context, filters)),
-          onPressed: () => openRatingDialog(context, notifier, filters),
-        ),
+        Builder(
+            builder: (context) => FilterButton(
+                  isSelected: filters.voteAverageGte != null ||
+                      filters.voteAverageLte != null,
+                  icon: filters.voteAverageGte != null ||
+                          filters.voteAverageLte != null
+                      ? IconsaxPlusBold.star
+                      : null,
+                  label: Text(ratingLabel(context, filters)),
+                  onPressed: () => openRangeFilter(
+                    context,
+                    title: context.localized.rating(1),
+                    range: SeerrRange.rating,
+                    start: filters.voteAverageGte,
+                    end: filters.voteAverageLte,
+                    onChanged: (start, end) {
+                      notifier.setVoteAverageRange(start, end);
+                      if (context.mounted) context.refreshData();
+                    },
+                  ),
+                )),
         if (filters.certifications.isNotEmpty)
           CategoryChip<SeerrCertification>(
             label: Text(context.localized.contentRating),
@@ -134,15 +156,27 @@ class SeerrFilterChips extends ConsumerWidget {
             },
           ),
         if (searchMode == SeerrSearchMode.discoverMovies)
-          FilterButton(
-            isSelected:
-                filters.runtimeGte != null || filters.runtimeLte != null,
-            icon: filters.runtimeGte != null || filters.runtimeLte != null
-                ? IconsaxPlusBold.timer
-                : null,
-            label: Text(runtimeLabel(context, filters)),
-            onPressed: () => openRuntimeDialog(context, notifier, filters),
-          ),
+          Builder(
+              builder: (context) => FilterButton(
+                    isSelected: filters.runtimeGte != null ||
+                        filters.runtimeLte != null,
+                    icon:
+                        filters.runtimeGte != null || filters.runtimeLte != null
+                            ? IconsaxPlusBold.timer
+                            : null,
+                    label: Text(runtimeLabel(context, filters)),
+                    onPressed: () => openRangeFilter(
+                      context,
+                      title: context.localized.runTime,
+                      range: SeerrRange.runtime,
+                      start: filters.runtimeGte?.toDouble(),
+                      end: filters.runtimeLte?.toDouble(),
+                      onChanged: (start, end) {
+                        notifier.setRuntimeRange(start?.round(), end?.round());
+                        if (context.mounted) context.refreshData();
+                      },
+                    ),
+                  )),
       ],
     ];
 
@@ -151,13 +185,7 @@ class SeerrFilterChips extends ConsumerWidget {
       child: Row(
         spacing: AppSpacing.xxs,
         children: [
-          FilterButton(
-            isSelected: true,
-            icon: searchMode.icon,
-            label: Text(searchMode.label(context)),
-            onPressed: () =>
-                openSearchModeDialog(context, notifier, searchMode),
-          ),
+          SeerrModeMenu(notifier: notifier, current: searchMode),
           const VerticalDivider(),
           ...chips,
         ],

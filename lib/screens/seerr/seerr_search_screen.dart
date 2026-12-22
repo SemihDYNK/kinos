@@ -192,16 +192,6 @@ class _SeerrSearchScreenState extends ConsumerState<SeerrSearchScreen> {
             await context.refreshData();
           },
         ),
-      ItemActionButton(
-        label: Text(context.localized.sortBy),
-        icon: const Icon(IconsaxPlusLinear.sort),
-        action: searchState.isLoading
-            ? null
-            : () {
-                openSortDialog(context, ref.read(seerrSearchProvider.notifier),
-                    searchState.filters);
-              },
-      ),
     ];
 
     return NestedScaffold(
@@ -227,6 +217,7 @@ class _SeerrSearchScreenState extends ConsumerState<SeerrSearchScreen> {
                 SliverToBoxAdapter(
                     child: _SeerSearchScreenAppBar(
                   menuActions: additonalActions,
+                  sort: SeerrSortMenu(notifier: ref.read(seerrSearchProvider.notifier), current: searchState.filters.sortBy),
                   searchBar: OutlinedTextField(
                     autoFocus: widget.mode == SeerrSearchMode.search,
                     controller: controller,
@@ -330,9 +321,11 @@ class _SeerrSearchScreenState extends ConsumerState<SeerrSearchScreen> {
 
 class _SeerSearchScreenAppBar extends StatelessWidget {
   final List<ItemAction> menuActions;
+  final Widget sort;
   final Widget searchBar;
   const _SeerSearchScreenAppBar({
     required this.menuActions,
+    required this.sort,
     required this.searchBar,
   });
 
@@ -354,6 +347,7 @@ class _SeerSearchScreenAppBar extends StatelessWidget {
                 child: Text(context.localized.discover,
                     style: Theme.of(context).textTheme.headlineMedium)),
             ...menuActions.map((action) => action.toButton()),
+            sort,
           ]),
           const SizedBox(height: AppSpacing.md),
           Card(

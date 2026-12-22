@@ -1,9 +1,10 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
 
 import 'package:kinos/arr/models/arr_media_detail.dart';
+import 'package:kinos/screens/seerr/widgets/seerr_config_selector.dart';
 import 'package:kinos/theme/app_theme.dart';
-import 'package:kinos/widgets/shared/labeled_selector.dart';
+import 'package:kinos/widgets/shared/item_actions.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 
 /// Résultat de [showArrDetailEditDialog] — `null` si annulé.
 typedef ArrDetailEditResult = ({
@@ -14,17 +15,15 @@ typedef ArrDetailEditResult = ({
 
 /// Modifier profil de qualité / dossier racine / surveillance — les trois
 /// champs cités par la fiche détail (cf. CLAUDE.md § Arr, cette fiche).
-/// Sélecteurs en popover ([LabeledSelector], déjà éprouvé dans une modale
-/// — cf. `anchored_popover_modal_test.dart`), pas des listes déroulantes
-/// pleine largeur.
+/// Une ligne par réglage, sa liste s'ouvre dessous, comme pour une demande.
 Future<ArrDetailEditResult?> showArrDetailEditDialog(
   BuildContext context, {
   required ArrDetailEntry entry,
   required List<ArrQualityProfile> qualityProfiles,
   required List<ArrRootFolder> rootFolders,
 }) {
-  return showDialog<ArrDetailEditResult>(
-    context: context,
+  return showKinosWindow<ArrDetailEditResult>(
+    context,
     builder: (context) => _ArrDetailEditDialog(
       entry: entry,
       qualityProfiles: qualityProfiles,
@@ -60,62 +59,13 @@ class _ArrDetailEditDialogState extends State<_ArrDetailEditDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassAlertDialog(
-      backgroundColor: AppColors.surfaceHigh,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetBorder),
-      title: Text('Modifier "${widget.entry.title}"'),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (widget.qualityProfiles.isNotEmpty)
-              LabeledSelector(
-                label: 'Profil de qualité',
-                value: _profileLabel(_qualityProfileId),
-                options: widget.qualityProfiles
-                    .map((profile) => (
-                          label: profile.name,
-                          selected: profile.id == _qualityProfileId,
-                          subtitle: null,
-                          onSelect: () =>
-                              setState(() => _qualityProfileId = profile.id),
-                        ))
-                    .toList(),
-              ),
-            if (widget.rootFolders.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.sm),
-              LabeledSelector(
-                label: 'Dossier racine',
-                value: _rootFolderPath.isEmpty ? '—' : _rootFolderPath,
-                options: widget.rootFolders
-                    .map((folder) => (
-                          label: folder.path,
-                          selected: folder.path == _rootFolderPath,
-                          subtitle: null,
-                          onSelect: () =>
-                              setState(() => _rootFolderPath = folder.path),
-                        ))
-                    .toList(),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                Checkbox(
-                  value: _monitored,
-                  onChanged: (value) =>
-                      setState(() => _monitored = value ?? _monitored),
-                ),
-                const Text('Surveillé'),
-              ],
-            ),
-          ],
-        ),
-      ),
+    return KinosWindow(
+      title: widget.entry.title,
+      kind: 'Modifier',
+      width: AppPanel.width,
+      scrolls: true,
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Annuler'),
         ),
@@ -128,6 +78,45 @@ class _ArrDetailEditDialogState extends State<_ArrDetailEditDialog> {
           child: const Text('Enregistrer'),
         ),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.xs,
+        children: [
+          if (widget.qualityProfiles.isNotEmpty)
+            SeerrOptionRow(
+              label: 'Qualité',
+              value: _profileLabel(_qualityProfileId),
+              itemBuilder: (_) => [
+                for (final profile in widget.qualityProfiles)
+                  ItemActionButton(
+                    label: Text(profile.name),
+                    selected: profile.id == _qualityProfileId,
+                    action: () =>
+                        setState(() => _qualityProfileId = profile.id),
+                  ),
+              ],
+            ),
+          if (widget.rootFolders.isNotEmpty)
+            SeerrOptionRow(
+              label: 'Dossier',
+              value: _rootFolderPath.isEmpty ? '—' : _rootFolderPath,
+              itemBuilder: (_) => [
+                for (final folder in widget.rootFolders)
+                  ItemActionButton(
+                    label: Text(folder.path),
+                    selected: folder.path == _rootFolderPath,
+                    action: () => setState(() => _rootFolderPath = folder.path),
+                  ),
+              ],
+            ),
+          KinosCheckRow(
+            label: 'Surveillé',
+            value: _monitored,
+            onTap: () => setState(() => _monitored = !_monitored),
+          ),
+        ],
+      ),
     );
   }
 }
