@@ -109,4 +109,39 @@ void main() {
     expect(shown(), 1);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('seven tickets never run into the count, nor out of the window',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SeancePile(
+            count: 7,
+            builder: (i) => ColoredBox(
+                key: ValueKey('ticket-$i'), color: const Color(0xFF884422)),
+          ),
+        ),
+      ),
+    ));
+    Rect rectOf(int i) => tester.getRect(find.byKey(ValueKey('ticket-$i')));
+    final count = tester.getRect(find.text('×7'));
+    for (var i = 0; i < 7; i++) {
+      // Le rectangle compte le coin penché.
+      expect(rectOf(i).right, lessThan(count.left));
+    }
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(890, 690));
+    await mouse.moveTo(rectOf(0).center);
+    await tester.pumpAndSettle();
+    expect(rectOf(6).right, lessThanOrEqualTo(900));
+    for (var i = 1; i < 7; i++) {
+      expect(rectOf(i).left, greaterThan(rectOf(i - 1).left + 40));
+    }
+    expect(tester.takeException(), isNull);
+  });
 }

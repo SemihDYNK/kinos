@@ -306,19 +306,19 @@ class _SeancePileState extends State<SeancePile>
   @override
   Widget build(BuildContext context) {
     final aside = widget.aside;
-    if (aside == null) return _pile(context, null, 0);
     return LayoutBuilder(builder: (context, constraints) {
       final closed = _closedWidth(widget.count) + AppSpacing.lg;
       final room = math.min(
           constraints.maxWidth - closed, AppHistoryLayout.asideWidth);
-      return room < AppHistoryLayout.asideMinWidth
-          ? _pile(context, null, 0)
+      return aside == null || room < AppHistoryLayout.asideMinWidth
+          ? _pile(context, null, 0,
+              constraints.maxWidth - AppSpacing.lg - AppHistoryLayout.pileCount * 2)
           : _pile(context, aside, room, constraints.maxWidth);
     });
   }
 
-  /// Une pile avec ses informations ne montre que ses trois premiers tickets :
-  /// au-delà, elle s'étendrait sur le texte.
+  /// Fermée, la pile ne montre que ses trois premiers tickets : au-delà, elle
+  /// s'étendrait sur « ×7 » ou sur ses informations.
   static int _layer(int i) => math.min(i, AppHistoryLayout.asideSeances - 1);
 
   /// La largeur de cette pile fermée, coin penché du dernier compris.
@@ -333,7 +333,7 @@ class _SeancePileState extends State<SeancePile>
   }
 
   Widget _pile(BuildContext context, Widget? aside, double room,
-      [double maxWidth = double.infinity]) {
+      double maxWidth) {
     const scale = AppHistoryLayout.ficheScale;
     const width = AppHistoryLayout.ticketWidth * scale;
     const height = AppHistoryLayout.ticketHeight * scale;
@@ -367,7 +367,6 @@ class _SeancePileState extends State<SeancePile>
 
     const lift = AppHistoryLayout.pileLift;
     final closed = _closedWidth(n);
-    int layer(int i) => aside == null ? i : _layer(i);
     // Trop de tickets pour la fenêtre : étalés, ils se recouvrent un peu.
     final spread = math.min(
         width + AppHistoryLayout.pileGap, (maxWidth - width) / (n - 1));
@@ -394,7 +393,7 @@ class _SeancePileState extends State<SeancePile>
           builder: (context, _) {
             final t = aside == null ? _curve.value : _late.value;
             double left(int i) => lerpDouble(
-                AppHistoryLayout.pilePeek * layer(i), spread * i, t)!;
+                AppHistoryLayout.pilePeek * _layer(i), spread * i, t)!;
             final count = Opacity(
               opacity: (1 - t * 2).clamp(0.0, 1.0),
               child: Text('×$n',
@@ -402,20 +401,20 @@ class _SeancePileState extends State<SeancePile>
                       color: AppColors.textPrimary,
                       fontSize: AppHistoryLayout.pileCount)),
             );
-            final pile = width + left(n - 1);
+            final pile = math.max(closed, width + left(n - 1));
             return SizedBox(
               width: aside == null
                   ? pile + AppSpacing.lg + AppHistoryLayout.pileCount * 2
                   : math.max(pile, closed + AppSpacing.lg + room),
-              height: height + lift * layer(n - 1),
+              height: height + lift * _layer(n - 1),
               child: Stack(clipBehavior: Clip.none, children: [
                 // Les plus anciens d'abord : le plus récent est devant.
                 for (var i = n - 1; i >= 0; i--)
                   Positioned(
                     left: left(i),
-                    top: lift * layer(n - 1) - lift * layer(i) * (1 - t),
+                    top: lift * _layer(n - 1) - lift * _layer(i) * (1 - t),
                     child: Transform.rotate(
-                      angle: AppHistoryLayout.pileTilt * layer(i) * (1 - t),
+                      angle: AppHistoryLayout.pileTilt * _layer(i) * (1 - t),
                       alignment: Alignment.bottomCenter,
                       child: tickets[i],
                     ),
@@ -429,7 +428,7 @@ class _SeancePileState extends State<SeancePile>
                 else
                   Positioned(
                     left: closed + AppSpacing.lg,
-                    top: lift * layer(n - 1),
+                    top: lift * _layer(n - 1),
                     width: room,
                     child: IgnorePointer(
                       child: Opacity(

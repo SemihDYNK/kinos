@@ -202,7 +202,9 @@ le tirage actuel.
 - **Découvrir** : « Tout, Films, Séries » devient trois choix sans cadre, à côté
   du titre. Les filtres s'ouvrent dans un menu ancré à leur bouton.
 - **Bibliothèque** : fond noir, sans teinte. La couleur vient des affiches et de
-  leur halo. Mêmes filtres ancrés.
+  leur halo. « Tous, Non vus, Vus » : trois choix sans cadre. « Filtres » ouvre
+  le panneau de verre sous son bouton : une ligne par filtre avec sa valeur,
+  chacune ouvre sa page.
 
 ## 5. La page d'un genre
 
@@ -228,6 +230,8 @@ séances », distribution. Une partie absente ne laisse pas de trou.
   informations sont à droite (date, lieu, note, critique) ; au survol ou au
   focus, le texte s'efface, puis les tickets s'étalent à sa place. Au-delà de
   trois séances, « et 2 autres ».
+  Fermée, la pile ne montre jamais plus de trois tickets : au-delà, elle
+  recouvrait son texte. Étalés, ils se resserrent pour tenir dans la fenêtre.
 
 La teinte des fiches (bridée ou vive) reste un réglage.
 
