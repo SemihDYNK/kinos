@@ -355,3 +355,18 @@ flou coûte trop, la barre du haut passe à un flou précalculé.
 - place des informations dans « Vos séances » ;
 - ajouts : verre unique, halo, aucune coupure de couleur, panneau unique,
   « Votre fil ».
+
+## Réglages (maquette validée et construite le 22 décembre)
+
+- Onze pages : Profil, Serveurs, Services ; Apparence, Accueil, Lecture,
+  Langues et sous-titres, Raccourcis, Téléchargements ; Avancé, À propos.
+- Fenêtre large : la liste des pages à gauche, les réglages en deux colonnes.
+  Fenêtre étroite : la liste devient un menu, les réglages une colonne.
+- Une seule forme de ligne (`SettingRow`) : le nom à gauche, la valeur à
+  droite. Un choix s'ouvre en petit menu sous sa ligne ; un formulaire (compte,
+  service) dans une fenêtre de verre. Jamais de boîte autour d'un groupe.
+- Ce qui se voit se choisit en image : teinte, intro, affiches, sous-titres.
+- La recherche remplace la page par les réglages trouvés, avec leur valeur, et
+  mène à la ligne.
+- Page noire et sans image : les menus et fenêtres y prennent un voile un peu
+  plus clair (`PlainGround`), sinon ils s'y fondent.

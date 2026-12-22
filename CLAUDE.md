@@ -198,6 +198,15 @@ son bouton. Sous le bandeau d'une fiche : teinte pleine (le bas de l'image s'y
 fond exactement), puis une descente en courbe vers `heroDeep` sur la hauteur du
 contenu.
 
+### Réglages
+
+Validé le 22 décembre 2026 (`lib/screens/settings/`) : onze pages, en deux
+colonnes quand la fenêtre est large. Une seule forme de ligne (`SettingRow`) ;
+un choix s'ouvre en petit menu sous sa ligne, un formulaire dans une fenêtre de
+verre, jamais de boîte autour d'un groupe. Une page noire et sans image se
+déclare par `PlainGround` : ses menus et fenêtres prennent un verre un peu plus
+clair, sinon ils s'y fondent.
+
 ### Lecteur
 
 Validé le 12 décembre 2026 (maquettes `kinos-lecteur-maquette.html`, piste
