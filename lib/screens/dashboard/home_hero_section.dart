@@ -102,7 +102,7 @@ class HomeMeshPainter extends CustomPainter {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [tint, tint, AppColors.background],
-            stops: const [0, AppHeroLayout.imageFadeStart, 1],
+            stops: const [0, AppHeroLayout.tintHold, 1],
           ).createShader(zone));
     const top = AppHeroLayout.meshTop;
     const bottom = AppHeroLayout.meshBottom;

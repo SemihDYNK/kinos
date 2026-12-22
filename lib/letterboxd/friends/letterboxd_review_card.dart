@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import 'package:kinos/screens/shared/media/external_urls.dart' as links;
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/pill_face.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
 
 import 'letterboxd_friends_parser.dart';
@@ -410,27 +411,26 @@ class _CardButton extends StatelessWidget {
     final color = enabled ? AppColors.textPrimary : AppColors.textDisabled;
     final button = FocusRing(
       autofocus: autofocus,
-      borderRadius: AppRadii.controlBorder,
+      borderRadius: AppMaterial.pill,
       onActivate: onActivate,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-            border:
-                Border.all(color: enabled ? AppGlass.border : AppColors.border),
-            borderRadius: AppRadii.controlBorder),
+      child: PillFace(
         child: Padding(
           padding: EdgeInsets.symmetric(
               horizontal: label == null ? AppSpacing.xs : AppSpacing.sm,
               vertical: AppSpacing.xxs),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon,
-                size: AppDetailLayout.friendStarSize * 1.5, color: color),
+                size: AppDetailLayout.friendStarSize * 1.5,
+                color: enabled ? null : color),
             if (label != null) ...[
               const SizedBox(width: AppSpacing.xxs),
-              Text(label!,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelMedium
-                      ?.copyWith(color: color)),
+              // Sous le focus, la gélule est blanche : le libellé passe au noir.
+              Builder(
+                  builder: (context) => Text(label!,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: PillFace.focusedOf(context)
+                              ? AppColors.background
+                              : color))),
             ],
           ]),
         ),

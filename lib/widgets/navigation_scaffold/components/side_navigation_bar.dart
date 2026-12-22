@@ -24,6 +24,8 @@ import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/routes/auto_router.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/theme/palette_service.dart';
+import 'package:kinos/providers/theme/app_theme_provider.dart';
 import 'package:kinos/widgets/shared/scroll_glass.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/localization_helper.dart';
@@ -133,6 +135,8 @@ class SideNavigationRail extends ConsumerWidget {
     final selectedIndex = destinations.indexWhere((d) => d.selected);
     final navBarNodeIndex = selectedIndex < 0 ? 0 : selectedIndex;
 
+    final sideLight =
+        ref.watch(heroPaletteProvider.select((p) => p.edges?.side));
     return TweenAnimationBuilder<double>(
       tween: Tween(end: expanded ? 1 : 0),
       duration: !AppMotion.enabled(context)
@@ -163,9 +167,21 @@ class SideNavigationRail extends ConsumerWidget {
               child: Opacity(
                 opacity:
                     fullScreenChildRoute ? 0 : (1 - progress).clamp(0.0, 1.0),
-                child: const NavigationVeil(
-                    from: AlignmentDirectional.centerStart,
-                    strength: AppNavigation.sideVeil),
+                // Il s'éteint avec l'image : plus bas, la page est déjà sombre.
+                child: ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (rect) => LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: AppNavigation.sideVeilFade,
+                            colors: const [Colors.white, Colors.transparent])
+                        .createShader(rect),
+                    child: NavigationVeil(
+                        from: AlignmentDirectional.centerStart,
+                        strength: veilStrength(sideLight,
+                            ground: AppNavigation.sideInkGround,
+                            atInk: AppNavigation.sideVeilAtInk,
+                            max: AppNavigation.sideVeil))),
               ),
             ),
             Positioned.fill(

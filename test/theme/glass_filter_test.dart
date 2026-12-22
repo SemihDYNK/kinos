@@ -58,6 +58,14 @@ double _hueGap(Color a, Color b) {
 }
 
 void main() {
+  test('le flou passe après la couleur : sinon le verre se couvre de pavés',
+      () {
+    for (final filter in [glassFilter(), litFilter()]) {
+      expect('$filter'.lastIndexOf('blur('),
+          greaterThan('$filter'.lastIndexOf('ColorFilter')));
+    }
+  });
+
   testWidgets('sur tout fond clair, un texte blanc garde 4,5:1',
       (tester) async {
     for (final film in const [

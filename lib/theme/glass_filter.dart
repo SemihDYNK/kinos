@@ -2,19 +2,23 @@ import 'dart:ui';
 
 import 'package:kinos/theme/app_theme.dart';
 
-/// Le verre de Kinos : un flou, un peu de saturation, puis une atténuation des
-/// zones claires. Plus une zone est claire, plus elle est assombrie, les trois
+/// Le verre de Kinos : un peu de saturation, une atténuation des zones
+/// claires, puis un flou. Plus une zone est claire, plus elle est assombrie, les trois
 /// couleurs ensemble : le verre garde la teinte du film (un plafond par canal
 /// virait l'orange à l'olive), laisse les zones sombres telles quelles, et un
 /// texte blanc y reste lisible même au-dessus d'une image blanche.
 ///
+/// Le flou passe toujours en dernier. Impeller le calcule sur une image
+/// réduite, qu'un filtre de couleur posé après lui agrandirait sans lissage :
+/// le verre se couvrait de pavés.
+///
 /// [amount] va de 0 (rien : l'image est inchangée) à 1.
 ImageFilter glassFilter({double amount = 1}) => ImageFilter.compose(
-      outer: _tame(amount),
+      outer: _blur(AppGlass.blur * amount),
       inner: ImageFilter.compose(
-        outer: ColorFilter.matrix(
+        outer: _tame(amount),
+        inner: ColorFilter.matrix(
             _saturation(lerpDouble(1, AppGlass.saturation, amount)!)),
-        inner: _blur(AppGlass.blur * amount),
       ),
     );
 
@@ -41,10 +45,10 @@ ImageFilter _blur(double sigma) =>
 /// Le choix actif de la navigation : ce qui passe dessous, à peine éclairci.
 /// Jamais un gris posé par-dessus, qui éteindrait la couleur.
 ImageFilter litFilter({double amount = 1}) => ImageFilter.compose(
-      outer: ColorFilter.matrix(_saturation(
+      outer: _blur(AppGlass.litBlur * amount),
+      inner: ColorFilter.matrix(_saturation(
           lerpDouble(1, AppGlass.litSaturation, amount)!,
           gain: lerpDouble(1, AppGlass.litGain, amount)!)),
-      inner: _blur(AppGlass.litBlur * amount),
     );
 
 /// Le poids de chaque couleur dans la clarté.

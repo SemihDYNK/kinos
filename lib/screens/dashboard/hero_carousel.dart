@@ -441,74 +441,77 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
                                         AppMotion.heroSynopsisReveal,
                                         'hero-synopsis-reveal'),
                                     const SizedBox(height: AppSpacing.lg),
-                                    widget.actionsBuilder
-                                            ?.call(context, item) ??
-                                        Wrap(
-                                            spacing: AppSpacing.sm,
-                                            runSpacing: AppSpacing.xs,
-                                            crossAxisAlignment:
-                                                WrapCrossAlignment.center,
-                                            children: [
-                                              FocusRing(
-                                                  borderRadius:
-                                                      AppMaterial.pill,
-                                                  onActivate: () =>
-                                                      item.play(context, ref),
-                                                  child: ExcludeFocus(
-                                                      child: FilledButton.icon(
-                                                          onPressed: () =>
-                                                              item.play(
-                                                                  context, ref),
-                                                          icon: const Icon(
-                                                              AppIcons.play),
-                                                          label: Text(context
-                                                              .localized
-                                                              .playLabel)))),
-                                              FocusRing(
-                                                  focusNode: MediaNavigationScope
-                                                      .focusOf(context),
-                                                  borderRadius:
-                                                      AppRadii.controlBorder,
-                                                  onActivate: () =>
-                                                      openMediaDetails(
-                                                          context, item),
-                                                  child: ExcludeFocus(
-                                                      child: OutlinedButton.icon(
-                                                          onPressed: () =>
-                                                              openMediaDetails(
-                                                                  context, item),
-                                                          icon: const Icon(Icons
-                                                              .info_outline),
-                                                          label: Text(context
-                                                              .localized
-                                                              .showDetails)))),
-                                              if (ref
-                                                  .watch(
-                                                      serverCapabilitiesProvider)
-                                                  .favourites)
-                                                FocusRing(
-                                                    borderRadius:
-                                                        AppMaterial.pill,
-                                                    onActivate: () =>
-                                                        _toggleFavourite(item),
-                                                    child: ExcludeFocus(
-                                                        child:
-                                                            IconButton.outlined(
-                                                                // Le verre des autres
-                                                                // boutons ronds.
-                                                                style:
-                                                                    glassIconButtonStyle,
-                                                                tooltip: context
-                                                                    .localized
-                                                                    .favorite,
-                                                                onPressed: () =>
-                                                                    _toggleFavourite(
-                                                                        item),
-                                                                icon: AnimatedFavouriteIcon(
-                                                                    selected:
-                                                                        _isFavourite(
-                                                                            item))))),
-                                            ]),
+                                    GlassTint(
+                                        child: widget.actionsBuilder
+                                                ?.call(context, item) ??
+                                            Wrap(
+                                                spacing: AppSpacing.sm,
+                                                runSpacing: AppSpacing.xs,
+                                                crossAxisAlignment:
+                                                    WrapCrossAlignment.center,
+                                                children: [
+                                                  FocusRing(
+                                                      borderRadius:
+                                                          AppMaterial.pill,
+                                                      onActivate: () => item
+                                                          .play(context, ref),
+                                                      child: ExcludeFocus(
+                                                          child: FilledButton.icon(
+                                                              onPressed: () =>
+                                                                  item.play(
+                                                                      context,
+                                                                      ref),
+                                                              icon: const Icon(
+                                                                  AppIcons
+                                                                      .play),
+                                                              label: Text(context
+                                                                  .localized
+                                                                  .playLabel)))),
+                                                  FocusRing(
+                                                      focusNode: MediaNavigationScope.focusOf(
+                                                          context),
+                                                      borderRadius: AppRadii
+                                                          .controlBorder,
+                                                      onActivate: () =>
+                                                          openMediaDetails(
+                                                              context, item),
+                                                      child: ExcludeFocus(
+                                                          child: OutlinedButton.icon(
+                                                              onPressed: () =>
+                                                                  openMediaDetails(
+                                                                      context, item),
+                                                              icon: const Icon(Icons
+                                                                  .info_outline),
+                                                              label: Text(context
+                                                                  .localized
+                                                                  .showDetails)))),
+                                                  if (ref
+                                                      .watch(
+                                                          serverCapabilitiesProvider)
+                                                      .favourites)
+                                                    FocusRing(
+                                                        borderRadius:
+                                                            AppMaterial.pill,
+                                                        onActivate: () =>
+                                                            _toggleFavourite(
+                                                                item),
+                                                        child: ExcludeFocus(
+                                                            child: IconButton
+                                                                .outlined(
+                                                                    // Le verre des autres
+                                                                    // boutons ronds.
+                                                                    style:
+                                                                        glassIconButtonStyle,
+                                                                    tooltip: context
+                                                                        .localized
+                                                                        .favorite,
+                                                                    onPressed: () =>
+                                                                        _toggleFavourite(
+                                                                            item),
+                                                                    icon: AnimatedFavouriteIcon(
+                                                                        selected:
+                                                                            _isFavourite(item))))),
+                                                ])),
                                   ],
                                 )),
                           )),

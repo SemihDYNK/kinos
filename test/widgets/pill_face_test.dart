@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinos/screens/shared/chips/filter_button.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/theme/palette_service.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:kinos/widgets/shared/glass_button.dart';
 import 'package:kinos/widgets/shared/pill_face.dart';
@@ -40,6 +41,7 @@ Color _iconColor(WidgetTester tester) => tester
     .color!;
 
 void main() {
+  _deepTests();
   const icon = Icon(Icons.favorite);
 
   testWidgets('focus et survol ensemble : le focus gagne, en noir sur blanc',
@@ -129,3 +131,12 @@ void main() {
     expect(fills(), [0, 1, 0]);
   });
 }
+
+/// Un verre teinté garde son texte blanc lisible, quelle que soit la teinte.
+void _deepTests() => test('le verre de Lire garde un texte blanc lisible', () {
+      for (var hue = 0.0; hue < 360; hue += 15) {
+        final light = HSLColor.fromAHSL(1, hue, .75, .8).toColor();
+        expect(contrastRatio(AppColors.textPrimary, deepOf(light)),
+            greaterThanOrEqualTo(4.5));
+      }
+    });

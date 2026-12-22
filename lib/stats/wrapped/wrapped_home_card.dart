@@ -185,9 +185,6 @@ class WrappedHomeCard extends ConsumerWidget {
                       const SizedBox(width: AppSpacing.lg),
                       FilledButton.icon(
                         onPressed: open,
-                        style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.textPrimary,
-                            foregroundColor: AppColors.background),
                         icon: const Icon(Icons.play_arrow_rounded),
                         label: const Text('Voir mon année'),
                       ),

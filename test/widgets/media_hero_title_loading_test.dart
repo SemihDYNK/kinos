@@ -57,6 +57,7 @@ void main() {
       await palettes.write('$i', const Color(0xFF245E61).toARGB32());
       await palettes.write(PaletteService.zonesKey('$i', page: true), 0);
       await palettes.write(PaletteService.zonesKey('$i'), 0);
+      await palettes.write('edges:$i', 0);
     }
     await tester.pumpWidget(ProviderScope(overrides: [
       paletteServiceProvider.overrideWithValue(PaletteService(palettes))

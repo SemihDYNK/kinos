@@ -31,7 +31,18 @@ class HeroPalette {
     required this.textSecondary,
     required this.isFallback,
     this.light = AppColors.textPrimary,
+    this.edges,
   });
+
+  /// La clarté de l'image sous la navigation ; null si elle est inconnue.
+  final EdgeLight? edges;
+
+  HeroPalette withEdges(EdgeLight? edges) => HeroPalette(
+      tint: tint,
+      textSecondary: textSecondary,
+      isFallback: isFallback,
+      light: light,
+      edges: edges);
 
   /// La même teinte, très claire : le bouton Lire d'une fiche et le
   /// remplissage de ses boutons de verre. Blanc pour le repli neutre.
@@ -63,10 +74,11 @@ class HeroPalette {
       other is HeroPalette &&
       other.tint == tint &&
       other.textSecondary == textSecondary &&
-      other.light == light;
+      other.light == light &&
+      other.edges == edges;
 
   @override
-  int get hashCode => Object.hash(tint, textSecondary, light);
+  int get hashCode => Object.hash(tint, textSecondary, light, edges);
 }
 
 // ---------------------------------------------------------------------------
@@ -127,6 +139,9 @@ abstract final class TintLimits {
   static const meshSampleFrom = .45;
   static const meshSample = Size(80, 45);
 
+  /// La part de pixels plus sombres que la clarté retenue d'un bord.
+  static const edgeShare = .85;
+
   /// Familles de teintes distinguées dans une colonne.
   static const meshHueBins = 12;
 
@@ -136,6 +151,41 @@ abstract final class TintLimits {
 
   /// Force minimale d'une zone qui a une couleur, la plus marquée valant 1.
   static const meshMinStrength = .3;
+}
+
+/// La clarté d'une image là où la navigation s'y pose, en gris de 0 à 1 :
+/// sous les onglets ([top]) et sous la barre latérale ([side]).
+typedef EdgeLight = ({double top, double side});
+
+/// Lit [EdgeLight] dans [rgba] ([width] × [height]) : les parties claires de
+/// chaque zone, pas leur moyenne, pour qu'un nuage derrière un mot compte.
+EdgeLight edgeLight(Uint8List rgba, int width, int height) {
+  double bright(double x0, double x1, double y0, double y1) {
+    final values = <double>[
+      for (var y = (height * y0).floor(); y < (height * y1).ceil(); y++)
+        for (var x = (width * x0).floor(); x < (width * x1).ceil(); x++)
+          relativeLuminance(Color.fromARGB(255, rgba[(y * width + x) * 4],
+              rgba[(y * width + x) * 4 + 1], rgba[(y * width + x) * 4 + 2])),
+    ]..sort();
+    final l = values[(values.length * TintLimits.edgeShare).floor()];
+    // La luminance rendue en gris d'écran.
+    return (l <= .0031308 ? l * 12.92 : 1.055 * math.pow(l, 1 / 2.4) - .055)
+        .clamp(0.0, 1.0);
+  }
+
+  return (top: bright(.34, .66, .02, .14), side: bright(0, .05, .1, .8));
+}
+
+/// La force d'un voile sombre pour qu'une encre blanche se lise : assez pour
+/// ramener [light] à [ground] là où il n'en reste que [atInk], jamais plus que
+/// [max]. Sans image connue, [max].
+double veilStrength(double? light,
+    {required double ground, required double atInk, required double max}) {
+  if (light == null) return max;
+  final seen = light * (1 - AppHeroLayout.imageUniformScrimOpacity);
+  if (seen <= ground) return 0;
+  final floor = AppColors.background.r;
+  return ((seen - ground) / (seen - floor) / atInk).clamp(0.0, max);
 }
 
 /// La couleur d'une colonne de l'image : [x] en part de la largeur, [y] en
@@ -414,21 +464,51 @@ class PaletteService {
   }) {
     final key = vivid ? 'vivid:$itemId' : itemId;
     return _inFlight.putIfAbsent(key, () async {
-      try {
-        final cached = await _cache.read(key);
-        if (cached != null) return _buildFrom(Color(cached), vivid: vivid);
-
-        final extracted = await _extract(image, vivid: vivid);
-        if (extracted == null) return HeroPalette.fallback;
-
-        await _cache.write(key, extracted.toARGB32());
-        return _buildFrom(extracted, vivid: vivid);
-      } catch (_) {
-        return HeroPalette.fallback;
-      } finally {
-        _inFlight.remove(key);
-      }
+      final edges = _edgesOf(itemId, image);
+      final palette = await _paletteOf(key, image, vivid: vivid);
+      final result = palette.withEdges(await edges);
+      unawaited(_inFlight.remove(key));
+      return result;
     });
+  }
+
+  Future<EdgeLight?> _edgesOf(String itemId, ImageProvider image) async {
+    final key = 'edges:$itemId';
+    try {
+      var packed = await _cache.read(key);
+      if (packed == null) {
+        final decoded = await _decode(ResizeImage(image,
+            width: TintLimits.meshSample.width.toInt(),
+            height: TintLimits.meshSample.height.toInt(),
+            policy: ResizeImagePolicy.fit));
+        final bytes = await decoded.image.toByteData();
+        if (bytes == null) return null;
+        final light = edgeLight(bytes.buffer.asUint8List(), decoded.image.width,
+            decoded.image.height);
+        decoded.dispose();
+        packed = ((light.top * 255).round() << 8) | (light.side * 255).round();
+        await _cache.write(key, packed);
+      }
+      return (top: (packed >> 8 & 255) / 255, side: (packed & 255) / 255);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<HeroPalette> _paletteOf(String key, ImageProvider image,
+      {required bool vivid}) async {
+    try {
+      final cached = await _cache.read(key);
+      if (cached != null) return _buildFrom(Color(cached), vivid: vivid);
+
+      final extracted = await _extract(image, vivid: vivid);
+      if (extracted == null) return HeroPalette.fallback;
+
+      await _cache.write(key, extracted.toARGB32());
+      return _buildFrom(extracted, vivid: vivid);
+    } catch (_) {
+      return HeroPalette.fallback;
+    }
   }
 
   /// Version synchrone à partir d'une couleur déjà connue (blurhash).

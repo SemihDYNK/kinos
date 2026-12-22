@@ -88,7 +88,11 @@ class _Lights extends ChangeNotifier {
       canvas.drawImageRect(
           image,
           Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
-          rect.inflate(AppHalo.reach).shift(offset),
+          // Elle sort de derrière l'affiche en s'allumant.
+          rect
+              .inflate(AppHalo.reach *
+                  ui.lerpDouble(AppHalo.startReach, 1, light.level)!)
+              .shift(offset),
           Paint()
             ..filterQuality = FilterQuality.medium
             ..color = Color.fromRGBO(
@@ -215,8 +219,9 @@ class _PosterHaloState extends State<PosterHalo>
   _Lights? _layer;
   ui.Image? _image;
   bool _active = false;
+  int _passes = 0;
 
-  double get level => AppMotion.easeOut.transform(_fade?.value ?? 0);
+  double get level => AppHalo.curve.transform(_fade?.value ?? 0);
 
   @override
   void didChangeDependencies() {
@@ -247,6 +252,12 @@ class _PosterHaloState extends State<PosterHalo>
   Future<void> _light() async {
     final poster = widget.poster;
     if (poster == null || _layer == null) return;
+    // La souris qui ne fait que passer n'allume rien.
+    if (AppMotion.enabled(context) && (_fade?.value ?? 0) == 0) {
+      final pass = ++_passes;
+      await Future<void>.delayed(AppHalo.delay);
+      if (!mounted || !_active || pass != _passes) return;
+    }
     if (_image == null) {
       // La taille se lit une fois la tuile posée.
       await WidgetsBinding.instance.endOfFrame;
@@ -263,9 +274,7 @@ class _PosterHaloState extends State<PosterHalo>
       _image = image;
     }
     final fade = _fade ??= AnimationController(
-        vsync: this,
-        duration: AppHalo.fadeIn,
-        reverseDuration: AppDurations.hover)
+        vsync: this, duration: AppHalo.fadeIn, reverseDuration: AppHalo.fadeOut)
       ..addListener(() => _layer?.moved())
       ..addStatusListener((status) {
         if (status == AnimationStatus.dismissed) _layer?.remove(this);

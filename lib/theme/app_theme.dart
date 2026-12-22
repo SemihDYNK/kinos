@@ -178,11 +178,24 @@ abstract final class AppNavigation {
 
   /// Les voiles qui gardent la navigation lisible sans verre, sur une image
   /// claire : force au bord de la fenêtre, et distance où ils s'éteignent.
-  /// De la couleur du fond des pages : invisibles hors d'une image.
-  static const topVeil = .8;
-  static const topVeilExtent = 200.0;
+  /// De la couleur du fond des pages : invisibles hors d'une image. Ces
+  /// forces sont celles d'une image blanche ; quand la clarté de l'image est
+  /// connue, `veilStrength` n'en garde que ce qu'il faut.
+  static const topVeil = .84;
+  static const topVeilExtent = 220.0;
   static const sideVeil = .45;
   static const sideVeilExtent = 180.0;
+  static const sideVeilFade = [.45, .8];
+
+  /// Le gris le plus clair sous un onglet, sous une icône ; et ce qui reste
+  /// du voile à leur hauteur.
+  static const topInkGround = .41;
+  static const sideInkGround = .52;
+  static const topVeilAtInk = .72;
+  static const sideVeilAtInk = .85;
+
+  /// Un onglet non actif.
+  static const idleTab = .85;
   static const inset = 12.0;
   static const collapsedWidth = 68.0;
   static const expandedWidth = 240.0;
@@ -440,6 +453,23 @@ abstract final class AppPill {
   static const selectedTint = .27;
   static const selectedNeutral = Color(0x38FFFFFF);
 
+  /// Le verre coloré de l'action principale : la teinte de l'image, plus
+  /// profonde (clarté abaissée jusqu'à 4,5:1 sous un texte blanc), et sa
+  /// lumière qui se pose en bas. Sans image, un verre blanc.
+  static const deepSaturation = 1.25;
+  static const deepMaxSaturation = .72;
+  static const deepLightness = .42;
+  static const deepOpacity = .80;
+  static const deepHoverOpacity = .94;
+  static const clear = Color(0x42FFFFFF);
+  static const clearHover = Color(0x5CFFFFFF);
+  static const pool = .30;
+
+  /// Le grain de verre dépoli : un point sur tant de pixels, et son opacité.
+  static const grainArea = 3.2;
+  static const grain = .085;
+  static const grainPrimary = .13;
+
   /// Le halo autour de l'action principale.
   static const glow = .35;
   static const glowBlur = 18.0;
@@ -474,8 +504,13 @@ abstract final class AppHalo {
   /// blanc : pas de dominante.
   static const minChroma = 4;
 
-  /// Comme le soulèvement de la tuile, que la lumière suit.
-  static const fadeIn = AppDurations.posterHover;
+  /// Elle monte lentement, après un court instant, en sortant de derrière
+  /// l'affiche ([startReach] : sa part de [reach] au départ).
+  static const delay = Duration(milliseconds: 90);
+  static const fadeIn = Duration(milliseconds: 700);
+  static const fadeOut = Duration(milliseconds: 450);
+  static const curve = Curves.easeInOutSine;
+  static const startReach = .45;
 
   /// Largeur de l'affiche dans l'image floutée d'avance, et combien en garder.
   static const bakeWidth = 48.0;
@@ -603,7 +638,10 @@ abstract final class AppHeroLayout {
   static const synopsisWidth = 520.0;
   static const titleMin = 64.0;
   static const titleMax = 144.0;
-  static const imageFadeStart = .55;
+  static const imageFadeStart = .66;
+
+  /// La teinte reste pleine jusque-là, puis descend vers le noir.
+  static const tintHold = .55;
 
   /// Le fond maillé de l'accueil, plus discret que celui des fiches : sous
   /// le bas du bandeau, les couleurs de la diapo là où elles sont dans son
@@ -639,11 +677,11 @@ abstract final class AppHeroLayout {
 
   /// Nombre d'étapes des fondus adoucis (courbe, pas de ligne droite).
   static const fadeSteps = 10;
-  static const imageUniformScrimOpacity = .30;
+  static const imageUniformScrimOpacity = .12;
   static const imageScrimOpacity = .85;
   static const imageReadingScrimOpacity = .75;
   static const imageUpperScrimOpacity = .20;
-  static const imageReadingScrimStart = .55;
+  static const imageReadingScrimStart = .70;
   static const imageUpperScrimStart = .25;
   static const secondaryOpacity = .75;
   static const titleBottomSpace = 88.0;
@@ -1911,6 +1949,9 @@ abstract final class AppDurations {
 }
 
 abstract final class AppMotion {
+  /// La descente d'un voile de navigation : pleine sous l'encre, puis éteinte.
+  static const veil = Curves.easeInOutCubic;
+
   static const startupMarkCloseup = 7.0;
   static const startupMarkTilt = .65;
   static const startupMarkAngle = -.32;
@@ -2539,13 +2580,16 @@ ThemeData buildAppTheme({
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
         backgroundBuilder: glassPrimaryBackground,
-        // Le verre peint le fond (il grossit au survol) ; inactif, blanc
-        // comme avant.
+        // Le verre peint le fond (il grossit au survol) ; inactif, un
+        // simple voile.
         backgroundColor: WidgetStateProperty.resolveWith((states) =>
             states.contains(WidgetState.disabled)
-                ? AppColors.textPrimary
+                ? AppPill.idle
                 : Colors.transparent),
-        foregroundColor: const WidgetStatePropertyAll(AppColors.background),
+        foregroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.disabled)
+                ? AppColors.textDisabled
+                : AppColors.textPrimary),
         textStyle: const WidgetStatePropertyAll(AppTypography.button),
         minimumSize: WidgetStatePropertyAll(Size(0, density.minTarget)),
         padding: const WidgetStatePropertyAll(

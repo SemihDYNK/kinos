@@ -557,7 +557,7 @@ void main() {
             255, data.getUint8(i), data.getUint8(i + 1), data.getUint8(i + 2));
       }
 
-      for (final (label, alpha) in [('À la une', 1.0), ('Séries', .75)]) {
+      for (final (label, alpha) in [('À la une', 1.0), ('Séries', AppNavigation.idleTab)]) {
         final text = tester.getRect(find.text(label));
         // Juste avant la première lettre, au bas du mot : le cas le plus clair.
         final under = at(text.bottomLeft + const Offset(-3, -2));

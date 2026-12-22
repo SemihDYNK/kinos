@@ -146,9 +146,9 @@ ovales — le bas de l'image juste dessous, son haut plus loin — et
 s'éteignent avec la descente. Comme la teinte, elles suivent le réglage
 bridée / vive. Les textes secondaires prennent `heroTextSecondary`, et sous `GlassTint`
 les boutons de verre reçoivent un voile de la teinte claire
-(`heroLight`) ; le bouton Lire en est rempli. Teinte bridée (règles
+(`heroLight`) ; le bouton Lire est un verre de cette teinte, plus profonde. Teinte bridée (règles
 ci-dessus) ou vive au choix dans les réglages (« Teinte des fiches »).
-Hors des fiches, le bouton Lire reste blanc et les boutons neutres.
+Hors des fiches et du bandeau d'accueil, les boutons sont neutres.
 
 Matière de la 1.0, validée sur maquette le 22 décembre 2026 (conception
 `docs/superpowers/specs/2026-12-22-direction-artistique-1-0-design.md`) :
@@ -156,22 +156,29 @@ Matière de la 1.0, validée sur maquette le 22 décembre 2026 (conception
 - **Un seul verre** (`glassFilter`, `FrostedSurface`), mat, sans contour, ni
   liseré, ni reflet. Il assombrit d'autant plus que l'image est claire, les
   trois couleurs ensemble : la teinte du film reste, et un texte blanc garde
-  4,5:1 même sur du blanc. Jamais un gris posé par-dessus. Le lecteur garde
+  4,5:1 même sur du blanc. Jamais un gris posé par-dessus. Le flou passe après la couleur, sinon
+  Impeller le rend en pavés. Le lecteur garde
   l'ancien verre (`legacy: true`) jusqu'à sa propre maquette.
 - **Une seule forme de commande** : la gélule (`PillFace`), sans contour.
   Repos : voile léger ; choix d'un groupe non choisi : aucune forme ; choisi
-  ou survolé : voile plus fort ; clavier : blanc plein, texte noir. Seuls
+  ou survolé : voile plus fort ; clavier : blanc plein, texte noir. Toutes ont
+  le grain fin d'un verre dépoli. Lire est un verre coloré dans la teinte
+  profonde de l'image (`deepOf`), texte blanc, sur l'accueil comme sur les
+  fiches ; un verre blanc ailleurs. Jamais d'aplat plein, sauf au focus. Seuls
   Lire et le focus ont une lueur autour d'eux.
 - **Halo** (`PosterHalo` dans une `HaloLayer`) : l'affiche survolée ou
   focalisée diffuse ses couleurs autour d'elle, et d'elle seule ; la page ne
-  change jamais de couleur. Au clavier s'ajoutent un bord blanc net et une
+  change jamais de couleur. Elle attend 90 ms, puis sort lentement de derrière
+  l'affiche : une souris qui passe n'allume rien. Au clavier s'ajoutent un bord blanc net et une
   brillance blanche.
 - **Aucune couleur diffuse n'est coupée** par un bord : la couche du halo
   entoure la rangée, jamais dans son défilement. Un voile s'éteint tout seul.
 - **Navigation** : en haut de page, la barre du haut n'a pas de fond ; après
   50 px de défilement, elle se pose sur le verre (`ScrollGlass`). La page
   ouverte éclaircit ce qui passe dessous (`LitPill`). Un voile couleur du
-  fond la garde lisible sur une image claire (`NavigationVeil`). Jamais
+  fond la garde lisible sur une image claire (`NavigationVeil`), dosé d'après
+  la clarté de l'image (`veilStrength`) : nul sur une image sombre. Pas
+  d'autre ombre en haut du bandeau. Jamais
   d'`Opacity` autour d'un `BackdropFilter`.
 
 Sur une fiche, les icônes des boutons prennent la teinte claire (`GlassInk`),

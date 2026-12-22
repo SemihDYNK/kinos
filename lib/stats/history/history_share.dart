@@ -1861,13 +1861,8 @@ class _SharePageState extends ConsumerState<_SharePage> {
                       })),
             ],
             divider(),
-            // Copier, l'action principale : la gélule blanche pleine, comme
-            // le bouton Lire ; enregistrer reste en verre à côté.
+            // Copier, l'action principale, comme le bouton Lire ; enregistrer reste en verre à côté.
             FilledButton(
-              style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.textPrimary,
-                  foregroundColor: AppColors.background,
-                  shape: const StadiumBorder()),
               onPressed: _copying ? null : () => _copy(visual, full, others),
               child: Text(_copying
                   ? 'Copie…'

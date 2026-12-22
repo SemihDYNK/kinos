@@ -100,7 +100,13 @@ class NavigationVeil extends StatelessWidget {
   static const _steps = 8;
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+      tween: Tween(end: strength),
+      duration:
+          AppMotion.enabled(context) ? AppDurations.heroTint : Duration.zero,
+      builder: (context, strength, _) => _paint(strength));
+
+  Widget _paint(double strength) => IgnorePointer(
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -109,8 +115,8 @@ class NavigationVeil extends StatelessWidget {
               colors: [
                 for (var i = 0; i <= _steps; i++)
                   AppColors.background.withValues(
-                      alpha: lerpDouble(strength, 0,
-                          Curves.easeInOutSine.transform(i / _steps))),
+                      alpha: lerpDouble(
+                          strength, 0, AppMotion.veil.transform(i / _steps))),
               ],
             ),
           ),

@@ -18,6 +18,8 @@ import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/shared/media_navigation.dart';
 import 'package:kinos/seerr/seerr_models.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/theme/palette_service.dart';
+import 'package:kinos/providers/theme/app_theme_provider.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/kinos_image.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
@@ -105,7 +107,8 @@ class _CatalogNavigationBarState extends ConsumerState<CatalogNavigationBar> {
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           color: active
                               ? AppColors.textPrimary
-                              : AppColors.textPrimary.withValues(alpha: .75)))),
+                              : AppColors.textPrimary
+                                  .withValues(alpha: AppNavigation.idleTab)))),
             ]),
           ),
         );
@@ -153,8 +156,17 @@ class _CatalogNavigationBarState extends ConsumerState<CatalogNavigationBar> {
               duration: AppMotion.enabled(context)
                   ? AppDurations.scrollGlass
                   : Duration.zero,
-              child: const NavigationVeil(
-                  from: Alignment.topCenter, strength: AppNavigation.topVeil))),
+              child: NavigationVeil(
+                  from: Alignment.topCenter,
+                  strength: veilStrength(
+                      // Le bandeau des statistiques n'a pas de palette.
+                      route == StatsRoute.name
+                          ? null
+                          : ref.watch(
+                              heroPaletteProvider.select((p) => p.edges?.top)),
+                      ground: AppNavigation.topInkGround,
+                      atInk: AppNavigation.topVeilAtInk,
+                      max: AppNavigation.topVeil)))),
       PositionedDirectional(
           end: AppSpacing.screenPadding,
           top: top,
