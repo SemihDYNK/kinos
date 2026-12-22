@@ -1096,7 +1096,7 @@ publication groupée à la fin, sur accord de l'utilisateur.
 - [x] Plusieurs serveurs et Plex : validés en vrai.
 - [x] Collection et tickets : piles par saison (déjà sur `main`).
 - [x] Optimisations : index, goûts, correspondance Arr (22 décembre).
-- [ ] Direction artistique : maquette tour 4, conception à relire dans
+- [ ] Direction artistique : conception validée, plan du lot 1 à relire,
       `docs/superpowers/specs/2026-12-22-direction-artistique-1-0-design.md`.
       Cinq lots : matière, panneau unique, accueil, pages, fenêtres longues.
 - [ ] Version d'essai Windows et macOS, dont une personne sur Plex seul :

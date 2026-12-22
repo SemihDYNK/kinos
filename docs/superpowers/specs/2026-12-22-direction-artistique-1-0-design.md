@@ -1,6 +1,7 @@
 # Kinos 1.0 — direction artistique
 
-Statut : à relire par l'utilisateur avant le plan d'implémentation.
+Statut : validée le 22 décembre 2026. Plan du lot 1 :
+`docs/superpowers/plans/2026-12-22-da-1-0-lot-1-matiere.md`.
 
 Maquette de référence : `.superpowers/brainstorm/kinos-1-0/tour-4.html`
 (locale, jamais versionnée : elle contient des affiches de films).
@@ -117,11 +118,9 @@ Une couleur diffuse (halo, teinte de page, maillage, ombre) s'éteint toujours
 d'elle-même. Elle n'est jamais tranchée par le bord d'une rangée, d'un
 défilement ou d'une section.
 
-- Une rangée défilante réserve autour d'elle au moins la portée entière du halo
-  (son débord plus trois fois le flou), sans prendre cette place dans la mise en
-  page. `PosterLiftRoom` fait déjà cela pour le grossissement : sa marge passe à
-  la portée du halo, partagée par un seul jeton.
-- Cette marge ne capte ni le clic ni le survol des rangées voisines.
+- Le halo est peint par une couche qui entoure la rangée et son titre, hors du
+  défilement : le bord du défilement ne peut pas le couper. Il ne capte ni le
+  clic ni le survol.
 - Les titres de rangée restent au-dessus du halo.
 - Aux bords gauche et droit d'une rangée, un fondu, jamais une coupe.
 - Un dégradé de page finit exactement sur la couleur qui suit.
