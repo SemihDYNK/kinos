@@ -1,10 +1,14 @@
 import 'dart:math';
 
+import 'package:logging/logging.dart';
+
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/plex/plex_call.dart';
 import 'package:kinos/plex/plex_client.dart';
 import 'package:kinos/plex/plex_items.dart';
 import 'package:kinos/plex/plex_query.dart';
+
+final _log = Logger('Plex');
 
 const _segments = {
   'intro': MediaSegmentType.intro,
@@ -78,6 +82,13 @@ class PlexPlayback {
       return item == null ? throw PlexFailure(path, 404) : plexSegments(item);
     }, known: {'includesegmenttypes'}),
   ];
+
+  /// Plex refuse (400) de convertir pour une plateforme qu'il ne connaît pas,
+  /// comme « linux ».
+  static const _profile = {
+    'X-Plex-Platform': 'Chrome',
+    'X-Plex-Client-Profile-Name': 'generic',
+  };
 
   static const _base = '/video/:/transcode/universal';
 
@@ -212,9 +223,7 @@ class PlexPlayback {
       'subtitles': text == null ? 'none' : 'burn',
       'session': session,
       'X-Plex-Session-Identifier': session,
-      // Sans plateforme connue, Plex refuse de convertir (400).
-      'X-Plex-Platform': 'Chrome',
-      'X-Plex-Client-Profile-Name': 'generic',
+      ..._profile,
     };
     try {
       // Plex convertit les pistes choisies pour ce titre, pas celles de la
@@ -225,10 +234,17 @@ class PlexPlayback {
           'subtitleStreamID': text ?? '0',
         });
       }
-      final decision = await _plex.get('$_base/decision', query: query);
+      final decision = await _plex.get('$_base/decision',
+          query: query,
+          // L'en-tête du client l'emporte sur l'adresse.
+          headers: _profile);
       final code = decision['generalDecisionCode'];
-      if (code is num && code >= 2000) return null;
-    } on PlexFailure {
+      if (code is num && code >= 2000) {
+        _log.warning('conversion refusée ($code)');
+        return null;
+      }
+    } on PlexFailure catch (error) {
+      _log.warning('conversion refusée : $error');
       return null;
     }
     final target = Uri(path: '$_base/start.m3u8', queryParameters: {

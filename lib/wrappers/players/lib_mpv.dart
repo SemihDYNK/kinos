@@ -16,6 +16,7 @@ import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/audio_model.dart';
 import 'package:kinos/models/items/media_streams_model.dart';
 import 'package:kinos/models/playback/playback_model.dart';
+import 'package:kinos/models/playback/transcode_playback_model.dart';
 import 'package:kinos/models/settings/subtitle_settings_model.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
 import 'package:kinos/providers/settings/subtitle_settings_provider.dart';
@@ -508,6 +509,10 @@ class LibMPV extends BasePlayer {
     if (wantedAudioStream == null) return -1;
     if (wantedAudioStream.index == AudioStreamModel.no().index) {
       await _player?.setAudioTrack(mpv.AudioTrack.no());
+    } else if (playbackModel is TranscodePlaybackModel) {
+      // Kinos : le serveur n'a gardé que la piste choisie. L'attendre à son
+      // rang d'origine retardait le film de cinq secondes.
+      await _player?.setAudioTrack(mpv.AudioTrack.auto());
     } else {
       final index = (playbackModel.audioStreams?.indexOf(wantedAudioStream) ?? -1) - 1;
       await _awaitTrack(index, (tracks) => tracks.audio.length);
@@ -559,6 +564,13 @@ class LibMPV extends BasePlayer {
       return -1;
     }
     _currentSubtitleCodec = wantedSubtitle.codec;
+    if (playbackModel is TranscodePlaybackModel) {
+      // Kinos : à son adresse si le serveur en donne une ; sinon il est déjà
+      // dessiné dans l'image.
+      final url = wantedSubtitle.url;
+      await _player?.setSubtitleTrack(url == null ? mpv.SubtitleTrack.no() : mpv.SubtitleTrack.uri(url));
+      return wantedSubtitle.index;
+    }
     final index = playbackModel.subStreams?.sublist(1).indexWhere((element) => element.id == wantedSubtitle.id) ?? -1;
     if (!wantedSubtitle.isExternal) await _awaitTrack(index, (tracks) => tracks.subtitle.length);
     final internalTrack = subTracks.getRange(2, subTracks.length).toList();

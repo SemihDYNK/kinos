@@ -239,6 +239,9 @@ void main() {
       expect(query['subtitles'], 'burn');
       expect(query['X-Plex-Token'], 'jeton-serveur');
       expect(query['session'], model.playbackInfo!.playSessionId);
+      final decision = sent.singleWhere(
+          (r) => r.url.path == '/video/:/transcode/universal/decision');
+      expect(decision.headers['X-Plex-Platform'], 'Chrome');
     });
 
     test('un débit plus haut que le fichier le lit tel quel', () async {

@@ -107,10 +107,14 @@ class PlexClient {
 
   /// Le contenu de `MediaContainer`. [start] et [size] demandent une page.
   Future<PlexJson> get(String path,
-      {Map<String, String> query = const {}, int? start, int? size}) async {
+      {Map<String, String> query = const {},
+      Map<String, String> headers = const {},
+      int? start,
+      int? size}) async {
     final response = await _paced(
         path,
         () => _request('GET', path, query, {
+              ...headers,
               if (start != null) 'X-Plex-Container-Start': '$start',
               if (size != null) 'X-Plex-Container-Size': '$size',
             }),
