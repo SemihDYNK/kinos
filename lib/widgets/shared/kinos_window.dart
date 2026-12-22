@@ -6,133 +6,239 @@ import 'package:kinos/theme/app_icons.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/kinos_image.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 import 'package:kinos/widgets/shared/glass_tabs.dart';
 
-/// Le cadre des fenêtres : le titre concerné en grand, sur son image quand
-/// il en a une ; le contenu ; puis un pied avec les raccourcis et les
-/// actions. À poser dans une [GlassDialog] (cf. `showDialogAdaptive`).
+export 'package:kinos/widgets/shared/glass_panel.dart' show showKinosWindow;
+
+/// Le cadre des grandes fenêtres, dans le verre de la critique : une petite
+/// image, le titre, sa ligne de contexte ; le contenu, qui défile ; un pied
+/// toujours visible. S'ouvre par [showKinosWindow].
 class KinosWindow extends StatelessWidget {
   const KinosWindow({
-    required this.kind,
     required this.title,
     required this.child,
+    this.kind,
+    this.kindSpan,
     this.image,
     this.headerAction,
-    this.hints = const [],
+    this.onBack,
+    this.leading,
     this.actions = const [],
     this.width = AppWindow.width,
-    this.compact = false,
+    this.scrolls = false,
     super.key,
   });
 
-  /// L'image de bandeau d'un titre : son arrière-plan, sinon son affiche.
+  /// L'image d'un titre : son arrière-plan, sinon son affiche.
   static ImageData? imageOf(ItemBaseModel? item) =>
       item?.getPosters?.backDrop?.firstOrNull ??
       item?.images?.backDrop?.firstOrNull ??
       item?.getPosters?.primary ??
       item?.images?.primary;
 
-  /// Ce que fait la fenêtre.
-  final String kind;
+  /// Vrai dans une fenêtre : ses champs et ses lignes sont en gélule.
+  static bool holds(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_WindowScope>() != null;
 
-  /// Sur quoi elle le fait.
+  /// La fenêtre, en grand.
   final String title;
+
+  /// Sa ligne de contexte ; [kindSpan] pour en colorer une partie.
+  final String? kind;
+  final InlineSpan? kindSpan;
   final ImageData? image;
   final Widget? headerAction;
+
+  /// Le retour d'une étape interne. Une page ouverte sur une autre a le sien
+  /// d'office.
+  final VoidCallback? onBack;
   final Widget child;
-  final List<Widget> hints;
+
+  /// Au pied, à gauche des actions.
+  final Widget? leading;
   final List<Widget> actions;
   final double width;
-  final bool compact;
+
+  /// Le cadre fait défiler [child] et lui donne ses marges.
+  final bool scrolls;
 
   @override
   Widget build(BuildContext context) {
-    final short =
-        compact || MediaQuery.sizeOf(context).height < AppWindow.shortScreen;
-    final heading = Padding(
-      padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            kind,
-            style: AppTypography.meta
-                .copyWith(color: AppColors.textPrimary.withValues(alpha: .75)),
-          ),
-          Text(
-            title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: short ? AppTypography.displaySmall : AppTypography.display,
-          ),
-        ],
-      ),
+    final panel = GlassPanel.maybeOf(context);
+    final back = onBack ?? ((panel?.canGoBack ?? false) ? panel!.back : null);
+    final line =
+        kindSpan ?? (kind?.isNotEmpty ?? false ? TextSpan(text: kind) : null);
+    final buttons = Wrap(
+      alignment: WrapAlignment.end,
+      spacing: AppSpacing.xs,
+      runSpacing: AppSpacing.xs,
+      children: actions,
     );
-
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: width),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Stack(
-            children: [
-              if (image != null)
-                SizedBox(
-                  height: short
-                      ? AppWindow.compactHeaderHeight
-                      : AppWindow.headerHeight,
-                  width: double.infinity,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      KinosImage(image: image),
-                      const DecoratedBox(
-                          decoration: BoxDecoration(gradient: AppWindow.veil)),
-                      Align(alignment: Alignment.bottomLeft, child: heading),
-                    ],
-                  ),
-                )
-              else
+    return _WindowScope(
+      child: Theme(
+        data:
+            Theme.of(context).copyWith(inputDecorationTheme: AppWindow.fields),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: width),
+          child: FocusTraversalGroup(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.xxl),
-                  child: SizedBox(width: double.infinity, child: heading),
-                ),
-              if (headerAction != null)
-                Positioned(
-                  top: AppSpacing.sm,
-                  right: AppSpacing.sm,
-                  child: headerAction!,
-                ),
-            ],
-          ),
-          Flexible(child: child),
-          if (hints.isNotEmpty || actions.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.lg),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Wrap(
-                      spacing: AppSpacing.md,
-                      runSpacing: AppSpacing.xs,
-                      children: hints,
+                  padding: AppWindow.headerPadding,
+                  child: Row(children: [
+                    if (back != null) ...[
+                      IconButton(
+                        tooltip:
+                            MaterialLocalizations.of(context).backButtonTooltip,
+                        onPressed: back,
+                        icon: const Icon(Icons.chevron_left_rounded),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                    ],
+                    if (image != null) ...[
+                      ClipRRect(
+                        borderRadius: AppPanel.imageRadius,
+                        child: SizedBox.fromSize(
+                            size: AppPanel.imageSize,
+                            child: KinosImage(image: image)),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.sectionTitle),
+                          if (line != null)
+                            Text.rich(line,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppWindow.secondary),
+                        ],
+                      ),
                     ),
+                    if (headerAction != null) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      headerAction!,
+                    ],
+                  ]),
+                ),
+                Flexible(
+                  child: scrolls
+                      ? SingleChildScrollView(
+                          padding: AppWindow.bodyPadding, child: child)
+                      : child,
+                ),
+                if (actions.isNotEmpty || leading != null)
+                  Padding(
+                    padding: AppWindow.footerPadding,
+                    child: leading == null
+                        ? buttons
+                        : Row(children: [
+                            Expanded(child: leading!),
+                            const SizedBox(width: AppSpacing.md),
+                            Flexible(flex: 2, child: buttons),
+                          ]),
                   ),
-                  for (final action in actions) ...[
-                    const SizedBox(width: AppSpacing.sm),
-                    action,
-                  ],
-                ],
-              ),
+              ],
             ),
-        ],
+          ),
+        ),
       ),
     );
   }
+}
+
+class _WindowScope extends InheritedWidget {
+  const _WindowScope({required super.child});
+
+  @override
+  bool updateShouldNotify(_WindowScope old) => false;
+}
+
+/// Un champ et son libellé : au-dessus dans une fenêtre, dans le champ
+/// ailleurs. [builder] reçoit la décoration de départ.
+class WindowField extends StatelessWidget {
+  const WindowField({required this.label, required this.builder, super.key});
+  final String label;
+  final Widget Function(InputDecoration decoration) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!KinosWindow.holds(context)) {
+      return builder(InputDecoration(labelText: label));
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        WindowLabel(label),
+        Semantics(label: label, child: builder(const InputDecoration())),
+      ],
+    );
+  }
+}
+
+/// Le libellé au-dessus d'un champ ou d'un groupe de lignes.
+class WindowLabel extends StatelessWidget {
+  const WindowLabel(this.label, {super.key});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: AppWindow.labelPadding,
+        child: Text(label, style: AppWindow.secondary),
+      );
+}
+
+/// Un résultat à choisir : une ligne en gélule, cochée si c'est le choix.
+class WindowTile extends StatelessWidget {
+  const WindowTile(
+      {required this.title,
+      required this.subtitle,
+      required this.onTap,
+      this.selected = false,
+      super.key});
+  final Widget title;
+  final Widget subtitle;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+        child: Semantics(
+          selected: selected,
+          button: true,
+          child: FocusRing(
+            borderRadius: AppPanel.rowRadius,
+            onActivate: onTap,
+            child: ExcludeFocus(
+              child: ListTile(
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                shape: const RoundedRectangleBorder(
+                    borderRadius: AppPanel.rowRadius),
+                tileColor: AppWindow.fill,
+                selectedTileColor: AppWindow.fillHover,
+                selectedColor: AppColors.textPrimary,
+                hoverColor: AppWindow.fill,
+                selected: selected,
+                title: title,
+                subtitle: subtitle,
+                trailing: selected ? const Icon(Icons.check_rounded) : null,
+                onTap: onTap,
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 /// Un raccourci affiché : la touche, puis ce qu'elle fait.
@@ -243,10 +349,10 @@ class KinosCheckRow extends StatelessWidget {
       label: label,
       child: FocusRing(
         autofocus: autofocus,
-        borderRadius: AppRadii.controlBorder,
+        borderRadius: AppPanel.rowRadius,
         onActivate: onTap,
         child: checked
-            ? ActiveMaterial(borderRadius: AppRadii.controlBorder, child: row)
+            ? ActiveMaterial(borderRadius: AppPanel.rowRadius, child: row)
             : row,
       ),
     );

@@ -9,7 +9,7 @@ import 'package:kinos/providers/update_provider.dart';
 import 'package:kinos/screens/shared/media/external_urls.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/update_checker.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 
 import 'kinos_updater.dart';
 
@@ -56,27 +56,25 @@ Future<void> _checkPending(
   if (current == pending) return;
   final shown = context();
   if (!shown.mounted) return;
-  await showDialog<void>(
-      context: shown,
-      builder: (dialogContext) => AlertDialog(
-            title: Text('La mise à jour vers Kinos $pending n\'a pas abouti'),
-            content: SelectableText(
-                'Kinos est toujours en version $current. Le détail est dans '
-                'le journal :\n$updateLogPath'),
+  await showKinosWindow<void>(shown,
+      builder: (dialogContext) => KinosWindow(
+            title: 'La mise à jour vers Kinos $pending n\'a pas abouti',
+            scrolls: true,
             actions: [
-              TextButton(
+              FilledButton(
                   autofocus: true,
                   onPressed: () => Navigator.of(dialogContext).pop(),
                   child: const Text('Fermer')),
             ],
+            child: SelectableText(
+                'Kinos est toujours en version $current. Le détail est dans '
+                'le journal :\n$updateLogPath'),
           ));
 }
 
 Future<void> showUpdateDialog(BuildContext context, ReleaseInfo release) =>
-    showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => UpdateDialog(release: release));
+    showKinosWindow<void>(context,
+        dismissible: false, builder: (_) => UpdateDialog(release: release));
 
 /// « Kinos 0.17.1 est disponible » : les nouveautés, puis la mise à jour en
 /// un clic (téléchargement, vérification, remplacement, redémarrage). Sans
@@ -149,27 +147,39 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final release = widget.release;
-    return GlassDialog(
-      constraints: BoxConstraints(
-          maxWidth: AppPageLayout.compactWidth,
-          maxHeight: MediaQuery.sizeOf(context).height - AppSpacing.xxl * 2),
-      child: FocusTraversalGroup(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
+    return KinosWindow(
+      title: 'Kinos ${release.version} est disponible',
+      kind: kinosCanSelfUpdate
+          ? 'Kinos se met à jour et redémarre ; vos réglages, comptes et '
+              'téléchargements sont conservés.'
+          : 'Téléchargez la nouvelle version depuis sa page.',
+      leading: Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+            onPressed: _busy ? null : _skip,
+            child: const Text('Ignorer cette version')),
+      ),
+      actions: [
+        OutlinedButton(
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            child: const Text('Plus tard')),
+        if (kinosCanSelfUpdate)
+          FilledButton(
+              autofocus: true,
+              onPressed: _busy ? null : _install,
+              child: const Text('Mettre à jour et redémarrer'))
+        else
+          FilledButton(
+              autofocus: true,
+              onPressed: () => launchUrl(context, release.url),
+              child: const Text('Ouvrir la page de la version'))
+      ],
+      child: Padding(
+        padding: AppWindow.bodyPadding,
+        child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Kinos ${release.version} est disponible',
-                  style: text.titleLarge),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                  kinosCanSelfUpdate
-                      ? 'Kinos se met à jour et redémarre ; vos réglages, '
-                          'comptes et téléchargements sont conservés.'
-                      : 'Téléchargez la nouvelle version depuis sa page.',
-                  style: text.bodyMedium
-                      ?.copyWith(color: AppColors.textSecondary)),
               if (release.changelog.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.md),
                 Flexible(
@@ -191,35 +201,8 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                 const SizedBox(height: AppSpacing.md),
                 Text(error,
                     style: text.bodyMedium?.copyWith(color: AppColors.error)),
-              ],
-              const SizedBox(height: AppSpacing.lg),
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  TextButton(
-                      onPressed: _busy ? null : _skip,
-                      child: const Text('Ignorer cette version')),
-                  TextButton(
-                      onPressed:
-                          _busy ? null : () => Navigator.of(context).pop(),
-                      child: const Text('Plus tard')),
-                  if (kinosCanSelfUpdate)
-                    FilledButton(
-                        autofocus: true,
-                        onPressed: _busy ? null : _install,
-                        child: const Text('Mettre à jour et redémarrer'))
-                  else
-                    FilledButton(
-                        autofocus: true,
-                        onPressed: () => launchUrl(context, release.url),
-                        child: const Text('Ouvrir la page de la version')),
-                ],
-              ),
-            ],
-          ),
-        ),
+              ]
+            ]),
       ),
     );
   }

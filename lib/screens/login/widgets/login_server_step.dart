@@ -6,6 +6,7 @@ import 'package:iconsax_plus/iconsax_plus.dart';
 import 'package:kinos/providers/discovery_provider.dart';
 import 'package:kinos/services/local_network_permission.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/screens/login/widgets/login_focus_action.dart';
 import 'package:kinos/screens/login/widgets/login_step_parts.dart';
@@ -333,11 +334,15 @@ class _LoginServerRowState extends State<LoginServerRow> {
     final detail = widget.detail ?? widget.server.address;
     final canActivate = !widget.disabled && !widget.connecting;
     final motion = !MediaQuery.disableAnimationsOf(context);
-    final background = widget.selected
-        ? AppColors.surfaceHigh
-        : _hovered
-            ? AppColors.surfaceHover
-            : AppColors.surface;
+    final window = KinosWindow.holds(context);
+    final radius = window ? AppPanel.rowRadius : AppRadii.controlBorder;
+    final background = window
+        ? (_hovered || widget.selected ? AppWindow.fillHover : AppWindow.fill)
+        : widget.selected
+            ? AppColors.surfaceHigh
+            : _hovered
+                ? AppColors.surfaceHover
+                : AppColors.surface;
 
     return Semantics(
       button: true,
@@ -347,7 +352,7 @@ class _LoginServerRowState extends State<LoginServerRow> {
       child: FocusRing(
         autofocus: widget.autofocus,
         onActivate: canActivate ? widget.onTap : null,
-        borderRadius: AppRadii.controlBorder,
+        borderRadius: radius,
         child: MouseRegion(
           cursor: canActivate ? SystemMouseCursors.click : MouseCursor.defer,
           onEnter: canActivate ? (_) => setState(() => _hovered = true) : null,
@@ -360,12 +365,15 @@ class _LoginServerRowState extends State<LoginServerRow> {
             ),
             decoration: BoxDecoration(
               color: background,
-              borderRadius: AppRadii.controlBorder,
-              border: Border.all(
-                color:
-                    widget.selected ? AppColors.borderStrong : AppColors.border,
-                width: AppLoginLayout.statusBorder,
-              ),
+              borderRadius: radius,
+              border: window
+                  ? null
+                  : Border.all(
+                      color: widget.selected
+                          ? AppColors.borderStrong
+                          : AppColors.border,
+                      width: AppLoginLayout.statusBorder,
+                    ),
             ),
             child: Row(
               children: [

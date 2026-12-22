@@ -5,15 +5,14 @@ import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'anilist_ui_service.dart';
 import 'episode_mapping.dart';
 import 'mapping.dart';
 
 Future<void> showAnilistRangesDialog(BuildContext context, ItemBaseModel item,
         {int? mediaId}) =>
-    showDialog<void>(
-        context: context,
+    showKinosWindow<void>(context,
         builder: (_) => _RangesDialog(item: item, mediaId: mediaId));
 
 class _RangesDialog extends ConsumerStatefulWidget {
@@ -126,93 +125,67 @@ class _RangesDialogState extends ConsumerState<_RangesDialog> {
       l.anilistMediaId,
       l.anilistFirstRemoteEpisode
     ];
-    return GlassDialog(
-        constraints: BoxConstraints(
-            maxWidth: AppPageLayout.compactWidth,
-            maxHeight: MediaQuery.sizeOf(context).height - AppSpacing.xxl * 2),
-        child: FocusTraversalGroup(
-            child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(l.anilistRanges,
-                          style: Theme.of(context).textTheme.headlineSmall),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(target?.title ?? widget.item.name,
-                          maxLines: 2, overflow: TextOverflow.ellipsis),
-                      const SizedBox(height: AppSpacing.md),
-                      Flexible(
-                          child: SingleChildScrollView(
-                              child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                            Text(l.anilistRangeHelp),
-                            if (changed) Text(l.anilistChanged),
-                            const SizedBox(height: AppSpacing.md),
-                            for (final range in ranges)
-                              ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  title: Text(l.anilistRangeLine(
-                                      range.season,
-                                      range.first,
-                                      range.last,
-                                      range.mediaId,
-                                      range.anilistFirst,
-                                      range.anilistLast)),
-                                  trailing: IconButton(
-                                      tooltip: l.anilistDeleteRange,
-                                      onPressed: busy
-                                          ? null
-                                          : () => setState(
-                                              () => ranges.remove(range)),
-                                      icon: const Icon(Icons.delete_outline))),
-                            for (var i = 0; i < fields.length; i++)
-                              Padding(
-                                  padding: const EdgeInsets.only(
-                                      bottom: AppSpacing.sm),
-                                  child: TextField(
-                                      controller: fields[i],
-                                      enabled: !busy && target != null,
-                                      keyboardType: TextInputType.number,
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.digitsOnly
-                                      ],
-                                      decoration:
-                                          InputDecoration(labelText: labels[i]),
-                                      onSubmitted: !busy && target != null
-                                          ? (_) => add()
-                                          : null)),
-                            Align(
-                                alignment: Alignment.centerLeft,
-                                child: OutlinedButton(
-                                    onPressed:
-                                        busy || target == null ? null : add,
-                                    child: Text(l.anilistAddRange))),
-                            if (error != null)
-                              Text(error == 'range'
-                                  ? l.anilistRangeInvalid
-                                  : l.anilistUnavailable),
-                            if (target == null && !busy)
-                              TextButton(
-                                  onPressed: load, child: Text(l.anilistRetry)),
-                            if (busy) const LinearProgressIndicator(),
-                          ]))),
-                      const SizedBox(height: AppSpacing.md),
-                      Wrap(
-                          alignment: WrapAlignment.end,
-                          spacing: AppSpacing.xs,
-                          runSpacing: AppSpacing.xs,
-                          children: [
-                            TextButton(
-                                onPressed: () => Navigator.of(context).pop(),
-                                child: Text(l.cancel)),
-                            FilledButton(
-                                onPressed: busy || target == null ? null : save,
-                                child: Text(l.anilistSaveRanges)),
-                          ]),
-                    ]))));
+    return KinosWindow(
+        title: target?.title ?? widget.item.name,
+        kind: l.anilistRanges,
+        image: KinosWindow.imageOf(widget.item),
+        scrolls: true,
+        actions: [
+          OutlinedButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l.cancel)),
+          FilledButton(
+              onPressed: busy || target == null ? null : save,
+              child: Text(l.anilistSaveRanges))
+        ],
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(l.anilistRangeHelp),
+          if (changed) Text(l.anilistChanged),
+          const SizedBox(height: AppSpacing.md),
+          for (final range in ranges)
+            ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.anilistRangeLine(
+                    range.season,
+                    range.first,
+                    range.last,
+                    range.mediaId,
+                    range.anilistFirst,
+                    range.anilistLast)),
+                trailing: IconButton(
+                    tooltip: l.anilistDeleteRange,
+                    onPressed: busy
+                        ? null
+                        : () => setState(() => ranges.remove(range)),
+                    icon: const Icon(Icons.delete_outline))),
+          for (var i = 0; i < fields.length; i++)
+            Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: WindowField(
+                    label: labels[i],
+                    builder: (decoration) => TextField(
+                        controller: fields[i],
+                        enabled: !busy && target != null,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly
+                        ],
+                        decoration: decoration,
+                        onSubmitted:
+                            !busy && target != null ? (_) => add() : null))),
+          Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                  onPressed: busy || target == null ? null : add,
+                  child: Text(l.anilistAddRange))),
+          if (error != null)
+            Text(error == 'range'
+                ? l.anilistRangeInvalid
+                : l.anilistUnavailable),
+          if (target == null && !busy)
+            TextButton(onPressed: load, child: Text(l.anilistRetry)),
+          if (busy) const LinearProgressIndicator(),
+        ]));
   }
 }

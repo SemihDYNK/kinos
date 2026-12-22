@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/theme/app_theme.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 
 import 'letterboxd_friends_parser.dart';
 import 'letterboxd_friends_providers.dart';
 import 'letterboxd_friends_store.dart';
 
 Future<void> showLetterboxdFriendsDialog(BuildContext context) =>
-    showDialog<void>(
-        context: context, builder: (_) => const LetterboxdFriendsDialog());
+    showKinosWindow<void>(context,
+        builder: (_) => const LetterboxdFriendsDialog());
 
 /// Relie un pseudo Letterboxd public au profil pour afficher les notes des
 /// comptes suivis sur les fiches des films.
@@ -18,29 +18,16 @@ class LetterboxdFriendsDialog extends StatelessWidget {
   const LetterboxdFriendsDialog({super.key});
 
   @override
-  Widget build(BuildContext context) => GlassDialog(
-        constraints: const BoxConstraints(maxWidth: AppPageLayout.compactWidth),
-        child: FocusTraversalGroup(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Amis Letterboxd',
-                    style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: AppSpacing.md),
-                LetterboxdFriendsPanel(
-                  autofocus: true,
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: const Text('Fermer')),
-                  ],
-                ),
-              ],
-            ),
-          ),
+  Widget build(BuildContext context) => KinosWindow(
+        title: 'Amis Letterboxd',
+        scrolls: true,
+        child: LetterboxdFriendsPanel(
+          autofocus: true,
+          actions: [
+            OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Fermer')),
+          ],
         ),
       );
 }
@@ -125,16 +112,17 @@ class _State extends ConsumerState<LetterboxdFriendsPanel> {
             'invisibles.'),
         const SizedBox(height: AppSpacing.md),
         if (account == null) ...[
-          TextField(
-            controller: _username,
-            autofocus: widget.autofocus,
-            onSubmitted: (_) => _link(),
-            decoration: InputDecoration(
-              labelText: 'Pseudo ou adresse du profil',
-              hintText: 'ex. davidehrlich',
-              errorText: _invalid ? 'Pseudo invalide' : null,
-            ),
-          ),
+          WindowField(
+              label: 'Pseudo ou adresse du profil',
+              builder: (decoration) => TextField(
+                    controller: _username,
+                    autofocus: widget.autofocus,
+                    onSubmitted: (_) => _link(),
+                    decoration: decoration.copyWith(
+                      hintText: 'ex. davidehrlich',
+                      errorText: _invalid ? 'Pseudo invalide' : null,
+                    ),
+                  )),
         ] else ...[
           Text('Relié à @${account.username}', style: text.titleMedium),
           const SizedBox(height: AppSpacing.xxs),

@@ -7,7 +7,7 @@ import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/kinos_image.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:kinos/widgets/shared/item_actions.dart';
 
 import 'upcoming_logic.dart';
@@ -33,8 +33,7 @@ List<ItemAction> upcomingFollowActions(
 
 Future<void> showUpcomingFollowDialog(BuildContext context,
         {required String type, required int tmdbId}) =>
-    showDialog<void>(
-        context: context,
+    showKinosWindow<void>(context,
         builder: (_) => UpcomingFollowDialog(type: type, tmdbId: tmdbId));
 
 /// Les personnes, la saga, les studios et chaînes d'un titre, à suivre ou
@@ -93,25 +92,22 @@ class _State extends ConsumerState<UpcomingFollowDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final state = ref.watch(upcomingProvider);
     final candidates = _candidates;
-    return GlassDialog(
-      constraints: const BoxConstraints(maxWidth: AppPageLayout.compactWidth),
-      child: FocusTraversalGroup(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
+    return KinosWindow(
+      title: UpcomingStrings.followDialogTitle,
+      kind: UpcomingStrings.followDialogHint,
+      actions: [
+        OutlinedButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text(EntityStrings.close)),
+      ],
+      child: Padding(
+        padding: AppWindow.bodyPadding,
+        child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(UpcomingStrings.followDialogTitle,
-                  style: text.headlineSmall),
-              const SizedBox(height: AppSpacing.xs),
-              Text(UpcomingStrings.followDialogHint,
-                  style:
-                      text.bodySmall?.copyWith(color: AppColors.textSecondary)),
-              const SizedBox(height: AppSpacing.md),
               if (_failed)
                 const Text(UpcomingStrings.followDialogFailed)
               else if (candidates == null)
@@ -135,17 +131,8 @@ class _State extends ConsumerState<UpcomingFollowDialog> {
                         ),
                     ],
                   ),
-                ),
-              const SizedBox(height: AppSpacing.md),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text(EntityStrings.close)),
-              ),
-            ],
-          ),
-        ),
+                )
+            ]),
       ),
     );
   }
@@ -174,7 +161,7 @@ class _Row extends StatelessWidget {
       toggled: followed,
       child: FocusRing(
         autofocus: autofocus,
-        borderRadius: AppRadii.controlBorder,
+        borderRadius: AppPanel.rowRadius,
         onActivate: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(

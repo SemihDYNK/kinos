@@ -17,12 +17,11 @@ import 'package:kinos/screens/shared/outlined_text_field.dart';
 import 'package:kinos/services/local_network_permission.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:kinos/widgets/shared/kinos_window.dart';
 
-Future<void> showAddServerWindow(BuildContext context) => showDialog<void>(
-      context: context,
-      builder: (context) => const GlassDialog(child: AddServerWindow()),
+Future<void> showAddServerWindow(BuildContext context) => showKinosWindow<void>(
+      context,
+      builder: (context) => const AddServerWindow(),
     );
 
 /// Les serveurs déjà connus de cet appareil qui ne sont pas dans le profil.
@@ -140,7 +139,7 @@ class _AddServerWindowState extends ConsumerState<AddServerWindow> {
           : server.serverName.isEmpty
               ? server.address
               : server.serverName,
-      hints: const [KeyHint('Échap', 'fermer')],
+      onBack: server == null || _busy ? null : _back,
       actions: [
         if (server == null)
           OutlinedButton(
@@ -149,8 +148,8 @@ class _AddServerWindowState extends ConsumerState<AddServerWindow> {
           )
         else ...[
           OutlinedButton(
-            onPressed: _busy ? null : _back,
-            child: const Text('Retour'),
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            child: Text(context.localized.cancel),
           ),
           FilledButton(
             onPressed: _busy ? null : _link,

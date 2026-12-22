@@ -1,4 +1,3 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'dart:async';
 
 import 'package:async/async.dart';
@@ -18,8 +17,7 @@ Future<void> openLoginCodeDialog(
   required QuickConnectResult quickConnectInfo,
   required Function(BuildContext context, String secret) onAuthenticated,
 }) {
-  return showDialog(
-    context: context,
+  return showKinosWindow(context,
     builder: (context) => LoginCodeDialog(
       quickConnectInfo: quickConnectInfo,
       onAuthenticated: onAuthenticated,
@@ -76,13 +74,11 @@ class _LoginCodeDialogState extends ConsumerState<LoginCodeDialog> {
   Widget build(BuildContext context) {
     final code = quickConnectInfo.code;
     final serverName = ref.watch(authProvider.select((value) => value.serverLoginModel?.tempCredentials.serverName));
-    return GlassDialog(
-      child: KinosWindow(
+    return KinosWindow(
         kind: serverName?.isNotEmpty == true
             ? "${context.localized.quickConnectTitle} · $serverName"
             : context.localized.quickConnectTitle,
         title: 'Saisissez ce code',
-        hints: const [KeyHint('Échap', 'annuler')],
         actions: [
           OutlinedButton(
             onPressed: () async {
@@ -148,7 +144,6 @@ class _LoginCodeDialogState extends ConsumerState<LoginCodeDialog> {
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 }

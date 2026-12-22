@@ -10,7 +10,6 @@ import 'package:kinos/providers/edit_item_provider.dart';
 import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/screens/metadata/edit_screens/edit_fields.dart';
 import 'package:kinos/screens/metadata/edit_screens/edit_image_content.dart';
-import 'package:kinos/screens/shared/adaptive_dialog.dart';
 import 'package:kinos/screens/shared/animated_fade_size.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/theme/app_theme.dart';
@@ -54,8 +53,7 @@ Future<ItemBaseModel?> showEditItemPopup(
 }) async {
   ItemBaseModel? updatedItem;
   var shouldRefresh = false;
-  await showDialogAdaptive(
-    context: context,
+  await showKinosWindow(context,
     builder: (context) {
       return EditDialogSwitcher(
         id: itemId,
@@ -161,7 +159,6 @@ class _EditDialogSwitcherState extends ConsumerState<EditDialogSwitcher> with Ti
         title: title,
         image: KinosWindow.imageOf(currentItem),
         width: AppWindow.wideWidth,
-        compact: true,
         headerAction: IconButton(
           style: glassIconButtonStyle,
           tooltip: context.localized.refresh,
@@ -169,10 +166,6 @@ class _EditDialogSwitcherState extends ConsumerState<EditDialogSwitcher> with Ti
           onPressed: () => refreshEditor(),
           icon: const Icon(IconsaxPlusLinear.refresh),
         ),
-        hints: const [
-          KeyHint('Ctrl Entrée', 'enregistrer'),
-          KeyHint('Échap', 'fermer'),
-        ],
         actions: [
           OutlinedButton(
             onPressed: () => Navigator.of(context).pop(),

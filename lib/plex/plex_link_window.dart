@@ -21,7 +21,6 @@ import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/clipboard_helper.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:kinos/widgets/shared/kinos_window.dart';
 
 /// Ouvre une page dans le navigateur. Faux si rien ne s'est ouvert.
@@ -39,10 +38,9 @@ final plexPageOpenerProvider =
 /// profil avec lui. Vrai si c'est fait.
 Future<bool> showPlexLinkWindow(BuildContext context,
         {required bool firstLogin}) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) =>
-          GlassDialog(child: PlexLinkWindow(firstLogin: firstLogin)),
+    await showKinosWindow<bool>(
+      context,
+      builder: (context) => PlexLinkWindow(firstLogin: firstLogin),
     ) ??
     false;
 
@@ -50,10 +48,10 @@ Future<bool> showPlexLinkWindow(BuildContext context,
 /// Vrai si c'est fait.
 Future<bool> showPlexReconnectWindow(
         BuildContext context, AccountModel account) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => GlassDialog(
-          child: PlexLinkWindow(firstLogin: false, reconnect: account)),
+    await showKinosWindow<bool>(
+      context,
+      builder: (context) =>
+          PlexLinkWindow(firstLogin: false, reconnect: account),
     ) ??
     false;
 
@@ -242,7 +240,6 @@ class _PlexLinkWindowState extends ConsumerState<PlexLinkWindow> {
         title: widget.reconnect == null
             ? 'Se connecter avec Plex'
             : 'Reconnecter Plex',
-        hints: const [KeyHint('Échap', 'fermer')],
         actions: [
           OutlinedButton(
             onPressed:

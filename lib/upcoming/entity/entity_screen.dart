@@ -10,7 +10,7 @@ import 'package:kinos/screens/dashboard/recommendation_tile.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/kinos_image.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:kinos/widgets/shared/scroll_pinned_back_button.dart';
 
 import '../upcoming_models.dart';
@@ -437,34 +437,18 @@ class _EntityBanner extends StatelessWidget {
   final List<String> posters;
   final Widget? follow;
 
-  void _biography(BuildContext context) => showDialog<void>(
-        context: context,
-        builder: (context) => GlassDialog(
-          constraints:
-              const BoxConstraints(maxWidth: AppPageLayout.compactWidth),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(header!.name,
-                      style: Theme.of(context).textTheme.headlineSmall),
-                  const SizedBox(height: AppSpacing.md),
-                  Flexible(
-                      child: SingleChildScrollView(
-                          child: Text(header!.biography!,
-                              style: Theme.of(context).textTheme.bodyMedium))),
-                  const SizedBox(height: AppSpacing.md),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                        autofocus: true,
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: const Text(EntityStrings.close)),
-                  ),
-                ]),
-          ),
+  void _biography(BuildContext context) => showKinosWindow<void>(
+        context,
+        builder: (context) => KinosWindow(
+          title: header!.name,
+          scrolls: true,
+          actions: [
+            OutlinedButton(
+                autofocus: true,
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text(EntityStrings.close)),
+          ],
+          child: Text(header!.biography!, style: AppWindow.secondary),
         ),
       );
 

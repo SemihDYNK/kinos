@@ -608,10 +608,7 @@ abstract final class AppPlayerStyle {
 
 /// La fenêtre de demande Seerr (« fenêtre cinéma »).
 abstract final class AppSeerrRequest {
-  static const maxWidth = 960.0;
-  static const posterWidth = 120.0;
   static const seasonWidth = 96.0;
-  static const pillMaxWidth = 280.0;
 
   /// Une saison déjà disponible ou demandée : estompée, non cochable.
   static const lockedOpacity = .45;
@@ -1737,18 +1734,49 @@ abstract final class AppManagementLayout {
 /// Fenêtres portées par un titre (cadre « bandeau d'image ») : largeurs,
 /// hauteur du bandeau et voile qui garde le titre lisible sur l'image.
 abstract final class AppWindow {
-  static const width = 560.0;
+  static const width = 640.0;
   static const wideWidth = 800.0;
-  static const headerHeight = 200.0;
-  static const compactHeaderHeight = 150.0;
+  static const headerPadding = EdgeInsets.fromLTRB(
+      AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.md);
+  static const bodyPadding = EdgeInsets.fromLTRB(
+      AppSpacing.lg, AppSpacing.xxs, AppSpacing.lg, AppSpacing.xs);
+  static const footerPadding = EdgeInsets.fromLTRB(
+      AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.md);
+  static const labelPadding =
+      EdgeInsets.only(left: AppSpacing.md, bottom: AppSpacing.xxs);
 
-  /// En dessous de cette hauteur d'écran, le bandeau reste compact.
-  static const shortScreen = 720.0;
-  static const veil = LinearGradient(
-    begin: Alignment.bottomCenter,
-    end: Alignment.topCenter,
-    stops: [0, .65, 1],
-    colors: [Color(0xD9000000), Color(0x00000000), Color(0x00000000)],
+  /// Texte secondaire : lisible sur le verre, quelle que soit la page.
+  static final secondary = AppTypography.body
+      .copyWith(color: AppColors.textPrimary.withValues(alpha: .88));
+
+  /// Fond des champs et des lignes, posé sur le verre.
+  static const fill = Color(0x1AFFFFFF);
+  static const fillHover = Color(0x29FFFFFF);
+  static const fieldRadius = BorderRadius.all(Radius.circular(23));
+  static const fieldFocus = 2.0;
+  static const _field = OutlineInputBorder(
+      borderRadius: fieldRadius, borderSide: BorderSide.none);
+  static const _fieldFocused = OutlineInputBorder(
+      borderRadius: fieldRadius,
+      borderSide: BorderSide(color: AppColors.focus, width: fieldFocus));
+  static const _fieldError = OutlineInputBorder(
+      borderRadius: fieldRadius,
+      borderSide: BorderSide(color: AppColors.error));
+
+  /// Les champs d'une fenêtre : des gélules sans contour, cernées de blanc
+  /// sous le focus.
+  static const fields = InputDecorationThemeData(
+    filled: true,
+    fillColor: fill,
+    isDense: true,
+    contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+    hintStyle: TextStyle(color: AppColors.textSecondary),
+    border: _field,
+    enabledBorder: _field,
+    disabledBorder: _field,
+    focusedBorder: _fieldFocused,
+    errorBorder: _fieldError,
+    focusedErrorBorder: _fieldFocused,
   );
   static const checkSize = 20.0;
 

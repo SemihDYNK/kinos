@@ -28,10 +28,15 @@ Future<T?> showGlassPanel<T>(
   bool centered = false,
   bool returns = false,
   bool leftIsBack = true,
+  bool window = false,
+  bool dismissible = true,
   String? semanticLabel,
 }) async {
-  final page =
-      _PanelPage(builder, returns: returns, leftIsBack: leftIsBack);
+  final page = _PanelPage(builder,
+      returns: returns,
+      leftIsBack: leftIsBack,
+      window: window,
+      dismissible: dismissible);
   final open = _GlassPanelRoute._open;
   final panel = open != null && open.isCurrent ? open._panel.currentState : null;
   if (panel != null && !panel._finishing) {
@@ -49,6 +54,21 @@ Future<T?> showGlassPanel<T>(
   ));
   return result as T?;
 }
+
+/// Ouvre une grande fenêtre (cf. `KinosWindow`) au centre, page intacte
+/// derrière. Demandée depuis une autre fenêtre, elle en devient une page :
+/// jamais deux l'une sur l'autre. Échap ou un clic à côté revient alors à la
+/// fenêtre d'avant. [dismissible] faux : seuls ses boutons la ferment.
+Future<T?> showKinosWindow<T>(BuildContext context,
+        {required WidgetBuilder builder, bool dismissible = true}) =>
+    showGlassPanel<T>(context,
+        builder: builder,
+        centered: true,
+        returns: true,
+        leftIsBack: false,
+        window: true,
+        dismissible: dismissible,
+        semanticLabel: MaterialLocalizations.of(context).dialogLabel);
 
 /// Là où l'action vient d'être demandée.
 RelativeRect? _lastAnchor(BuildContext context, RenderBox? overlay) {
@@ -113,10 +133,16 @@ Future<bool> confirmInPanel(
     false;
 
 class _PanelPage {
-  _PanelPage(this.builder, {this.returns = false, this.leftIsBack = true});
+  _PanelPage(this.builder,
+      {this.returns = false,
+      this.leftIsBack = true,
+      this.window = false,
+      this.dismissible = true});
   final WidgetBuilder builder;
   final bool returns;
   final bool leftIsBack;
+  final bool window;
+  final bool dismissible;
   final key = GlobalKey();
   final answer = Completer<Object?>();
   final scope = FocusScopeNode(debugLabel: 'glass-panel-page');
@@ -279,7 +305,7 @@ class GlassPanelState extends State<GlassPanel>
 
   void _popPage(Object? result) {
     final page = _pages.last;
-    if (result == null || result == false || page.returns) {
+    if (result == null || result == false || page.returns || _overWindow) {
       _pages.removeLast();
       page.complete(result);
       _show(_pages.last, back: true);
@@ -291,6 +317,17 @@ class GlassPanelState extends State<GlassPanel>
       if (mounted && _pages.last == page) close();
     });
     SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
+  /// La page est posée sur une fenêtre : sa réponse y ramène.
+  bool get _overWindow => canGoBack && _pages[_pages.length - 2].window;
+
+  /// Échap ou un clic à côté.
+  void _dismiss() {
+    if (!_pages.last.dismissible) return;
+    if (_overWindow) return back();
+    if (widget.route.popDisposition == RoutePopDisposition.doNotPop) return;
+    close();
   }
 
   /// Revient à la page précédente.
@@ -358,7 +395,7 @@ class GlassPanelState extends State<GlassPanel>
     final focused = _shown.scope.focusedChild;
     switch (event.logicalKey) {
       case LogicalKeyboardKey.escape:
-        close();
+        _dismiss();
         return KeyEventResult.handled;
       case LogicalKeyboardKey.arrowDown || LogicalKeyboardKey.arrowUp
           when focused == null:
@@ -389,7 +426,7 @@ class GlassPanelState extends State<GlassPanel>
     }
 
     _shown.key.currentContext?.visitChildElements(visit);
-    if (!typed) close();
+    if (!typed) _dismiss();
   }
 
   @override
@@ -493,9 +530,14 @@ class _PanelLayout extends SingleChildLayoutDelegate {
 
   static const margin = AppSpacing.sm;
 
+  /// Une fenêtre au centre laisse voir la page tout autour.
+  static const centeredMargin = AppSpacing.xl;
+
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      constraints.deflate(const EdgeInsets.all(margin)).loosen();
+      constraints
+          .deflate(EdgeInsets.all(anchor == null ? centeredMargin : margin))
+          .loosen();
 
   @override
   Offset getPositionForChild(Size size, Size child) {

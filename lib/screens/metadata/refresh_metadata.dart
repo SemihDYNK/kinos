@@ -9,17 +9,13 @@ import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:kinos/widgets/shared/kinos_window.dart';
 
 Future<void> showRefreshPopup(
     BuildContext context, String itemId, String itemName,
     {ImageData? image}) async {
-  return showDialog(
-    context: context,
-    builder: (context) => GlassDialog(
-      child: RefreshPopupDialog(itemId: itemId, name: itemName, image: image),
-    ),
+  return showKinosWindow(context,
+    builder: (context) => RefreshPopupDialog(itemId: itemId, name: itemName, image: image),
   );
 }
 
@@ -68,8 +64,6 @@ class _RefreshPopupDialogState extends ConsumerState<RefreshPopupDialog> {
       kind: context.localized.refreshMetadata,
       title: widget.name,
       image: widget.image,
-      compact: true,
-      hints: const [KeyHint('Échap', 'fermer')],
       actions: [
         OutlinedButton(
           onPressed: () => Navigator.of(context).pop(),

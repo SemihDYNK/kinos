@@ -14,12 +14,11 @@ import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/custom_cache_manager.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/string_extensions.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:kinos/widgets/shared/kinos_window.dart';
 
-Future<void> showProfilePhotoDialog(BuildContext context) => showDialog(
-      context: context,
-      builder: (context) => const GlassDialog(child: ProfilePhotoDialog()),
+Future<void> showProfilePhotoDialog(BuildContext context) => showKinosWindow(
+      context,
+      builder: (context) => const ProfilePhotoDialog(),
     );
 
 /// La photo du profil actif : la changer ou la retirer.
@@ -59,12 +58,10 @@ class _ProfilePhotoDialogState extends ConsumerState<ProfilePhotoDialog> {
       KinosSnack.show('Cette image ne peut pas être lue.', context: context);
       return;
     }
-    final cropped = await showDialog<Uint8List>(
-      context: context,
-      builder: (context) => GlassDialog(
-        child: ProfilePhotoCropper(
-            bytes: bytes, width: size.width, height: size.height),
-      ),
+    final cropped = await showKinosWindow<Uint8List>(
+      context,
+      builder: (context) => ProfilePhotoCropper(
+          bytes: bytes, width: size.width, height: size.height),
     );
     if (cropped == null || !mounted) return;
     await _run(() => ref.read(profilePhotoProvider).upload(cropped));
@@ -83,7 +80,6 @@ class _ProfilePhotoDialogState extends ConsumerState<ProfilePhotoDialog> {
     return KinosWindow(
       kind: 'Photo de profil',
       title: user?.name ?? '',
-      hints: const [KeyHint('Échap', 'fermer')],
       actions: [
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -233,10 +229,6 @@ class _ProfilePhotoCropperState extends State<ProfilePhotoCropper> {
     return KinosWindow(
       kind: 'Photo de profil',
       title: 'Recadrer',
-      hints: const [
-        KeyHint('← ↑ → ↓', 'déplacer'),
-        KeyHint('+ −', 'zoomer'),
-      ],
       actions: [
         OutlinedButton(
           onPressed: () => Navigator.of(context).pop(),

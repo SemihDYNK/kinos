@@ -12,7 +12,6 @@ import 'package:kinos/screens/details_screens/components/media_meta_line.dart';
 import 'package:kinos/screens/seerr/widgets/request_popup_widgets.dart';
 import 'package:kinos/screens/seerr/widgets/seerr_config_selector.dart';
 import 'package:kinos/screens/seerr/widgets/seerr_user_label.dart';
-import 'package:kinos/screens/shared/adaptive_dialog.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/screens/shared/media/external_urls.dart';
 import 'package:kinos/seerr/seerr_models.dart';
@@ -21,25 +20,23 @@ import 'package:kinos/util/kinos_image.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/refresh_state.dart';
 import 'package:kinos/widgets/shared/item_actions.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:kinos/widgets/shared/pull_to_refresh.dart';
 
 Future<void> openSeerrRequestPopup(
   BuildContext context,
   SeerrDashboardPosterModel poster,
 ) async {
-  await showDialogAdaptive(
-    context: context,
-    backgroundColor: AppColors.surfaceHigh,
-    shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetBorder),
+  await showKinosWindow<void>(
+    context,
     builder: (context) => SeerrRequestPopup(requestModel: poster),
   );
   await context.refreshData();
 }
 
-/// La demande d'un titre à Seerr, en « fenêtre cinéma » : l'affiche, le
-/// titre, les saisons en vignettes à cocher, les réglages en pastilles
-/// (qualité, langue, dossier…), et une action qui dit ce qu'elle demande.
-/// Entrée demande (le bouton a le focus), Échap ferme.
+/// La demande d'un titre à Seerr : les saisons en vignettes à cocher, les
+/// réglages en lignes (qualité, langue, dossier…), et une action qui dit ce
+/// qu'elle demande. Entrée demande (le bouton a le focus), Échap ferme.
 class SeerrRequestPopup extends ConsumerStatefulWidget {
   final SeerrDashboardPosterModel requestModel;
   const SeerrRequestPopup({required this.requestModel, super.key});
@@ -82,7 +79,7 @@ class _SeerrRequestPopupState extends ConsumerState<SeerrRequestPopup> {
       if (!state.canSubmitRequest && state.hasExistingRequest) {
         return 'Déjà demandé';
       }
-      return 'Demander';
+      return 'Demander ce film';
     }
     final open =
         seasons.where((s) => !state.isRequestedAlready(s.seasonNumber!));
@@ -107,7 +104,6 @@ class _SeerrRequestPopupState extends ConsumerState<SeerrRequestPopup> {
     final seasons = (state.poster?.seasons ?? const <SeerrSeason>[])
         .where((s) => s.seasonNumber != null && s.seasonNumber! > 0)
         .toList();
-    final text = Theme.of(context).textTheme;
     final metaLine = buildMediaMetaLine(
       officialRating: state.contentRating,
       year: DateTime.tryParse(state.releaseDate ?? '')?.year,
@@ -115,198 +111,92 @@ class _SeerrRequestPopupState extends ConsumerState<SeerrRequestPopup> {
       genres: state.genres.map((genre) => genre.name).nonNulls.toList(),
     );
 
+    final year = DateTime.tryParse(state.releaseDate ?? '')?.year;
     return PullToRefresh(
       onRefresh: () => notifier.initialize(widget.requestModel),
-      // La fenêtre grandit en douceur quand saisons et réglages arrivent.
-      child: (context) => AnimatedSize(
-        duration:
-            AppMotion.enabled(context) ? AppDurations.unroll : Duration.zero,
-        curve: AppMotion.easeOut,
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSeerrRequest.maxWidth),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // L'affiche à côté du titre ; les saisons et les
-                        // réglages prennent toute la largeur dessous.
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _Poster(
-                                model: model,
-                                onOpen: () => _openInSeerr(model)),
-                            const SizedBox(width: AppSpacing.lg),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _Overline(model: model, state: state),
-                                  const SizedBox(height: AppSpacing.xxs),
-                                  Text(model.title,
-                                      style: AppTypography.displaySmall),
-                                  if (metaLine.isNotEmpty) ...[
-                                    const SizedBox(height: AppSpacing.xxs),
-                                    Text(metaLine,
-                                        style: text.bodySmall?.copyWith(
-                                            color: AppColors.textSecondary)),
-                                  ],
-                                  if (model.overview.trim().isNotEmpty) ...[
-                                    const SizedBox(height: AppSpacing.sm),
-                                    Text(model.overview,
-                                        maxLines: 4,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: text.bodyMedium?.copyWith(
-                                            color: AppColors.textSecondary)),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (state.isTv && seasons.isNotEmpty) ...[
-                          const SizedBox(height: AppSpacing.lg),
-                          _Seasons(
-                              model: model, state: state, seasons: seasons),
-                        ],
-                        if (state.currentUser?.canManageRequests == true) ...[
-                          const SizedBox(height: AppSpacing.lg),
-                          _Options(state: state),
-                        ],
-                        if (state.activeQuota?.hasRestrictions == true) ...[
-                          const SizedBox(height: AppSpacing.md),
-                          QuotaLimitCard(
-                              quota: state.activeQuota!, type: model.type),
-                        ],
-                        if (state.hasRequestPermission == false) ...[
-                          const SizedBox(height: AppSpacing.md),
-                          const PermissionDeniedWarning(),
-                        ],
-                        if (state.isAnime) ...[
-                          const SizedBox(height: AppSpacing.sm),
-                          Text(context.localized.seerrAnimeSeriesNote,
-                              style: text.bodySmall
-                                  ?.copyWith(color: AppColors.textSecondary)),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Row(
-                  children: [
-                    Expanded(child: _AutoApprove(state: state)),
-                    TextButton(
-                      onPressed: () => context.pop(),
-                      child: Text(context.localized.close),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    FilledButton(
-                      autofocus: true,
-                      // Désactivé, il doit le paraître : rien à demander.
-                      style: FilledButton.styleFrom(
-                        disabledBackgroundColor: AppColors.surface,
-                        disabledForegroundColor: AppColors.textDisabled,
-                      ),
-                      onPressed: state.canSubmitRequest && !_sending
-                          ? () => _submit(model)
-                          : null,
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        if (_sending)
-                          const SizedBox.square(
-                              dimension: AppSpacing.md,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                        else
-                          const Icon(IconsaxPlusBold.send_2,
-                              size: AppSpacing.md),
-                        const SizedBox(width: AppSpacing.xs),
-                        Text(_actionLabel(state, seasons, model)),
-                      ]),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+      child: (context) => KinosWindow(
+        title: model.title,
+        kindSpan: TextSpan(children: [
+          TextSpan(
+              text: [
+            if (metaLine.isNotEmpty) metaLine else if (year != null) '$year',
+          ].join()),
+          if (model.hasDisplayStatus) ...[
+            if (metaLine.isNotEmpty || year != null)
+              const TextSpan(text: ' · '),
+            TextSpan(
+                text: model.displayStatusLabel(context),
+                style: TextStyle(color: model.displayStatusColor)),
+          ],
+        ]),
+        image: model.images.backDrop?.firstOrNull ?? model.images.primary,
+        headerAction: IconButton(
+          tooltip: 'Ouvrir dans Seerr',
+          onPressed: () => _openInSeerr(model),
+          icon: const Icon(IconsaxPlusLinear.export_3),
+        ),
+        scrolls: true,
+        leading: _autoApproves(state) ? const _AutoApprove() : null,
+        actions: [
+          OutlinedButton(
+            onPressed: () => context.pop(),
+            child: Text(context.localized.cancel),
           ),
+          FilledButton(
+            autofocus: true,
+            // Désactivé, il doit le paraître : rien à demander.
+            style: FilledButton.styleFrom(
+              disabledBackgroundColor: AppWindow.fill,
+              disabledForegroundColor: AppColors.textSecondary,
+            ),
+            onPressed: state.canSubmitRequest && !_sending
+                ? () => _submit(model)
+                : null,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (_sending) ...[
+                const SizedBox.square(
+                    dimension: AppSpacing.md,
+                    child: CircularProgressIndicator(strokeWidth: 2)),
+                const SizedBox(width: AppSpacing.xs),
+              ],
+              Flexible(child: Text(_actionLabel(state, seasons, model))),
+            ]),
+          ),
+        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (model.overview.trim().isNotEmpty)
+              Text(model.overview,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppWindow.secondary),
+            if (state.isTv && seasons.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              _Seasons(model: model, state: state, seasons: seasons),
+            ],
+            if (state.currentUser?.canManageRequests == true) ...[
+              const SizedBox(height: AppSpacing.md),
+              _Options(state: state),
+            ],
+            if (state.activeQuota?.hasRestrictions == true) ...[
+              const SizedBox(height: AppSpacing.md),
+              QuotaLimitCard(quota: state.activeQuota!, type: model.type),
+            ],
+            if (state.hasRequestPermission == false) ...[
+              const SizedBox(height: AppSpacing.md),
+              const PermissionDeniedWarning(),
+            ],
+            if (state.isAnime) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(context.localized.seerrAnimeSeriesNote,
+                  style: AppWindow.secondary),
+            ],
+          ],
         ),
       ),
     );
-  }
-}
-
-class _Poster extends StatelessWidget {
-  const _Poster({required this.model, required this.onOpen});
-  final SeerrDashboardPosterModel model;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) => FocusRing(
-        borderRadius: AppRadii.cardBorder,
-        onActivate: onOpen,
-        child: Tooltip(
-          message: 'Ouvrir dans Seerr',
-          child: InkWell(
-            onTap: onOpen,
-            borderRadius: AppRadii.cardBorder,
-            child: ClipRRect(
-              borderRadius: AppRadii.cardBorder,
-              child: SizedBox(
-                width: AppSeerrRequest.posterWidth,
-                child: AspectRatio(
-                  aspectRatio: AppMedia.posterAspectRatio,
-                  child: KinosImage(
-                    image: model.images.primary,
-                    placeHolder: ColoredBox(
-                      color: AppColors.surface,
-                      child: Icon(
-                          model.type == SeerrMediaType.movie
-                              ? Icons.movie_outlined
-                              : Icons.tv_outlined,
-                          color: AppColors.textDisabled),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
-/// « 2026 · SÉRIE · DISPONIBLE » : le statut en texte, dans sa couleur.
-class _Overline extends StatelessWidget {
-  const _Overline({required this.model, required this.state});
-  final SeerrDashboardPosterModel model;
-  final SeerrRequestModel state;
-
-  @override
-  Widget build(BuildContext context) {
-    final year = DateTime.tryParse(state.releaseDate ?? '')?.year;
-    final style =
-        AppTypography.overline.copyWith(color: AppColors.textSecondary);
-    return Text.rich(TextSpan(style: style, children: [
-      TextSpan(
-          text: [
-        if (year != null) '$year',
-        model.type == SeerrMediaType.movie ? 'FILM' : 'SÉRIE',
-      ].join(' · ')),
-      if (model.hasDisplayStatus) ...[
-        const TextSpan(text: ' · '),
-        TextSpan(
-            text: model.displayStatusLabel(context).toUpperCase(),
-            style: style.copyWith(color: model.displayStatusColor)),
-      ],
-    ]));
   }
 }
 
@@ -328,10 +218,8 @@ class _Seasons extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(children: [
-          Text(context.localized.season(seasons.length).toUpperCase(),
-              style: AppTypography.overline
-                  .copyWith(color: AppColors.textSecondary)),
-          const Spacer(),
+          Expanded(
+              child: WindowLabel(context.localized.season(seasons.length))),
           if (open > 1)
             TextButton(
                 onPressed: notifier.selectAllSeasons,
@@ -410,7 +298,7 @@ class _SeasonTile extends StatelessWidget {
                         width: AppSeerrRequest.selectedOutline,
                         color: selected && !locked
                             ? AppColors.textPrimary
-                            : AppColors.border),
+                            : Colors.transparent),
                   ),
                   child: ClipRRect(
                     borderRadius: AppRadii.cardBorder,
@@ -455,8 +343,8 @@ class _SeasonTile extends StatelessWidget {
   }
 }
 
-/// Les réglages en pastilles, avec leurs valeurs par défaut : on ne les
-/// ouvre que pour les changer.
+/// Les réglages, avec leurs valeurs par défaut : on ne les ouvre que pour les
+/// changer. Seuls ceux que Seerr propose sont montrés.
 class _Options extends ConsumerWidget {
   const _Options({required this.state});
   final SeerrRequestModel state;
@@ -470,12 +358,12 @@ class _Options extends ConsumerWidget {
     String folderLabel(String folder) =>
         folder.split('/').where((p) => p.isNotEmpty).lastOrNull ?? folder;
     final user = state.selectedUser ?? state.currentUser;
-    return Wrap(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.xs,
-      runSpacing: AppSpacing.xs,
       children: [
         if (state.availableServers.length > 1)
-          SeerrOptionPill(
+          SeerrOptionRow(
             label: l.server,
             value: state.serverLabel(state.activeServer),
             itemBuilder: (_) => [
@@ -488,7 +376,7 @@ class _Options extends ConsumerWidget {
             ],
           ),
         if (state.availableProfiles.isNotEmpty)
-          SeerrOptionPill(
+          SeerrOptionRow(
             label: 'Qualité',
             value: state.selectedProfile?.name ?? l.selectProfile,
             itemBuilder: (_) => [
@@ -501,7 +389,7 @@ class _Options extends ConsumerWidget {
             ],
           ),
         if (state.isTv && languages.isNotEmpty)
-          SeerrOptionPill(
+          SeerrOptionRow(
             label: 'Langue',
             value: language?.name ?? l.unknown,
             itemBuilder: (_) => [
@@ -514,7 +402,7 @@ class _Options extends ConsumerWidget {
             ],
           ),
         if (state.availableRootFolders.isNotEmpty)
-          SeerrOptionPill(
+          SeerrOptionRow(
             label: 'Dossier',
             value: state.selectedRootFolder == null
                 ? l.selectFolder
@@ -531,14 +419,16 @@ class _Options extends ConsumerWidget {
             ],
           ),
         if (state.availableTags.isNotEmpty)
-          SeerrOptionPill(
+          SeerrOptionRow(
             label: l.tags,
+            multiple: true,
             value: state.selectedTags.isEmpty
                 ? l.noTags
                 : state.selectedTags.map((t) => t.label).join(', '),
             itemBuilder: (_) => [
               ItemActionButton(
                 label: Text(l.noTags),
+                selected: state.selectedTags.isEmpty,
                 action: () => notifier.selectTags([]),
               ),
               for (final tag in state.availableTags)
@@ -559,7 +449,7 @@ class _Options extends ConsumerWidget {
             ],
           ),
         if (state.currentUser?.canManageUsers == true)
-          SeerrOptionPill(
+          SeerrOptionRow(
             label: 'Pour',
             value: user?.label ?? l.unknown,
             valueWidget: SeerrUserLabel(user: user),
@@ -568,12 +458,14 @@ class _Options extends ConsumerWidget {
               return [
                 ItemActionButton(
                   label: SeerrUserLabel(user: base),
+                  selected: user?.id == base.id,
                   action: () => notifier.selectUser(base),
                 ),
                 for (final other
                     in state.availableUsers.where((u) => u.id != base.id))
                   ItemActionButton(
                     label: SeerrUserLabel(user: other),
+                    selected: user?.id == other.id,
                     action: () => notifier.selectUser(other),
                   ),
               ];
@@ -584,34 +476,29 @@ class _Options extends ConsumerWidget {
   }
 }
 
-/// « Approuvée automatiquement » : une ligne discrète au pied de la
-/// fenêtre, plus un bandeau.
+bool _autoApproves(SeerrRequestModel state) {
+  final user = state.currentUser;
+  return (user?.hasPermission(SeerrPermission.autoApprove) ?? false) ||
+      (user?.hasPermission(state.isTv
+              ? SeerrPermission.autoApproveTv
+              : SeerrPermission.autoApproveMovie) ??
+          false);
+}
+
+/// « Approuvée automatiquement », au pied de la fenêtre.
 class _AutoApprove extends StatelessWidget {
-  const _AutoApprove({required this.state});
-  final SeerrRequestModel state;
+  const _AutoApprove();
 
   @override
-  Widget build(BuildContext context) {
-    final user = state.currentUser;
-    final auto = (user?.hasPermission(SeerrPermission.autoApprove) ?? false) ||
-        (user?.hasPermission(state.isTv
-                ? SeerrPermission.autoApproveTv
-                : SeerrPermission.autoApproveMovie) ??
-            false);
-    if (!auto) return const SizedBox.shrink();
-    return Row(children: [
-      const Icon(IconsaxPlusLinear.tick_circle,
-          size: AppSpacing.md, color: AppColors.textSecondary),
-      const SizedBox(width: AppSpacing.xs),
-      Flexible(
-        child: Text(context.localized.seerrAutoApproveNotice,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: AppColors.textSecondary)),
-      ),
-    ]);
-  }
+  Widget build(BuildContext context) => Row(children: [
+        const Icon(IconsaxPlusLinear.tick_circle,
+            size: AppSpacing.md, color: AppColors.textSecondary),
+        const SizedBox(width: AppSpacing.xs),
+        Flexible(
+          child: Text(context.localized.seerrAutoApproveNotice,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppWindow.secondary),
+        ),
+      ]);
 }

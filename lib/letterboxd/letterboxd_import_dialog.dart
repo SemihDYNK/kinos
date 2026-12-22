@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'letterboxd_identify_dialog.dart';
 import 'letterboxd_import_controller.dart';
 import 'letterboxd_model.dart';
@@ -11,9 +11,7 @@ import 'letterboxd_providers.dart';
 import 'package:kinos/widgets/shared/glass_panel.dart';
 
 Future<void> showLetterboxdImportDialog(BuildContext context) =>
-    showDialog<void>(
-        context: context,
-        barrierDismissible: false,
+    showKinosWindow<void>(context, dismissible: false,
         builder: (_) => const LetterboxdImportDialog());
 
 class LetterboxdImportDialog extends ConsumerStatefulWidget {
@@ -100,23 +98,66 @@ class _ImportDialogState extends ConsumerState<LetterboxdImportDialog> {
     final records = state.ready ? state.records : saved?.records;
     final matched =
         records?.where((r) => r.work?.traits.isNotEmpty == true).length ?? 0;
-    return GlassDialog(
-        constraints: BoxConstraints(
-            maxWidth: AppPageLayout.compactWidth,
-            maxHeight: MediaQuery.sizeOf(context).height - AppSpacing.xxl * 2),
-        child: FocusTraversalGroup(
-            child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(l.letterboxdTitle,
-                          style: Theme.of(context).textTheme.headlineSmall),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(l.letterboxdExplanation),
-                      const SizedBox(height: AppSpacing.md),
-                      // Le filtre des non reconnus partage la ligne du
+    return KinosWindow(
+        title: l.letterboxdTitle,
+        actions: [
+                            if (saved?.records.isNotEmpty == true &&
+                                !state.ready)
+                              OutlinedButton(
+                                  onPressed:
+                                      busy ? null : controller.retrySaved,
+                                  child: Text(l.letterboxdRetry)),
+                            if (saved?.records.isNotEmpty == true)
+                              OutlinedButton(
+                                  onPressed: busy
+                                      ? null
+                                      : () async {
+                                          final remove = await confirmInPanel(
+                                              context,
+                                              title: l.letterboxdRemove,
+                                              body: l.letterboxdRemoveQuestion,
+                                              accept: l.letterboxdRemove,
+                                              danger: true);
+                                          if (remove && mounted) {
+                                            await ref
+                                                .read(letterboxdImportProvider
+                                                    .notifier)
+                                                .clear();
+                                          }
+                                        },
+                                  child: Text(l.letterboxdRemove)),
+                            if (state.ready)
+                              FilledButton(
+                                  onPressed: busy ? null : controller.commit,
+                                  child: Text(l.letterboxdConfirm)),
+                            if (state.busy) ...[
+                              // L'analyse continue sans la fenêtre, et
+                              // l'import s'enregistre seul à la fin.
+                              OutlinedButton(
+                                  onPressed: () {
+                                    controller.cancel();
+                                    Navigator.of(context).pop();
+                                  },
+                                  child: Text(l.cancel)),
+                              FilledButton(
+                                  onPressed: () => Navigator.of(context).pop(),
+                                  child: const Text(
+                                      'Continuer en arrière-plan')),
+                            ] else
+                              OutlinedButton(
+                                  onPressed: () {
+                                    if (picking) controller.cancel();
+                                    Navigator.of(context).pop();
+                                  },
+                                  child: Text(picking ? l.cancel : l.close))],
+        child: Padding(
+          padding: AppWindow.bodyPadding,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [Text(l.letterboxdExplanation),
+const SizedBox(height: AppSpacing.md),
+// Le filtre des non reconnus partage la ligne du
                       // bouton : la fenêtre garde sa hauteur pour la liste.
                       Row(children: [
                         OutlinedButton(
@@ -138,15 +179,15 @@ class _ImportDialogState extends ConsumerState<LetterboxdImportDialog> {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis)))),
                       ]),
-                      if (state.saved) Text(l.letterboxdSaved),
-                      if (snapshot.hasError || state.error == 'storage')
+if (state.saved) Text(l.letterboxdSaved),
+if (snapshot.hasError || state.error == 'storage')
                         Text(l.letterboxdStorageError),
-                      if (state.error == 'file') Text(l.letterboxdFileError),
-                      if (state.networkWarning ||
+if (state.error == 'file') Text(l.letterboxdFileError),
+if (state.networkWarning ||
                           state.error == 'network' ||
                           (records != null && matched < records.length))
                         Text(l.letterboxdNetworkWarning),
-                      // Option : les films de la bibliothèque vus sur
+// Option : les films de la bibliothèque vus sur
                       // Letterboxd deviennent vus dans Jellyfin (à la date
                       // de leur dernier visionnage), après confirmation.
                       CheckboxListTile(
@@ -166,7 +207,7 @@ class _ImportDialogState extends ConsumerState<LetterboxdImportDialog> {
                               ? 'Marquer aussi comme vus dans Jellyfin '
                                   '(${LetterboxdImportController.playable(state.records, serverKey: controller.serverKey).length} films)'
                               : 'Marquer aussi comme vus dans Jellyfin')),
-                      if (busy) ...[
+if (busy) ...[
                         Text(picking
                             ? l.letterboxdRead
                             : switch (state.phase) {
@@ -177,7 +218,7 @@ class _ImportDialogState extends ConsumerState<LetterboxdImportDialog> {
                               }),
                         const LinearProgressIndicator(),
                       ],
-                      if (records != null) ...[
+if (records != null) ...[
                         const SizedBox(height: AppSpacing.md),
                         Text(l.letterboxdSummary(
                             records.length, matched, records.length - matched)),
@@ -215,63 +256,6 @@ class _ImportDialogState extends ConsumerState<LetterboxdImportDialog> {
                                               : 'Identifier')));
                                 });
                         })),
-                      ],
-                      const SizedBox(height: AppSpacing.md),
-                      Wrap(
-                          spacing: AppSpacing.sm,
-                          runSpacing: AppSpacing.xs,
-                          alignment: WrapAlignment.end,
-                          children: [
-                            if (saved?.records.isNotEmpty == true &&
-                                !state.ready)
-                              TextButton(
-                                  onPressed:
-                                      busy ? null : controller.retrySaved,
-                                  child: Text(l.letterboxdRetry)),
-                            if (saved?.records.isNotEmpty == true)
-                              TextButton(
-                                  onPressed: busy
-                                      ? null
-                                      : () async {
-                                          final remove = await confirmInPanel(
-                                              context,
-                                              title: l.letterboxdRemove,
-                                              body: l.letterboxdRemoveQuestion,
-                                              accept: l.letterboxdRemove,
-                                              danger: true);
-                                          if (remove && mounted) {
-                                            await ref
-                                                .read(letterboxdImportProvider
-                                                    .notifier)
-                                                .clear();
-                                          }
-                                        },
-                                  child: Text(l.letterboxdRemove)),
-                            if (state.ready)
-                              FilledButton(
-                                  onPressed: busy ? null : controller.commit,
-                                  child: Text(l.letterboxdConfirm)),
-                            if (state.busy) ...[
-                              // L'analyse continue sans la fenêtre, et
-                              // l'import s'enregistre seul à la fin.
-                              TextButton(
-                                  onPressed: () {
-                                    controller.cancel();
-                                    Navigator.of(context).pop();
-                                  },
-                                  child: Text(l.cancel)),
-                              FilledButton(
-                                  onPressed: () => Navigator.of(context).pop(),
-                                  child: const Text(
-                                      'Continuer en arrière-plan')),
-                            ] else
-                              TextButton(
-                                  onPressed: () {
-                                    if (picking) controller.cancel();
-                                    Navigator.of(context).pop();
-                                  },
-                                  child: Text(picking ? l.cancel : l.close)),
-                          ]),
-                    ]))));
+                      ]]),));
   }
 }

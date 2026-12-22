@@ -1,4 +1,3 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,11 +38,9 @@ class LoginEditUser extends ConsumerWidget {
     final user = tile.account;
     final servers = tile.accounts.length;
     final url = user.credentials.url;
-    return GlassDialog(
-      child: KinosWindow(
+    return KinosWindow(
         kind: 'Profil',
         title: tile.shown.name,
-        hints: const [KeyHint('Échap', 'fermer')],
         actions: [
           OutlinedButton(
             style: const ButtonStyle(foregroundColor: WidgetStatePropertyAll(AppColors.error)),
@@ -81,7 +78,6 @@ class LoginEditUser extends ConsumerWidget {
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 }

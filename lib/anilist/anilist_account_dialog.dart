@@ -5,14 +5,14 @@ import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/screens/shared/media/external_urls.dart' as urls;
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'anilist_account.dart';
 import 'anilist_client.dart';
 import 'anilist_runtime.dart';
 import 'anilist_ui_service.dart';
 
 Future<void> showAnilistAccountDialog(BuildContext context) =>
-    showDialog<void>(context: context, builder: (_) => const _AccountDialog());
+    showKinosWindow<void>(context, builder: (_) => const _AccountDialog());
 
 class _AccountDialog extends ConsumerWidget {
   const _AccountDialog();
@@ -26,30 +26,15 @@ class _AccountDialog extends ConsumerWidget {
       if (a != b && context.mounted) Navigator.of(context).pop();
     });
     final l = context.localized;
-    return GlassDialog(
-        constraints: BoxConstraints(
-            maxWidth: AppPageLayout.compactWidth,
-            maxHeight: MediaQuery.sizeOf(context).height - AppSpacing.xxl * 2),
-        child: FocusTraversalGroup(
-            child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(l.anilistAccount,
-                          style: Theme.of(context).textTheme.headlineSmall),
-                      const SizedBox(height: AppSpacing.md),
-                      const Flexible(
-                          child: SingleChildScrollView(
-                              child: AnilistAccountPanel())),
-                      const SizedBox(height: AppSpacing.md),
-                      Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                              onPressed: () => Navigator.of(context).pop(),
-                              child: Text(l.close))),
-                    ]))));
+    return KinosWindow(
+        title: l.anilistAccount,
+        scrolls: true,
+        actions: [
+          OutlinedButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l.close))
+        ],
+        child: const AnilistAccountPanel());
   }
 }
 
@@ -174,17 +159,18 @@ class _AccountPanelState extends ConsumerState<AnilistAccountPanel> {
                                   icon: const Icon(Icons.open_in_new),
                                   label: Text(l.anilistConnectBrowser))),
                           const SizedBox(height: AppSpacing.sm),
-                          TextField(
-                              controller: token,
-                              obscureText: true,
-                              enableSuggestions: false,
-                              autocorrect: false,
-                              decoration: InputDecoration(
-                                  labelText: l.anilistAccessToken),
-                              onSubmitted: busy
-                                  ? null
-                                  : (_) =>
-                                      run(() => actions.connect(token.text))),
+                          WindowField(
+                              label: l.anilistAccessToken,
+                              builder: (decoration) => TextField(
+                                  controller: token,
+                                  obscureText: true,
+                                  enableSuggestions: false,
+                                  autocorrect: false,
+                                  decoration: decoration,
+                                  onSubmitted: busy
+                                      ? null
+                                      : (_) => run(
+                                          () => actions.connect(token.text)))),
                           Align(
                               alignment: Alignment.centerLeft,
                               child: FilledButton(

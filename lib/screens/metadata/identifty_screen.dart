@@ -7,7 +7,6 @@ import 'package:iconsax_plus/iconsax_plus.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/providers/items/identify_provider.dart';
 import 'package:kinos/providers/server_capabilities_provider.dart';
-import 'package:kinos/screens/shared/adaptive_dialog.dart';
 import 'package:kinos/screens/shared/animated_fade_size.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/screens/shared/focused_outlined_text_field.dart';
@@ -20,8 +19,7 @@ import 'package:kinos/widgets/shared/glass_button.dart' show glassIconButtonStyl
 import 'package:kinos/widgets/shared/kinos_window.dart';
 
 Future<void> showIdentifyScreen(BuildContext context, ItemBaseModel item) async {
-  return showDialogAdaptive(
-    context: context,
+  return showKinosWindow(context,
     builder: (context) => IdentifyScreen(
       item: item,
     ),
@@ -145,7 +143,6 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
         onPressed: () => ref.read(provider.notifier).fetchInformation(),
         icon: const Icon(IconsaxPlusLinear.refresh),
       ),
-      hints: const [KeyHint('Échap', 'fermer')],
       actions: [
         OutlinedButton(
           onPressed: () => Navigator.of(context).pop(),

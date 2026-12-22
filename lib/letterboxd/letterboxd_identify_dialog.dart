@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/profiles/servers/server_item_resolver.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 
 import 'letterboxd_model.dart';
 
@@ -21,8 +21,8 @@ Future<LetterboxdIdentification?> showLetterboxdIdentifyDialog(
   required LetterboxdRecord record,
   required Future<List<LetterboxdWork>> Function(String query) search,
 }) =>
-    showDialog<LetterboxdIdentification>(
-      context: context,
+    showKinosWindow<LetterboxdIdentification>(
+      context,
       builder: (_) => _IdentifyDialog(record: record, search: search),
     );
 
@@ -96,25 +96,24 @@ class _IdentifyDialogState extends State<_IdentifyDialog> {
       for (final work in _results ?? const <LetterboxdWork>[])
         if (!known.any((k) => k.identity == work.identity)) work
     ];
-    return GlassDialog(
-      constraints: BoxConstraints(
-          maxWidth: AppPageLayout.compactWidth,
-          maxHeight: MediaQuery.sizeOf(context).height - AppSpacing.xxl * 2),
-      child: FocusTraversalGroup(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
+    return KinosWindow(
+      title: 'Identifier',
+      kind: 'Sur Letterboxd : ${film.title}'
+          '${film.year == null ? '' : ' (${film.year})'}',
+      actions: [
+        OutlinedButton(
+            onPressed: () => _pick(null),
+            child: Text(context.localized.letterboxdNotUsed)),
+        OutlinedButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(context.localized.cancel))
+      ],
+      child: Padding(
+        padding: AppWindow.bodyPadding,
+        child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Identifier', style: text.headlineSmall),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                  'Sur Letterboxd : ${film.title}'
-                  '${film.year == null ? '' : ' (${film.year})'}',
-                  style: text.bodyMedium
-                      ?.copyWith(color: AppColors.textSecondary)),
-              const SizedBox(height: AppSpacing.md),
               TextField(
                 controller: _query,
                 autofocus: true,
@@ -164,23 +163,8 @@ class _IdentifyDialogState extends State<_IdentifyDialog> {
                       ),
                   ],
                 ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: AppSpacing.sm,
-                children: [
-                  TextButton(
-                      onPressed: () => _pick(null),
-                      child: Text(context.localized.letterboxdNotUsed)),
-                  TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(context.localized.cancel)),
-                ],
-              ),
-            ],
-          ),
-        ),
+              )
+            ]),
       ),
     );
   }
@@ -194,9 +178,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding:
             const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.xxs),
-        child: Text(label.toUpperCase(),
-            style: AppTypography.overline
-                .copyWith(color: AppColors.textSecondary)),
+        child: WindowLabel(label),
       );
 }
 
@@ -211,9 +193,9 @@ class _WorkTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final original =
         work.aliases.where((a) => a.isNotEmpty && a != work.title).firstOrNull;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
+    return WindowTile(
       onTap: onTap,
+      selected: selected,
       title: Text('${work.title}${work.year == null ? '' : ' (${work.year})'}',
           maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text([
@@ -223,7 +205,6 @@ class _WorkTile extends ConsumerWidget {
             ? 'Dans la bibliothèque'
             : 'TMDB',
       ].join(' · ')),
-      trailing: selected ? const Icon(Icons.check) : null,
     );
   }
 }

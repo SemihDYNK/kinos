@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/profiles/servers/profile_providers.dart';
-import 'package:kinos/screens/shared/adaptive_dialog.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:kinos/screens/shared/focused_outlined_text_field.dart';
 import 'package:kinos/services/tmdb_key_store.dart';
 import 'package:kinos/theme/app_theme.dart';
 
-Future<void> showTmdbKeyDialog(BuildContext context) => showDialogAdaptive(
-      context: context,
+Future<void> showTmdbKeyDialog(BuildContext context) => showKinosWindow<void>(
+      context,
       builder: (context) => const TmdbKeyDialog(),
     );
 
@@ -66,51 +66,46 @@ class _TmdbKeyDialogState extends ConsumerState<TmdbKeyDialog> {
   @override
   Widget build(BuildContext context) {
     final saved = ref.watch(tmdbApiKeyProvider).valueOrNull != null;
-    final meta = AppTypography.meta.copyWith(color: AppColors.textSecondary);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 560),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Affiches TMDB',
-                style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-                'Facultatif. Avec une clé TMDB (gratuite, sur '
-                'themoviedb.org › Paramètres › API), le partage d\'une '
-                'séance propose toutes les affiches et images de fond d\'un '
-                'film absent de la bibliothèque, au lieu d\'une seule. La '
-                'clé reste dans le coffre du système.',
-                style: meta),
-            const SizedBox(height: AppSpacing.md),
-            FocusedOutlinedTextField(
-              label: saved ? 'Remplacer la clé' : 'Clé API ou jeton de lecture',
-              controller: _controller,
-              keyboardType: TextInputType.visiblePassword,
-              errorText: _error,
-              onSubmitted: (_) => _save(),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-              if (saved)
-                TextButton(
-                    onPressed: _busy ? null : _remove,
-                    child: const Text('Retirer la clé')),
-              const SizedBox(width: AppSpacing.xs),
-              TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Annuler')),
-              const SizedBox(width: AppSpacing.xs),
-              FilledButton(
-                onPressed: _busy ? null : _save,
-                child: Text(_busy ? 'Vérification…' : 'Enregistrer'),
-              ),
-            ]),
-          ],
+    return KinosWindow(
+      title: 'Affiches TMDB',
+      kind: 'Facultatif',
+      scrolls: true,
+      leading: saved
+          ? Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                  onPressed: _busy ? null : _remove,
+                  child: const Text('Retirer la clé')),
+            )
+          : null,
+      actions: [
+        OutlinedButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Annuler')),
+        FilledButton(
+          onPressed: _busy ? null : _save,
+          child: Text(_busy ? 'Vérification…' : 'Enregistrer'),
         ),
+      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+              'Avec une clé TMDB (gratuite, sur themoviedb.org › Paramètres › '
+              'API), le partage d\'une séance propose toutes les affiches et '
+              'images de fond d\'un film absent de la bibliothèque, au lieu '
+              'd\'une seule. La clé reste dans le coffre du système.',
+              style: AppWindow.secondary),
+          const SizedBox(height: AppSpacing.md),
+          FocusedOutlinedTextField(
+            label: saved ? 'Remplacer la clé' : 'Clé API ou jeton de lecture',
+            controller: _controller,
+            keyboardType: TextInputType.visiblePassword,
+            errorText: _error,
+            onSubmitted: (_) => _save(),
+          ),
+        ],
       ),
     );
   }

@@ -8,7 +8,6 @@ import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/syncing/sync_item.dart';
 import 'package:kinos/providers/sync/sync_provider_helpers.dart';
 import 'package:kinos/providers/sync_provider.dart';
-import 'package:kinos/screens/shared/adaptive_dialog.dart';
 import 'package:kinos/screens/shared/default_alert_dialog.dart';
 import 'package:kinos/screens/syncing/sync_child_item.dart';
 import 'package:kinos/screens/syncing/sync_widgets.dart';
@@ -29,8 +28,7 @@ Future<void> showSyncItemDetails(
   SyncedItem syncItem,
   WidgetRef ref,
 ) async {
-  await showDialogAdaptive(
-    context: context,
+  await showKinosWindow(context,
     builder: (context) => SyncItemDetails(
       syncItem: syncItem,
     ),
@@ -78,7 +76,6 @@ class _SyncItemDetailsState extends ConsumerState<SyncItemDetails> {
                 title: baseItem?.detailedName(context.localized) ?? "",
                 image: KinosWindow.imageOf(baseItem),
                 width: AppWindow.wideWidth,
-                hints: const [KeyHint('Échap', 'fermer')],
                 child: ListView(
                   shrinkWrap: true,
                   padding: const EdgeInsets.fromLTRB(

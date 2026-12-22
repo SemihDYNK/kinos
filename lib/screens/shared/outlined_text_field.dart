@@ -11,7 +11,9 @@ import 'package:kinos/theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/focus_provider.dart';
 import 'package:kinos/widgets/keyboard/slide_in_keyboard.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/ensure_visible.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 
 class OutlinedTextField extends ConsumerStatefulWidget {
   final String? label;
@@ -144,6 +146,8 @@ class _OutlinedTextFieldState extends ConsumerState<OutlinedTextField> {
 
   @override
   Widget build(BuildContext context) {
+    // Dans une fenêtre : libellé au-dessus, champ en gélule.
+    final inWindow = KinosWindow.holds(context);
     final isPasswordField =
         widget.keyboardType == TextInputType.visiblePassword;
     final useCustomKeyboard =
@@ -184,7 +188,7 @@ class _OutlinedTextFieldState extends ConsumerState<OutlinedTextField> {
                 border: InputBorder.none,
                 filled: widget.fillColor != null,
                 fillColor: widget.fillColor,
-                labelText: widget.label,
+                labelText: inWindow ? null : widget.label,
                 suffix: widget.suffix != null
                     ? Padding(
                         padding: const EdgeInsets.only(right: 6),
@@ -218,25 +222,38 @@ class _OutlinedTextFieldState extends ConsumerState<OutlinedTextField> {
 
     return Column(
       children: [
+        if (inWindow && widget.label != null)
+          Align(
+              alignment: Alignment.centerLeft,
+              child: WindowLabel(widget.label!)),
         AnimatedContainer(
           duration: const Duration(milliseconds: 175),
           decoration: BoxDecoration(
             color: widget.decoration == null
-                ? widget.fillColor ?? getColor()
+                ? widget.fillColor ??
+                    (inWindow && widget.errorText == null
+                        ? AppWindow.fill
+                        : getColor())
                 : null,
-            borderRadius: KinosTheme.smallShape.borderRadius,
+            borderRadius: inWindow
+                ? AppWindow.fieldRadius
+                : KinosTheme.smallShape.borderRadius,
             border: BoxBorder.all(
               width: 2,
               color: hasFocus || keyboardFocus
-                  ? Theme.of(context).colorScheme.primaryFixed
+                  ? inWindow
+                      ? AppColors.focus
+                      : Theme.of(context).colorScheme.primaryFixed
                   : Colors.transparent,
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: EdgeInsets.symmetric(horizontal: inWindow ? 0 : 8),
             child: IgnorePointer(
               ignoring: widget.enabled == false,
-              child: KeyboardListener(
+              child: Semantics(
+                label: inWindow ? widget.label : null,
+                child: KeyboardListener(
                 focusNode: _wrapperFocus,
                 onKeyEvent: (KeyEvent event) async {
                   if (keyboardFocus ||
@@ -273,7 +290,7 @@ class _OutlinedTextFieldState extends ConsumerState<OutlinedTextField> {
                 child: ExcludeFocusTraversal(
                   child: textField,
                 ),
-              ),
+              )),
             ),
           ),
         ),

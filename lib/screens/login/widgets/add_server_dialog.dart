@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
 
-import 'package:iconsax_plus/iconsax_plus.dart';
-
-import 'package:kinos/screens/login/widgets/login_focus_action.dart';
 import 'package:kinos/screens/shared/outlined_text_field.dart';
-import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 
 Future<String?> showAddServerDialog(BuildContext context) {
-  return showDialog<String>(
-    context: context,
+  return showKinosWindow<String>(
+    context,
     builder: (context) => const _AddServerDialog(),
   );
 }
@@ -43,68 +39,36 @@ class _AddServerDialogState extends State<_AddServerDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: AppLoginLayout.dialogWidth),
-      child: GlassAlertDialog(
-        title: Row(
-          children: [
-            Expanded(child: Text(context.localized.addServerTitle)),
-            LoginFocusAction(
-              onActivate: () => Navigator.of(context).pop(),
-              child: IconButton(
-                tooltip: context.localized.close,
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(IconsaxPlusBold.close_square),
-              ),
-            ),
-          ],
+    return KinosWindow(
+      title: context.localized.addServerTitle,
+      kind: context.localized.addServerDescription,
+      scrolls: true,
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.localized.cancel),
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              context.localized.addServerDescription,
-              style: textTheme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            OutlinedTextField(
-              controller: _controller,
-              autoFocus: true,
-              autoFillHints: const [AutofillHints.url],
-              autocorrect: false,
-              keyboardType: TextInputType.url,
-              textInputAction: TextInputAction.go,
-              label: context.localized.serverAddress,
-              placeHolder: context.localized.serverAddressHint,
-              errorText: _error,
-              onChanged: (_) {
-                if (_error != null) {
-                  setState(() => _error = null);
-                }
-              },
-              onSubmitted: (_) => _submit(),
-            ),
-          ],
+        FilledButton(
+          onPressed: _submit,
+          child: Text(context.localized.connect),
         ),
-        scrollable: true,
-        actions: [
-          LoginFocusAction(
-            child: TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(context.localized.cancel),
-            ),
-          ),
-          LoginFocusAction(
-            child: FilledButton(
-              onPressed: _submit,
-              child: Text(context.localized.connect),
-            ),
-          ),
-        ],
+      ],
+      child: OutlinedTextField(
+        controller: _controller,
+        autoFocus: true,
+        autoFillHints: const [AutofillHints.url],
+        autocorrect: false,
+        keyboardType: TextInputType.url,
+        textInputAction: TextInputAction.go,
+        label: context.localized.serverAddress,
+        placeHolder: context.localized.serverAddressHint,
+        errorText: _error,
+        onChanged: (_) {
+          if (_error != null) {
+            setState(() => _error = null);
+          }
+        },
+        onSubmitted: (_) => _submit(),
       ),
     );
   }

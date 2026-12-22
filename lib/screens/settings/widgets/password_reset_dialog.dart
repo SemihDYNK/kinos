@@ -1,4 +1,5 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,9 +12,7 @@ import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/widgets/shared/filled_button_await.dart';
 
 Future<void> openPasswordResetDialog(BuildContext context) {
-  return showAdaptiveDialog(
-    context: context,
-    barrierDismissible: true,
+  return showKinosWindow<void>(context,
     builder: (context) => const PasswordResetDialog(),
   );
 }
@@ -34,69 +33,11 @@ class _PasswordResetDialogState extends ConsumerState<PasswordResetDialog> {
     final controlUserProvider = ref.read(controlUsersProvider.notifier);
     final currentUser = ref.watch(userProvider);
     final hasConfiguredPassword = currentUser?.hasConfiguredPassword ?? false;
-    return GlassDialog(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 400),
-          child: Column(
-            spacing: 16,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                context.localized.resetPassword,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    spacing: 6,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (hasConfiguredPassword)
-                        Row(
-                          spacing: 8,
-                          children: [
-                            Expanded(child: Text(context.localized.currentPassword)),
-                            Flexible(
-                              child: OutlinedTextField(
-                                controller: currentPasswordController,
-                              ),
-                            )
-                          ],
-                        ),
-                      Row(
-                        spacing: 8,
-                        children: [
-                          Expanded(child: Text(context.localized.newPassword)),
-                          Flexible(
-                            child: OutlinedTextField(
-                              controller: newPasswordController,
-                            ),
-                          )
-                        ],
-                      ),
-                      Row(
-                        spacing: 8,
-                        children: [
-                          Expanded(child: Text(context.localized.confirmPassword)),
-                          Flexible(
-                            child: OutlinedTextField(
-                              controller: confirmPasswordController,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Row(
-                spacing: 12,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
+    return KinosWindow(
+      title: context.localized.resetPassword,
+      scrolls: true,
+      actions: [
+                  OutlinedButton(
                     onPressed: () => Navigator.of(context).pop(),
                     child: Text(context.localized.cancel),
                   ),
@@ -129,12 +70,13 @@ class _PasswordResetDialogState extends ConsumerState<PasswordResetDialog> {
                       }
                     },
                     child: Text(context.localized.savePassword),
-                  ),
-                ],
-              )
-            ],
-          ),
-        ),
+                  )],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.md,
+        children: [
+          if (hasConfiguredPassword) OutlinedTextField(label: context.localized.currentPassword, controller: currentPasswordController, keyboardType: TextInputType.visiblePassword),OutlinedTextField(label: context.localized.newPassword, controller: newPasswordController, keyboardType: TextInputType.visiblePassword),OutlinedTextField(label: context.localized.confirmPassword, controller: confirmPasswordController, keyboardType: TextInputType.visiblePassword),
+        ],
       ),
     );
   }

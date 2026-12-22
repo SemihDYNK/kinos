@@ -17,6 +17,7 @@ import 'package:kinos/screens/shared/kinos_logo.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/screens/shared/route_wrapper.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/deep_link_helper.dart';
 import 'package:kinos/util/localization_helper.dart';
@@ -165,8 +166,8 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
   }
 
   void openUserEditDialogue(BuildContext context, ProfileTile tile) {
-    showDialog(
-      context: context,
+    showKinosWindow<void>(
+      context,
       builder: (context) => LoginEditUser(
         tile: tile,
         onTapServer: (value) {

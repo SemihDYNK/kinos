@@ -18,7 +18,7 @@ import 'package:kinos/providers/seerr_dashboard_provider.dart';
 import 'package:kinos/providers/seerr_user_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/screens/settings/widgets/settings_message_box.dart';
-import 'package:kinos/screens/shared/adaptive_dialog.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:kinos/screens/shared/animated_fade_size.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/screens/shared/focused_outlined_text_field.dart';
@@ -46,8 +46,7 @@ String _sanitizeErrorMessage(Object error) {
 }
 
 Future<void> showSeerrConnectionDialog(BuildContext context) {
-  return showDialogAdaptive(
-    context: context,
+  return showKinosWindow<void>(context,
     builder: (context) => const SeerrConnectionDialog(),
   );
 }
@@ -71,36 +70,17 @@ class SeerrConnectionDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxWidth: 640,
-        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 12,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.localized.seerr,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(IconsaxPlusBold.close_circle),
-                ),
-              ],
-            ),
-            // Un message d'erreur ou des en-têtes peuvent dépasser la fenêtre.
-            const Flexible(child: SingleChildScrollView(child: SeerrConnectionForm())),
-          ],
+    return KinosWindow(
+      title: 'Seerr',
+      kind: 'Demander des films et des séries absents de la bibliothèque',
+      scrolls: true,
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.localized.close),
         ),
-      ),
+      ],
+      child: const SeerrConnectionForm(),
     );
   }
 }

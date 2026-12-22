@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/models/information_model.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/providers/items/information_provider.dart';
-import 'package:kinos/screens/shared/adaptive_dialog.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/clipboard_helper.dart';
 import 'package:kinos/util/localization_helper.dart';
@@ -13,8 +12,7 @@ import 'package:kinos/widgets/shared/glass_button.dart' show glassIconButtonStyl
 import 'package:kinos/widgets/shared/kinos_window.dart';
 
 Future<void> showInfoScreen(BuildContext context, ItemBaseModel item) async {
-  return showDialogAdaptive(
-    context: context,
+  return showKinosWindow(context,
     builder: (context) => ItemInfoScreen(
       item: item,
     ),
@@ -54,7 +52,6 @@ class ItemInfoScreenState extends ConsumerState<ItemInfoScreen> {
       kind: 'Informations du fichier',
       title: widget.item.name,
       width: AppWindow.wideWidth,
-      hints: const [KeyHint('Échap', 'fermer')],
       actions: [
         OutlinedButton(
           onPressed: model == null
