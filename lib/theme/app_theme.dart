@@ -2935,8 +2935,18 @@ class FocusRing extends StatefulWidget {
 }
 
 class _FocusRingState extends State<FocusRing> {
-  bool _focused = false;
+  bool _hasFocus = false;
+
+  /// Le focus est arrivé à la souris : il attend une touche pour se montrer.
+  bool _quiet = false;
   bool _hovered = false;
+
+  bool get _focused {
+    if (!_hasFocus) return false;
+    if (_quiet && MotionInputBoundary.keyboardOf(context)) _quiet = false;
+    return !_quiet;
+  }
+
   final _bounce = GlobalKey<PressBounceState>();
 
   bool get _pressMotion => widget.pressMotion || widget.posterMotion;
@@ -2953,7 +2963,10 @@ class _FocusRingState extends State<FocusRing> {
     return FocusableActionDetector(
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
-      onShowFocusHighlight: (v) => setState(() => _focused = v),
+      onShowFocusHighlight: (v) => setState(() {
+        _hasFocus = v;
+        _quiet = v && MotionInputBoundary.pointerLast(context);
+      }),
       onShowHoverHighlight:
           widget.posterMotion ? null : (v) => setState(() => _hovered = v),
       shortcuts: const {

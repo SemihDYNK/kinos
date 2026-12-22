@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:kinos/util/motion_input.dart';
 import 'package:kinos/screens/shared/flat_button.dart';
 import 'package:kinos/theme.dart';
 import 'package:kinos/theme/app_theme.dart';
@@ -100,6 +101,9 @@ class FocusButtonState extends State<FocusButton> {
     bounce == null ? tap() : bounce.trigger(tap);
   }
 
+  /// Le focus est arrivé à la souris : il attend une touche pour se montrer.
+  bool _quiet = false;
+
   ValueNotifier<bool> onHover = ValueNotifier(false);
   Timer? _longPressTimer;
   bool _longPressTriggered = false;
@@ -189,11 +193,17 @@ class FocusButtonState extends State<FocusButton> {
         widget.onSecondaryTapDown == null) {
       return widget.child ?? const SizedBox.shrink();
     }
+    if (_quiet && MotionInputBoundary.keyboardOf(context)) {
+      _quiet = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && focusNode.hasFocus) onHover.value = true;
+      });
+    }
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (event) => onHover.value = true,
       onExit: (event) {
-        onHover.value = focusNode.hasFocus;
+        onHover.value = focusNode.hasFocus && !_quiet;
         if (widget.onHover != null) {
           widget.onHover?.call(false);
         }
@@ -214,7 +224,9 @@ class FocusButtonState extends State<FocusButton> {
           if (value) {
             lastMainFocus = focusNode;
           }
-          onHover.value = value;
+          _quiet = value && MotionInputBoundary.pointerLast(context);
+          onHover.value = value && !_quiet;
+          if (_quiet) setState(() {});
         },
         onKeyEvent: _handleKey,
         child: ExcludeFocus(

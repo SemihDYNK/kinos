@@ -7,6 +7,7 @@ import 'package:kinos/models/items/movie_model.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/shared/media_navigation.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/util/focus_provider.dart';
 import 'package:kinos/util/motion_input.dart';
 import 'package:kinos/widgets/shared/page_motion.dart';
 
@@ -130,6 +131,66 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Retour'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
+      'au retour à la souris, aucun cadre ; la première touche le montre',
+      (tester) async {
+    final movie =
+        MovieModel.fromBaseDto(const BaseItemDto(id: 'm', name: 'Film'), null);
+    late FocusNode ring, card;
+    final router = _Router(Column(children: [
+      MediaNavigation(builder: (context) {
+        ring = MediaNavigationScope.focusOf(context)!;
+        return FocusRing(
+            focusNode: ring,
+            onActivate: () => openMediaDetails(context, movie),
+            child: const Text('Anneau'));
+      }),
+      MediaNavigation(builder: (context) {
+        card = MediaNavigationScope.focusOf(context)!;
+        return SizedBox(
+            width: 200,
+            height: 200,
+            child: FocusButton(
+                focusNode: card,
+                posterMotion: true,
+                onTap: () => openMediaDetails(context, movie),
+                child: const Text('Affiche')));
+      }),
+    ]));
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+        routerConfig: router.config(),
+        theme: ThemeData.dark(),
+        builder: (_, child) => MotionInputBoundary(child: child!)));
+    await tester.pumpAndSettle();
+    bool ringShown() => tester
+        .widgetList<AnimatedContainer>(find.descendant(
+            of: find.byType(FocusRing),
+            matching: find.byType(AnimatedContainer)))
+        .any((box) => switch (box.decoration) {
+              BoxDecoration(border: Border(:final top)) =>
+                top.color == AppColors.focus,
+              _ => false,
+            });
+    bool cardShown() =>
+        tester.widget<PosterHoverMotion>(find.byType(PosterHoverMotion)).active;
+    for (final (label, node, shown) in [
+      ('Anneau', () => ring, ringShown),
+      ('Affiche', () => card, cardShown),
+    ]) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Retour'));
+      await tester.pumpAndSettle();
+      expect(node().hasFocus, isTrue, reason: 'les flèches repartent de là');
+      expect(shown(), isFalse, reason: label);
+      await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(shown(), isTrue, reason: label);
+    }
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

@@ -470,8 +470,8 @@ class _HeroCarouselState extends ConsumerState<HeroCarousel>
                                                   FocusRing(
                                                       focusNode: MediaNavigationScope.focusOf(
                                                           context),
-                                                      borderRadius: AppRadii
-                                                          .controlBorder,
+                                                      borderRadius:
+                                                          AppMaterial.pill,
                                                       onActivate: () =>
                                                           openMediaDetails(
                                                               context, item),

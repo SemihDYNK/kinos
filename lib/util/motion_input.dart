@@ -15,6 +15,14 @@ class MotionInputBoundary extends StatefulWidget {
           ._keyboard ??
       false;
 
+  /// Vrai si le dernier geste vient de la souris. Un focus reçu à ce moment
+  /// (au retour d'une fiche) reste en place pour les flèches, mais ne se
+  /// montre qu'à la première touche ([keyboardOf]).
+  static bool pointerLast(BuildContext context) {
+    final input = context.getInheritedWidgetOfExactType<_MotionInput>();
+    return input != null && !input.state._keyboard;
+  }
+
   @override
   State<MotionInputBoundary> createState() => _MotionInputBoundaryState();
 }
