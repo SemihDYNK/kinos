@@ -328,16 +328,13 @@ abstract final class AppServerPassage {
   static const spread = 26.0;
 }
 
-/// « Votre fil » : le repère « Aujourd'hui » et le trou de poinçon des séances.
+/// « Votre fil » : le repère « Aujourd'hui ».
 abstract final class AppThreadRow {
   /// Où s'ouvre le repère, en part de la largeur de la rangée.
   static const markerAt = .4;
   static const markerWidth = 96.0 + AppSpacing.gridGap;
   static const line = 1.5;
   static const lineOpacity = .7;
-  static const hole = 20.0;
-  static const holeInset = 10.0;
-  static const holeEdge = .5;
 }
 
 /// Bandeau d'une page de genre : une part de la hauteur de la fenêtre,

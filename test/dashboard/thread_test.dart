@@ -55,7 +55,7 @@ void main() {
     ], {
       'tmdb:movie:1': KinosRating(9, at: day, source: RatingSource.kinos)
     });
-    expect([for (final p in past) (p.event.identity, p.count)],
+    expect([for (final p in past) (p.events.first.identity, p.count)],
         [('e2', 1), ('e4', 2), ('tmdb:movie:1', 1)]);
     expect(past.last.rating, 9);
   });
@@ -65,8 +65,8 @@ void main() {
         [for (var i = 0; i < 30; i++) film(i, day.subtract(Duration(days: i)))],
         const {});
     expect(past.length, threadLimit);
-    expect(past.last.event.identity, 'tmdb:movie:0');
-    expect(past.first.event.identity, 'tmdb:movie:19');
+    expect(past.last.events.first.identity, 'tmdb:movie:0');
+    expect(past.first.events.first.identity, 'tmdb:movie:19');
     expect(threadPast(const [], const {}), isEmpty);
   });
 

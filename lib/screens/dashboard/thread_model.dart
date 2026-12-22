@@ -12,8 +12,8 @@ const threadLimit = 20;
 const threadNextFloor = 5;
 
 /// Une séance du fil. Plusieurs épisodes d'une série le même jour n'en font
-/// qu'une : [event] est le dernier, [count] leur nombre.
-typedef ThreadSeance = ({ViewingEvent event, int count, int? rating});
+/// qu'une : [events], le dernier d'abord, [count] leur nombre.
+typedef ThreadSeance = ({List<ViewingEvent> events, int count, int? rating});
 
 /// Les dernières séances dont le jour est connu, la plus ancienne d'abord.
 List<ThreadSeance> threadPast(
@@ -43,7 +43,7 @@ List<ThreadSeance> threadPast(
   return [
     for (final group in groups.values.toList().reversed)
       (
-        event: group.first,
+        events: group,
         count: group.map((e) => e.identity).toSet().length,
         rating: (ratings[group.first.identity] ?? ratings[group.first.localKey])
             ?.value,

@@ -5,25 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import 'package:kinos/models/item_base_model.dart';
-import 'package:kinos/models/items/images_models.dart';
-import 'package:kinos/models/items/movie_model.dart';
-import 'package:kinos/models/items/series_model.dart';
-import 'package:kinos/profiles/servers/server_item_resolver.dart';
 import 'package:kinos/ratings/kinos_rating_button.dart' show formatStars;
 import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/screens/dashboard/recommendation_tile.dart';
 import 'package:kinos/screens/dashboard/thread_model.dart';
-import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
-import 'package:kinos/screens/shared/media_navigation.dart';
+import 'package:kinos/stats/history/history_model.dart';
 import 'package:kinos/stats/history/history_providers.dart';
+import 'package:kinos/stats/history/history_section.dart';
+import 'package:kinos/stats/history/history_share.dart';
 import 'package:kinos/stats/stats_screen.dart' show viewingEventsProvider;
-import 'package:kinos/stats/viewing_log.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/upcoming/upcoming_models.dart';
 import 'package:kinos/upcoming/upcoming_providers.dart';
 import 'package:kinos/upcoming/upcoming_screen.dart';
-import 'package:kinos/util/kinos_image.dart';
 import 'package:kinos/widgets/shared/poster_caption.dart';
 import 'package:kinos/widgets/shared/poster_scroll_row.dart';
 
@@ -59,7 +53,21 @@ class ThreadSection extends ConsumerWidget {
     }
     final now = DateTime.now();
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final past = threadPast(events, ref.watch(kinosRatingsProvider));
+    // Toutes les séances : le numéro de chaque ticket est celui du journal.
+    final all = watchSeances(ref, events);
+    final serials = seanceSerials(all);
+    final byId = {for (final s in all) s.id: s};
+    final chosen = ref.watch(seanceVenuesProvider).valueOrNull ?? const {};
+    final past = [
+      for (final p in threadPast(events, ref.watch(kinosRatingsProvider)))
+        (
+          seances: [
+            for (final e in p.events)
+              if (byId[e.key] case final s?) s
+          ],
+          detail: _seanceDetail(p),
+        )
+    ].where((p) => p.seances.isNotEmpty).toList();
     final next = threadNext(upcoming.valueOrNull ?? const [], now);
     if (past.isEmpty && next.isEmpty) return empty;
     return SliverPadding(
@@ -71,12 +79,18 @@ class ThreadSection extends ConsumerWidget {
           itemCount: past.length + next.length,
           markerIndex: past.length,
           markerWidth: AppThreadRow.markerWidth,
+          leadingWidth: (height) =>
+              _posterBox(context, height).height * _ticketRatio,
           marker: _Today(now: now, locale: locale),
           itemBuilder: (index, focusNode) => index < past.length
               ? _SeanceCard(
-                  key: ValueKey(past[index].event.key),
-                  seance: past[index],
-                  date: threadDay(past[index].event.at, now, locale),
+                  key: ValueKey(past[index].seances.first.id),
+                  seances: past[index].seances,
+                  serials: serials,
+                  chosen: chosen,
+                  date: threadDay(
+                      past[index].seances.first.event.at, now, locale),
+                  detail: past[index].detail,
                   focusNode: focusNode)
               : _ReleaseCard(
                   key: ValueKey(next[index - past.length].identity),
@@ -88,6 +102,19 @@ class ThreadSection extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// « 3 épisodes », « S1 É7 », les étoiles ; le titre à défaut.
+String _seanceDetail(ThreadSeance p) {
+  final event = p.events.first;
+  final detail = [
+    if (p.count > 1)
+      '${p.count} épisodes'
+    else if (!event.isMovie && event.season != null && event.episode != null)
+      'S${event.season} É${event.episode}',
+    if (p.rating case final rating?) formatStars(rating),
+  ].join(' · ');
+  return detail.isEmpty ? event.seriesTitle ?? event.title : detail;
 }
 
 /// « Hier », « lun. 14 déc. », et l'année si ce n'est pas celle-ci.
@@ -118,182 +145,170 @@ class _Today extends StatelessWidget {
     return Padding(
       // La gouttière suit déjà la tuile de gauche.
       padding: const EdgeInsetsDirectional.only(end: AppSpacing.gridGap),
-      child: Column(children: [
-        // Un trait qui s'éteint à ses deux bouts, à la hauteur des affiches.
-        Expanded(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-                gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [clear, light, light, clear],
-                    stops: const [0, .3, .7, 1])),
-            child: const SizedBox(width: AppThreadRow.line),
-          ),
-        ),
-        // Sur la même ligne que les autres dates.
-        SizedBox(
-          height: posterCaptionHeight(context),
-          child: Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xs),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.topCenter,
-              child: Column(children: [
-                Text('Aujourd\'hui', maxLines: 1, style: text.titleMedium),
-                Text(DateFormat('EEE d MMM', locale).format(now),
-                    maxLines: 1, style: text.bodySmall),
-              ]),
+      child: LayoutBuilder(builder: (context, constraints) {
+        final poster = _posterBox(context, constraints.maxHeight);
+        return Column(children: [
+          SizedBox(height: poster.top),
+          // Un trait qui s'éteint à ses deux bouts, à la hauteur des affiches.
+          SizedBox(
+            height: poster.height,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [clear, light, light, clear],
+                      stops: const [0, .3, .7, 1])),
+              child: const SizedBox(width: AppThreadRow.line),
             ),
           ),
-        ),
-      ]),
+          // Sur la même ligne que les autres dates.
+          SizedBox(
+            height: posterCaptionHeight(context),
+            child: Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topCenter,
+                child: Column(children: [
+                  Text('Aujourd\'hui', maxLines: 1, style: text.titleMedium),
+                  Text(DateFormat('EEE d MMM', locale).format(now),
+                      maxLines: 1, style: text.bodySmall),
+                ]),
+              ),
+            ),
+          ),
+        ]);
+      }),
     );
   }
 }
 
-/// Le titre vu : le film, ou la série d'un épisode, s'il est sur le serveur
-/// ouvert.
-ItemBaseModel? _localTitle(ViewingEvent event, ServerItemResolver resolver,
-    List<ItemBaseModel> library) {
-  if (event.isMovie) {
-    final id = resolver.knownId(event);
-    return library
-        .where((item) =>
-            item is MovieModel &&
-            (item.id == id ||
-                event.tmdbId != null &&
-                    item.overview.tmdbId == '${event.tmdbId}'))
-        .firstOrNull;
-  }
-  final name = event.seriesTitle?.trim().toLowerCase();
-  final series = library.whereType<SeriesModel>();
-  return series
-          .where((s) =>
-              event.seriesTmdbId != null &&
-              s.overview.tmdbId == '${event.seriesTmdbId}')
-          .firstOrNull ??
-      series
-          .where((s) => name != null && s.name.trim().toLowerCase() == name)
-          .firstOrNull;
-}
-
-class _SeanceCard extends ConsumerWidget {
+/// Une séance : son ticket, celui de l'historique, à la hauteur des affiches.
+/// Plusieurs épisodes du même jour : celui du dernier, avec l'affiche de la
+/// saison.
+class _SeanceCard extends StatefulWidget {
   const _SeanceCard(
-      {required this.seance,
+      {required this.seances,
+      required this.serials,
+      required this.chosen,
       required this.date,
+      required this.detail,
       required this.focusNode,
       super.key});
-  final ThreadSeance seance;
+  final List<Seance> seances;
+  final Map<String, String> serials;
+  final Map<String, SeanceVenue> chosen;
   final String date;
+  final String detail;
   final FocusNode focusNode;
 
-  Future<void> _open(
-      BuildContext context, WidgetRef ref, ItemBaseModel? title) async {
-    final event = seance.event;
-    var item = title;
-    if (!event.isMovie && seance.count == 1) {
-      // Un seul épisode : sa fiche à lui, s'il est ici.
-      try {
-        final id = await ref.read(serverItemResolverProvider).localId(event);
-        if (id != null) item = await ref.read(seanceItemProvider(id).future);
-      } catch (_) {
-        // La série, à défaut.
-      }
-      item ??= title;
-    }
-    if (!context.mounted) return;
-    if (item != null) {
-      await openMediaDetails(context, item);
-    } else if (event.isMovie && event.tmdbId != null) {
-      await RecommendationTile.request(
-              tmdbId: event.tmdbId!, title: event.title, year: event.year)
-          .navigate(context);
-    } else {
-      KinosSnack.show(
-          '${event.seriesTitle ?? event.title} n\'est pas sur ce serveur');
-    }
-  }
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final event = seance.event;
-    final resolver = ref.watch(serverItemResolverProvider);
-    final title = _localTitle(event, resolver, ref.watch(openLibraryProvider));
-    final origin = title == null ? resolver.originOf(event) : null;
-    final elsewhere = origin == null
-        ? null
-        : ref.watch(originPosterProvider(origin)).valueOrNull;
-    final film = title == null &&
-            elsewhere == null &&
-            event.isMovie &&
-            event.tmdbId != null
-        ? ref.watch(seanceFilmProvider(event.tmdbId!)).valueOrNull?.poster
-        : null;
-    final image = title?.getPosters?.primary ??
-        elsewhere ??
-        (film == null ? null : ImageData(path: film, key: film));
-    final name = event.isMovie ? event.title : event.seriesTitle ?? event.title;
-    final detail = [
-      if (seance.count > 1)
-        '${seance.count} épisodes'
-      else if (!event.isMovie && event.season != null && event.episode != null)
-        'S${event.season} É${event.episode}',
-      if (seance.rating case final rating?) formatStars(rating),
-    ].join(' · ');
-    return Tooltip(
-      message: name,
-      child: RecommendationTileCard(
-        focusNode: focusNode,
-        tile: RecommendationTile(
-          identity: ('fil', event.key),
-          previewImage: image,
-          title: date,
-          subtitle: detail.isEmpty ? name : detail,
-          item: title,
-          navigate: (context) => _open(context, ref, title),
-          buildPoster: (context) => _PunchedPoster(image: image, name: name),
-        ),
-      ),
-    );
-  }
+  State<_SeanceCard> createState() => _SeanceCardState();
 }
 
-/// Une affiche poinçonnée : elle a été vue.
-class _PunchedPoster extends StatelessWidget {
-  const _PunchedPoster({required this.image, required this.name});
-  final ImageData? image;
-  final String name;
+class _SeanceCardState extends State<_SeanceCard> {
+  ScrollPosition? _position;
+
+  /// Un ticket coûte cher à dessiner : il ne l'est qu'à moins d'un écran de
+  /// la vue.
+  bool _near = false;
+
+  /// Le ticket ne vole que vers son partage, jamais entre deux pages.
+  bool _sharing = false;
 
   @override
-  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        if (image case final image?)
-          KinosImage(image: image, fit: BoxFit.cover)
-        else
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            child: Center(
-                child: Text(name,
-                    textAlign: TextAlign.center,
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium)),
-          ),
-        PositionedDirectional(
-          top: AppThreadRow.holeInset,
-          end: AppThreadRow.holeInset,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.background,
-              border: Border.all(
-                  color: AppColors.textPrimary
-                      .withValues(alpha: AppThreadRow.holeEdge)),
-            ),
-            child: const SizedBox.square(dimension: AppThreadRow.hole),
-          ),
-        ),
-      ]);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_near) return;
+    _position?.removeListener(_check);
+    _position = Scrollable.maybeOf(context)?.position?..addListener(_check);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  void _check() {
+    if (_near || !mounted) return;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final screen = MediaQuery.sizeOf(context).width;
+    final x = box.localToGlobal(Offset.zero).dx;
+    if (x < -screen || x > 2 * screen) return;
+    _position?.removeListener(_check);
+    setState(() => _near = true);
+  }
+
+  @override
+  void dispose() {
+    _position?.removeListener(_check);
+    super.dispose();
+  }
+
+  Future<void> _share() async {
+    setState(() => _sharing = true);
+    await showSeanceShare(context,
+        seances: widget.seances,
+        index: 0,
+        items: const {},
+        serials: widget.serials);
+    // Le temps du vol de retour.
+    await Future<void>.delayed(AppDurations.pageSwap);
+    if (mounted) setState(() => _sharing = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final poster = _posterBox(context, constraints.maxHeight);
+          final seance = widget.seances.first;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(height: poster.top),
+              SizedBox(
+                height: poster.height,
+                width: poster.height * _ticketRatio,
+                child: !_near
+                    ? null
+                    : HeroMode(
+                        enabled: _sharing,
+                        child: FittedBox(
+                          child: SizedBox(
+                            width: AppHistoryLayout.ticketWidth,
+                            height: AppHistoryLayout.ticketHeight,
+                            child: SeanceTile(
+                              seance: seance,
+                              serial: widget.serials[seance.id],
+                              items: const {},
+                              chosen: widget.chosen,
+                              seasonCover: widget.seances.length > 1,
+                              revealOnFocus: false,
+                              halo: true,
+                              focusNode: widget.focusNode,
+                              onOpen: _share,
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+              PosterCaption(title: widget.date, subtitle: widget.detail),
+            ],
+          );
+        },
+      );
+}
+
+const _ticketRatio =
+    AppHistoryLayout.ticketWidth / AppHistoryLayout.ticketHeight;
+
+/// Où tombe l'affiche dans une tuile de la rangée haute de [height] : le
+/// ticket et le repère s'y alignent.
+({double top, double height}) _posterBox(BuildContext context, double height) {
+  final inset = FocusRing.boxInset(context);
+  final content = FocusRing.contentInset(context);
+  final width = (height - posterCaptionHeight(context) - content) /
+          AppMedia.posterHeightRatio +
+      content;
+  return (top: inset / 2, height: (width - inset) * AppMedia.posterHeightRatio);
 }
 
 class _ReleaseCard extends StatelessWidget {

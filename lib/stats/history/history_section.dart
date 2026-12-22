@@ -27,6 +27,7 @@ import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/routes/auto_router.gr.dart' show CollectionRoute;
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/palette_service.dart' show MeshZone;
+import 'package:kinos/widgets/shared/poster_halo.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
 
 import '../viewing_log.dart';
@@ -764,8 +765,17 @@ class SeanceTile extends ConsumerWidget {
     this.revealOnFocus = true,
     this.seasonCover = false,
     this.openLabel = 'Ouvrir et partager le ticket',
+    this.focusNode,
+    this.halo = false,
     super.key,
   });
+
+  /// Le nœud de focus, quand la rangée tient les siens.
+  final FocusNode? focusNode;
+
+  /// Au survol et au focus, le ticket diffuse les couleurs de son affiche
+  /// (rangées de l'accueil).
+  final bool halo;
 
   /// L'affiche de la saison plutôt que celle de la série.
   final bool seasonCover;
@@ -1005,23 +1015,27 @@ class SeanceTile extends ConsumerWidget {
                 borderRadius:
                     BorderRadius.circular(AppHistoryLayout.radius + 2),
                 posterMotion: true,
+                focusNode: focusNode,
                 onActivate: onOpen,
-                child: Stack(children: [
-                  Hero(
-                    tag: seanceHeroTag(s),
-                    flightShuttleBuilder: seanceHeroShuttle,
-                    child: TicketFlip(
-                      verso: verso,
-                      recto: face(TicketLayout.recto),
-                      back: face(TicketLayout.verso),
+                child: PosterHalo(
+                  poster: halo ? visual.image : null,
+                  child: Stack(children: [
+                    Hero(
+                      tag: seanceHeroTag(s),
+                      flightShuttleBuilder: seanceHeroShuttle,
+                      child: TicketFlip(
+                        verso: verso,
+                        recto: face(TicketLayout.recto),
+                        back: face(TicketLayout.verso),
+                      ),
                     ),
-                  ),
-                  Positioned(
-                    left: AppHistoryLayout.flipInset,
-                    top: AppHistoryLayout.flipInset,
-                    child: _FlipButton(onTap: () => _flip(ref)),
-                  ),
-                ]),
+                    Positioned(
+                      left: AppHistoryLayout.flipInset,
+                      top: AppHistoryLayout.flipInset,
+                      child: _FlipButton(onTap: () => _flip(ref)),
+                    ),
+                  ]),
+                ),
               ),
             ),
           ),

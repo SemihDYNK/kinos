@@ -22,6 +22,10 @@ class PosterScrollRow extends StatefulWidget {
   final Widget? marker;
   final int markerIndex;
   final double markerWidth;
+
+  /// La largeur des tuiles d'avant le repère, d'après la hauteur de la rangée ;
+  /// par défaut, celle des autres.
+  final double Function(double height)? leadingWidth;
   const PosterScrollRow(
       {super.key,
       required this.title,
@@ -30,7 +34,8 @@ class PosterScrollRow extends StatefulWidget {
       this.titleTooltip,
       this.marker,
       this.markerIndex = 0,
-      this.markerWidth = 0});
+      this.markerWidth = 0,
+      this.leadingWidth});
   @override
   State<PosterScrollRow> createState() => _PosterScrollRowState();
 }
@@ -85,14 +90,17 @@ class _PosterScrollRowState extends State<PosterScrollRow> {
                 AppMedia.posterHeightRatio +
             posterCaptionHeight(context) +
             FocusRing.contentInset(context);
+        final leading = widget.leadingWidth?.call(height) ?? width;
         if (widget.marker != null) {
           // Le repère s'ouvre un peu avant le milieu de la rangée, qui
           // commence toujours sur une affiche entière.
-          final tile = width + AppSpacing.gridGap;
+          final tile = leading + AppSpacing.gridGap;
           final wanted = widget.markerIndex * tile -
               constraints.maxWidth * AppThreadRow.markerAt +
               widget.markerWidth / 2;
-          final end = widget.itemCount * tile +
+          final end = widget.markerIndex * tile +
+              (widget.itemCount - widget.markerIndex) *
+                  (width + AppSpacing.gridGap) +
               widget.markerWidth -
               constraints.maxWidth;
           _controller ??= ScrollController(
@@ -207,7 +215,12 @@ class _PosterScrollRowState extends State<PosterScrollRow> {
                                                               : AppSpacing
                                                                   .gridGap),
                                                   child: SizedBox(
-                                                      width: width,
+                                                      width: marker != null &&
+                                                              index <
+                                                                  widget
+                                                                      .markerIndex
+                                                          ? leading
+                                                          : width,
                                                       height: height,
                                                       child: widget.itemBuilder(
                                                           index,
