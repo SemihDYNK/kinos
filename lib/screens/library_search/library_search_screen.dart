@@ -39,6 +39,7 @@ import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/map_bool_helper.dart';
 import 'package:kinos/util/refresh_state.dart';
 import 'package:kinos/widgets/shared/kinos_scrollbar.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 import 'package:kinos/widgets/shared/item_actions.dart';
 import 'package:kinos/widgets/shared/pinch_poster_zoom.dart';
 import 'package:kinos/widgets/shared/pull_to_refresh.dart';
@@ -719,46 +720,50 @@ class LibraryAppBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    void filters() => showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AdaptiveLayout(
-            data: AdaptiveLayout.of(context),
-            child: GlassDialog(
-              child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                      maxWidth: AppLibraryLayout.filterPanelWidth),
-                  child: SingleChildScrollView(
-                    child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(children: [
-                                Expanded(
-                                    child: Text('Filtres',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleLarge)),
-                                IconButton(
-                                    tooltip: 'Fermer',
-                                    onPressed: () =>
-                                        Navigator.of(dialogContext).pop(),
-                                    icon: const Icon(Icons.close))
-                              ]),
-                              const SizedBox(height: AppSpacing.md),
-                              LibraryFilterChips(key: uniqueKey, wrap: true),
-                              if (ref.watch(clientSettingsProvider.select(
-                                  (value) => value.pinchPosterZoom))) ...[
-                                const SizedBox(height: AppSpacing.md),
-                                const Text('Taille des affiches'),
-                                const Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: PosterSizeWidget()),
-                              ],
-                            ])),
-                  )),
-            )));
+    // Une page du panneau de verre, ancrée au bouton, comme partout.
+    void filters(BuildContext button) {
+      final box = button.findRenderObject()! as RenderBox;
+      final overlay = Navigator.of(context, rootNavigator: true)
+          .overlay!
+          .context
+          .findRenderObject()! as RenderBox;
+      final at = box.localToGlobal(Offset(0, box.size.height + AppSpacing.xs),
+          ancestor: overlay);
+      showGlassPanel<void>(
+        context,
+        anchor: RelativeRect.fromLTRB(
+            at.dx, at.dy, overlay.size.width - at.dx - box.size.width, at.dy),
+        semanticLabel: 'Filtres',
+        builder: (_) => AdaptiveLayout(
+          data: AdaptiveLayout.of(context),
+          child: PanelPage(
+            title: 'Filtres',
+            actions: [
+              TextButton(
+                  onPressed: libraryProvider.clearRefinements,
+                  child: const Text('Effacer')),
+            ],
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LibraryFilterChips(key: uniqueKey, wrap: true),
+                  if (ref.read(clientSettingsProvider).pinchPosterZoom) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    const Text('Taille des affiches'),
+                    const Align(
+                        alignment: Alignment.centerLeft,
+                        child: PosterSizeWidget()),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     final allActions = [
       ...quickActions,
       if (quickActions.isNotEmpty && menuActions.isNotEmpty)
@@ -812,10 +817,12 @@ class LibraryAppBar extends ConsumerWidget {
                 'Trier : ${librarySearchResults.filters.sortingOption.label(context)}')),
       ),
       const SizedBox(width: AppSpacing.xs),
-      TextButton.icon(
-          onPressed: filters,
-          icon: const Icon(Icons.tune),
-          label: const Text('Filtres')),
+      Builder(
+        builder: (button) => TextButton.icon(
+            onPressed: () => filters(button),
+            icon: const Icon(Icons.tune),
+            label: const Text('Filtres')),
+      ),
       if (allActions.isNotEmpty)
         GlassPopupMenuButton(
           tooltip: 'Actions',

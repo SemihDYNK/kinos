@@ -83,8 +83,25 @@ void main() {
       final rightPixel = (360 * 1000 + 950) * 4;
       final right = Color.fromARGB(255, data.getUint8(rightPixel),
           data.getUint8(rightPixel + 1), data.getUint8(rightPixel + 2));
-      expect(right, bg,
-          reason: 'The scrim must treat both sides of the same image equally');
+      if (cinematic) {
+        // Une fiche : à gauche, sous les textes, l'image se fond dans la teinte.
+        expect(bg.computeLuminance(), lessThan(right.computeLuminance()));
+        final synopsis = (200 * 1000 + 200) * 4;
+        expect(
+            contrastRatio(
+                AppColors.textPrimary,
+                Color.fromARGB(
+                    255,
+                    data.getUint8(synopsis),
+                    data.getUint8(synopsis + 1),
+                    data.getUint8(synopsis + 2))),
+            greaterThanOrEqualTo(4.5),
+            reason: 'Text high on a white image must stay readable');
+      } else {
+        expect(right, bg,
+            reason:
+                'The scrim must treat both sides of the same image equally');
+      }
       final secondary =
           Color.alphaBlend(AppColors.textPrimary.withValues(alpha: .75), bg);
       expect(

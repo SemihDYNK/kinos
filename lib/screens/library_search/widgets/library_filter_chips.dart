@@ -19,11 +19,14 @@ import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/map_bool_helper.dart';
 import 'package:kinos/util/refresh_state.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 class LibraryFilterChips extends ConsumerStatefulWidget {
   const LibraryFilterChips(
       {this.quickOnly = false, this.wrap = false, super.key});
   final bool quickOnly;
+
+  /// Dans le panneau de verre : une ligne par filtre.
   final bool wrap;
 
   @override
@@ -32,6 +35,22 @@ class LibraryFilterChips extends ConsumerStatefulWidget {
 }
 
 class _LibraryFilterChipsState extends ConsumerState<LibraryFilterChips> {
+  /// Un filtre qui s'allume ou s'éteint : une ligne cochée dans le panneau.
+  Widget _toggle(
+          {required bool isSelected,
+          IconData? icon,
+          required Widget label,
+          required VoidCallback onPressed,
+          VoidCallback? onLongPress}) =>
+      widget.wrap
+          ? PanelChoice(label: label, selected: isSelected, onTap: onPressed)
+          : FilterButton(
+              isSelected: isSelected,
+              icon: icon,
+              label: label,
+              onPressed: onPressed,
+              onLongPress: onLongPress);
+
   @override
   Widget build(BuildContext context) {
     final uniqueKey = widget.key ?? UniqueKey();
@@ -47,7 +66,28 @@ class _LibraryFilterChipsState extends ConsumerState<LibraryFilterChips> {
         .select((v) => v.filters.hideEmptyShows));
     final librarySearchResults = ref.watch(librarySearchProvider(uniqueKey));
 
+    final watched = librarySearchResults.filters.itemFilters;
+    final seen = watched[ItemFilter.isplayed] ?? false;
+    final unseen = watched[ItemFilter.isunplayed] ?? false;
+
     final chips = [
+      // Trois choix sans cadre, comme « Tout, Films, Séries » de Découvrir.
+      if (widget.quickOnly)
+        for (final (label, played, unplayed) in const [
+          ('Tous', false, false),
+          ('Non vus', false, true),
+          ('Vus', true, false),
+        ])
+          FilterButton(
+            choice: true,
+            isSelected: seen == played && unseen == unplayed,
+            label: Text(label),
+            onPressed: () => libraryProvider.setFilters({
+              ...watched,
+              ItemFilter.isplayed: played,
+              ItemFilter.isunplayed: unplayed,
+            }),
+          ),
       if (!widget.quickOnly && librarySearchResults.folderOverwrite.isEmpty)
         CategoryChip(
           label: Text(context.localized.library(2)),
@@ -87,7 +127,7 @@ class _LibraryFilterChipsState extends ConsumerState<LibraryFilterChips> {
               .setTypes(librarySearchResults.filters.types.setAll(false)),
         ),
       if (!widget.quickOnly && ref.watch(serverCapabilitiesProvider).favourites)
-        FilterButton(
+        _toggle(
           isSelected: favourites != null,
           icon: switch (favourites) {
             true => IconsaxPlusBold.heart,
@@ -110,7 +150,7 @@ class _LibraryFilterChipsState extends ConsumerState<LibraryFilterChips> {
           },
         ),
       if (!widget.quickOnly)
-        FilterButton(
+        _toggle(
           isSelected: recursive == true,
           icon: recursive == true ? IconsaxPlusBold.tick_circle : null,
           label: Text(context.localized.recursive),
@@ -170,6 +210,8 @@ class _LibraryFilterChipsState extends ConsumerState<LibraryFilterChips> {
       if (!widget.quickOnly)
         FilterMenu(
           isSelected: groupBy != GroupBy.none,
+          title: context.localized.group,
+          value: groupBy == GroupBy.none ? null : groupBy.value(context),
           icon: groupBy != GroupBy.none ? IconsaxPlusBold.bag_tick : null,
           label: Text(context.localized.group),
           options: [
@@ -181,35 +223,20 @@ class _LibraryFilterChipsState extends ConsumerState<LibraryFilterChips> {
               ),
           ],
         ),
-      CategoryChip<ItemFilter>(
-        label: Text(widget.quickOnly
-            ? 'Vu / Non vu'
-            : context.localized
-                .filter(librarySearchResults.filters.itemFilters.length)),
-        items: widget.quickOnly
-            ? {
-                for (final filter in [
-                  ItemFilter.isplayed,
-                  ItemFilter.isunplayed
-                ])
-                  filter:
-                      librarySearchResults.filters.itemFilters[filter] ?? false
-              }
-            : librarySearchResults.filters.itemFilters,
-        labelBuilder: (item) => Text(item.label(context)),
-        onSave: (value) => libraryProvider.setFilters(
-            {...librarySearchResults.filters.itemFilters, ...value}),
-        onClear: () => libraryProvider.setFilters(widget.quickOnly
-            ? {
-                ...librarySearchResults.filters.itemFilters,
-                ItemFilter.isplayed: false,
-                ItemFilter.isunplayed: false
-              }
-            : librarySearchResults.filters.itemFilters.setAll(false)),
-      ),
+      if (!widget.quickOnly)
+        CategoryChip<ItemFilter>(
+          label: Text(context.localized
+              .filter(librarySearchResults.filters.itemFilters.length)),
+          items: librarySearchResults.filters.itemFilters,
+          labelBuilder: (item) => Text(item.label(context)),
+          onSave: (value) => libraryProvider.setFilters(
+              {...librarySearchResults.filters.itemFilters, ...value}),
+          onClear: () => libraryProvider.setFilters(
+              librarySearchResults.filters.itemFilters.setAll(false)),
+        ),
       if (!widget.quickOnly &&
           librarySearchResults.filters.types[KinosItemType.series] == true)
-        FilterButton(
+        _toggle(
           isSelected: !hideEmpty,
           icon: !hideEmpty ? IconsaxPlusBold.ghost : null,
           label: Text(!hideEmpty
@@ -234,10 +261,11 @@ class _LibraryFilterChipsState extends ConsumerState<LibraryFilterChips> {
     return FocusTraversalGroup(
       policy: ReadingOrderTraversalPolicy(),
       child: widget.wrap
-          ? Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: chips)
+          ? FilterRows(
+              child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: chips))
           : Row(
               mainAxisSize: MainAxisSize.min,
               spacing: AppSpacing.xxs,

@@ -1,16 +1,19 @@
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/ratings/kinos_rating_button.dart' show formatStars;
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/appear_in.dart';
 
 import '../stats_screen.dart' show viewingEventsProvider;
 import '../viewing_backfill.dart' show sameWork, shownWork;
-import 'history_model.dart' show Seance;
+import 'history_model.dart' show Seance, SeanceVenue;
 import 'history_providers.dart';
 import 'history_section.dart';
 import 'history_share.dart';
@@ -53,6 +56,8 @@ class ItemSeancesSection extends ConsumerWidget {
           const SizedBox(height: AppSpacing.sm),
           SeancePile(
             count: seances.length,
+            aside: _SeancesText(
+                seances: seances, items: items, chosen: chosen),
             builder: (i) => SeanceTile(
               key: ValueKey(seances[i].id),
               seance: seances[i],
@@ -67,6 +72,95 @@ class ItemSeancesSection extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// « Vu deux fois ».
+String seenTimes(int n) => 'Vu ${switch (n) {
+      1 => 'une',
+      2 => 'deux',
+      3 => 'trois',
+      4 => 'quatre',
+      5 => 'cinq',
+      6 => 'six',
+      7 => 'sept',
+      8 => 'huit',
+      9 => 'neuf',
+      _ => '$n',
+    }} fois';
+
+/// Ce que disent les tickets d'une pile fermée : la date, le lieu, la note et
+/// la critique de chaque séance, la plus récente d'abord.
+class _SeancesText extends ConsumerWidget {
+  const _SeancesText(
+      {required this.seances, required this.items, required this.chosen});
+  final List<Seance> seances;
+  final Map<String, ItemBaseModel> items;
+  final Map<String, SeanceVenue> chosen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final secondary = text.bodyMedium
+        ?.copyWith(color: AppColors.textPrimary.withValues(alpha: .75));
+    final shown = [
+      for (final s in seances.take(AppHistoryLayout.asideSeances))
+        watchResolvedSeance(ref, s, items: items, chosen: chosen)
+    ];
+    final rating = shown.first.rating;
+    final others = seances.length - shown.length;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (seances.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Text(
+                [
+                  seenTimes(seances.length),
+                  if (rating != null && rating > 0) formatStars(rating),
+                ].join('  '),
+                style: text.titleLarge),
+          ),
+        for (final s in shown) ...[
+          Text.rich(
+            TextSpan(children: [
+              TextSpan(
+                  text: s.event.knowsDay
+                      ? DateFormat('d MMMM y', 'fr').format(s.event.at)
+                      : 'Date inconnue',
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+              TextSpan(
+                  text: switch (s.venue) {
+                SeanceVenue.home => ', à la maison',
+                SeanceVenue.cinema => s.format == null
+                    ? ', au cinéma'
+                    : ', au cinéma (${s.format!.label})',
+                SeanceVenue.elsewhere => ', ailleurs',
+              }),
+              if ((seances.length == 1 ? s.rating : null) ?? s.review?.rating
+                  case final stars? when stars > 0)
+                TextSpan(text: '   ${formatStars(stars)}'),
+            ]),
+            style: text.bodyLarge?.copyWith(color: AppColors.textPrimary),
+          ),
+          if (s.review?.excerpt.trim() case final review?
+              when review.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xxs),
+              child: Text('« ${review.replaceAll(RegExp(r'\s+'), ' ')} »',
+                  maxLines: seances.length == 1 ? 6 : 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: secondary),
+            ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        if (others > 0)
+          Text(others == 1 ? 'et une autre' : 'et $others autres',
+              style: secondary),
+      ],
     );
   }
 }
@@ -152,8 +246,13 @@ class SeriesEndsSection extends ConsumerWidget {
 /// couvre toujours toute la pile, intervalles compris, et ne se referme
 /// donc pas entre deux tickets.
 class SeancePile extends StatefulWidget {
-  const SeancePile({required this.count, required this.builder, super.key});
+  const SeancePile(
+      {required this.count, required this.builder, this.aside, super.key});
   final int count;
+
+  /// À droite de la pile fermée. À l'ouverture, il s'efface d'abord, puis les
+  /// tickets s'étalent à sa place ; sans lui, « ×3 ».
+  final Widget? aside;
   final Widget Function(int index) builder;
 
   @override
@@ -170,8 +269,20 @@ class _SeancePileState extends State<SeancePile>
       parent: _spread,
       curve: AppMotion.enterCurve,
       reverseCurve: AppMotion.enterCurve.flipped);
+  late final _late = CurvedAnimation(
+      parent: _spread,
+      curve: const Interval(AppHistoryLayout.pileStart, 1,
+          curve: AppMotion.enterCurve),
+      reverseCurve: Interval(AppHistoryLayout.pileStart, 1,
+          curve: AppMotion.enterCurve.flipped));
   bool _hovered = false;
   bool _focused = false;
+
+  void _hover(bool hovered) {
+    if (_hovered == hovered) return;
+    _hovered = hovered;
+    _update();
+  }
 
   void _update() {
     final open = _hovered || _focused;
@@ -187,12 +298,28 @@ class _SeancePileState extends State<SeancePile>
   @override
   void dispose() {
     _curve.dispose();
+    _late.dispose();
     _spread.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final aside = widget.aside;
+    if (aside == null) return _pile(context, null, 0);
+    return LayoutBuilder(builder: (context, constraints) {
+      final closed = AppHistoryLayout.ticketWidth * AppHistoryLayout.ficheScale +
+          AppHistoryLayout.pilePeek * (widget.count - 1) +
+          AppSpacing.lg;
+      final room = math.min(
+          constraints.maxWidth - closed, AppHistoryLayout.asideWidth);
+      return room < AppHistoryLayout.asideMinWidth
+          ? _pile(context, null, 0)
+          : _pile(context, aside, room);
+    });
+  }
+
+  Widget _pile(BuildContext context, Widget? aside, double room) {
     const scale = AppHistoryLayout.ficheScale;
     const width = AppHistoryLayout.ticketWidth * scale;
     const height = AppHistoryLayout.ticketHeight * scale;
@@ -211,9 +338,21 @@ class _SeancePileState extends State<SeancePile>
           ),
         ),
     ];
-    if (n == 1) return tickets.first;
+    if (n == 1) {
+      if (aside == null) return tickets.first;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          tickets.first,
+          const SizedBox(width: AppSpacing.lg),
+          SizedBox(width: room, child: aside),
+        ],
+      );
+    }
 
     const lift = AppHistoryLayout.pileLift;
+    final closed = width + AppHistoryLayout.pilePeek * (n - 1);
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -225,18 +364,17 @@ class _SeancePileState extends State<SeancePile>
         // Opaque : les intervalles entre les tickets étalés comptent.
         opaque: true,
         hitTestBehavior: HitTestBehavior.opaque,
-        onEnter: (_) {
-          _hovered = true;
-          _update();
+        // Lire les informations n'ouvre pas la pile : il faut atteindre ses
+        // tickets.
+        onEnter: (e) => _hover(aside == null || e.localPosition.dx < closed),
+        onHover: (e) {
+          if (e.localPosition.dx < closed) _hover(true);
         },
-        onExit: (_) {
-          _hovered = false;
-          _update();
-        },
+        onExit: (_) => _hover(false),
         child: AnimatedBuilder(
-          animation: _curve,
+          animation: _spread,
           builder: (context, _) {
-            final t = _curve.value;
+            final t = aside == null ? _curve.value : _late.value;
             final step = lerpDouble(AppHistoryLayout.pilePeek,
                 width + AppHistoryLayout.pileGap, t)!;
             final count = Opacity(
@@ -248,7 +386,9 @@ class _SeancePileState extends State<SeancePile>
             );
             final pile = width + step * (n - 1);
             return SizedBox(
-              width: pile + AppSpacing.lg + AppHistoryLayout.pileCount * 2,
+              width: aside == null
+                  ? pile + AppSpacing.lg + AppHistoryLayout.pileCount * 2
+                  : math.max(pile, closed + AppSpacing.lg + room),
               height: height + lift * (n - 1),
               child: Stack(clipBehavior: Clip.none, children: [
                 // Les plus anciens d'abord : le plus récent est devant.
@@ -262,11 +402,25 @@ class _SeancePileState extends State<SeancePile>
                       child: tickets[i],
                     ),
                   ),
-                Positioned(
-                  left: pile + AppSpacing.md,
-                  top: height / 2,
-                  child: IgnorePointer(child: count),
-                ),
+                if (aside == null)
+                  Positioned(
+                    left: pile + AppSpacing.md,
+                    top: height / 2,
+                    child: IgnorePointer(child: count),
+                  )
+                else
+                  Positioned(
+                    left: closed + AppSpacing.lg,
+                    top: lift * (n - 1),
+                    width: room,
+                    child: IgnorePointer(
+                      child: Opacity(
+                        opacity: (1 - _spread.value / AppHistoryLayout.asideOut)
+                            .clamp(0.0, 1.0),
+                        child: aside,
+                      ),
+                    ),
+                  ),
               ]),
             );
           },

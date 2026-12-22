@@ -55,4 +55,58 @@ void main() {
     await tester.pumpAndSettle();
     expect(rectOf(2).left, lessThan(spread));
   });
+
+  test('how many times, in words', () {
+    expect(seenTimes(2), 'Vu deux fois');
+    expect(seenTimes(12), 'Vu 12 fois');
+  });
+
+  testWidgets('the text beside the pile leaves before the tickets spread',
+      (tester) async {
+    tester.view.physicalSize = const Size(1600, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SeancePile(
+            count: 3,
+            aside: const Text('au cinéma'),
+            builder: (i) => ColoredBox(
+                key: ValueKey('ticket-$i'), color: const Color(0xFF884422)),
+          ),
+        ),
+      ),
+    ));
+    Rect rectOf(int i) => tester.getRect(find.byKey(ValueKey('ticket-$i')));
+    double shown() => tester
+        .widget<Opacity>(find
+            .ancestor(
+                of: find.text('au cinéma'), matching: find.byType(Opacity))
+            .first)
+        .opacity;
+    final closed = rectOf(2).left;
+    expect(shown(), 1);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(1500, 850));
+    // Lire le texte n'ouvre rien.
+    await mouse.moveTo(tester.getCenter(find.text('au cinéma')));
+    await tester.pumpAndSettle();
+    expect(rectOf(2).left, closed);
+    // Le survol d'un ticket : jamais le texte et les tickets étalés ensemble.
+    await mouse.moveTo(rectOf(0).center);
+    await tester.pump();
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (shown() > .3) expect(rectOf(2).left, lessThan(closed + 60));
+    }
+    expect(shown(), 0);
+    expect(rectOf(2).left, greaterThan(rectOf(0).right));
+    await mouse.moveTo(const Offset(1500, 850));
+    await tester.pumpAndSettle();
+    expect(shown(), 1);
+    expect(tester.takeException(), isNull);
+  });
 }

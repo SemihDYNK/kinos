@@ -727,6 +727,58 @@ class _PanelRowState extends State<PanelRow> {
   }
 }
 
+/// Une ligne qui ne ferme pas le panneau : un choix qui se coche
+/// ([selected]), ou l'entrée d'une page ([opens]) avec sa valeur à droite.
+class PanelChoice extends StatelessWidget {
+  const PanelChoice(
+      {required this.label,
+      required this.onTap,
+      this.value,
+      this.selected = false,
+      this.opens = false,
+      super.key});
+  final Widget label;
+  final String? value;
+  final bool selected;
+  final bool opens;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => PanelRow(
+        child: Builder(builder: (context) {
+          final ink = PanelRow.focusedOf(context)
+              ? AppColors.background
+              : AppColors.textPrimary;
+          return InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+              child: Row(children: [
+                Expanded(
+                  child: DefaultTextStyle(
+                      style: AppTypography.cardTitle.copyWith(color: ink),
+                      child: label),
+                ),
+                if (value != null)
+                  Flexible(
+                    child: Text(value!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.body
+                            .copyWith(color: ink.withValues(alpha: .75))),
+                  ),
+                if (opens)
+                  const Icon(Icons.chevron_right_rounded)
+                else if (selected)
+                  const Icon(Icons.check_rounded),
+              ]),
+            ),
+          );
+        }),
+      );
+}
+
 class _RowFocus extends InheritedWidget {
   const _RowFocus({required this.focused, required super.child});
   final bool focused;

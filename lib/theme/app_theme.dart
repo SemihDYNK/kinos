@@ -832,6 +832,12 @@ abstract final class AppDetailLayout {
   static const movieBottomPadding = 48.0;
   static const movieImageFadeStart = .78;
   static const movieImageScrim = .12;
+
+  /// À gauche d'une fiche, sous les textes, l'image se fond dans la teinte :
+  /// le synopsis se lit même sur un film clair. Parts de la largeur, et part
+  /// de teinte à chacune.
+  static const movieSideStops = [0.0, .14, .33, .48, .64];
+  static const movieSideTint = [.96, .94, .76, .36, 0.0];
   static const movieReadingScrimStart = .70;
   static const popoverMinWidth = 240.0;
   static const popoverMaxWidth = 360.0;
@@ -1554,6 +1560,16 @@ abstract final class AppHistoryLayout {
   static const deckLift = 9.0;
   static const deckShrink = .055;
   static const pileGap = 16.0;
+
+  /// À droite de la pile fermée : la largeur de ses informations, la place
+  /// sans laquelle elles ne s'affichent pas, et les séances détaillées avant
+  /// « et 2 autres ». Elles s'effacent sur [asideOut] du mouvement, les
+  /// tickets s'étalent à partir de [pileStart].
+  static const asideWidth = 520.0;
+  static const asideMinWidth = 240.0;
+  static const asideSeances = 3;
+  static const asideOut = .35;
+  static const pileStart = .25;
   static const pileCount = 28.0;
   static const thumbHeight = 72.0;
 

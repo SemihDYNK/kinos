@@ -119,6 +119,7 @@ class _HomeHeroBackdropState extends State<HomeHeroBackdrop> {
                 ColoredBox(
                     color: AppColors.scrim
                         .withValues(alpha: AppHeroLayout.bleedScrim)),
+                if (cinematic) const _SideTint(),
               ]),
             ),
           ),
@@ -225,12 +226,35 @@ class _HomeHeroBackdropState extends State<HomeHeroBackdrop> {
                           AppHeroLayout.scrimTintShare)!,
                     ],
                   ))),
+                  if (cinematic) const _SideTint(),
                 ]),
               ),
             ]),
           ),
         ),
       ]),
+    );
+  }
+}
+
+/// Sur une fiche, l'image commence plus à droite : à gauche, la teinte de la
+/// page, par un fondu sans bord. Un dégradé peint, jamais un masque de plus.
+class _SideTint extends StatelessWidget {
+  const _SideTint();
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = context.tokens.heroTint;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          stops: AppDetailLayout.movieSideStops,
+          colors: [
+            for (final part in AppDetailLayout.movieSideTint)
+              tint.withValues(alpha: part)
+          ],
+        ),
+      ),
     );
   }
 }

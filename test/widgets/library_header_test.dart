@@ -13,6 +13,8 @@ import 'package:kinos/screens/library_search/library_search_screen.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 import 'package:kinos/widgets/shared/item_actions.dart';
 import 'seerr_discovery_section_test.dart'
     show shell, TestUser, PendingDetailsRouter;
@@ -109,23 +111,26 @@ void main() {
       (tester) async {
     await mount(tester);
     expect(find.text('Trier : Nom'), findsOneWidget);
-    expect(find.text('Vu / Non vu'), findsOneWidget);
+    for (final choice in ['Tous', 'Non vus', 'Vus']) {
+      expect(find.text(choice), findsOneWidget);
+    }
     expect(find.text('Récursif'), findsNothing);
     await tester.tap(find.text('Filtres'));
     await tester.pumpAndSettle();
     expect(find.text('Récursif'), findsOneWidget);
-    await tester.tap(find.byTooltip('Fermer'));
+    expect(find.byType(Dialog), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
+    expect(find.text('Récursif'), findsNothing);
     await tester.drag(
         find.byType(CustomScrollView).first, const Offset(0, -650));
     await tester.pumpAndSettle();
     expect(find.text('Trier : Nom').hitTestable(), findsNothing);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('sort and watched filters open drop-down menus, no window',
-      (tester) async {
+  testWidgets('the sort opens a drop-down menu, no window', (tester) async {
     await mount(tester);
-    for (final trigger in ['Trier : Nom', 'Vu / Non vu']) {
+    for (final trigger in ['Trier : Nom']) {
       await tester.tap(find.text(trigger));
       await tester.pumpAndSettle();
       expect(find.byType(PopoverOptionList), findsOneWidget);
@@ -134,6 +139,57 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(PopoverOptionList), findsNothing);
     }
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('watched choices apply at once, one at a time', (tester) async {
+    await mount(tester);
+    final container = ProviderScope.containerOf(
+        tester.element(find.byType(LibraryAppBar)),
+        listen: false);
+    Map<ItemFilter, bool> filters() =>
+        container.read(librarySearchProvider(libraryKey)).filters.itemFilters;
+    await tester.tap(find.text('Non vus'));
+    await tester.pumpAndSettle();
+    expect(filters()[ItemFilter.isunplayed], isTrue);
+    await tester.tap(find.text('Vus'));
+    await tester.pumpAndSettle();
+    expect(filters()[ItemFilter.isunplayed], isFalse);
+    expect(filters()[ItemFilter.isplayed], isTrue);
+    await tester.tap(find.text('Tous'));
+    await tester.pumpAndSettle();
+    expect(filters()[ItemFilter.isplayed], isFalse);
+  });
+  testWidgets('a filter is a page of the panel, live, with arrows and back',
+      (tester) async {
+    await mount(tester);
+    await tester.tap(find.text('Filtres'));
+    await tester.pumpAndSettle();
+    final panel = find.byType(PanelPage);
+    final genre = find.descendant(
+        of: panel,
+        matching: find.widgetWithText(PanelChoice, 'Science-fiction'));
+    // La ligne dit ce qui est choisi.
+    expect(genre, findsOneWidget);
+    await tester.tap(genre);
+    await tester.pumpAndSettle();
+    expect(find.byType(PopoverOptionList), findsOneWidget);
+    // La page suit le choix, sans se fermer.
+    await tester.tap(find.descendant(
+        of: find.byType(PopoverOptionList),
+        matching: find.text('Science-fiction')));
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .widget<PopoverOptionList>(find.byType(PopoverOptionList))
+            .options
+            .any((o) => o.selected),
+        isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(find.byType(PopoverOptionList), findsNothing);
+    expect(find.text('Récursif'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
   testWidgets('active genre can be removed and large text fits',

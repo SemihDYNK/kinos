@@ -32,6 +32,16 @@ class CategoryChip<T> extends StatelessWidget {
     final selection = items.included.isNotEmpty;
     return FilterMenu(
       multiple: true,
+      title: switch (label) { Text(:final data?) => data, _ => null },
+      value: items.included.isEmpty
+          ? null
+          : [
+              for (final item in items.included)
+                switch (labelBuilder(item)) {
+                  Text(:final data?) => data,
+                  _ => null,
+                }
+            ].nonNulls.join(', '),
       isSelected: selection,
       icon: selection ? (activeIcon ?? IconsaxPlusBold.archive_tick) : null,
       label: label,

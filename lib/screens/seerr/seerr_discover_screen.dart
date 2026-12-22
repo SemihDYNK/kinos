@@ -11,12 +11,13 @@ import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/dashboard/home_hero_section.dart';
 import 'package:kinos/screens/seerr/widgets/seerr_poster_row.dart';
 import 'package:kinos/screens/shared/chips/filter_button.dart';
+import 'package:kinos/screens/shared/chips/filter_menu.dart';
+import 'package:kinos/widgets/shared/anchored_popover.dart';
 import 'package:kinos/screens/shared/media_navigation.dart';
 import 'package:kinos/seerr/seerr_models.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 
 final discoverTypeProvider =
     StateProvider.autoDispose<SeerrMediaType?>((ref) => null);
@@ -163,44 +164,23 @@ class _SeerrDiscoverScreenState extends ConsumerState<SeerrDiscoverScreen> {
                   ),
               ],
             ),
-            FilterButton(
-              isSelected: false,
+            FilterMenu(
               icon: Icons.tune,
               label: Text(context.localized.filter(2)),
-              onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (context) => GlassDialog(
-                        constraints: const BoxConstraints(
-                            maxWidth: AppLibraryLayout.searchWidth),
-                        child: Padding(
-                            padding: const EdgeInsets.all(AppSpacing.lg),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(context.localized.filter(2),
-                                    style:
-                                        Theme.of(context).textTheme.titleLarge),
-                                const SizedBox(height: AppSpacing.md),
-                                for (final entry in [
-                                  (
-                                    context.localized.mediaTypeMovie(2),
-                                    SeerrSearchMode.discoverMovies
-                                  ),
-                                  (
-                                    context.localized.mediaTypeSeries(2),
-                                    SeerrSearchMode.discoverTv
-                                  )
-                                ])
-                                  FilterButton(
-                                      isSelected: false,
-                                      label: Text(entry.$1),
-                                      onPressed: () {
-                                        Navigator.of(context).pop();
-                                        browse(entry.$2);
-                                      }),
-                              ],
-                            )),
-                      )),
+              options: [
+                for (final (label, mode) in [
+                  (
+                    context.localized.mediaTypeMovie(2),
+                    SeerrSearchMode.discoverMovies
+                  ),
+                  (
+                    context.localized.mediaTypeSeries(2),
+                    SeerrSearchMode.discoverTv
+                  ),
+                ])
+                  PopoverOption(
+                      content: Text(label), onSelect: () => browse(mode)),
+              ],
             ),
           ],
         ),
