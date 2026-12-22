@@ -168,8 +168,8 @@ Matière de la 1.0, validée sur maquette le 22 décembre 2026 (conception
   Lire et le focus ont une lueur autour d'eux.
 - **Halo** (`PosterHalo` dans une `HaloLayer`) : l'affiche survolée ou
   focalisée diffuse ses couleurs autour d'elle, et d'elle seule ; la page ne
-  change jamais de couleur. Elle attend 90 ms, puis sort lentement de derrière
-  l'affiche : une souris qui passe n'allume rien. Au clavier s'ajoutent un bord blanc net et une
+  change jamais de couleur. Elle part dès le survol et sort en douceur de
+  derrière l'affiche (0,4 s), à partir de l'image déjà en mémoire. Au clavier s'ajoutent un bord blanc net et une
   brillance blanche.
 - **Aucune couleur diffuse n'est coupée** par un bord : la couche du halo
   entoure la rangée, jamais dans son défilement. Un voile s'éteint tout seul.

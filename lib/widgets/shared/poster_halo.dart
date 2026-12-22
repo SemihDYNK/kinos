@@ -219,7 +219,6 @@ class _PosterHaloState extends State<PosterHalo>
   _Lights? _layer;
   ui.Image? _image;
   bool _active = false;
-  int _passes = 0;
 
   double get level => AppHalo.curve.transform(_fade?.value ?? 0);
 
@@ -252,12 +251,6 @@ class _PosterHaloState extends State<PosterHalo>
   Future<void> _light() async {
     final poster = widget.poster;
     if (poster == null || _layer == null) return;
-    // La souris qui ne fait que passer n'allume rien.
-    if (AppMotion.enabled(context) && (_fade?.value ?? 0) == 0) {
-      final pass = ++_passes;
-      await Future<void>.delayed(AppHalo.delay);
-      if (!mounted || !_active || pass != _passes) return;
-    }
     if (_image == null) {
       // La taille se lit une fois la tuile posée.
       await WidgetsBinding.instance.endOfFrame;

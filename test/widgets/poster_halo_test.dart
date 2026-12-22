@@ -22,6 +22,7 @@ class _Poster extends ImageProvider<_Poster> {
   final Color color;
   final Completer<void>? gate;
   final bool fails;
+  int loads = 0;
 
   @override
   Future<_Poster> obtainKey(ImageConfiguration configuration) =>
@@ -30,6 +31,7 @@ class _Poster extends ImageProvider<_Poster> {
   @override
   ImageStreamCompleter loadImage(_Poster key, ImageDecoderCallback decode) =>
       OneFrameImageStreamCompleter(() async {
+        loads++;
         await gate?.future;
         if (fails) throw StateError('illisible');
         final recorder = ui.PictureRecorder();
@@ -175,6 +177,41 @@ void main() {
       }
     });
   }
+
+  testWidgets('la lumière part dès le survol, sans recharger l’affiche',
+      (tester) async {
+    final poster = _Poster(const Color(0xFFE02020));
+    await _pump(
+        tester,
+        HaloLayer(
+            child: Align(
+                alignment: Alignment.topLeft,
+                child: Stack(children: [
+                  // L'affiche déjà montrée par la tuile.
+                  Offstage(child: Image(image: poster)),
+                  _card(poster),
+                ]))));
+    await _settle(tester);
+    expect(poster.loads, 1);
+    await addMouse(tester);
+    final rect = tester.getRect(find.byType(PosterHalo));
+    Future<int> light() async => _red(
+        (await _pixels(tester))(rect.left - AppHalo.outset, rect.center.dy));
+    final dark = await light();
+    await mouse.moveTo(rect.center);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)));
+    }
+    final early = await light();
+    await tester.pumpAndSettle();
+    final full = await light();
+    expect(poster.loads, 1);
+    expect(early - dark, greaterThan((full - dark) * .4),
+        reason: 'à 0,2 s du survol, la lumière se voit déjà');
+    expect(early, lessThan(full), reason: 'elle monte encore : pas de saut');
+  });
 
   testWidgets('au bord gauche, la lumière sort de la rangée sans coupe',
       (tester) async {

@@ -504,13 +504,12 @@ abstract final class AppHalo {
   /// blanc : pas de dominante.
   static const minChroma = 4;
 
-  /// Elle monte lentement, après un court instant, en sortant de derrière
+  /// Elle part dès le survol et monte en douceur, en sortant de derrière
   /// l'affiche ([startReach] : sa part de [reach] au départ).
-  static const delay = Duration(milliseconds: 90);
-  static const fadeIn = Duration(milliseconds: 700);
-  static const fadeOut = Duration(milliseconds: 450);
-  static const curve = Curves.easeInOutSine;
-  static const startReach = .45;
+  static const fadeIn = Duration(milliseconds: 420);
+  static const fadeOut = Duration(milliseconds: 320);
+  static const curve = Curves.easeOutSine;
+  static const startReach = .7;
 
   /// Largeur de l'affiche dans l'image floutée d'avance, et combien en garder.
   static const bakeWidth = 48.0;

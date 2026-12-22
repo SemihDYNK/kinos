@@ -41,8 +41,9 @@ Future<ui.Image?> haloImageOf(ImageProvider poster, Size tile) async {
 final _cache = LinkedHashMap<(ImageProvider, double, int), Future<ui.Image?>>();
 
 Future<ui.Image?> _bake(ImageProvider poster, Size tile) async {
-  final source = await _load(poster);
-  if (source == null) return null;
+  final full = await _load(poster);
+  if (full == null) return null;
+  final source = await _reduced(full);
   try {
     final dominant = await _dominantOf(source);
     final scale = AppHalo.bakeWidth / tile.width;
@@ -97,10 +98,31 @@ extension on Size {
       height: height);
 }
 
+/// L'affiche en petit : assez pour ses couleurs, et vite relue.
+Future<ui.Image> _reduced(ui.Image full) async {
+  final width = AppHalo.bakeWidth.toInt();
+  final height = math.max(1, (width * full.height / full.width).round());
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder).drawImageRect(
+      full,
+      Offset.zero & Size(full.width.toDouble(), full.height.toDouble()),
+      Offset.zero & Size(width.toDouble(), height.toDouble()),
+      Paint()..filterQuality = FilterQuality.medium);
+  final picture = recorder.endRecording();
+  try {
+    return await picture.toImage(width, height);
+  } finally {
+    picture.dispose();
+    full.dispose();
+  }
+}
+
+/// L'affiche telle que la tuile l'affiche, donc déjà en mémoire. Jamais par un
+/// `ResizeImage` : ce serait une autre image pour Flutter, relue sur le disque
+/// au moment du survol.
 Future<ui.Image?> _load(ImageProvider poster) {
   final done = Completer<ui.Image?>();
-  final stream = ResizeImage(poster, width: AppHalo.bakeWidth.toInt())
-      .resolve(ImageConfiguration.empty);
+  final stream = poster.resolve(ImageConfiguration.empty);
   late final ImageStreamListener listener;
   listener = ImageStreamListener((info, _) {
     if (!done.isCompleted) done.complete(info.image.clone());
