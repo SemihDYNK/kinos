@@ -102,6 +102,15 @@ class _UpdateIntroState extends State<UpdateIntro>
   }
 
   @override
+  void didUpdateWidget(UpdateIntro oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final scene = _scene;
+    if (widget.tint == oldWidget.tint || scene == null) return;
+    // Jamais un changement de couleur une fois le mot allumé.
+    if (_time.value < scene.timeline.impact) scene.colorFrom(widget.tint);
+  }
+
+  @override
   void dispose() {
     _ticker.dispose();
     _fade.dispose();

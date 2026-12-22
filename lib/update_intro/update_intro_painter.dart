@@ -132,18 +132,12 @@ class UpdateIntroScene {
       {required this.films,
       required this.timeline,
       required this.titles,
-      required this.tint}) {
+      Color? tint}) {
     final known = [
       for (final film in films)
         if (film?.color case final color?) color
     ];
-    final light = tint == null ? null : HSLColor.fromColor(tint!);
-    glow = light == null || light.saturation < .07
-        ? AppColors.textPrimary
-        : HSLColor.fromAHSL(1, light.hue, .62, .74).toColor();
-    rich = light == null || light.saturation < .07
-        ? Color.lerp(AppColors.textPrimary, AppColors.scrim, .3)!
-        : HSLColor.fromAHSL(1, light.hue, .7, .62).toColor();
+    colorFrom(tint);
     for (var i = 0; i < films.length; i++) {
       final color = films[i]?.color ??
           (known.isEmpty ? glow : known[(i * 31) % known.length]);
@@ -166,14 +160,25 @@ class UpdateIntroScene {
 
   /// Titre et date des premières lignes.
   final List<({TextPainter title, TextPainter? date})> titles;
-  final Color? tint;
 
   /// La lueur du faisceau et des lettres : blanche, à peine teintée par le
   /// film de l'accueil.
-  late final Color glow;
+  late Color glow;
 
   /// La couleur du film de l'accueil, franche : le fond brillant des lettres.
-  late final Color rich;
+  late Color rich;
+
+  /// Prend la teinte du bandeau, qui peut arriver une fois l'intro partie.
+  void colorFrom(Color? tint) {
+    final light = tint == null ? null : HSLColor.fromColor(tint);
+    glow = light == null || light.saturation < .07
+        ? AppColors.textPrimary
+        : HSLColor.fromAHSL(1, light.hue, .62, .74).toColor();
+    rich = light == null || light.saturation < .07
+        ? Color.lerp(AppColors.textPrimary, AppColors.scrim, .3)!
+        : HSLColor.fromAHSL(1, light.hue, .7, .62).toColor();
+  }
+
   final base = <int>[], hot = <int>[];
 
   late final Float32List _positions;

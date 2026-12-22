@@ -26,6 +26,7 @@ import 'package:kinos/screens/shared/route_wrapper.dart';
 import 'package:kinos/services/local_network_permission.dart';
 import 'package:kinos/services/startup_session.dart';
 import 'package:kinos/services/startup_sounds.dart';
+import 'package:kinos/providers/theme/app_theme_provider.dart';
 import 'package:kinos/update_intro/update_intro.dart';
 import 'package:kinos/update_intro/update_intro_films.dart';
 import 'package:kinos/update_intro/update_intro_session.dart';
@@ -252,8 +253,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 onRevealed: revealed);
           }
           if (update) {
+            // L'accueil est déjà là, dessous : la teinte même de son bandeau.
+            final banner = overlayRef.watch(heroPaletteProvider);
             return UpdateIntro(
-              tint: tint,
+              tint: banner.isFallback ? tint : banner.tint,
               films: films,
               onOpening: opening,
               onDone: revealed,
