@@ -564,10 +564,12 @@ pendant un film et le retrait d'un serveur (22 décembre).
   (`genre_hero.dart`). La watchlist « tout voir » est aussi une route.
 - **Affiches** : titre et année sous toutes (`PosterCaption`).
 - **Notes d'amis** : étoiles de taille fixe, sept amis et « +N » sur une ligne.
-- **Connu, non résolu** : un trait d'un pixel apparaît au bas de certains
-  bandeaux (accueil, fiche de film) dans les dernières captures ; cause non
-  trouvée (couture entre couches à position fractionnaire), à revérifier sur
-  une version fraîchement compilée.
+- **Trait d'un pixel au bas des bandeaux, résolu le 23 décembre** : deux blocs
+  bord à bord (ou un masque `dstIn` au ras de son calque) lissent chacun leur
+  bord à une position fractionnaire, et le fond passe entre eux. L'un des deux
+  doit dépasser sous l'autre (`AppHeroLayout.seamGuard`).
+  `test/widgets/page_seam_test.dart` cherche ces lignes sur l'accueil, les
+  fiches, les genres et les studios ; à lancer aussi avec `--enable-impeller`.
 
 ## v0.13.0 (12 novembre)
 
