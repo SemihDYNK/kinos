@@ -404,11 +404,10 @@ Feuille de route, priorité validée le 29 octobre 2026 :
       hors ligne, synchronisation des épisodes marqués à la main
 - [x] Import Letterboxd : alimente le profil de goût, jamais les
       candidats recommandés
-- [ ] Plusieurs serveurs par profil : Jellyfin écrit, tickets et « Déjà vu »
-      validés sur un vrai deuxième serveur (21 décembre 2026) ; restent à
-      essayer le changement pendant un film et le retrait. Plex est écrit
-      (22 décembre) et essayé avec un compte invité ; l'historique du
-      propriétaire est vérifié ; reste à essayer la modification des fiches.
+- [x] Plusieurs serveurs par profil, Jellyfin et Plex : validés par
+      l'utilisateur sur ses vrais serveurs (22 décembre 2026), changement
+      pendant un film, retrait et modification des fiches Plex compris. Pas
+      encore publié.
       Conception Plex :
       `docs/superpowers/specs/2026-12-21-plex-design.md`
       Conception :

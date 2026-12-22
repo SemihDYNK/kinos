@@ -79,8 +79,8 @@ Un profil Kinos relie plusieurs serveurs Jellyfin, un seul ouvert à la fois.
 Conception et plan : `docs/superpowers/specs/2026-12-21-profil-multi-serveurs-design.md`
 et `docs/superpowers/plans/2026-12-21-profil-multi-serveurs.md`. Sur un vrai
 deuxième serveur, l'utilisateur a validé les affiches des tickets, l'ouverture
-d'une fiche depuis un ticket et la pastille « Déjà vu ». Restent à essayer en
-vrai : changer de serveur pendant un film, et retirer un serveur.
+d'une fiche depuis un ticket, la pastille « Déjà vu », le changement de serveur
+pendant un film et le retrait d'un serveur (22 décembre).
 
 - **Profil** (`lib/profiles/servers/`) : `KinosProfile` et ses
   `ProfileServer`. Le serveur d'origine a la clé vide : les données d'avant
@@ -994,9 +994,11 @@ Conception : `docs/superpowers/specs/2026-12-21-plex-design.md`.
   les Statistiques relit le serveur ouvert, au plus toutes les 15 minutes.
 - **Seerr** : connexion avec un compte Plex, par un accord réservé à Seerr
   (pas encore essayée sur un vrai Seerr relié à Plex).
-- **Pas essayé** : la modification et la suppression par le propriétaire n'ont
-  été vérifiées que sur un faux serveur ; le vrai refus de Plex à
-  distance non plus.
+- **Validé en vrai** (22 décembre) : reprise dans l'application Plex,
+  changement de serveur en plein film, modification d'une fiche par le
+  propriétaire, retrait et reconnexion, logos.
+- **Pas essayé** : la suppression d'un titre par le propriétaire et le vrai
+  refus de Plex à distance.
 
 ## Décisions d'architecture transversales
 
