@@ -260,6 +260,19 @@ void main() {
       expect((opened, done), (1, 1));
     });
 
+    testWidgets('the key that launched Kinos does not skip it', (tester) async {
+      final cues = _Cues();
+      await start(tester, cues: cues);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await run(tester, 5);
+      expect(opened, 0);
+      expect(cues.calls, isNot(contains('skip')));
+      expect(cues.calls, contains('rise'));
+      set(() => ready = true);
+      await run(tester, 6);
+      expect((opened, done), (1, 1));
+    });
+
     testWidgets('skipped too early, it opens as soon as it can',
         (tester) async {
       final cues = _Cues();

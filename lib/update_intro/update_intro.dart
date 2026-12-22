@@ -420,6 +420,9 @@ class _UpdateIntroState extends State<UpdateIntro>
   /// Passe tout, en un fondu. Pendant l'ouverture, elle finit d'elle-même.
   void _skip() {
     if (_skipped || _done || _opened) return;
+    // Au lancement, la touche qui a ouvert Kinos arrive encore : elle ne passe
+    // pas une intro que personne n'a vue.
+    if (widget.brief && _time.value < AppUpdateIntro.briefSkipAfter) return;
     if (!_hurried) widget.cues?.call()?.skip();
     if (!_ready) {
       _hurried = true;
