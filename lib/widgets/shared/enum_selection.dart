@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:kinos/util/focus_provider.dart';
-import 'package:kinos/util/position_provider.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
 import 'package:kinos/widgets/shared/ensure_visible.dart';
 import 'package:kinos/widgets/shared/item_actions.dart';
@@ -32,6 +31,7 @@ class _EnumBoxState<T> extends State<EnumBox<T>> {
   // widget se reconstruit (ex. valeur courante changée ailleurs) pendant
   // qu'il est ouvert.
   final _controller = AnchoredPopoverController();
+  bool _hovered = false;
 
   List<PopoverOption> _options(List<ItemAction> items) {
     return items.whereType<ItemActionButton>().map((item) {
@@ -45,87 +45,68 @@ class _EnumBoxState<T> extends State<EnumBox<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final textStyle = Theme.of(context).textTheme.titleMedium;
-    const padding = EdgeInsets.symmetric(horizontal: 12, vertical: 6);
-    final itemList = widget.itemBuilder(context);
-
-    final foreGroundColor = Theme.of(context).colorScheme.onPrimaryContainer;
-
-    final hasMultipleItems = itemList.length > 1;
-
-    final labelWidget = Padding(
-      padding: padding,
-      child: Material(
-        textStyle: textStyle?.copyWith(
-            fontWeight: FontWeight.bold, color: foreGroundColor),
-        color: Colors.transparent,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            Flexible(
-              child: widget.currentWidget != null
-                  ? DefaultTextStyle.merge(
-                      style: textStyle?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: foreGroundColor,
-                      ),
-                      child: widget.currentWidget!,
-                    )
-                  : Text(widget.current ?? "", textAlign: TextAlign.start),
-            ),
-            const SizedBox(width: 6),
-            if (itemList.length > 1)
-              Icon(
-                Icons.keyboard_arrow_down,
-                color: Theme.of(context).colorScheme.onPrimaryContainer,
-              )
-          ],
-        ),
-      ),
-    );
-    final position = PositionProvider.of(context);
-    final borderRadius = BorderRadius.horizontal(
-      left: position == null || position == PositionContext.first
-          ? const Radius.circular(16)
-          : const Radius.circular(4),
-      right: position == null || position == PositionContext.last
-          ? const Radius.circular(16)
-          : const Radius.circular(4),
-    );
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context)
-            .colorScheme
-            .primaryContainer
-            .withAlpha(hasMultipleItems ? 255 : 100),
-        borderRadius: borderRadius,
-        border: BoxBorder.all(
-          color: Theme.of(context).colorScheme.primaryContainer,
-          strokeAlign: BorderSide.strokeAlignInside,
-          width: 1,
-        ),
-      ),
-      clipBehavior: Clip.hardEdge,
+    final items = widget.itemBuilder(context);
+    final opens = items.length > 1;
+    final style = AppSettings.label
+        .copyWith(color: opens ? AppColors.textPrimary : AppSettings.soft);
+    final value = widget.currentWidget != null
+        ? DefaultTextStyle.merge(style: style, child: widget.currentWidget!)
+        : Text(widget.current ?? '',
+            maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+    if (!opens) {
+      return Align(
+          alignment: AlignmentDirectional.centerEnd,
+          widthFactor: 1,
+          heightFactor: 1,
+          child: value);
+    }
+    return Align(
+      alignment: AlignmentDirectional.centerEnd,
+      widthFactor: 1,
+      heightFactor: 1,
       child: AnchoredPopover(
         controller: _controller,
+        preferredDirection: AxisDirection.down,
+        alignEnd: true,
+        gap: AppSpacing.xxs,
         popoverBuilder: (context, close) => PopoverOptionList(
           onSelected: close,
-          options: _options(itemList),
+          options: _options(items),
         ),
-        child: FocusButton(
-          child: labelWidget,
-          darkOverlay: false,
-          autoFocus: widget.autoFocus,
-          borderRadius: borderRadius,
-          onFocusChanged: widget.onFocusChanged ??
-              (value) {
-                if (value) {
-                  context.ensureVisible();
-                }
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onFocusChange: widget.onFocusChanged ??
+              (focused) {
+                if (focused) context.ensureVisible();
               },
-          onTap: hasMultipleItems ? _controller.toggle : null,
+          child: FocusRing(
+            autofocus: widget.autoFocus,
+            borderRadius: AppMaterial.pill,
+            onActivate: _controller.toggle,
+            child: MouseRegion(
+              onEnter: (_) => setState(() => _hovered = true),
+              onExit: (_) => setState(() => _hovered = false),
+              child: AnimatedContainer(
+                duration: AppMotion.enabled(context)
+                    ? AppDurations.hover
+                    : Duration.zero,
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+                decoration: BoxDecoration(
+                  borderRadius: AppMaterial.pill,
+                  color: _hovered ? AppWindow.fillHover : AppWindow.fill,
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Flexible(child: value),
+                  const SizedBox(width: AppSpacing.xxs),
+                  Icon(Icons.keyboard_arrow_down_rounded,
+                      size: AppDetailLayout.popoverCheckSize,
+                      color: AppSettings.soft),
+                ]),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -160,7 +141,7 @@ class EnumSelection<T> extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             DefaultTextStyle.merge(
-              style: Theme.of(context).textTheme.titleMedium,
+              style: AppSettings.label,
               child: label,
             ),
             EnumBox(

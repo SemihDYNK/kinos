@@ -1,4 +1,6 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
+import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,9 +31,11 @@ class _DeviceDiscoveryDialogState extends ConsumerState<DeviceDiscoveryDialog> {
   Widget build(BuildContext context) {
     final state = ref.watch(controlDeviceDiscoveryProvider);
 
-    return GlassAlertDialog(
-      title: Text(context.localized.discoveredDevices),
-      content: SizedBox(
+    return KinosWindow(
+      title: context.localized.discoveredDevices,
+      width: AppPanel.width,
+      scrolls: true,
+      child: SizedBox(
         width: double.maxFinite,
         height: 300,
         child: state.isLoading
@@ -51,16 +55,21 @@ class _DeviceDiscoveryDialogState extends ConsumerState<DeviceDiscoveryDialog> {
                     itemCount: state.devices.length,
                     itemBuilder: (context, index) {
                       final device = state.devices[index];
-                      return ListTile(
-                        title: Text(device.friendlyName ?? device.url ?? context.localized.unknown),
-                        subtitle: Text('${device.type?.toUpperCase() ?? ''} • ${device.url ?? ''}'),
+                      return PanelChoice(
+                        label: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(device.friendlyName ?? device.url ?? context.localized.unknown),
+                            Text('${device.type?.toUpperCase() ?? ''} • ${device.url ?? ''}'),
+                          ],
+                        ),
                         onTap: () => Navigator.of(context).pop(device),
                       );
                     },
                   ),
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(context.localized.cancel),
         ),

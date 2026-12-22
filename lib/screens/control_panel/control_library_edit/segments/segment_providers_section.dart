@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/providers/control_panel/control_libraries_provider.dart';
 import 'package:kinos/screens/settings/widgets/settings_label_divider.dart';
@@ -70,9 +71,7 @@ class SegmentProvidersSection extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Text(
                   context.localized.enableAndRankMediaSegmentProviders,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(175),
-                      ),
+                  style: AppSettings.hint.copyWith(color: AppSettings.softer),
                 ),
               )
             ],

@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 
+import 'package:kinos/screens/control_panel/widgets/control_panel_info_item.dart';
+import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/providers/control_panel/control_active_tasks_provider.dart';
 import 'package:kinos/providers/control_panel/control_livetv_provider.dart';
@@ -32,14 +35,12 @@ class RefreshGuideButton extends ConsumerWidget {
       children: [
         Row(
           children: [
-            ElevatedButton.icon(
+            OutlinedButton.icon(
               onPressed: () async {
                 final liveTvState = ref.watch(controlLiveTvProvider);
                 final tunerHosts = liveTvState.liveTvOptions?.tunerHosts ?? [];
 
-                final result = await showDialog<ListingsProviderInfo>(
-                  context: context,
-                  builder: (context) => ListingProviderEditDialog(availableTuners: tunerHosts),
+                final result = await showKinosWindow<ListingsProviderInfo>(context,builder: (context) => ListingProviderEditDialog(availableTuners: tunerHosts),
                 );
                 if (result != null && context.mounted) {
                   final response = await KinosSnack.showResponse<ListingsProviderInfo>(
@@ -75,26 +76,18 @@ class RefreshGuideButton extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(
-                    child: LinearProgressIndicator(
-                      value: progress != null ? (progress / 100) : null,
-                      minHeight: 8,
-                      borderRadius: BorderRadius.circular(16),
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      color: Theme.of(context).colorScheme.primaryContainer,
-                    ),
+                    child: ControlMeter(value: progress != null ? progress / 100 : null),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     "${progress?.toStringAsFixed(1) ?? '0'}%",
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: AppSettings.hint,
                   ),
                 ],
               ),
               Text(
                 refreshTask.name ?? context.localized.refresh,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
-                    ),
+                style: AppSettings.hint.copyWith(color: AppSettings.softer),
               ),
             ],
           ),

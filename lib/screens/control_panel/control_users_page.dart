@@ -1,3 +1,4 @@
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
 
@@ -13,7 +14,6 @@ import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/control_panel/widgets/auth_link_dialog.dart';
 import 'package:kinos/screens/control_panel/widgets/control_users_create.dart';
 import 'package:kinos/screens/settings/settings_scaffold.dart';
-import 'package:kinos/screens/settings/widgets/settings_label_divider.dart';
 import 'package:kinos/screens/shared/default_alert_dialog.dart';
 import 'package:kinos/screens/shared/user_icon.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
@@ -39,11 +39,9 @@ class ControlUsersPage extends ConsumerWidget {
         label: context.localized.users,
         itemSpacing: 12,
         items: [
-          SettingsLabelDivider(label: context.localized.users),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: EdgeInsets.zero,
             child: Column(
-              spacing: 16,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: users.mapIndexed(
                 (index, user) {
@@ -103,30 +101,24 @@ class ControlUsersPage extends ConsumerWidget {
                     },
                     onSecondaryTapDown: (globalPos) =>
                         _showContextMenu(context, ref, globalPos.globalPosition, userActions),
-                    child: SizedBox(
-                      width: 200,
-                      child: _UserListItem(user: user),
-                    ),
+                    borderRadius: AppSettings.rowRadius,
+                    child: _UserListItem(user: user),
                   );
                 },
               ).toList(),
             ),
           ),
-          const Divider(
-            indent: 32,
-            endIndent: 32,
-          ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
             child: Builder(builder: (context) {
-              return FilledButton.icon(
+              return Align(alignment: AlignmentDirectional.centerStart, child: FilledButton.icon(
                 onPressed: () async {
                   await openUserCreateDialog(context);
                   context.refreshData();
                 },
                 icon: const Icon(Icons.add),
                 label: Text(context.localized.createNewUser),
-              );
+              ));
             }),
           )
         ],
@@ -151,67 +143,27 @@ class _UserListItem extends StatelessWidget {
   const _UserListItem({required this.user});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 50, maxHeight: 75),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.start,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          spacing: 8,
-          children: [
-            AspectRatio(
-              aspectRatio: 1.0,
-              child: Column(
-                spacing: 4,
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: UserIcon(
-                      labelStyle: Theme.of(context).textTheme.headlineMedium,
-                      user: user,
-                    ),
-                  ),
-                ],
-              ),
+  Widget build(BuildContext context) => Padding(
+        padding: AppSettings.rowPadding,
+        child: Row(children: [
+          SizedBox.square(
+              dimension: AppSpacing.xxl, child: UserIcon(user: user)),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(user.name, style: AppSettings.label),
+                Text(
+                  '${context.localized.lastActivity} ${user.lastUsed.timeAgo(context) ?? ''}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppSettings.hint.copyWith(color: AppSettings.softer),
+                ),
+              ],
             ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Flexible(
-                    child: Text(
-                      user.name,
-                      maxLines: 2,
-                      softWrap: true,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-                  Flexible(
-                    child: Text(
-                      maxLines: 2,
-                      softWrap: true,
-                      overflow: TextOverflow.ellipsis,
-                      "${context.localized.lastActivity} ${user.lastUsed.timeAgo(context) ?? ""}",
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                    ),
-                  ),
-                ],
-              ),
-            )
-          ],
-        ),
-      ),
-    );
-  }
+          ),
+          Icon(Icons.chevron_right_rounded, color: AppSettings.soft),
+        ]),
+      );
 }

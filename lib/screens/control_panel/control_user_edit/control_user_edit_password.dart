@@ -43,18 +43,24 @@ class _ControlUserEditPasswordState extends ConsumerState<ControlUserEditPasswor
                 label: Text(context.localized.currentPassword),
                 trailing: OutlinedTextField(
                   controller: currentPasswordController,
+                  keyboardType: TextInputType.visiblePassword,
+                  autocorrect: false,
                 ),
               ),
             SettingsListTile(
               label: Text(context.localized.newPassword),
               trailing: OutlinedTextField(
                 controller: newPasswordController,
+                  keyboardType: TextInputType.visiblePassword,
+                  autocorrect: false,
               ),
             ),
             SettingsListTile(
               label: Text(context.localized.confirmPassword),
               trailing: OutlinedTextField(
                 controller: confirmPasswordController,
+                  keyboardType: TextInputType.visiblePassword,
+                  autocorrect: false,
               ),
             ),
           ],

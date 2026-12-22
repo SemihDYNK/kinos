@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kinos/arr/models/arr_library_entry.dart';
 import 'package:kinos/arr/models/arr_library_item.dart';
 import 'package:kinos/arr/screens/widgets/arr_library_grid.dart';
+import 'package:kinos/screens/settings/rows/setting_row.dart';
 import 'package:kinos/screens/settings/settings_list_tile.dart';
 import 'package:kinos/theme/app_theme.dart';
 
@@ -23,7 +24,7 @@ void main() {
                           value = next!;
                           changes++;
                         }))))));
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(SettingSwitch));
     await tester.pumpAndSettle();
     expect(value, isTrue);
     expect(changes, 1);

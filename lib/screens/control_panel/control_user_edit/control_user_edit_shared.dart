@@ -1,4 +1,5 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 import 'package:iconsax_plus/iconsax_plus.dart';
@@ -36,7 +37,7 @@ class AccessSchedulesEditor extends StatelessWidget {
     );
 
     return Container(
-      constraints: const BoxConstraints(minHeight: 50, maxHeight: 250),
+      constraints: const BoxConstraints(minHeight: 50, maxHeight: double.infinity),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -48,24 +49,24 @@ class AccessSchedulesEditor extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: AppSettings.label,
                 ),
               ),
-              IconButton.filledTonal(
+              IconButton(
                 icon: const Icon(IconsaxPlusBold.add_circle),
                 onPressed: () {
                   DynamicDayOfWeek selectedDay = DynamicDayOfWeek.values.first;
                   TimeOfDay startTime = const TimeOfDay(hour: 8, minute: 0);
                   TimeOfDay endTime = const TimeOfDay(hour: 20, minute: 0);
-                  showDialog(
-                    context: context,
-                    builder: (context) {
-                      return GlassAlertDialog(
-                        title: Text(context.localized.addAccessSchedule),
-                        content: StatefulBuilder(builder: (context, setState) {
+                  showKinosWindow(context,builder: (context) {
+                      return KinosWindow(
+                        title: context.localized.addAccessSchedule,
+      width: AppPanel.width,
+      scrolls: true,
+                        child: StatefulBuilder(builder: (context, setState) {
                           return ConstrainedBox(
                             constraints: const BoxConstraints(
-                              minWidth: 500,
+                              minWidth: 0,
                             ),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
@@ -128,7 +129,7 @@ class AccessSchedulesEditor extends StatelessWidget {
                           );
                         }),
                         actions: [
-                          TextButton(
+                          OutlinedButton(
                             autofocus: AdaptiveLayout.inputDeviceOf(context) == InputDevice.dPad,
                             onPressed: () => Navigator.of(context).pop(),
                             child: Text(context.localized.cancel),
@@ -167,10 +168,7 @@ class AccessSchedulesEditor extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: SettingsListChild(
                     child: Container(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(25),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      decoration: const BoxDecoration(color: AppSettings.rowHover, borderRadius: AppSettings.rowRadius),
                       padding: const EdgeInsets.all(8.0),
                       child: Row(
                         children: [
@@ -190,7 +188,7 @@ class AccessSchedulesEditor extends StatelessWidget {
                               onRemoveSchedule?.call(schedule);
                             },
                             style: IconButton.styleFrom(
-                              foregroundColor: Theme.of(context).colorScheme.error,
+                              foregroundColor: AppSettings.danger,
                             ),
                             icon: const Icon(IconsaxPlusBold.trash),
                           )
@@ -204,10 +202,7 @@ class AccessSchedulesEditor extends StatelessWidget {
           else
             Text(
               context.localized.empty,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(125)),
+              style: AppSettings.hint.copyWith(color: AppSettings.softer),
             )
         ],
       ),
@@ -231,7 +226,7 @@ class TagsEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      constraints: const BoxConstraints(minHeight: 50, maxHeight: 250),
+      constraints: const BoxConstraints(minHeight: 50, maxHeight: double.infinity),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -243,18 +238,18 @@ class TagsEditor extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: AppSettings.label,
                 ),
               ),
-              IconButton.filledTonal(
+              IconButton(
                 onPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (context) {
+                  showKinosWindow(context,builder: (context) {
                       TextEditingController tagController = TextEditingController();
-                      return GlassAlertDialog(
-                        title: Text(context.localized.addTag),
-                        content: SizedBox(
+                      return KinosWindow(
+                        title: context.localized.addTag,
+      width: AppPanel.width,
+      scrolls: true,
+                        child: SizedBox(
                           height: 75,
                           child: OutlinedTextField(
                             controller: tagController,
@@ -266,7 +261,7 @@ class TagsEditor extends StatelessWidget {
                           ),
                         ),
                         actions: [
-                          TextButton(
+                          OutlinedButton(
                             onPressed: () => Navigator.of(context).pop(),
                             child: Text(context.localized.cancel),
                           ),
@@ -304,10 +299,7 @@ class TagsEditor extends StatelessWidget {
           else
             Text(
               context.localized.empty,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(125)),
+              style: AppSettings.hint.copyWith(color: AppSettings.softer),
             )
         ],
       ),

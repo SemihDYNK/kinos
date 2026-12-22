@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:kinos/screens/settings/rows/setting_row.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
-import 'package:kinos/util/focus_provider.dart';
 import 'package:kinos/util/localization_helper.dart';
 
 class ListingProviderCard extends StatelessWidget {
@@ -17,26 +17,13 @@ class ListingProviderCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return FocusButton(
-      onTap: onEdit,
-      onLongPress: onDelete,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          color: Theme.of(context).colorScheme.surfaceContainer,
-        ),
-        child: ListTile(
-          title: Text(provider.type ?? 'XMLTV'),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (provider.path != null) Text('${context.localized.path}: ${provider.path}'),
-              if (provider.username != null) Text('${context.localized.username}: ${provider.username}'),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SettingRow(
+        label: provider.type ?? 'XMLTV',
+        hint: [provider.path, provider.username].whereType<String>().where((part) => part.isNotEmpty).join(' · '),
+        onTap: onEdit,
+        menu: [
+          SettingOption('Modifier', onEdit),
+          SettingOption(context.localized.delete, onDelete),
+        ],
+      );
 }

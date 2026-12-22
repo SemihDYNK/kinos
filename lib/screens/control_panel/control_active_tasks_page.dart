@@ -3,23 +3,23 @@ import 'package:flutter/material.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:iconsax_plus/iconsax_plus.dart';
 
+import 'package:kinos/screens/control_panel/widgets/control_panel_info_item.dart';
+import 'package:kinos/screens/settings/rows/setting_row.dart';
+import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/providers/control_panel/control_active_tasks_provider.dart';
 import 'package:kinos/screens/control_panel/widgets/control_panel_card.dart';
 import 'package:kinos/screens/settings/settings_scaffold.dart';
-import 'package:kinos/screens/shared/adaptive_dialog.dart';
 import 'package:kinos/screens/shared/outlined_text_field.dart';
-import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/duration_extensions.dart';
 import 'package:kinos/util/extensions/day_of_week_extensions.dart';
 import 'package:kinos/util/extensions/task_trigger_type_extensions.dart';
-import 'package:kinos/util/focus_provider.dart';
 import 'package:kinos/util/humanize_duration.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/string_extensions.dart';
-import 'package:kinos/widgets/shared/ensure_visible.dart';
 import 'package:kinos/widgets/shared/enum_selection.dart';
 import 'package:kinos/widgets/shared/item_actions.dart';
 
@@ -30,10 +30,8 @@ class ControlActiveTasksPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final activeTasks = ref.watch(controlActiveTasksProvider);
-    final provider = ref.read(controlActiveTasksProvider.notifier);
     final groupedTasks = activeTasks.groupListsBy((task) => task.category ?? "Uncategorized");
 
-    final dPadMode = AdaptiveLayout.inputDeviceOf(context) == InputDevice.dPad;
 
     return SettingsScaffold(
       label: context.localized.plannedTasks,
@@ -41,112 +39,44 @@ class ControlActiveTasksPage extends ConsumerWidget {
       items: [
         ...groupedTasks.entries.sorted((a, b) => a.key.compareTo(b.key)).map(
               (entry) => ControlPanelCard(
+                flush: true,
                 title: entry.key,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 4,
                   children: entry.value.sorted((a, b) => a.name?.compareTo(b.name ?? "") ?? 0).map(
                     (e) {
-                      final timerIcon = e.triggers?.isNotEmpty == true
-                          ? IconsaxPlusLinear.timer_start
-                          : IconsaxPlusLinear.timer_pause;
-                      return FocusButton(
-                        onTap: dPadMode
-                            ? () {
-                                showDialogAdaptive(
-                                  context: context,
-                                  builder: (context) => _TimerSettings(taskId: e.id ?? ""),
-                                );
-                              }
-                            : null,
-                        onFocusChanged: (value) {
-                          if (value) {
-                            context.ensureVisible();
-                          }
-                        },
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 50),
-                          child: Row(
-                            spacing: 12,
-                            children: [
-                              if (!dPadMode)
-                                IconButton.filledTonal(
-                                  onPressed: () {
-                                    showDialogAdaptive(
-                                      context: context,
-                                      builder: (context) => _TimerSettings(taskId: e.id ?? ""),
-                                    );
-                                  },
-                                  icon: Icon(timerIcon),
-                                )
-                              else
-                                Icon(timerIcon),
-                              Flexible(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      e.name ?? "",
-                                      style: Theme.of(context).textTheme.titleMedium,
-                                    ),
-                                    Row(
-                                      spacing: 12,
-                                      children: [
-                                        if (e.state == TaskState.running) ...[
-                                          Flexible(
-                                            child: LinearProgressIndicator(
-                                              value: (e.currentProgressPercentage != null)
-                                                  ? (e.currentProgressPercentage! / 100)
-                                                  : null,
-                                              minHeight: 8,
-                                              borderRadius: BorderRadius.circular(16),
-                                              backgroundColor: Theme.of(context).colorScheme.primary,
-                                              color: Theme.of(context).colorScheme.primaryContainer,
-                                            ),
-                                          ),
-                                          Text("${e.currentProgressPercentage?.toStringAsFixed(2) ?? "0"}%"),
-                                        ],
-                                      ],
-                                    ),
-                                    if (e.lastExecutionResult != null)
-                                      Builder(builder: (context) {
-                                        final lastStartTime = e.lastExecutionResult?.startTimeUtc ?? DateTime.now();
-                                        final lastEndTime = e.lastExecutionResult?.endTimeUtc ?? DateTime.now();
-                                        final duration = lastEndTime.difference(lastStartTime);
-                                        return Text(
-                                          context.localized.lastRunTaking(
-                                              lastStartTime.timeAgo(context) ?? "",
-                                              duration.inMinutes < 1
-                                                  ? context.localized.lessThenAMinute.toLowerCase()
-                                                  : duration.humanize ?? ""),
-                                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurfaceVariant
-                                                    .withValues(alpha: 0.65),
-                                              ),
-                                        );
-                                      }),
-                                  ],
-                                ),
-                              ),
-                              if (!dPadMode)
-                                ExcludeFocusTraversal(
-                                  child: switch (e.state) {
-                                    TaskState.running => IconButton(
-                                        icon: const Icon(Icons.stop_rounded),
-                                        onPressed: () => provider.stopTask(taskId: e.id!),
-                                      ),
-                                    TaskState.idle => IconButton(
-                                        icon: const Icon(Icons.play_arrow_rounded),
-                                        onPressed: () => provider.startTask(taskId: e.id!),
-                                      ),
-                                    _ => const SizedBox.shrink()
-                                  },
-                                )
-                            ],
+                      final running = e.state == TaskState.running;
+                      final last = e.lastExecutionResult;
+                      final start = last?.startTimeUtc ?? DateTime.now();
+                      final took = (last?.endTimeUtc ?? DateTime.now()).difference(start);
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SettingRow(
+                            label: e.name ?? "",
+                            hint: last == null
+                                ? null
+                                : context.localized.lastRunTaking(
+                                    start.timeAgo(context) ?? "",
+                                    took.inMinutes < 1
+                                        ? context.localized.lessThenAMinute.toLowerCase()
+                                        : took.humanize ?? ""),
+                            value: running ? "${e.currentProgressPercentage?.toStringAsFixed(0) ?? "0"} %" : null,
+                            onTap: () => showKinosWindow<void>(
+                              context,
+                              builder: (context) => _TimerSettings(taskId: e.id ?? ""),
+                            ),
                           ),
-                        ),
+                          if (running)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                              child: ControlMeter(
+                                  value: e.currentProgressPercentage == null
+                                      ? null
+                                      : e.currentProgressPercentage! / 100),
+                            ),
+                        ],
                       );
                     },
                   ).toList(),
@@ -168,77 +98,54 @@ class _TimerSettings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final task = ref.watch(controlActiveTasksProvider).firstWhere((element) => element.id == taskId);
     final triggers = task.triggers ?? [];
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 400),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 8,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(task.name ?? "", style: Theme.of(context).textTheme.titleLarge),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.of(context).pop(),
-                )
-              ],
-            ),
-            const Divider(),
-            Text(task.description ?? "", style: Theme.of(context).textTheme.bodyMedium),
-            FilledButton.icon(
-              autofocus: AdaptiveLayout.inputDeviceOf(context) == InputDevice.dPad,
-              onPressed: () {
-                showDialogAdaptive(
-                  context: context,
-                  builder: (context) => _NewTaskTrigger(onCreate: (trigger) {
-                    final newTriggers = [...triggers, trigger];
-                    ref.read(controlActiveTasksProvider.notifier).updateTaskTriggers(
-                          taskId: task.id ?? "",
-                          triggers: newTriggers,
-                        );
-                    Navigator.of(context).pop();
-                  }),
-                );
-              },
-              icon: const Icon(IconsaxPlusBold.add),
-              label: Text(context.localized.newTrigger),
-            ),
-            if (triggers.isNotEmpty) ...[
-              ...triggers.map(
-                (e) => _TaskTriggerItem(
-                  trigger: e,
-                  onDelete: () async {
-                    final newTriggers = triggers.where((element) => element != e).toList();
-                    await ref.read(controlActiveTasksProvider.notifier).updateTaskTriggers(
-                          taskId: task.id ?? "",
-                          triggers: newTriggers,
-                        );
-                  },
-                ),
-              ),
-            ],
-            const Divider(),
-            FilledButton.tonal(
-              onPressed: () {
-                switch (task.state) {
-                  case TaskState.running:
-                    ref.read(controlActiveTasksProvider.notifier).stopTask(taskId: task.id!);
-                    break;
-                  case TaskState.idle:
-                    ref.read(controlActiveTasksProvider.notifier).startTask(taskId: task.id!);
-                    break;
-                  default:
-                    break;
-                }
-              },
-              child: Text(task.state == TaskState.running ? context.localized.stop : context.localized.start),
-            )
-          ],
+    final notifier = ref.read(controlActiveTasksProvider.notifier);
+    final running = task.state == TaskState.running;
+    return KinosWindow(
+      title: task.name ?? "",
+      kind: task.description,
+      width: AppPanel.width,
+      scrolls: true,
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.localized.close),
         ),
+        FilledButton(
+          onPressed: switch (task.state) {
+            TaskState.running => () => notifier.stopTask(taskId: taskId),
+            TaskState.idle => () => notifier.startTask(taskId: taskId),
+            _ => null,
+          },
+          child: Text(running ? context.localized.stop : context.localized.start),
+        ),
+      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final trigger in triggers)
+            _TaskTriggerItem(
+              trigger: trigger,
+              onDelete: () => notifier.updateTaskTriggers(
+                taskId: taskId,
+                triggers: triggers.where((element) => element != trigger).toList(),
+              ),
+            ),
+          SettingRow(
+            label: context.localized.newTrigger,
+            trailing: const Icon(Icons.add_rounded),
+            onTap: () => showKinosWindow<void>(
+              context,
+              builder: (context) => _NewTaskTrigger(onCreate: (trigger) {
+                notifier.updateTaskTriggers(
+                  taskId: taskId,
+                  triggers: [...triggers, trigger],
+                );
+                Navigator.of(context).pop();
+              }),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -279,25 +186,31 @@ class _NewTaskTriggerState extends State<_NewTaskTrigger> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 450, maxHeight: 800),
-      padding: const EdgeInsets.all(16),
+return KinosWindow(
+      title: context.localized.newTaskTrigger,
+      width: AppPanel.width,
+      scrolls: true,
+      actions: [OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.localized.cancel)), FilledButton(
+            onPressed: () {
+              final trigger = TaskTriggerInfo(
+                type: _selectedType,
+                dayOfWeek: _selectedType == TaskTriggerInfoType.weeklytrigger ? _selectedDay : null,
+                timeOfDayTicks: _selectedType != TaskTriggerInfoType.intervaltrigger
+                    ? (_selectedTime.hour * 60 + _selectedTime.minute) * 600000000
+                    : null,
+                maxRuntimeTicks: timeLimitInHours != null ? Duration(hours: timeLimitInHours!).toRuntimeTicks : null,
+                intervalTicks:
+                    _selectedType == TaskTriggerInfoType.intervaltrigger ? _selectedInterval.toRuntimeTicks : null,
+              );
+              widget.onCreate(trigger);
+            },
+            child: Text(context.localized.create),
+          )],
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(context.localized.newTaskTrigger, style: Theme.of(context).textTheme.titleLarge),
-              IconButton(
-                icon: const Icon(Icons.close_rounded),
-                onPressed: () => Navigator.of(context).pop(),
-              )
-            ],
-          ),
-          const Divider(),
           EnumSelection(
             label: Text(context.localized.taskTriggerTypeName),
             current: _selectedType.label(context),
@@ -376,23 +289,7 @@ class _NewTaskTriggerState extends State<_NewTaskTrigger> {
               });
             },
           ),
-          FilledButton(
-            onPressed: () {
-              final trigger = TaskTriggerInfo(
-                type: _selectedType,
-                dayOfWeek: _selectedType == TaskTriggerInfoType.weeklytrigger ? _selectedDay : null,
-                timeOfDayTicks: _selectedType != TaskTriggerInfoType.intervaltrigger
-                    ? (_selectedTime.hour * 60 + _selectedTime.minute) * 600000000
-                    : null,
-                maxRuntimeTicks: timeLimitInHours != null ? Duration(hours: timeLimitInHours!).toRuntimeTicks : null,
-                intervalTicks:
-                    _selectedType == TaskTriggerInfoType.intervaltrigger ? _selectedInterval.toRuntimeTicks : null,
-              );
-              widget.onCreate(trigger);
-            },
-            child: Text(context.localized.create),
-          )
-        ],
+],
       ),
     );
   }
@@ -425,44 +322,18 @@ class _TaskTriggerItem extends StatelessWidget {
       TaskTriggerInfoType.startuptrigger => context.localized.taskTriggerTypeStartup,
       _ => context.localized.unknown
     };
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface.withAlpha(128),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              if (trigger.maxRuntimeTicks != null && trigger.maxRuntimeTicks! > 0)
-                Text(
-                  context.localized.taskTriggerTimeLimitSub(
-                      trigger.maxRuntimeTicks?.fromRuntimeTicks.toLogicalDuration(context) ?? ""),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
-                      ),
-                ),
-            ],
-          ),
-          IconButton.filled(
-            onPressed: onDelete,
-            style: IconButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.errorContainer,
-              foregroundColor: Theme.of(context).colorScheme.onErrorContainer,
-            ),
-            icon: const Icon(
-              IconsaxPlusBold.trash,
-            ),
-          )
-        ],
-      ),
+    final limit = trigger.maxRuntimeTicks ?? 0;
+    return SettingRow(
+      label: label,
+      hint: limit > 0
+          ? context.localized.taskTriggerTimeLimitSub(limit.fromRuntimeTicks.toLogicalDuration(context))
+          : null,
+      trailing: const Icon(Icons.close_rounded),
+      onTap: () async {
+        final yes = await confirmInPanel(context,
+            title: context.localized.delete, body: label, accept: context.localized.delete, danger: true);
+        if (yes) onDelete();
+      },
     );
   }
 }

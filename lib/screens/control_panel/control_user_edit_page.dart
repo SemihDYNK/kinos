@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:iconsax_plus/iconsax_plus.dart';
 
+import 'package:kinos/widgets/shared/glass_tabs.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/providers/control_panel/control_users_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/control_panel/control_user_edit/control_user_edit_access.dart';
@@ -79,6 +80,11 @@ class _ControlUserEditPageState extends ConsumerState<ControlUserEditPage> {
             : [
                 Row(
                   children: [
+                    IconButton(
+                      tooltip: context.localized.users,
+                      onPressed: () => context.tabsRouter.navigate(const ControlUsersRoute()),
+                      icon: const Icon(Icons.chevron_left_rounded),
+                    ),
                     SizedBox.square(
                       dimension: 42,
                       child: UserIcon(user: currentUser),
@@ -90,43 +96,33 @@ class _ControlUserEditPageState extends ConsumerState<ControlUserEditPage> {
                         children: [
                           Text(
                             currentUser.name,
-                            style: Theme.of(context).textTheme.titleMedium,
+                            style: AppSettings.section,
                           ),
                         ],
                       ),
                     ),
-                    IconButton(
-                      onPressed: () => context.tabsRouter.navigate(const ControlUsersRoute()),
-                      icon: const Icon(IconsaxPlusBold.close_square),
-                    )
                   ],
                 ),
-                const Divider(),
-                SegmentedButton(
-                    segments: EditOptions.values
-                        .map(
-                          (e) => ButtonSegment<EditOptions>(
-                            value: e,
-                            label: Text(
-                              switch (e) {
-                                EditOptions.general => context.localized.general,
-                                EditOptions.access => context.localized.access,
-                                EditOptions.parentalControl => context.localized.parentalControl,
-                                EditOptions.password => context.localized.password,
-                              },
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    selected: {selectedOption},
-                    showSelectedIcon: false,
-                    multiSelectionEnabled: false,
-                    onSelectionChanged: (value) {
-                      setState(() {
-                        selectedOption = value.first;
-                      });
-                    }),
-                const Divider(),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: GlassTabs(activeIndex: selectedOption.index, children: [
+                      for (final option in EditOptions.values)
+                        GlassTab(
+                          compact: true,
+                          label: switch (option) {
+                            EditOptions.general => context.localized.general,
+                            EditOptions.access => context.localized.access,
+                            EditOptions.parentalControl => context.localized.parentalControl,
+                            EditOptions.password => context.localized.password,
+                          },
+                          active: option == selectedOption,
+                          onTap: () => setState(() => selectedOption = option),
+                        ),
+                    ]),
+                  ),
+                ),
                 switch (selectedOption) {
                   EditOptions.general => UserGeneralTab(
                       nameController: nameController,

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/screens/shared/animated_fade_size.dart';
 import 'package:kinos/theme.dart';
@@ -148,6 +149,8 @@ class _OutlinedTextFieldState extends ConsumerState<OutlinedTextField> {
   Widget build(BuildContext context) {
     // Dans une fenêtre : libellé au-dessus, champ en gélule.
     final inWindow = KinosWindow.holds(context);
+    // Sur une page noire aussi, le champ est en gélule.
+    final pill = inWindow || PlainGround.of(context);
     final isPasswordField =
         widget.keyboardType == TextInputType.visiblePassword;
     final useCustomKeyboard =
@@ -231,24 +234,28 @@ class _OutlinedTextFieldState extends ConsumerState<OutlinedTextField> {
           decoration: BoxDecoration(
             color: widget.decoration == null
                 ? widget.fillColor ??
-                    (inWindow && widget.errorText == null
+                    (pill && widget.errorText == null
                         ? AppWindow.fill
                         : getColor())
                 : null,
-            borderRadius: inWindow
+            borderRadius: pill
                 ? AppWindow.fieldRadius
                 : KinosTheme.smallShape.borderRadius,
             border: BoxBorder.all(
               width: 2,
               color: hasFocus || keyboardFocus
-                  ? inWindow
+                  ? pill
                       ? AppColors.focus
                       : Theme.of(context).colorScheme.primaryFixed
                   : Colors.transparent,
             ),
           ),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: inWindow ? 0 : 8),
+            padding: EdgeInsets.symmetric(horizontal: inWindow
+                    ? 0
+                    : pill
+                        ? AppSpacing.md
+                        : 8),
             child: IgnorePointer(
               ignoring: widget.enabled == false,
               child: Semantics(

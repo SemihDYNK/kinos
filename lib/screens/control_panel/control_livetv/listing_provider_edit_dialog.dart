@@ -1,4 +1,6 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/screens/settings/rows/setting_row.dart';
+import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:flutter/material.dart';
 
 import 'package:iconsax_plus/iconsax_plus.dart';
@@ -102,10 +104,11 @@ class _ListingProviderEditDialogState extends State<ListingProviderEditDialog> {
   Widget build(BuildContext context) {
     final availableTuners = widget.availableTuners ?? [];
 
-    return GlassAlertDialog(
-      title: Text(widget.provider == null ? context.localized.addEpgProvider : context.localized.editEpgProvider),
-      content: SingleChildScrollView(
-        child: Column(
+    return KinosWindow(
+      title: widget.provider == null ? context.localized.addEpgProvider : context.localized.editEpgProvider,
+      width: AppPanel.width,
+      scrolls: true,
+      child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 8,
@@ -115,7 +118,7 @@ class _ListingProviderEditDialogState extends State<ListingProviderEditDialog> {
                 Expanded(
                   child: Text(
                     context.localized.type(1),
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: AppSettings.label,
                   ),
                 ),
                 EnumBox(
@@ -159,7 +162,6 @@ class _ListingProviderEditDialogState extends State<ListingProviderEditDialog> {
                 label: context.localized.moviePrefix,
                 subLabel: context.localized.moviePrefixSubLabel,
               ),
-              const Divider(),
               _TagInput(
                 label: context.localized.movieCategories,
                 subLabel: context.localized.movieCategoriesSubLabel,
@@ -192,23 +194,17 @@ class _ListingProviderEditDialogState extends State<ListingProviderEditDialog> {
                 onAdd: () => _addTag(_kidsCategories, _kidsCategoryController),
                 onRemove: (tag) => _removeTag(_kidsCategories, tag),
               ),
-              SwitchListTile(
-                value: _enableAllTuners,
-                onChanged: (enable) => setState(() => _enableAllTuners = enable),
-                title: Text(context.localized.enableAllTuners),
-              ),
+              Builder(builder: (context) { final on = _enableAllTuners; return KinosCheckRow(label: context.localized.enableAllTuners, value: on, mark: SettingSwitch(on: on), onTap: () => ((enable) => setState(() => _enableAllTuners = enable))(!on)); }),
               if (!_enableAllTuners) ...[
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(context.localized.enabledTuners, style: Theme.of(context).textTheme.titleSmall),
+                    Text(context.localized.enabledTuners, style: AppSettings.label),
                     const SizedBox(height: 8),
                     ...availableTuners.map((tuner) {
                       final id = tuner.id ?? tuner.url ?? tuner.friendlyName ?? '';
                       final enabled = _enabledTuners.contains(id);
-                      return SwitchListTile(
-                        value: enabled,
-                        onChanged: (value) {
+                      return Builder(builder: (context) { final on = enabled; return KinosCheckRow(label: tuner.friendlyName ?? tuner.url ?? id, detail: tuner.url, value: on, mark: SettingSwitch(on: on), onTap: () => ((value) {
                           setState(() {
                             if (value) {
                               if (!_enabledTuners.contains(id)) _enabledTuners.add(id);
@@ -216,10 +212,7 @@ class _ListingProviderEditDialogState extends State<ListingProviderEditDialog> {
                               _enabledTuners.remove(id);
                             }
                           });
-                        },
-                        title: Text(tuner.friendlyName ?? tuner.url ?? id),
-                        subtitle: tuner.url != null ? Text(tuner.url!) : null,
-                      );
+                        })(!on)); });
                     }),
                     Wrap(
                       spacing: 8,
@@ -234,13 +227,12 @@ class _ListingProviderEditDialogState extends State<ListingProviderEditDialog> {
             ],
           ],
         ),
-      ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(context.localized.cancel),
         ),
-        TextButton(
+        FilledButton(
           onPressed: () {
             final provider = ListingsProviderInfo(
               id: widget.provider?.id,
@@ -298,7 +290,7 @@ class _TagInput extends StatelessWidget {
         if (items.isEmpty)
           Text(
             context.localized.noCategories,
-            style: Theme.of(context).textTheme.bodyMedium,
+            style: AppWindow.secondary,
           )
         else
           Wrap(
@@ -310,7 +302,7 @@ class _TagInput extends StatelessWidget {
                     borderRadius: BorderRadius.circular(32),
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primaryContainer.withAlpha(175),
+                        color: AppWindow.fill,
                         borderRadius: BorderRadius.circular(32),
                       ),
                       child: Padding(
@@ -334,7 +326,6 @@ class _TagInput extends StatelessWidget {
                 )
                 .toList(),
           ),
-        const Divider(),
       ],
     );
   }

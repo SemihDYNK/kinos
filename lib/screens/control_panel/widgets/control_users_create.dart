@@ -1,4 +1,6 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/screens/settings/rows/setting_row.dart';
+import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,15 +9,11 @@ import 'package:kinos/models/view_model.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/views_provider.dart';
 import 'package:kinos/screens/shared/outlined_text_field.dart';
-import 'package:kinos/util/list_padding.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/widgets/shared/filled_button_await.dart';
 
 Future<void> openUserCreateDialog(BuildContext context) {
-  return showAdaptiveDialog(
-    context: context,
-    barrierDismissible: true,
-    builder: (context) => const ControlUserCreate(),
+  return showKinosWindow(context,builder: (context) => const ControlUserCreate(),
   );
 }
 
@@ -44,23 +42,34 @@ class _ControlUserCreateState extends ConsumerState<ControlUserCreate> {
   @override
   Widget build(BuildContext context) {
     final viewModels = ref.watch(viewsProvider.select((value) => value.views));
-    return GlassDialog(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          alignment: Alignment.topCenter,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(context.localized.createNewUser, style: Theme.of(context).textTheme.headlineSmall),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    AutofillGroup(
+    return KinosWindow(
+      title: context.localized.createNewUser,
+      width: AppPanel.width,
+      scrolls: true,
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.localized.cancel),
+        ),
+        FilledButtonAwait(
+                onPressed: () async {
+                  await ref.read(userProvider.notifier).createNewUser(
+                        nameController.text,
+                        password.text,
+                        enableAllFolders: enableAllLibraries,
+                        enabledFolders: enableAllLibraries ? [] : selectedLibraries.map((e) => e.id).toList(),
+                      );
+                  if (context.mounted) Navigator.of(context).pop();
+                },
+                child: Text(context.localized.createUser),
+              ),
+      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.xs,
+        children: [
+          AutofillGroup(
                       child: Column(
                         spacing: 8,
                         children: [
@@ -82,29 +91,16 @@ class _ControlUserCreateState extends ConsumerState<ControlUserCreate> {
                         ],
                       ),
                     ),
-                    const Divider(),
-                    //Enable access to all libraries toggle
-                    SwitchListTile(
-                      title: Text(context.localized.enableAccessAllLibraries),
-                      value: enableAllLibraries,
-                      onChanged: (value) {
+          const SizedBox(height: AppSpacing.xs),
+          Builder(builder: (context) { final on = enableAllLibraries; return KinosCheckRow(label: context.localized.enableAccessAllLibraries, value: on, mark: SettingSwitch(on: on), onTap: () => ((value) {
                         setState(() {
                           enableAllLibraries = value;
                         });
-                      },
-                    ),
-
-                    if (enableAllLibraries == false) ...[
-                      const Divider(),
-                      Padding(
-                        padding: const EdgeInsets.all(8.0),
-                        child: Text(context.localized.assignLibraries, style: Theme.of(context).textTheme.titleMedium),
-                      ),
-                      ...viewModels.map(
-                        (library) => SwitchListTile(
-                          title: Text(library.name),
-                          value: selectedLibraries.any((element) => element.id == library.id),
-                          onChanged: (value) {
+                      })(!on)); }),
+          if (!enableAllLibraries) ...[
+            WindowLabel(context.localized.assignLibraries),
+            ...viewModels.map(
+                        (library) => Builder(builder: (context) { final on = selectedLibraries.any((element) => element.id == library.id); return KinosCheckRow(label: library.name, value: on, mark: SettingSwitch(on: on), onTap: () => ((value) {
                             setState(() {
                               if (value == true) {
                                 selectedLibraries.add(library);
@@ -112,28 +108,10 @@ class _ControlUserCreateState extends ConsumerState<ControlUserCreate> {
                                 selectedLibraries.removeWhere((element) => element.id == library.id);
                               }
                             });
-                          },
-                        ),
+                          })(!on)); }),
                       ),
-                    ],
-                  ].addInBetween(const SizedBox(height: 12)),
-                ),
-              ),
-              FilledButtonAwait(
-                onPressed: () async {
-                  await ref.read(userProvider.notifier).createNewUser(
-                        nameController.text,
-                        password.text,
-                        enableAllFolders: enableAllLibraries,
-                        enabledFolders: enableAllLibraries ? [] : selectedLibraries.map((e) => e.id).toList(),
-                      );
-                  Navigator.of(context).pop();
-                },
-                child: Text(context.localized.createUser),
-              ),
-            ],
-          ),
-        ),
+          ],
+        ],
       ),
     );
   }

@@ -14,11 +14,11 @@ class SettingsLabelDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(
-          left: AppSpacing.xxs,
-          right: AppSpacing.xxs,
+          left: AppSpacing.md,
+          right: AppSpacing.md,
           top: AppSpacing.md,
           bottom: AppSpacing.xs),
-      child: Text(label, style: AppTypography.sectionTitleSmall),
+      child: Text(label, style: AppSettings.section),
     );
   }
 }

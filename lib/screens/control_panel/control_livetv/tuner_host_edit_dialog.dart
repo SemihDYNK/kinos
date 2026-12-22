@@ -1,4 +1,6 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/screens/settings/rows/setting_row.dart';
+import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,10 +19,7 @@ class TunerHostEditDialog extends ConsumerWidget {
   const TunerHostEditDialog({super.key, this.tunerHost});
 
   Future<void> _discoverDevices(BuildContext context, WidgetRef ref) async {
-    final selected = await showDialog<TunerHostInfo>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => DeviceDiscoveryDialog(
+    final selected = await showKinosWindow<TunerHostInfo>(context,builder: (context) => DeviceDiscoveryDialog(
         onDiscover: () => ref.read(controlTunerEditProvider(tunerHost).notifier).discoverDevices(),
       ),
     );
@@ -35,10 +34,11 @@ class TunerHostEditDialog extends ConsumerWidget {
     final state = ref.watch(controlTunerEditProvider(tunerHost));
     final notifier = ref.read(controlTunerEditProvider(tunerHost).notifier);
 
-    return GlassAlertDialog(
-      title: Text(tunerHost == null ? context.localized.addTunerDevice : context.localized.editTunerDevice),
-      content: SingleChildScrollView(
-        child: Column(
+    return KinosWindow(
+      title: tunerHost == null ? context.localized.addTunerDevice : context.localized.editTunerDevice,
+      width: AppPanel.width,
+      scrolls: true,
+      child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -55,7 +55,7 @@ class TunerHostEditDialog extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     context.localized.type(1),
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: AppSettings.label,
                   ),
                 ),
                 EnumBox(
@@ -85,13 +85,12 @@ class TunerHostEditDialog extends ConsumerWidget {
             if (state.selectedType == TunerType.hdhomerun) ..._buildHdhomerunFields(context, state, notifier),
           ],
         ),
-      ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(context.localized.cancel),
         ),
-        TextButton(
+        FilledButton(
           onPressed: () {
             final tunerHost = notifier.buildTunerHostInfo();
             Navigator.of(context).pop(tunerHost);
@@ -135,31 +134,11 @@ class TunerHostEditDialog extends ConsumerWidget {
         onChanged: notifier.updateFallbackBitrate,
       ),
       const SizedBox(height: 8),
-      SwitchListTile(
-        title: Text(context.localized.allowFmp4Container),
-        value: state.allowFmp4Container,
-        onChanged: notifier.updateAllowFmp4Container,
-      ),
-      SwitchListTile(
-        title: Text(context.localized.allowStreamSharing),
-        value: state.allowStreamSharing,
-        onChanged: notifier.updateAllowStreamSharing,
-      ),
-      SwitchListTile(
-        title: Text(context.localized.enableStreamLooping),
-        value: state.enableStreamLooping,
-        onChanged: notifier.updateEnableStreamLooping,
-      ),
-      SwitchListTile(
-        title: Text(context.localized.ignoreDts),
-        value: state.ignoreDts,
-        onChanged: notifier.updateIgnoreDts,
-      ),
-      SwitchListTile(
-        title: Text(context.localized.readAtNativeFramerate),
-        value: state.readAtNativeFramerate,
-        onChanged: notifier.updateReadAtNativeFramerate,
-      ),
+      Builder(builder: (context) { final on = state.allowFmp4Container; return KinosCheckRow(label: context.localized.allowFmp4Container, value: on, mark: SettingSwitch(on: on), onTap: () => notifier.updateAllowFmp4Container(!on)); }),
+      Builder(builder: (context) { final on = state.allowStreamSharing; return KinosCheckRow(label: context.localized.allowStreamSharing, value: on, mark: SettingSwitch(on: on), onTap: () => notifier.updateAllowStreamSharing(!on)); }),
+      Builder(builder: (context) { final on = state.enableStreamLooping; return KinosCheckRow(label: context.localized.enableStreamLooping, value: on, mark: SettingSwitch(on: on), onTap: () => notifier.updateEnableStreamLooping(!on)); }),
+      Builder(builder: (context) { final on = state.ignoreDts; return KinosCheckRow(label: context.localized.ignoreDts, value: on, mark: SettingSwitch(on: on), onTap: () => notifier.updateIgnoreDts(!on)); }),
+      Builder(builder: (context) { final on = state.readAtNativeFramerate; return KinosCheckRow(label: context.localized.readAtNativeFramerate, value: on, mark: SettingSwitch(on: on), onTap: () => notifier.updateReadAtNativeFramerate(!on)); }),
     ];
   }
 
@@ -189,16 +168,8 @@ class TunerHostEditDialog extends ConsumerWidget {
         onChanged: notifier.updateTunerCount,
       ),
       const SizedBox(height: 8),
-      SwitchListTile(
-        title: Text(context.localized.importFavoritesOnly),
-        value: state.importFavoritesOnly,
-        onChanged: notifier.updateImportFavoritesOnly,
-      ),
-      SwitchListTile(
-        title: Text(context.localized.allowHWTranscoding),
-        value: state.allowHWTranscoding,
-        onChanged: notifier.updateAllowHWTranscoding,
-      ),
+      Builder(builder: (context) { final on = state.importFavoritesOnly; return KinosCheckRow(label: context.localized.importFavoritesOnly, value: on, mark: SettingSwitch(on: on), onTap: () => notifier.updateImportFavoritesOnly(!on)); }),
+      Builder(builder: (context) { final on = state.allowHWTranscoding; return KinosCheckRow(label: context.localized.allowHWTranscoding, value: on, mark: SettingSwitch(on: on), onTap: () => notifier.updateAllowHWTranscoding(!on)); }),
     ];
   }
 }

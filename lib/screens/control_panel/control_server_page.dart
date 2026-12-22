@@ -47,6 +47,13 @@ class _ControlServerPageState extends ConsumerState<ControlServerPage> {
       onRefresh: () async => await provider.fetchSettings(),
       child: (context) => SettingsScaffold(
         label: context.localized.server,
+        bottomActions: [FilledButtonAwait(
+              onPressed: () async {
+                await provider.save();
+                await Future.delayed(const Duration(milliseconds: 250));
+              },
+              child: Text(context.localized.save),
+            )],
         items: [
           ...settingsListGroup(
             context,
@@ -96,16 +103,11 @@ class _ControlServerPageState extends ConsumerState<ControlServerPage> {
             context,
             SettingsLabelDivider(label: context.localized.quickConnectTitle),
             [
-              SettingsListTile(
+              SettingsListTileCheckbox(
                 label: Text(context.localized.quickConnectTitle),
-                onTap: () => provider.update(
-                  serverConfig.copyWith(quickConnectEnabled: !serverConfig.quickConnectEnabled),
-                ),
-                trailing: Switch(
-                  value: serverConfig.quickConnectEnabled,
-                  onChanged: (value) => provider.update(
-                    serverConfig.copyWith(quickConnectEnabled: value),
-                  ),
+                value: serverConfig.quickConnectEnabled,
+                onChanged: (value) => provider.update(
+                  serverConfig.copyWith(quickConnectEnabled: value ?? false),
                 ),
               ),
             ],
@@ -139,16 +141,6 @@ class _ControlServerPageState extends ConsumerState<ControlServerPage> {
               ),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: FilledButtonAwait(
-              onPressed: () async {
-                await provider.save();
-                await Future.delayed(const Duration(milliseconds: 250));
-              },
-              child: Text(context.localized.save),
-            ),
-          )
         ],
       ),
     );

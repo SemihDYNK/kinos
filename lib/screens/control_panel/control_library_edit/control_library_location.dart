@@ -1,8 +1,10 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/screens/settings/rows/setting_row.dart';
+import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/providers/directory_browser_provider.dart';
@@ -25,65 +27,34 @@ class ControlLibraryLocationEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locations = library.locations ?? [];
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  context.localized.folders,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-              ),
-              IconButton(
-                onPressed: () {
-                  showAdaptiveDialog(
-                    context: context,
-                    barrierDismissible: true,
-                    builder: (context) => DirectorySelectionDialog(
-                      onSelect: (path) {
-                        onAdd?.call(path);
-                      },
-                    ),
-                  );
-                },
-                icon: const Icon(IconsaxPlusBold.add_circle),
-              )
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final folder in locations)
+          SettingRow(
+            label: folder,
+            onTap: onRemove == null
+                ? null
+                : () async {
+                    final yes = await confirmInPanel(context,
+                        title: context.localized.delete,
+                        body: folder,
+                        accept: context.localized.delete,
+                        danger: true);
+                    if (yes) onRemove!(folder);
+                  },
+            trailing: onRemove == null ? null : const Icon(Icons.close_rounded),
           ),
-          ...locations.map(
-            (folder) => Container(
-              margin: const EdgeInsets.symmetric(vertical: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainer,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      folder,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ),
-                  IconButton.filled(
-                    icon: const Icon(IconsaxPlusLinear.trash),
-                    style: IconButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.errorContainer,
-                      foregroundColor: Theme.of(context).colorScheme.error,
-                    ),
-                    onPressed: onRemove != null ? () => onRemove!(folder) : null,
-                  )
-                ],
-              ),
-            ),
+        SettingRow(
+          label: context.localized.selectFolderToAdd,
+          trailing: const Icon(Icons.add_rounded),
+          onTap: () => showKinosWindow<void>(
+            context,
+            builder: (context) =>
+                DirectorySelectionDialog(onSelect: (path) => onAdd?.call(path)),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -106,127 +77,51 @@ class DirectorySelectionDialog extends ConsumerWidget {
     final isLoading = browserState.loading;
     final hasParentDirectory =
         parentFolder != null && parentFolder.isNotEmpty == true && paths.contains(parentFolder) == false;
-    return GlassDialog(
-      child: PullToRefresh(
-        onRefresh: () async => ref.read(directoryBrowserProvider.notifier).fetchFolders(startDirectory),
-        child: (context) => Padding(
-          padding: const EdgeInsets.all(12.0),
-          child: Stack(
-            children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          context.localized.selectFolderToAdd,
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
+    final browser = ref.read(directoryBrowserProvider.notifier);
+    return KinosWindow(
+      title: context.localized.selectFolderToAdd,
+      kind: currentPath,
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.localized.cancel),
+        ),
+        FilledButton(
+          onPressed: !isLoading && onSelect != null && currentPath != null
+              ? () {
+                  onSelect?.call(currentPath);
+                  Navigator.of(context).pop();
+                }
+              : null,
+          child: Text(context.localized.select),
+        ),
+      ],
+      child: SizedBox(
+        height: AppPanel.listHeight,
+        child: PullToRefresh(
+          onRefresh: () async => browser.fetchFolders(startDirectory),
+          child: (context) => isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                  padding: AppWindow.bodyPadding,
+                  children: [
+                    if (hasParentDirectory) ...[
+                      SettingRow(
+                        label: context.localized.systemRootFolder,
+                        trailing: const Icon(Icons.home_rounded),
+                        onTap: browser.moveToRoot,
                       ),
-                      if (isLoading)
-                        const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      else
-                        IconButton(
-                          onPressed: () {
-                            Navigator.of(context).pop();
-                          },
-                          icon: const Icon(Icons.close),
-                        )
+                      SettingRow(
+                        label: parentFolder,
+                        trailing: const Icon(Icons.arrow_upward_rounded),
+                        onTap: () => browser.fetchFolders(parentFolder),
+                      ),
                     ],
-                  ),
-                  if (currentPath != null)
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surfaceContainer,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      padding: const EdgeInsets.all(8),
-                      child: Text(
-                        context.localized.selectedPath(currentPath),
-                        style: Theme.of(context).textTheme.bodyLarge,
-                      ),
-                    ),
-                  const Divider(),
-                  if (hasParentDirectory) ...[
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Row(
-                        spacing: 8,
-                        children: [
-                          const Icon(IconsaxPlusLinear.arrow_left_1),
-                          Text(context.localized.systemRootFolder),
-                        ],
-                      ),
-                      onTap: isLoading ? null : () => ref.read(directoryBrowserProvider.notifier).moveToRoot(),
-                    ),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Row(
-                        spacing: 8,
-                        children: [
-                          const Icon(IconsaxPlusLinear.arrow_left_1),
-                          Text(parentFolder),
-                        ],
-                      ),
-                      onTap: isLoading
-                          ? null
-                          : () => ref.read(directoryBrowserProvider.notifier).fetchFolders(parentFolder),
-                    ),
-                    const Divider(),
+                    for (final path in paths)
+                      SettingRow(
+                          label: path, onTap: () => browser.fetchFolders(path)),
                   ],
-                  Flexible(
-                    child: ListView(
-                      padding: EdgeInsets.zero,
-                      shrinkWrap: true,
-                      children: [
-                        ...paths.map(
-                          (path) => ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Row(
-                              spacing: 8,
-                              children: [
-                                const Icon(IconsaxPlusLinear.arrow_right_3),
-                                Expanded(child: Text(path)),
-                              ],
-                            ),
-                            onTap: () => ref.read(directoryBrowserProvider.notifier).fetchFolders(path),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  FilledButton(
-                    onPressed: !isLoading && onSelect != null && currentPath != null
-                        ? () {
-                            onSelect?.call(currentPath);
-                            Navigator.of(context).pop();
-                          }
-                        : null,
-                    child: Text(context.localized.select),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-              ),
-              if (isLoading)
-                Positioned.fill(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerLowest.withAlpha(175),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Center(
-                      child: CircularProgressIndicator(),
-                    ),
-                  ),
                 ),
-            ],
-          ),
         ),
       ),
     );

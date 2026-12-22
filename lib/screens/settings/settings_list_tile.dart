@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinos/screens/settings/rows/setting_row.dart';
 import 'package:kinos/theme/app_theme.dart';
 
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
@@ -21,19 +22,20 @@ class SettingsListTileCheckbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SettingsListTile(
-      label: label,
-      subLabel: subLabel,
-      onTap: onChanged != null
-          ? () {
-              onChanged!(!value);
-            }
-          : null,
-      trailing: Switch(
-        value: value,
-        onChanged: onChanged,
-      ),
-    );
+    return Semantics(
+        toggled: value,
+        child: SettingsListTile(
+          label: label,
+          subLabel: subLabel,
+          onTap: onChanged != null
+              ? () {
+                  onChanged!(!value);
+                }
+              : null,
+          trailing: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: SettingSwitch(on: value)),
+        ));
   }
 }
 
@@ -110,7 +112,7 @@ class SettingsListTileEnum extends StatelessWidget {
   }
 }
 
-class SettingsListTile extends StatelessWidget {
+class SettingsListTile extends StatefulWidget {
   final Widget label;
   final Widget? subLabel;
   final Widget? trailing;
@@ -140,82 +142,88 @@ class SettingsListTile extends StatelessWidget {
   });
 
   @override
+  State<SettingsListTile> createState() => _SettingsListTileState();
+}
+
+class _SettingsListTileState extends State<SettingsListTile> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
-    final foreground = contentColor ?? AppColors.textPrimary;
-    final value = trailing ?? (valueAsTrailing ? subLabel : null);
-    final description = navigation || valueAsTrailing ? null : subLabel;
-    final leadingWidget = leading ?? (icon == null ? null : Icon(icon));
-    Widget body = LayoutBuilder(
-        builder: (context, constraints) => Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                    minHeight: (navigation
-                            ? AppPageLayout.toolbarHeight
-                            : AppPageLayout.rowHeight) -
-                        AppSpacing.md -
-                        (onTap == null ? 0 : FocusRing.boxInset(context))),
-                child: Row(children: [
-                  if (leadingWidget != null) ...[
-                    IconTheme(
-                        data: IconThemeData(color: foreground),
-                        child: leadingWidget),
-                    const SizedBox(width: AppSpacing.md),
-                  ],
-                  Expanded(
-                      child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                        DefaultTextStyle.merge(
-                            style: AppTypography.cardTitle
-                                .copyWith(color: foreground),
-                            child: label),
-                        if (description != null) ...[
-                          const SizedBox(height: AppSpacing.xxs),
-                          DefaultTextStyle.merge(
-                              style: AppTypography.meta.copyWith(
-                                  color:
-                                      contentColor ?? AppColors.textSecondary),
-                              child: description),
-                        ],
-                      ])),
-                  if (value != null) ...[
-                    const SizedBox(width: AppSpacing.md),
-                    ConstrainedBox(
-                        constraints: BoxConstraints(
-                            maxWidth: constraints.maxWidth * .45 <
-                                    AppManagementLayout.settingsValueWidth
-                                ? constraints.maxWidth * .45
-                                : AppManagementLayout.settingsValueWidth),
-                        child: DefaultTextStyle.merge(
-                            style: AppTypography.cardTitle
-                                .copyWith(color: foreground),
-                            child: value)),
-                  ],
-                  if (onTap != null && valueAsTrailing) ...[
-                    const SizedBox(width: AppSpacing.sm),
-                    const Icon(Icons.chevron_right,
-                        color: AppColors.textSecondary),
-                  ],
-                ]),
-              ),
-            ));
-    if (onTap != null) {
-      body = FocusRing(
-          onActivate: onTap,
-          autofocus: autoFocus,
-          borderRadius: AppRadii.controlBorder,
-          child: ExcludeFocus(child: body));
-    }
-    final tile = DecoratedBox(
+    final ink = widget.contentColor ?? AppColors.textPrimary;
+    final value =
+        widget.trailing ?? (widget.valueAsTrailing ? widget.subLabel : null);
+    final hint =
+        widget.navigation || widget.valueAsTrailing ? null : widget.subLabel;
+    final leading =
+        widget.leading ?? (widget.icon == null ? null : Icon(widget.icon));
+    final onTap = widget.onTap;
+    final row = LayoutBuilder(
+      builder: (context, constraints) => AnimatedContainer(
+        duration:
+            AppMotion.enabled(context) ? AppDurations.hover : Duration.zero,
+        constraints: const BoxConstraints(minHeight: AppSettings.rowHeight),
+        padding: AppSettings.rowPadding,
         decoration: BoxDecoration(
-          color: selected ? AppColors.surfaceHigh : Colors.transparent,
-          borderRadius: AppRadii.controlBorder,
-          border: selected ? Border.all(color: AppColors.borderStrong) : null,
+          borderRadius: AppSettings.rowRadius,
+          color: widget.selected
+              ? AppSettings.navActive
+              : _hovered && onTap != null
+                  ? AppSettings.rowHover
+                  : AppSettings.rowHover.withValues(alpha: 0),
         ),
-        child: body);
-    return tile;
+        child: Row(children: [
+          if (leading != null) ...[
+            IconTheme.merge(data: IconThemeData(color: ink), child: leading),
+            const SizedBox(width: AppSpacing.md),
+          ],
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DefaultTextStyle.merge(
+                    style: AppSettings.label.copyWith(color: ink),
+                    child: widget.label),
+                if (hint != null)
+                  DefaultTextStyle.merge(
+                      style: AppSettings.hint.copyWith(
+                          color: widget.contentColor ?? AppSettings.softer),
+                      child: hint),
+              ],
+            ),
+          ),
+          if (value != null) ...[
+            const SizedBox(width: AppSettings.rowGap),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                  maxWidth: (constraints.maxWidth * AppSettings.valueShare)
+                      .clamp(0, AppManagementLayout.settingsValueWidth)
+                      .toDouble()),
+              child: DefaultTextStyle.merge(
+                  style: AppSettings.label.copyWith(color: AppSettings.soft),
+                  child: value),
+            ),
+          ],
+          if (onTap != null && widget.valueAsTrailing) ...[
+            const SizedBox(width: AppSpacing.xxs),
+            Icon(Icons.chevron_right_rounded,
+                size: AppDetailLayout.popoverCheckSize,
+                color: AppSettings.soft),
+          ],
+        ]),
+      ),
+    );
+    if (onTap == null) return row;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: FocusRing(
+        onActivate: onTap,
+        autofocus: widget.autoFocus,
+        borderRadius: AppSettings.rowRadius,
+        child: ExcludeFocus(child: row),
+      ),
+    );
   }
 }

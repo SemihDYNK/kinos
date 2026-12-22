@@ -1,4 +1,5 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 import 'package:flutter/material.dart';
 
 import 'package:auto_route/auto_route.dart';
@@ -38,13 +39,14 @@ class ControlLiveTvPage extends ConsumerWidget {
         itemSpacing: 16,
         items: [
           ControlPanelCard(
+            flush: true,
             title: context.localized.tunerDevices,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (tunerHosts.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.all(16.0),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
                     child: Text(context.localized.noTunerDevicesConfigured),
                   )
                 else
@@ -56,8 +58,8 @@ class ControlLiveTvPage extends ConsumerWidget {
                     ),
                   ),
                 Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: ElevatedButton.icon(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+                  child: OutlinedButton.icon(
                     onPressed: () => _addTunerHost(context, ref),
                     icon: const Icon(IconsaxPlusLinear.add),
                     label: Text(context.localized.addTunerDevice),
@@ -67,13 +69,14 @@ class ControlLiveTvPage extends ConsumerWidget {
             ),
           ),
           ControlPanelCard(
+            flush: true,
             title: context.localized.epgGuideProviders,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (listingProviders.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.all(16.0),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
                     child: Text(context.localized.noEpgProvidersConfigured),
                   )
                 else
@@ -85,7 +88,7 @@ class ControlLiveTvPage extends ConsumerWidget {
                     ),
                   ),
                 const Padding(
-                  padding: EdgeInsets.all(16.0),
+                  padding: EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
                   child: RefreshGuideButton(),
                 ),
               ],
@@ -97,9 +100,7 @@ class ControlLiveTvPage extends ConsumerWidget {
   }
 
   Future<void> _addTunerHost(BuildContext context, WidgetRef ref) async {
-    final result = await showDialog<TunerHostInfo>(
-      context: context,
-      builder: (context) => const TunerHostEditDialog(),
+    final result = await showKinosWindow<TunerHostInfo>(context,builder: (context) => const TunerHostEditDialog(),
     );
 
     if (result != null && context.mounted) {
@@ -115,9 +116,7 @@ class ControlLiveTvPage extends ConsumerWidget {
   }
 
   Future<void> _editTunerHost(BuildContext context, WidgetRef ref, TunerHostInfo tunerHost) async {
-    final result = await showDialog<TunerHostInfo>(
-      context: context,
-      builder: (context) => TunerHostEditDialog(tunerHost: tunerHost),
+    final result = await showKinosWindow<TunerHostInfo>(context,builder: (context) => TunerHostEditDialog(tunerHost: tunerHost),
     );
 
     if (result != null && context.mounted) {
@@ -133,25 +132,9 @@ class ControlLiveTvPage extends ConsumerWidget {
   }
 
   Future<void> _deleteTunerHost(BuildContext context, WidgetRef ref, TunerHostInfo tunerHost) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => GlassAlertDialog(
-        title: Text(context.localized.deleteTunerHost),
-        content: Text(context.localized.deleteTunerHostConfirm(tunerHost.friendlyName ?? tunerHost.url ?? '')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(context.localized.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(context.localized.delete),
-          ),
-        ],
-      ),
-    );
+    final confirmed = await confirmInPanel(context, title: context.localized.deleteTunerHost, body: context.localized.deleteTunerHostConfirm(tunerHost.friendlyName ?? tunerHost.url ?? ''), accept: context.localized.delete, danger: true);
 
-    if (confirmed == true && tunerHost.id != null && context.mounted) {
+    if (confirmed && tunerHost.id != null && context.mounted) {
       final response = await KinosSnack.showResponse<dynamic>(
         ref.read(controlLiveTvProvider.notifier).deleteTunerHost(tunerHost.id!),
         successTitle: context.localized.tunerHostDeletedSuccessfully,
@@ -165,9 +148,7 @@ class ControlLiveTvPage extends ConsumerWidget {
 
   Future<void> _editListingProvider(
       BuildContext context, WidgetRef ref, ListingsProviderInfo provider, List<TunerHostInfo> tunerHosts) async {
-    final result = await showDialog<ListingsProviderInfo>(
-      context: context,
-      builder: (context) => ListingProviderEditDialog(provider: provider, availableTuners: tunerHosts),
+    final result = await showKinosWindow<ListingsProviderInfo>(context,builder: (context) => ListingProviderEditDialog(provider: provider, availableTuners: tunerHosts),
     );
 
     if (result != null && context.mounted) {
@@ -183,25 +164,9 @@ class ControlLiveTvPage extends ConsumerWidget {
   }
 
   Future<void> _deleteListingProvider(BuildContext context, WidgetRef ref, ListingsProviderInfo provider) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => GlassAlertDialog(
-        title: Text(context.localized.deleteEpgProvider),
-        content: Text(context.localized.deleteEpgProviderConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(context.localized.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(context.localized.delete),
-          ),
-        ],
-      ),
-    );
+    final confirmed = await confirmInPanel(context, title: context.localized.deleteEpgProvider, body: context.localized.deleteEpgProviderConfirm, accept: context.localized.delete, danger: true);
 
-    if (confirmed == true && provider.id != null && context.mounted) {
+    if (confirmed && provider.id != null && context.mounted) {
       final response = await KinosSnack.showResponse<dynamic>(
         ref.read(controlLiveTvProvider.notifier).deleteListingProvider(provider.id!),
         successTitle: context.localized.epgProviderDeletedSuccessfully,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kinos/screens/settings/rows/settings_navigation.dart';
 import 'package:kinos/providers/update_provider.dart';
 import 'package:kinos/screens/settings/rows/setting_row.dart';
 import 'package:kinos/screens/settings/rows/settings_body.dart';
@@ -109,9 +110,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         right: AppSpacing.lg,
                         top: top,
                         child: Row(children: [
-                          _Jump(
-                              current: current,
-                              onOpen: (page) => _open(tabs, page)),
+                          SettingsJump(title: current.title, pages: [
+                            for (final page
+                                in SettingsPage.visible(context, ref))
+                              PopoverOption(
+                                content: Text(page.title),
+                                selected: page == current,
+                                onSelect: () => _open(tabs, page),
+                              ),
+                          ]),
                           const SizedBox(width: AppSpacing.sm),
                           Expanded(
                             child: Align(
@@ -175,8 +182,8 @@ class _Navigation extends ConsumerWidget {
                           style: AppTypography.meta
                               .copyWith(color: AppSettings.softer)),
                 ),
-              _NavigationRow(
-                  page: page,
+              SettingsNavigationRow(
+                  title: page.title,
                   active: page == current,
                   onOpen: () => onOpen(page)),
             ],
@@ -185,101 +192,4 @@ class _Navigation extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _NavigationRow extends StatelessWidget {
-  const _NavigationRow(
-      {required this.page, required this.active, required this.onOpen});
-  final SettingsPage page;
-  final bool active;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        selected: active,
-        button: true,
-        child: FocusRing(
-          borderRadius: AppMaterial.pill,
-          autofocus: active,
-          onActivate: onOpen,
-          child: AnimatedContainer(
-            duration: AppMotion.enabled(context)
-                ? AppDurations.selection
-                : Duration.zero,
-            height: AppSettings.navigationRow,
-            alignment: AlignmentDirectional.centerStart,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            decoration: BoxDecoration(
-              borderRadius: AppMaterial.pill,
-              color: active
-                  ? AppSettings.navActive
-                  : AppSettings.navActive.withValues(alpha: 0),
-            ),
-            child: Text(
-              page.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: active
-                  ? AppSettings.label.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontVariations: const [FontVariation('wght', 600)])
-                  : AppSettings.label.copyWith(color: AppSettings.soft),
-            ),
-          ),
-        ),
-      );
-}
-
-/// Fenêtre étroite : la page ouverte, et les autres dans son menu.
-class _Jump extends ConsumerStatefulWidget {
-  const _Jump({required this.current, required this.onOpen});
-  final SettingsPage current;
-  final ValueChanged<SettingsPage> onOpen;
-
-  @override
-  ConsumerState<_Jump> createState() => _JumpState();
-}
-
-class _JumpState extends ConsumerState<_Jump> {
-  final _menu = AnchoredPopoverController();
-
-  @override
-  Widget build(BuildContext context) => AnchoredPopover(
-        controller: _menu,
-        preferredDirection: AxisDirection.down,
-        gap: AppSpacing.xxs,
-        constraints: const BoxConstraints(
-            minWidth: AppSettings.menuWidth,
-            maxWidth: AppSettings.menuWidth,
-            maxHeight: AppSettings.menuMaxHeight),
-        popoverBuilder: (context, close) => PopoverOptionList(
-          onSelected: close,
-          options: [
-            for (final page in SettingsPage.visible(context, ref))
-              PopoverOption(
-                content: Text(page.title),
-                selected: page == widget.current,
-                onSelect: () => widget.onOpen(page),
-              ),
-          ],
-        ),
-        child: FocusRing(
-          borderRadius: AppMaterial.pill,
-          autofocus: true,
-          onActivate: _menu.toggle,
-          child: Container(
-            height: AppSettings.navigationRow,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            decoration: const BoxDecoration(
-                borderRadius: AppMaterial.pill, color: AppSettings.navActive),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(widget.current.title, style: AppSettings.label),
-              const SizedBox(width: AppSpacing.xs),
-              Icon(Icons.keyboard_arrow_down_rounded,
-                  size: AppDetailLayout.popoverCheckSize,
-                  color: AppSettings.softer),
-            ]),
-          ),
-        ),
-      );
 }

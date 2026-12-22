@@ -516,14 +516,15 @@ class _SettingRowState extends ConsumerState<SettingRow> {
       ],
       if (widget._kind == _Kind.toggle) ...[
         const SizedBox(width: AppSettings.rowGap),
-        _Switch(on: widget.on, focused: focused),
+        SettingSwitch(on: widget.on, focused: focused),
       ],
     ]);
   }
 }
 
-class _Switch extends StatelessWidget {
-  const _Switch({required this.on, required this.focused});
+/// L'interrupteur des réglages, dans une ligne qui porte le focus.
+class SettingSwitch extends StatelessWidget {
+  const SettingSwitch({required this.on, this.focused = false, super.key});
   final bool on;
   final bool focused;
 

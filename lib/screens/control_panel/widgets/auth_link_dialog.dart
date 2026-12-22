@@ -1,12 +1,11 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:auto_route/auto_route.dart';
-import 'package:iconsax_plus/iconsax_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 import 'package:share_plus/share_plus.dart';
@@ -14,11 +13,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:kinos/models/account_model.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/screens/shared/outlined_text_field.dart';
-import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/deep_link_helper.dart';
-import 'package:kinos/util/focus_provider.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/filled_button_await.dart';
 
 Future<void> openAuthLinkDialog(
   BuildContext context, {
@@ -26,10 +22,7 @@ Future<void> openAuthLinkDialog(
   String? seerrUrl,
   required AccountModel user,
 }) {
-  return showAdaptiveDialog(
-    context: context,
-    barrierDismissible: true,
-    builder: (context) => AuthLinkDialog(
+  return showKinosWindow(context,builder: (context) => AuthLinkDialog(
       serverUrl: serverUrl,
       seerrUrl: seerrUrl,
       user: user,
@@ -74,6 +67,9 @@ class _AuthLinkDialogState extends State<AuthLinkDialog> {
 
   @override
   void dispose() {
+    serverTextController.dispose();
+    seerrTextController.dispose();
+    usernameController.dispose();
     passwordController.dispose();
     super.dispose();
   }
@@ -110,25 +106,34 @@ class _AuthLinkDialogState extends State<AuthLinkDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassDialog(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: SingleChildScrollView(
-          child: IntrinsicHeight(
-            child: Row(
-              spacing: 16,
-              mainAxisSize: MainAxisSize.min,
+    return KinosWindow(
+      title: context.localized.generateLoginLink(widget.user.name),
+      width: AppWindow.wideWidth,
+      scrolls: true,
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.localized.close),
+        ),
+        OutlinedButton(
+          onPressed: _shareQr,
+          child: Text(context.localized.shareQRCode),
+        ),
+        FilledButton(
+          onPressed: () => SharePlus.instance.share(ShareParams(text: linkUrl)),
+          child: Text(context.localized.shareLoginLink),
+        ),
+      ],
+      child: Wrap(
+        spacing: AppSpacing.lg,
+        runSpacing: AppSpacing.md,
+        children: [
+          SizedBox(
+            width: 275,
+            child: Column(
+              spacing: AppSpacing.xs,
               children: [
-                Flexible(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 12,
-                    children: [
-                      Text(
-                        context.localized.generateLoginLink(widget.user.name),
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      Container(
+                Container(
                         width: 275,
                         height: 275,
                         decoration: BoxDecoration(
@@ -142,51 +147,34 @@ class _AuthLinkDialogState extends State<AuthLinkDialog> {
                           decoration: qrDecoration,
                         ),
                       ),
-                      Flexible(
-                        child: FocusButton(
-                          onTap: () => _copyLink(),
-                          child: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.surfaceContainer,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              linkUrl,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                KinosCheckRow(
+                  label: linkUrl,
+                  value: false,
+                  mark: const Icon(Icons.copy_rounded),
+                  onTap: _copyLink,
                 ),
-                Expanded(
-                  child: Column(
-                    spacing: 8,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        context.localized.linkData,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      OutlinedTextField(
+              ],
+            ),
+          ),
+          SizedBox(
+            width: 420,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.xs,
+              children: [
+                OutlinedTextField(
                         controller: serverTextController,
                         label: context.localized.server,
                         onChanged: (_) => setState(_updateLink),
-                      ),
-                      OutlinedTextField(
+                      ),OutlinedTextField(
                         controller: seerrTextController,
                         label: context.localized.seerr,
                         onChanged: (_) => setState(_updateLink),
-                      ),
-                      OutlinedTextField(
+                      ),OutlinedTextField(
                         controller: usernameController,
                         label: context.localized.username,
                         onChanged: (_) => setState(_updateLink),
-                      ),
-                      OutlinedTextField(
+                      ),OutlinedTextField(
                         controller: passwordController,
                         label: context.localized.password,
                         keyboardType: TextInputType.visiblePassword,
@@ -195,50 +183,10 @@ class _AuthLinkDialogState extends State<AuthLinkDialog> {
                         textInputAction: TextInputAction.done,
                         onChanged: (_) => setState(_updateLink),
                       ),
-                      const Expanded(child: Divider()),
-                      FilledButtonAwait.tonal(
-                        onPressed: () => SharePlus.instance.share(
-                          ShareParams(text: linkUrl),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: 8,
-                          children: [
-                            const Icon(IconsaxPlusLinear.share),
-                            Text(context.localized.shareLoginLink),
-                          ],
-                        ),
-                      ),
-                      FilledButtonAwait.tonal(
-                        onPressed: _shareQr,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: 8,
-                          children: [
-                            const Icon(IconsaxPlusLinear.command_square),
-                            Text(context.localized.shareQRCode),
-                          ],
-                        ),
-                      ),
-                      FilledButton.tonal(
-                        autofocus: AdaptiveLayout.inputDeviceOf(context) == InputDevice.dPad,
-                        onPressed: () => context.pop(),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: 8,
-                          children: [
-                            const Icon(IconsaxPlusLinear.close_circle),
-                            Text(context.localized.close),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }

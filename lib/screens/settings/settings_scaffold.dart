@@ -1,99 +1,84 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import 'package:auto_route/auto_route.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:kinos/providers/arguments_provider.dart';
-import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
-import 'package:kinos/util/router_extension.dart';
+import 'package:kinos/screens/settings/rows/settings_body.dart';
 import 'package:kinos/theme/app_theme.dart';
-import 'package:kinos/widgets/shared/app_page_header.dart';
+import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 
-class SettingsScaffold extends ConsumerWidget {
+/// Une page d'administration : son titre, ses groupes, et au pied ses boutons
+/// s'il y a quelque chose à enregistrer.
+class SettingsScaffold extends StatelessWidget {
   final String label;
-  final bool navigation;
   final ScrollController? scrollController;
   final double itemSpacing;
   final List<Widget> items;
   final List<Widget> bottomActions;
-  final bool showUserIcon;
-  final bool showBackButtonNested;
-  final Widget? floatingActionButton;
   const SettingsScaffold({
     required this.label,
-    this.navigation = false,
     this.scrollController,
     this.itemSpacing = 0.0,
     required this.items,
     this.bottomActions = const [],
-    this.floatingActionButton,
-    this.showUserIcon = false,
-    this.showBackButtonNested = false,
     super.key,
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
-    final singleLayout =
-        AdaptiveLayout.layoutModeOf(context) == LayoutMode.single;
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: floatingActionButton,
-      body: Padding(
-        padding: EdgeInsets.zero,
-        child: Column(
-          children: [
-            Flexible(
+    final wide = settingsSplit(context);
+    final bar = padding.top + AdaptiveLayout.of(context).topBarHeight;
+    // En fenêtre étroite, le bouton des pages est posé sous la barre.
+    final top = bar + (wide ? 0 : AppSettings.searchHeight + AppSpacing.md);
+    final side = EdgeInsets.only(
+        left: wide ? AppSpacing.xl : 0, right: AppSpacing.lg + padding.right);
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [AppColors.focus.withValues(alpha: 0), AppColors.focus],
+                stops: [
+                  ((top - AppSettings.fadeAbove) / rect.height)
+                      .clamp(0, 1)
+                      .toDouble(),
+                  (top / rect.height).clamp(0, 1).toDouble(),
+                ],
+              ).createShader(rect),
               child: CustomScrollView(
                 controller: scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
-                  SliverToBoxAdapter(
-                      child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                              AppSpacing.lg + padding.left,
-                              padding.top +
-                                  AdaptiveLayout.of(context).topBarHeight +
-                                  AppSpacing.lg,
-                              AppSpacing.lg + padding.right,
-                              AppSpacing.lg),
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (!navigation &&
-                                    (singleLayout || showBackButtonNested) &&
-                                    !ref.read(argumentsStateProvider).htpcMode)
-                                  Padding(
-                                      padding: const EdgeInsets.only(
-                                          bottom: AppSpacing.md),
-                                      child: BackButton(
-                                          onPressed: () =>
-                                              backAction(context))),
-                                AppPageHeader(title: label),
-                              ]))),
                   SliverPadding(
-                    padding: singleLayout
-                        ? padding.copyWith(top: 0, bottom: 0)
-                        : EdgeInsets.zero,
+                    padding: side.copyWith(
+                        top: top + AppSpacing.lg, bottom: AppSpacing.sm),
+                    sliver: SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md),
+                        child: Text(label, style: AppSettings.title),
+                      ),
+                    ),
+                  ),
+                  SliverPadding(
+                    padding: side,
                     sliver: SliverList.separated(
-                      itemBuilder: (context, index) => Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.lg),
-                          child: Align(
-                              alignment: AlignmentDirectional.topStart,
-                              child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                      maxWidth: AppPageLayout.settingsWidth),
-                                  child: items[index]))),
-                      separatorBuilder: (context, index) => SizedBox(
-                          height: itemSpacing > 0
-                              ? itemSpacing / 2
-                              : navigation
-                                  ? AppSpacing.xxs
-                                  : 0),
                       itemCount: items.length,
+                      separatorBuilder: (_, __) =>
+                          SizedBox(height: itemSpacing / 2),
+                      itemBuilder: (context, index) => Align(
+                        alignment: AlignmentDirectional.topStart,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                              maxWidth: AppSettings.columnMaxWidth),
+                          child: SizedBox(
+                              width: double.infinity, child: items[index]),
+                        ),
+                      ),
                     ),
                   ),
                   const SliverToBoxAdapter(
@@ -101,35 +86,26 @@ class SettingsScaffold extends ConsumerWidget {
                 ],
               ),
             ),
-            if (bottomActions.isNotEmpty) ...{
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4).add(
-                  EdgeInsets.only(bottom: padding.bottom),
-                ),
-                child: Row(
-                  spacing: 16,
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: bottomActions,
+          ),
+          if (bottomActions.isNotEmpty)
+            Padding(
+              padding: side.copyWith(
+                  top: AppSpacing.sm, bottom: AppSpacing.md + padding.bottom),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                      maxWidth: AppSettings.columnMaxWidth),
+                  child: Row(
+                    spacing: AppSpacing.xs,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: bottomActions,
+                  ),
                 ),
               ),
-            },
-          ],
-        ),
+            ),
+        ],
       ),
     );
-  }
-
-  void backAction(BuildContext context) {
-    if (kIsWeb) {
-      if (AdaptiveLayout.layoutModeOf(context) == LayoutMode.single &&
-          context.tabsRouter.activeIndex != 0) {
-        context.tabsRouter.setActiveIndex(0);
-      } else {
-        context.router.pop();
-      }
-    } else {
-      context.router.popBack();
-    }
   }
 }

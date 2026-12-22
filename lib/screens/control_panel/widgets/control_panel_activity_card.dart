@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:iconsax_plus/iconsax_plus.dart';
 
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/providers/control_panel/control_activity_provider.dart';
 import 'package:kinos/screens/shared/user_icon.dart';
 import 'package:kinos/theme.dart';
@@ -35,7 +36,7 @@ class _ControlPanelActivityCardState extends State<ControlPanelActivityCard> {
     final calculatedProgress = playState != null && nowPlayingItem != null
         ? playState.currentPosition.inMilliseconds / (nowPlayingItem.overview.runTime ?? Duration.zero).inMilliseconds
         : null;
-    final backgroundColor = Theme.of(context).colorScheme.tertiaryContainer;
+    const backgroundColor = AppColors.surfaceHigh;
     return FocusButton(
       onTap: AdaptiveLayout.inputDeviceOf(context) == InputDevice.dPad
           ? () {
@@ -146,7 +147,7 @@ class _ControlPanelActivityCardState extends State<ControlPanelActivityCard> {
                         child: IconButton(
                           icon: Icon(
                             expanded ? Icons.expand_less : Icons.expand_more,
-                            color: Theme.of(context).colorScheme.onTertiaryContainer,
+                            color: AppColors.textPrimary,
                           ),
                           onPressed: () {
                             setState(() {
@@ -187,11 +188,9 @@ class _ControlPanelActivityCardState extends State<ControlPanelActivityCard> {
                               offset: const Offset(0, 1),
                               child: LinearProgressIndicator(
                                 value: calculatedProgress.clamp(0.0, 1.0),
-                                minHeight: 8,
-                                backgroundColor: backgroundColor,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Theme.of(context).colorScheme.onTertiaryContainer,
-                                ),
+                                minHeight: AppSpacing.xxs,
+                                backgroundColor: AppWindow.fillHover,
+                                color: AppColors.textPrimary,
                               ),
                             )
                           ],
