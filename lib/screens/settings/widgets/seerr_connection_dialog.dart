@@ -1,12 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 
+import 'package:kinos/models/credentials_model.dart';
 import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/plex/plex_account.dart' show isPlexServer;
+import 'package:kinos/plex/plex_auth.dart';
+import 'package:kinos/plex/plex_client.dart';
+import 'package:kinos/plex/plex_link_window.dart' show plexPageOpenerProvider;
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/seerr_api_provider.dart';
-import 'package:kinos/providers/seerr_service_provider.dart' show SeerrLocalAuthFailure;
+import 'package:kinos/providers/seerr_service_provider.dart' show SeerrLocalAuthFailure, SeerrPlexAuthFailure;
 import 'package:kinos/providers/seerr_dashboard_provider.dart';
 import 'package:kinos/providers/seerr_user_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -17,6 +24,8 @@ import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/screens/shared/focused_outlined_text_field.dart';
 import 'package:kinos/screens/shared/outlined_text_field.dart';
 import 'package:kinos/seerr/seerr_models.dart';
+import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/util/clipboard_helper.dart';
 import 'package:kinos/util/kinos_config.dart';
 import 'package:kinos/util/localization_helper.dart';
 
@@ -44,11 +53,13 @@ Future<void> showSeerrConnectionDialog(BuildContext context) {
 }
 
 enum SeerrAuthTab {
+  plex,
   jellyfin,
   local,
   apiKey;
 
   String label(BuildContext context) => switch (this) {
+        SeerrAuthTab.plex => 'Plex',
         SeerrAuthTab.apiKey => context.localized.seerrAuthApiKey,
         SeerrAuthTab.local => context.localized.seerrAuthLocal,
         SeerrAuthTab.jellyfin => context.localized.seerrAuthJellyfin,
@@ -85,7 +96,8 @@ class SeerrConnectionDialog extends StatelessWidget {
                 ),
               ],
             ),
-            const SeerrConnectionForm(),
+            // Un message d'erreur ou des en-têtes peuvent dépasser la fenêtre.
+            const Flexible(child: SingleChildScrollView(child: SeerrConnectionForm())),
           ],
         ),
       ),
@@ -112,7 +124,16 @@ class _SeerrConnectionFormState extends ConsumerState<SeerrConnectionForm> {
   late final TextEditingController headerKeyController;
   late final TextEditingController headerValueController;
 
-  SeerrAuthTab selectedTab = SeerrAuthTab.jellyfin;
+  /// Le compte à donner à Seerr est celui du serveur ouvert : Plex ou
+  /// Jellyfin, jamais les deux.
+  late final SeerrAuthTab _serverTab;
+  late SeerrAuthTab selectedTab;
+
+  /// L'accord attendu sur plex.tv, et si le navigateur s'est ouvert.
+  PlexPin? _plexPin;
+  bool _plexOpened = true;
+  int _plexAttempt = 0;
+
   SeerrUserModel? seerrUser;
   bool loading = true;
   bool processing = false;
@@ -124,7 +145,10 @@ class _SeerrConnectionFormState extends ConsumerState<SeerrConnectionForm> {
   @override
   void initState() {
     super.initState();
-    final creds = ref.read(userProvider)?.seerrCredentials;
+    final account = ref.read(userProvider);
+    final creds = account?.seerrCredentials;
+    _serverTab = isPlexServer(account?.credentials.serverId ?? '') ? SeerrAuthTab.plex : SeerrAuthTab.jellyfin;
+    selectedTab = _serverTab;
     apiKeyController = TextEditingController(text: creds?.apiKey ?? '');
     serverController = TextEditingController(text: KinosConfig.seerrBaseUrl ?? creds?.serverUrl ?? '');
     localEmailController = TextEditingController();
@@ -380,6 +404,88 @@ class _SeerrConnectionFormState extends ConsumerState<SeerrConnectionForm> {
     }
   }
 
+  /// L'accord de la personne dans son navigateur, puis la session Seerr.
+  Future<void> _loginPlex() async {
+    if (!await _beginProcessing()) return;
+    final attempt = ++_plexAttempt;
+    bool cancelled() => !mounted || attempt != _plexAttempt;
+    // Un appareil Plex pour Seerr seul : il garde cet accord, que retirer le
+    // serveur de Kinos ne doit pas couper.
+    final auth = ref.read(plexAuthProvider)(CredentialsModel.createNewCredentials().deviceId);
+    void giveBack(String token) => unawaited(auth.signOut(token).catchError((_) {}));
+
+    try {
+      final pin = await auth.start();
+      if (cancelled()) return;
+      setState(() {
+        _plexPin = pin;
+        _plexOpened = true;
+      });
+      unawaited(ref.read(plexPageOpenerProvider)(pin.page).then((opened) {
+        if (!cancelled()) setState(() => _plexOpened = opened);
+      }));
+      final token = await auth.waitForApproval(pin, cancelled: cancelled);
+      if (cancelled()) {
+        if (token != null) giveBack(token);
+        return;
+      }
+      if (token == null) {
+        error = 'La demande a expiré. Réessayez.';
+        return;
+      }
+      setState(() => _plexPin = null);
+      final String cookie;
+      try {
+        cookie = await ref.read(seerrApiProvider).authenticatePlex(token);
+      } on SeerrPlexAuthFailure catch (failure) {
+        // Dans le doute (coupure, erreur de Seerr), il a pu garder l'accord :
+        // le retirer lui couperait Plex.
+        if (failure.refused) giveBack(token);
+        rethrow;
+      }
+      if (cancelled()) return;
+      ref.read(userProvider.notifier).setSeerrSessionCookie(cookie);
+      ref.read(userProvider.notifier).setSeerrApiKey('');
+      await _refreshSession();
+      if (mounted) {
+        KinosSnack.show(context.localized.seerrLoggedIn, context: context);
+      }
+    } catch (e) {
+      if (!cancelled()) error = _plexAuthMessage(e);
+    } finally {
+      if (!cancelled()) {
+        setState(() {
+          processing = false;
+          _plexPin = null;
+        });
+        ref.read(seerrDashboardProvider.notifier).clear();
+      }
+    }
+  }
+
+  void _cancelPlex() {
+    if (_plexPin == null) return;
+    _plexAttempt++;
+    setState(() {
+      _plexPin = null;
+      processing = false;
+    });
+  }
+
+  static String _plexAuthMessage(Object error) => switch (error) {
+        SeerrPlexAuthFailure(disabled: true) =>
+          'Ce Seerr n\'accepte pas les comptes Plex. Utilisez un compte local '
+              'ou une clé API.',
+        SeerrPlexAuthFailure(status: 403) =>
+          'Seerr refuse ce compte Plex. Son administrateur doit l\'importer '
+              '(Utilisateurs → Importer depuis Plex) ou autoriser les '
+              'nouvelles connexions Plex.',
+        SeerrPlexAuthFailure(:final status, :final message) =>
+          'Seerr a refusé la connexion ($status${message == null ? '' : ' : $message'}).',
+        PlexUnreachable() || PlexFailure() || PlexUnauthorized() => 'Plex ne répond pas.',
+        _ => _sanitizeErrorMessage(error),
+      };
+
   Future<void> _logout() async {
     final serverUrl = serverController.text.trim();
     if (serverUrl.isNotEmpty) {
@@ -560,7 +666,7 @@ class _SeerrConnectionFormState extends ConsumerState<SeerrConnectionForm> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: SegmentedButton<SeerrAuthTab>(
-            segments: SeerrAuthTab.values
+            segments: [_serverTab, SeerrAuthTab.local, SeerrAuthTab.apiKey]
                 .map(
                   (tab) => ButtonSegment(
                     value: tab,
@@ -570,6 +676,7 @@ class _SeerrConnectionFormState extends ConsumerState<SeerrConnectionForm> {
                 .toList(),
             selected: {selectedTab},
             onSelectionChanged: (value) {
+              _cancelPlex();
               setState(() {
                 selectedTab = value.first;
               });
@@ -584,6 +691,49 @@ class _SeerrConnectionFormState extends ConsumerState<SeerrConnectionForm> {
 
   Widget _authForm() {
     switch (selectedTab) {
+      case SeerrAuthTab.plex:
+        final pin = _plexPin;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.md,
+          children: [
+            Text(
+              pin == null
+                  ? 'Utilisez le compte Plex que Seerr connaît. La page de Plex '
+                      's\'ouvre dans votre navigateur ; Kinos ne voit jamais '
+                      'votre mot de passe.'
+                  : _plexOpened
+                      ? 'Autorisez Kinos sur la page Plex ouverte dans votre navigateur.'
+                      : 'Le navigateur ne s\'est pas ouvert. Copiez le lien, puis '
+                          'autorisez Kinos sur la page Plex.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              spacing: AppSpacing.sm,
+              children: [
+                if (pin != null) ...[
+                  OutlinedButton(
+                    onPressed: _cancelPlex,
+                    child: Text(context.localized.cancel),
+                  ),
+                  FilledButton(
+                    autofocus: true,
+                    onPressed: () => context.copyToClipboard('${pin.page}', customMessage: 'Lien copié'),
+                    child: const Text('Copier le lien'),
+                  ),
+                ] else
+                  FilledButton(
+                    onPressed: processing ? null : _loginPlex,
+                    child: processing
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator())
+                        : const Text('Se connecter avec Plex'),
+                  ),
+              ],
+            ),
+          ],
+        );
       case SeerrAuthTab.apiKey:
         return Column(
           mainAxisSize: MainAxisSize.min,

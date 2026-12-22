@@ -244,7 +244,9 @@ Un compte Plex n'est jamais administrateur dans Kinos, même celui du
 propriétaire : les écrans d'administration sont ceux de Jellyfin.
 
 **Seerr** se règle par serveur, comme aujourd'hui, avec une adresse et une clé
-ou un compte local. La connexion à Seerr par Plex viendra plus tard.
+ou un compte local. Sur un serveur Plex, l'onglet « Plex » remplace
+« Jellyfin » (22 décembre) : un accord à part, que Seerr garde ; retirer le
+serveur de Kinos ne le coupe donc pas.
 
 Letterboxd, AniList, TMDB, notes et Prochainement suivent la personne : rien
 ne change.

@@ -717,6 +717,20 @@ class SeerrService {
     return _requireSessionCookie(response, label: 'Jellyfin');
   }
 
+  /// Ouvre une session Seerr avec un compte Plex. Seerr garde [token] : il lui
+  /// faut un accord à lui, jamais celui d'un serveur relié à Kinos.
+  Future<String> authenticatePlex(String token) async {
+    final response = await _api.authenticatePlex({'authToken': token});
+    if (!response.isSuccessful) {
+      throw SeerrPlexAuthFailure(response.statusCode, _serverMessage(response));
+    }
+    final cookie = _extractSessionCookie(response);
+    if (cookie == null || cookie.isEmpty) {
+      throw const HttpException('No session cookie returned by server');
+    }
+    return cookie;
+  }
+
   Future<void> logout() async => await _api.logout();
 
   Future<Response<dynamic>> _authenticateJellyfin(
@@ -793,6 +807,22 @@ class SeerrLocalAuthFailure implements Exception {
   @override
   String toString() =>
       'Local authentication failed ($status${message == null ? '' : ': $message'})';
+}
+
+/// Échec de la connexion à Seerr avec un compte Plex.
+class SeerrPlexAuthFailure implements Exception {
+  const SeerrPlexAuthFailure(this.status, this.message);
+  final int status;
+  final String? message;
+
+  /// Ce Seerr n'est pas relié à Plex, ou n'accepte pas ses comptes.
+  bool get disabled => message?.contains('disabled') ?? false;
+
+  /// Seerr a refusé avant de garder quoi que ce soit.
+  bool get refused => status == 403 || disabled;
+
+  @override
+  String toString() => 'Plex authentication failed ($status${message == null ? '' : ': $message'})';
 }
 
 /// Les `languageProfiles` d'une réponse `service/sonarr/{id}` de Seerr

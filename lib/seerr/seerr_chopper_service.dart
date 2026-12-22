@@ -28,6 +28,9 @@ abstract class SeerrChopperService extends ChopperService {
     Map<String, String>? headers,
   });
 
+  @POST(path: '/auth/plex')
+  Future<Response<SeerrUserModel>> authenticatePlex(@Body() Map<String, dynamic> body);
+
   @POST(path: '/auth/logout')
   Future<Response<dynamic>> logout();
 

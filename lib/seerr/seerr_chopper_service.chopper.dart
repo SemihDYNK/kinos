@@ -73,6 +73,19 @@ final class _$SeerrChopperService extends SeerrChopperService {
   }
 
   @override
+  Future<Response<SeerrUserModel>> authenticatePlex(Map<String, dynamic> body) {
+    final Uri $url = Uri.parse('/api/v1/auth/plex');
+    final $body = body;
+    final Request $request = Request(
+      'POST',
+      $url,
+      client.baseUrl,
+      body: $body,
+    );
+    return client.send<SeerrUserModel, SeerrUserModel>($request);
+  }
+
+  @override
   Future<Response<dynamic>> logout() {
     final Uri $url = Uri.parse('/api/v1/auth/logout');
     final Request $request = Request(
