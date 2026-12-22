@@ -4,10 +4,12 @@ import 'package:logging/logging.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/letterboxd/letterboxd_providers.dart'
     show letterboxdScopeProvider;
+import 'package:kinos/letterboxd/letterboxd_store.dart';
 import 'package:kinos/models/account_model.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/syncing/database_item.dart';
 import 'package:kinos/plex/plex_account.dart';
+import 'package:kinos/plex/plex_history.dart';
 import 'package:kinos/plex/plex_translator.dart';
 import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
@@ -20,6 +22,7 @@ import 'package:kinos/util/request_pacing.dart' show requestTimeout;
 
 import 'stats_screen.dart' show viewingEventsProvider;
 import 'viewing_backfill.dart';
+import 'viewing_log.dart';
 import 'viewing_recorder.dart';
 
 final _log = Logger('Viewing');
@@ -102,7 +105,10 @@ class OtherServersBackfill {
     final reads = ref.read(serverReadStoreProvider);
     final log = ref.read(viewingLogStoreProvider);
     final marks = ref.read(watchMarkStoreProvider);
-    if (reads == null || log == null || marks == null) return;
+    final scope = ref.read(letterboxdScopeProvider);
+    if (reads == null || log == null || marks == null || scope == null) {
+      return;
+    }
 
     // Le même profil, avec ce serveur, et qui n'est pas celui qu'on regarde
     // (le journal du serveur ouvert se relit de son côté).
@@ -143,12 +149,25 @@ class OtherServersBackfill {
             if (viewingMetadata(series).tmdbId case final id?) series.id: id
         };
         final dates = await marks.all(serverKey: key);
+        // Plex garde chaque séance, pas seulement la dernière.
+        final past = isPlexServer(server.serverId)
+            ? await ref.read(plexPastProvider).viewings(account,
+                played: played,
+                serverKey: key,
+                seriesTmdb: seriesTmdb,
+                marks: dates,
+                present: (ids) => _present(api, account.id, ids))
+            : const <ViewingEvent>[];
+        final snapshot =
+            await LetterboxdStore(ref.read(appDatabaseProvider), scope).read();
         final before = await log.all();
         if (!concerns(server)) continue;
-        await log.replaceServer(key,
-            before: before,
-            jellyfin: jellyfinViewings(played,
-                marks: dates, serverKey: key, seriesTmdb: seriesTmdb));
+        await log
+            .replaceServer(key, before: before, snapshot: snapshot, jellyfin: [
+          ...jellyfinViewings(played,
+              marks: dates, serverKey: key, seriesTmdb: seriesTmdb),
+          ...past,
+        ]);
         await reads.write(key, DateTime.now());
         changed = true;
       } on ServerChangedException {
@@ -165,6 +184,29 @@ class OtherServersBackfill {
       ref.invalidate(viewingEventsProvider);
       ref.invalidate(serverReadDatesProvider);
     }
+  }
+
+  /// Parmi [ids], les titres encore sur le serveur.
+  Future<Set<String>> _present(
+      JellyfinOpenApi api, String userId, List<String> ids) async {
+    final found = <String>{};
+    for (var i = 0; i < ids.length; i += 50) {
+      final response = await api
+          .usersUserIdItemsGet(
+              userId: userId,
+              ids: ids.sublist(i, (i + 50).clamp(0, ids.length)),
+              enableImages: false)
+          .timeout(requestTimeout);
+      final items = response.body?.items;
+      if (!response.isSuccessful || items == null) {
+        throw StateError('Réponse ${response.statusCode} du serveur');
+      }
+      found.addAll([
+        for (final item in items)
+          if (item.id case final id?) id
+      ]);
+    }
+    return found;
   }
 
   /// Tout [kind], par pages, une requête à la fois.

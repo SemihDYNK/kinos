@@ -12,11 +12,15 @@ import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/models/items/movie_model.dart';
 import 'package:kinos/models/items/season_model.dart';
 import 'package:kinos/models/items/series_model.dart';
+import 'package:kinos/plex/plex_account.dart';
+import 'package:kinos/plex/plex_history.dart';
 import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
+import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/recommendations/engine/arr_jellyfin_dedup.dart';
 import 'package:kinos/recommendations/models/trait.dart';
 
 import 'package:kinos/ratings/kinos_ratings.dart';
@@ -91,8 +95,7 @@ List<ViewingEvent> letterboxdViewings(LetterboxdSnapshot snapshot,
         : work?.jellyfinId != null
             ? localIdentity(work!.jellyfinServer, work.jellyfinId!)
             : 'letterboxd:${slug.isEmpty ? film.uri : slug.last}';
-    final runtime =
-        item?.overview.runTime?.inSeconds ?? old?.runtimeSeconds;
+    final runtime = item?.overview.runTime?.inSeconds ?? old?.runtimeSeconds;
     // Un import antérieur aux dates du journal n'a que la dernière séance.
     final dates = film.viewings.isNotEmpty
         ? film.viewings
@@ -172,11 +175,20 @@ Set<String> workKeys(ViewingEvent e) {
   };
 }
 
+/// Deux films que TMDB distingue, même s'ils portent le même titre.
+bool _twoFilms(ViewingEvent a, ViewingEvent b) =>
+    a.isMovie &&
+    b.isMovie &&
+    a.tmdbId != null &&
+    b.tmdbId != null &&
+    a.tmdbId != b.tmdbId;
+
 /// Vrai si [a] et [b] sont la même œuvre. Deux épisodes d'un même serveur le
 /// disent par leur identifiant : deux séries peuvent porter le même titre.
 bool sameWork(ViewingEvent a, ViewingEvent b) {
   if (a.identity == b.identity) return true;
   if (a.isMovie != b.isMovie) return false;
+  if (_twoFilms(a, b)) return false;
   if (!a.isMovie) {
     if (a.localKey != null &&
         b.localKey != null &&
@@ -213,15 +225,75 @@ ViewingEvent shownWork(ItemBaseModel item,
 /// garde aucune séance venue seulement de Jellyfin.
 List<ViewingEvent> withoutLetterboxdFilms(
     List<ViewingEvent> jellyfin, List<ViewingEvent> letterboxd) {
-  final films = {
-    for (final e in letterboxd)
-      if (e.isMovie) ...workKeys(e)
-  };
+  final films = <String, List<ViewingEvent>>{};
+  for (final e in letterboxd) {
+    if (!e.isMovie) continue;
+    for (final key in workKeys(e)) {
+      (films[key] ??= []).add(e);
+    }
+  }
   return [
     for (final e in jellyfin)
-      if (!(e.isMovie && workKeys(e).any(films.contains))) e
+      if (!e.isMovie ||
+          !workKeys(e).any((key) => (films[key] ?? const <ViewingEvent>[])
+              .any((film) => !_twoFilms(film, e))))
+        e
   ];
 }
+
+/// Comme [withoutLetterboxdFilms], quand l'un des deux côtés n'a pas de TMDB
+/// et que le film n'y porte pas le même titre : tous les titres connus de part
+/// et d'autre sont comparés, à un an près. Beaucoup de films d'un journal
+/// Letterboxd ont été vus sur Plex : aucun ne doit compter deux fois.
+///
+/// Un film coché « vu » sans date n'a pas de séance Letterboxd : il n'écarte
+/// rien.
+List<ViewingEvent> withoutLetterboxdRecords(
+    List<ViewingEvent> events, LetterboxdSnapshot snapshot) {
+  String plain(String title) {
+    final key = normalizeTitleForMatching(title);
+    return key.isEmpty ? title.trim().toLowerCase() : key;
+  }
+
+  final ids = <int>{};
+  final titles = <String, List<({int? tmdb, Set<int> years})>>{};
+  for (final LetterboxdRecord(:film, :work) in snapshot.records) {
+    if (work?.isSeries == true) continue;
+    if (film.viewings.isEmpty && film.watchedAt == null) continue;
+    final tmdb = work?.tmdbId;
+    if (tmdb != null) ids.add(tmdb);
+    final known = (tmdb: tmdb, years: {film.year, work?.year}.nonNulls.toSet());
+    for (final title in {
+      film.title,
+      ...?work?.aliases,
+      if (work != null) work.title
+    }.map(plain)) {
+      (titles[title] ??= []).add(known);
+    }
+  }
+
+  bool recorded(ViewingEvent e) {
+    if (e.tmdbId != null && ids.contains(e.tmdbId)) return true;
+    final year = e.year;
+    if (year == null) return false;
+    return {e.title, if (e.originalTitle != null) e.originalTitle!}
+        .map(plain)
+        .expand((title) => titles[title] ?? const <Never>[])
+        .any((film) =>
+            (film.tmdb == null || e.tmdbId == null) &&
+            film.years.any((y) => (y - year).abs() <= 1));
+  }
+
+  return [
+    for (final e in events)
+      if (!e.isMovie || !recorded(e)) e
+  ];
+}
+
+/// La séance de [item] à [at], telle qu'un serveur la donne.
+ViewingEvent serverViewing(ItemBaseModel item, DateTime at, String serverKey,
+        {int? seriesTmdb}) =>
+    _jellyfinEvent(item, at, serverKey, seriesTmdb);
 
 ViewingEvent _jellyfinEvent(
     ItemBaseModel item, DateTime at, String serverKey, int? seriesTmdb) {
@@ -233,6 +305,11 @@ ViewingEvent _jellyfinEvent(
         : localIdentity(serverKey, item.id),
     kind: movie ? 'movie' : 'episode',
     title: item.name,
+    originalTitle: movie &&
+            item.originalTitle.isNotEmpty &&
+            item.originalTitle != item.name
+        ? item.originalTitle
+        : null,
     seriesTitle: item is EpisodeModel ? item.seriesName : null,
     season: item is EpisodeModel ? item.season : null,
     episode: item is EpisodeModel ? item.episode : null,
@@ -289,11 +366,17 @@ List<ViewingEvent> withoutNearDuplicates(
 extension ViewingLogRereading on ViewingLogStore {
   /// Remplace ce que [serverKey] dit du journal par [jellyfin], et le journal
   /// Letterboxd par [letterboxd] s'il est donné. Les séances de Kinos et des
-  /// autres serveurs restent. [before] est le journal tel qu'il est.
+  /// autres serveurs restent. [snapshot] est ce journal Letterboxd, avec les
+  /// autres titres de ses films. [before] est le journal tel qu'il est.
   Future<void> replaceServer(String serverKey,
       {required List<ViewingEvent> before,
       required List<ViewingEvent> jellyfin,
-      List<ViewingEvent>? letterboxd}) {
+      List<ViewingEvent>? letterboxd,
+      LetterboxdSnapshot snapshot = const LetterboxdSnapshot()}) {
+    List<ViewingEvent> free(
+            List<ViewingEvent> events, List<ViewingEvent> films) =>
+        withoutLetterboxdRecords(
+            withoutLetterboxdFilms(events, films), snapshot);
     var known = [
       for (final e in before)
         if (withoutSource(e, ViewingSource.jellyfin, server: serverKey)
@@ -315,7 +398,7 @@ extension ViewingLogRereading on ViewingLogStore {
     // Un film arrivé dans le journal Letterboxd l'emporte aussi sur ce qu'en
     // disaient les autres serveurs.
     final others = known.where(_onlyJellyfin).toList();
-    final kept = withoutLetterboxdFilms(others, films).toSet();
+    final kept = free(others, films).toSet();
     final covered = others.where((e) => !kept.contains(e)).toList();
     return db.transaction(() async {
       // Tout retirer avant d'ajouter : une séance ajoutée se réunit à celle
@@ -327,8 +410,7 @@ extension ViewingLogRereading on ViewingLogStore {
       if (letterboxd != null) {
         await replaceSource(ViewingSource.letterboxd, letterboxd);
       }
-      await addAll(
-          withoutNearDuplicates(withoutLetterboxdFilms(jellyfin, films), [
+      await addAll(withoutNearDuplicates(free(jellyfin, films), [
         for (final e in known)
           if (!covered.contains(e)) e
       ]));
@@ -462,10 +544,41 @@ class ViewingBackfill {
             if (viewingMetadata(series).tmdbId case final id?) series.id: id
       };
 
-  Future<void> _refresh(
-      ItemBaseModel item, void Function() check) async {
+  /// Les séances que Plex garde en plus de la dernière de chaque titre. Vide
+  /// sur un Jellyfin, qui n'en garde pas d'autre.
+  Future<List<ViewingEvent>> _plexPast(
+      List<ItemBaseModel> items,
+      String serverKey,
+      Map<String, int> seriesTmdb,
+      Map<String, WatchMark> marks,
+      {Set<String>? only}) async {
+    final user = ref.read(userProvider);
+    if (user == null || !isPlexServer(user.credentials.serverId)) {
+      return const [];
+    }
+    return ref.read(plexPastProvider).viewings(user,
+        played: [
+          for (final item in items)
+            if (item.userData.played) item
+        ],
+        serverKey: serverKey,
+        seriesTmdb: seriesTmdb,
+        marks: marks,
+        only: only,
+        present: (ids) async => {
+              for (var i = 0; i < ids.length; i += 50)
+                for (final item in await _items(
+                    ids: ids.sublist(i, (i + 50).clamp(0, ids.length)),
+                    kinds: const [BaseItemKind.movie, BaseItemKind.episode],
+                    details: false))
+                  item.id
+            });
+  }
+
+  Future<void> _refresh(ItemBaseModel item, void Function() check) async {
     final store = ref.read(viewingLogStoreProvider);
     if (store == null) return;
+    final scope = ref.read(letterboxdScopeProvider);
     final serverKey = ref.read(activeServerKeyProvider);
     try {
       final items = await switch (item) {
@@ -496,18 +609,24 @@ class ViewingBackfill {
               case final kept?)
             kept
       ];
+      final viewings = [
+        ...jellyfinViewings(items,
+            marks: marks, serverKey: serverKey, seriesTmdb: seriesTmdb),
+        ...await _plexPast(items, serverKey, seriesTmdb, marks, only: ids),
+      ];
+      final snapshot = item is MovieModel && scope != null
+          ? await LetterboxdStore(ref.read(appDatabaseProvider), scope).read()
+          : const LetterboxdSnapshot();
       check();
       await store.replaceSource(
           ViewingSource.jellyfin,
           withoutNearDuplicates(
-              withoutLetterboxdFilms(
-                  jellyfinViewings(items,
-                      marks: marks,
-                      serverKey: serverKey,
-                      seriesTmdb: seriesTmdb), [
-                for (final e in known)
-                  if (e.sources.contains(ViewingSource.letterboxd)) e
-              ]),
+              withoutLetterboxdRecords(
+                  withoutLetterboxdFilms(viewings, [
+                    for (final e in known)
+                      if (e.sources.contains(ViewingSource.letterboxd)) e
+                  ]),
+                  snapshot),
               known),
           server: serverKey,
           jellyfinIds: ids);
@@ -555,6 +674,7 @@ class ViewingBackfill {
       final marks =
           await ref.read(watchMarkStoreProvider)?.all(serverKey: serverKey) ??
               const {};
+      final past = await _plexPast(played, serverKey, seriesTmdb, marks);
       final before = await store.all();
       final letterboxd = letterboxdViewings(snapshot,
           library: library, serverKey: serverKey, known: before);
@@ -562,8 +682,12 @@ class ViewingBackfill {
       await store.replaceServer(serverKey,
           before: before,
           letterboxd: letterboxd,
-          jellyfin: jellyfinViewings(played,
-              marks: marks, serverKey: serverKey, seriesTmdb: seriesTmdb));
+          snapshot: snapshot,
+          jellyfin: [
+            ...jellyfinViewings(played,
+                marks: marks, serverKey: serverKey, seriesTmdb: seriesTmdb),
+            ...past,
+          ]);
     } on ServerChangedException {
       rethrow;
     } catch (error) {

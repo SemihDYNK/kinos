@@ -122,10 +122,17 @@ List<DateTime> spreadDays(DateTime start, DateTime end, int count) {
 /// Ce que Kinos retient d'un marquage : la date envoyée à Jellyfin et ce
 /// qu'on en sait vraiment.
 class WatchMark {
-  const WatchMark({required this.sent, required this.precision});
+  const WatchMark({required this.sent, required this.precision, this.kept});
 
   /// La date envoyée (heure locale).
   final DateTime sent;
+
+  /// La date retenue par le serveur, s'il n'a pas gardé [sent] : Plex note
+  /// toujours l'instant du marquage.
+  final DateTime? kept;
+
+  WatchMark keptAt(DateTime? at) =>
+      WatchMark(sent: sent, precision: precision, kept: at);
 
   /// null : date inconnue, hors journal.
   final DatePrecision? precision;
@@ -133,11 +140,13 @@ class WatchMark {
   /// Jellyfin garde la date envoyée ; une autre date veut dire qu'il a été
   /// revu depuis, et le marquage ne vaut plus.
   bool matches(DateTime lastPlayed) =>
-      lastPlayed.toUtc().difference(sent.toUtc()).inMinutes.abs() <= 2;
+      lastPlayed.toUtc().difference((kept ?? sent).toUtc()).inMinutes.abs() <=
+      2;
 
   Map<String, Object?> toJson() => {
         't': sent.millisecondsSinceEpoch,
         'p': precision?.name ?? 'unknown',
+        if (kept != null) 'k': kept!.millisecondsSinceEpoch,
       };
 
   static WatchMark? fromJson(Object? json) {
@@ -145,6 +154,9 @@ class WatchMark {
     return WatchMark(
       sent: DateTime.fromMillisecondsSinceEpoch(json['t'] as int),
       precision: DatePrecision.values.asNameMap()[json['p']],
+      kept: json['k'] is int
+          ? DateTime.fromMillisecondsSinceEpoch(json['k'] as int)
+          : null,
     );
   }
 }

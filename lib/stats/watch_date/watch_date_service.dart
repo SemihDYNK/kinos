@@ -10,6 +10,7 @@ import 'package:kinos/models/items/item_shared_models.dart';
 import 'package:kinos/models/items/movie_model.dart';
 import 'package:kinos/models/items/season_model.dart';
 import 'package:kinos/models/items/series_model.dart';
+import 'package:kinos/plex/plex_account.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
@@ -88,6 +89,10 @@ class WatchDateService {
     }
     final precision = precisionOf(date);
     final marks = <String, WatchMark>{};
+    // Plex ne prend pas de date : celle qu'il note sert à reconnaître ce
+    // marquage.
+    final plex = isPlexServer(
+        ref.read(userProvider.select((user) => user?.credentials.serverId)));
 
     Future<UserData?> post(String id, DateTime? at) async {
       final response = await api.usersUserIdPlayedItemsItemIdPost(
@@ -117,7 +122,8 @@ class WatchDateService {
       if (date is! WatchNow) {
         final mark = WatchMark(
             sent: sent,
-            precision: known == null ? precision : precisionOf(known));
+            precision: known == null ? precision : precisionOf(known),
+            kept: plex ? result?.lastPlayed : null);
         marks[item.id] = mark;
         if (container) {
           for (final episode in await _episodes(item)) {
@@ -138,7 +144,9 @@ class WatchDateService {
       for (var i = 0; i < episodes.length; i += 2) {
         await Future.wait([
           for (var k = i; k < (i + 2).clamp(0, episodes.length); k++)
-            post(episodes[k].id, dated[k].sent),
+            post(episodes[k].id, dated[k].sent).then((data) {
+              if (plex) dated[k] = dated[k].keptAt(data?.lastPlayed);
+            }),
         ]);
       }
       for (var k = 0; k < episodes.length; k++) {

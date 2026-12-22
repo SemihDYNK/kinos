@@ -29,6 +29,7 @@ class ViewingEvent {
     required this.kind,
     required this.title,
     required this.at,
+    this.originalTitle,
     this.seriesTitle,
     this.season,
     this.episode,
@@ -58,6 +59,10 @@ class ViewingEvent {
   /// `movie` ou `episode`.
   final String kind;
   final String title;
+
+  /// Celui d'un film, quand il diffère : le même film peut porter un autre
+  /// titre ailleurs.
+  final String? originalTitle;
   final String? seriesTitle;
   final int? season;
   final int? episode;
@@ -142,6 +147,7 @@ class ViewingEvent {
       identity: identity,
       kind: kind,
       title: title.isNotEmpty ? title : other.title,
+      originalTitle: originalTitle ?? other.originalTitle,
       seriesTitle: seriesTitle ?? other.seriesTitle,
       season: season ?? other.season,
       episode: episode ?? other.episode,
@@ -178,6 +184,7 @@ class ViewingEvent {
         identity: identity,
         kind: kind,
         title: title,
+        originalTitle: originalTitle,
         seriesTitle: seriesTitle,
         season: season,
         episode: episode,
@@ -212,6 +219,7 @@ class ViewingEvent {
         'i': identity,
         'k': kind,
         'n': title,
+        if (originalTitle != null) 'on': originalTitle,
         if (seriesTitle != null) 'sn': seriesTitle,
         if (season != null) 's': season,
         if (episode != null) 'e': episode,
@@ -260,6 +268,7 @@ class ViewingEvent {
       identity: identity,
       kind: kind as String,
       title: title,
+      originalTitle: json['on'] is String ? json['on'] as String : null,
       seriesTitle: json['sn'] is String ? json['sn'] as String : null,
       season: integer(json['s']),
       episode: integer(json['e']),

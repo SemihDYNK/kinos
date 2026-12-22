@@ -70,6 +70,19 @@ void main() {
       expect(kept!.precision, DatePrecision.day);
     });
 
+    test('a server that ignores the date: matched by the one it kept', () {
+      final kept = DateTime(2026, 12, 1, 21);
+      final mark = WatchMark.fromJson(WatchMark(
+              sent: DateTime(2019, 1, 1, 12),
+              precision: DatePrecision.year,
+              kept: kept)
+          .toJson())!;
+      expect(mark.matches(kept.toUtc()), isTrue);
+      expect(mark.matches(DateTime(2019, 1, 1, 12)), isFalse);
+      expect(withMark(_event('jellyfin:1', kept), kept, mark)!.at,
+          DateTime(2019, 1, 1, 12));
+    });
+
     test('a mark survives the JSON round trip', () {
       final mark = WatchMark.fromJson(WatchMark(
               sent: DateTime(2020, 5, 1, 12), precision: DatePrecision.month)
