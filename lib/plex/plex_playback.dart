@@ -52,11 +52,15 @@ String plexResolution(int bitrate) => switch (bitrate) {
 ///
 /// Seules ses réponses portent le jeton, dans les adresses que lit mpv.
 class PlexPlayback {
-  PlexPlayback(this.library, this.reports, {this.newSession = _sessionId});
+  PlexPlayback(this.library, this.reports,
+      {this.newSession = _sessionId, this.onFileAccess});
 
   final PlexLibrary library;
   final PlexReports reports;
   final String Function() newSession;
+
+  /// Faux si Plex refuse le fichier lui-même : à distance, sans Plex Pass.
+  final void Function(bool allowed)? onFileAccess;
 
   static final _random = Random.secure();
   static String _sessionId() => [
@@ -127,6 +131,11 @@ class PlexPlayback {
     }
     final source = plexSource(chosen);
     final parts = plexList(chosen, 'Part');
+    final file = parts.firstOrNull?['key'];
+    if (file is! String || !await _allowed(file)) {
+      return const PlaybackInfoResponse(
+          mediaSources: [], errorCode: PlaybackErrorCode.notallowed);
+    }
     final limit = call.number('maxStreamingBitrate') ?? 0;
     final convert = call.flag('enableDirectPlay') == false ||
         limit > 0 && (source.bitrate ?? 0) > limit ||
@@ -151,9 +160,26 @@ class PlexPlayback {
       // Conversion refusée : mieux vaut le fichier d'origine que rien.
     }
     return PlaybackInfoResponse(mediaSources: [
-      _withSubtitles(source, parts)
-          .copyWith(path: _address('${parts.firstOrNull?['key'] ?? ''}'))
+      _withSubtitles(source, parts).copyWith(path: _address(file))
     ], playSessionId: session);
+  }
+
+  /// Demandé avant d'ouvrir : le lecteur, refusé, ne dirait pas pourquoi. Un
+  /// contournement de cette règle de Plex est exclu.
+  Future<bool> _allowed(String file) async {
+    try {
+      await _plex.send(file, method: 'HEAD');
+    } on PlexFailure catch (error) {
+      if (error.statusCode == 402 || error.statusCode == 403) {
+        _log.warning('fichier refusé (${error.statusCode})');
+        onFileAccess?.call(false);
+        return false;
+      }
+      // Autre refus : la lecture dira ce qu'il en est.
+      return true;
+    }
+    onFileAccess?.call(true);
+    return true;
   }
 
   String _address(String path) {

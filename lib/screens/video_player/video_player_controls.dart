@@ -1,3 +1,4 @@
+import 'package:kinos/plex/plex_access.dart';
 import 'package:kinos/screens/video_player/components/pointer_clicks.dart';
 import 'package:kinos/screens/video_player/components/active_skip_segment.dart';
 import 'package:kinos/screens/video_player/components/player_glyphs.dart';
@@ -253,7 +254,9 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
                           .select((value) => value.buffering));
                       return Stack(fit: StackFit.expand, children: [
                         PlayerPauseDetails(paused: !playing && !buffering),
-                        PlayerBufferingIndicator(buffering: buffering),
+                        PlayerBufferingIndicator(
+                            buffering: buffering,
+                            slowHint: ref.watch(slowConnectionHintProvider)),
                       ]);
                     }),
                   PlayerControlsMotion(

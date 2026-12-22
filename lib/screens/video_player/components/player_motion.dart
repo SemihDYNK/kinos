@@ -76,16 +76,24 @@ class PlayerPlaybackIcon extends StatelessWidget {
 }
 
 class PlayerBufferingIndicator extends StatefulWidget {
-  const PlayerBufferingIndicator({required this.buffering, super.key});
+  const PlayerBufferingIndicator(
+      {required this.buffering, this.slowHint, super.key});
   final bool buffering;
+
+  /// Ce qu'on peut y faire, si l'attente dure.
+  final String? slowHint;
   @override
   State<PlayerBufferingIndicator> createState() =>
       _PlayerBufferingIndicatorState();
 }
 
 class _PlayerBufferingIndicatorState extends State<PlayerBufferingIndicator> {
+  static const _slow = Duration(seconds: 10);
+
   Timer? _delay;
+  Timer? _slowDelay;
   bool _visible = false;
+  bool _long = false;
 
   @override
   void initState() {
@@ -101,6 +109,8 @@ class _PlayerBufferingIndicatorState extends State<PlayerBufferingIndicator> {
 
   void _update() {
     _delay?.cancel();
+    _slowDelay?.cancel();
+    _long = false;
     if (!widget.buffering) {
       _visible = false;
       return;
@@ -108,33 +118,58 @@ class _PlayerBufferingIndicatorState extends State<PlayerBufferingIndicator> {
     _delay = Timer(AppDurations.bufferingDelay, () {
       if (mounted) setState(() => _visible = true);
     });
+    _slowDelay = Timer(_slow, () {
+      if (mounted) setState(() => _long = true);
+    });
   }
 
   @override
   void dispose() {
     _delay?.cancel();
+    _slowDelay?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => PlayerControlsMotion(
         visible: _visible,
-        child: Center(
-            child: SizedBox.square(
-          dimension: AppMotion.iconGrid * 2,
-          child: TickerMode(
-              enabled: _visible,
-              child: SmoothPaint(
-                child: CircularProgressIndicator(
-                  value: AppMotion.enabled(context)
-                      ? null
-                      : AppPlayerStyle.staticLoadingProgress,
-                  color: AppColors.textPrimary,
-                  backgroundColor: AppColors.progressTrack,
-                  strokeWidth: AppMotion.iconStroke,
-                  semanticsLabel: context.localized.loading,
+        child: Stack(alignment: Alignment.center, children: [
+          SizedBox.square(
+            dimension: AppMotion.iconGrid * 2,
+            child: TickerMode(
+                enabled: _visible,
+                child: SmoothPaint(
+                  child: CircularProgressIndicator(
+                    value: AppMotion.enabled(context)
+                        ? null
+                        : AppPlayerStyle.staticLoadingProgress,
+                    color: AppColors.textPrimary,
+                    backgroundColor: AppColors.progressTrack,
+                    strokeWidth: AppMotion.iconStroke,
+                    semanticsLabel: context.localized.loading,
+                  ),
+                )),
+          ),
+          if (widget.slowHint case final hint? when _long)
+            Padding(
+              // Sous la roue, qui reste au centre.
+              padding: const EdgeInsets.only(
+                  top: AppMotion.iconGrid * 2 + AppSpacing.xl * 2),
+              child: Semantics(
+                liveRegion: true,
+                child: DecoratedBox(
+                  decoration: const ShapeDecoration(
+                      color: AppPlayerStyle.surface, shape: StadiumBorder()),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+                    child: Text(hint,
+                        style: AppTypography.meta
+                            .copyWith(color: AppColors.textPrimary)),
+                  ),
                 ),
-              )),
-        )),
+              ),
+            ),
+        ]),
       );
 }

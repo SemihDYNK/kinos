@@ -22,9 +22,11 @@ import 'package:kinos/models/items/playlist_model.dart';
 import 'package:kinos/models/playback/playback_model.dart';
 import 'package:kinos/models/playback/tv_playback_model.dart';
 import 'package:kinos/models/video_stream_model.dart';
+import 'package:kinos/plex/plex_access.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/book_viewer_provider.dart';
 import 'package:kinos/providers/items/book_details_provider.dart';
+import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/book_viewer/book_viewer_screen.dart';
@@ -652,7 +654,8 @@ extension ItemBaseModelExtensions on ItemBaseModel? {
           log('Error closing loading dialog: $e');
         }
         if (!showPlaybackOption) {
-          KinosSnack.show(context.localized.unableToPlayMedia, context: context);
+          KinosSnack.show(plexPlaybackRefusal(ref.read, ref.read(userProvider)) ?? context.localized.unableToPlayMedia,
+              context: context);
         }
       }
       return;
@@ -707,7 +710,8 @@ extension ItemBaseModelsBooleans on List<ItemBaseModel> {
         } catch (e) {
           log('Error closing loading dialog: $e');
         }
-        KinosSnack.show(context.localized.unableToPlayMedia, context: context);
+        KinosSnack.show(plexPlaybackRefusal(ref.read, ref.read(userProvider)) ?? context.localized.unableToPlayMedia,
+              context: context);
       }
       return;
     }
@@ -768,7 +772,8 @@ extension ItemBaseModelsBooleans on List<ItemBaseModel> {
         } catch (e) {
           log('Error closing loading dialog: $e');
         }
-        KinosSnack.show(context.localized.unableToPlayMedia, context: context);
+        KinosSnack.show(plexPlaybackRefusal(ref.read, ref.read(userProvider)) ?? context.localized.unableToPlayMedia,
+              context: context);
       }
       return;
     }
@@ -782,7 +787,8 @@ extension ItemBaseModelsBooleans on List<ItemBaseModel> {
       } catch (e) {
         log('Error closing loading dialog: $e');
       }
-      KinosSnack.show(context.localized.unableToPlayMedia, context: context);
+      KinosSnack.show(plexPlaybackRefusal(ref.read, ref.read(userProvider)) ?? context.localized.unableToPlayMedia,
+              context: context);
       return;
     }
 
@@ -849,7 +855,8 @@ Future<void> _playVideo(
       } catch (e) {
         log('Error closing loading dialog: $e');
       }
-      KinosSnack.show(context.localized.unableToPlayMedia, context: context);
+      KinosSnack.show(plexPlaybackRefusal(ref.read, ref.read(userProvider)) ?? context.localized.unableToPlayMedia,
+              context: context);
     }
     return;
   }

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/account_model.dart';
+import 'package:kinos/plex/plex_access.dart';
 import 'package:kinos/plex/plex_account.dart';
 import 'package:kinos/plex/plex_auth.dart';
 import 'package:kinos/plex/plex_browse.dart';
@@ -40,12 +41,14 @@ class PlexTranslator extends http.BaseClient {
       {required this.plex,
       required this.account,
       required this.preferences,
-      this.around});
+      this.around,
+      this.onFileAccess});
 
   final PlexClient plex;
   final AccountModel account;
   final SharedPreferences preferences;
   final PlexAround? around;
+  final void Function(bool allowed)? onFileAccess;
 
   late final _library =
       PlexLibrary(plex, plexMachineId(account.credentials.serverId));
@@ -74,7 +77,7 @@ class PlexTranslator extends http.BaseClient {
     ...PlexBrowse(_library).routes,
     ..._editing.routes,
     ..._reports.routes,
-    ...PlexPlayback(_library, _reports).routes,
+    ...PlexPlayback(_library, _reports, onFileAccess: onFileAccess).routes,
     // En dernier : `items/filters2` lui ressemble.
     PlexRoute('GET', 'items/*', (call) => _library.item(call.ids.first),
         known: {'userid'}),
@@ -260,6 +263,13 @@ JellyfinOpenApi _openPlexApi(Ref ref, ServerSession session) {
       .read(connectivityStatusProvider.notifier)
       .checkConnectivity(immediate: true));
 
+  // Relu à chaque fois : le jeton du compte peut être renouvelé.
+  AccountModel current() {
+    final user = ref.read(userProvider);
+    return user != null && user.sameIdentity(account) ? user : account;
+  }
+
+  final access = ref.read(plexAccessCheckProvider);
   final plex = PlexClient(
       server: () => (
             url: ref.read(serverUrlProvider) ?? account.credentials.url,
@@ -273,11 +283,13 @@ JellyfinOpenApi _openPlexApi(Ref ref, ServerSession session) {
         final now = ref.read(serverSessionProvider);
         if (now != null && now != session) throw const ServerChangedException();
       },
-      onStalled: recheck);
+      onStalled: recheck,
+      onAccess: (accepted) => access.answered(current(), accepted));
   return createPlexApi(PlexTranslator(
       plex: plex,
       account: account,
       preferences: ref.read(sharedPreferencesProvider),
+      onFileAccess: (allowed) => access.file(account, allowed),
       around: (send) async {
         // Les mêmes gardes que `JellyRequest`.
         final guard = ServerGuard(ref)..check();
@@ -301,7 +313,9 @@ JellyfinOpenApi plexApiForAccount(Ref ref, AccountModel account) {
               (url: account.credentials.url, token: account.credentials.token),
           deviceId: account.credentials.deviceId,
           device: ref.read(plexDeviceProvider),
-          gate: ref.read(plexGateProvider(account.credentials.serverId))),
+          gate: ref.read(plexGateProvider(account.credentials.serverId)),
+          onAccess: (accepted) =>
+              ref.read(plexAccessCheckProvider).answered(account, accepted)),
       account: account,
       preferences: ref.read(sharedPreferencesProvider)));
 }

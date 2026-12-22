@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart' as launcher;
 
+import 'package:kinos/models/account_model.dart';
 import 'package:kinos/models/credentials_model.dart';
+import 'package:kinos/plex/plex_access.dart';
 import 'package:kinos/plex/plex_account.dart';
 import 'package:kinos/plex/plex_auth.dart';
 import 'package:kinos/plex/plex_client.dart';
@@ -44,11 +46,25 @@ Future<bool> showPlexLinkWindow(BuildContext context,
     ) ??
     false;
 
+/// Redonne à Kinos l'accès au serveur Plex de [account], que Plex a retiré.
+/// Vrai si c'est fait.
+Future<bool> showPlexReconnectWindow(
+        BuildContext context, AccountModel account) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => GlassDialog(
+          child: PlexLinkWindow(firstLogin: false, reconnect: account)),
+    ) ??
+    false;
+
 /// L'accord de la personne dans son navigateur, puis le choix du serveur s'il
 /// y en a plusieurs.
 class PlexLinkWindow extends ConsumerStatefulWidget {
-  const PlexLinkWindow({required this.firstLogin, super.key});
+  const PlexLinkWindow({required this.firstLogin, this.reconnect, super.key});
   final bool firstLogin;
+
+  /// Le compte à reconnecter, plutôt qu'un serveur à ajouter.
+  final AccountModel? reconnect;
 
   @override
   ConsumerState<PlexLinkWindow> createState() => _PlexLinkWindowState();
@@ -133,6 +149,9 @@ class _PlexLinkWindowState extends ConsumerState<PlexLinkWindow> {
       final owner = await _auth.account(token);
       final servers = await _auth.servers(token);
       if (!mounted) return;
+      if (widget.reconnect case final account?) {
+        return await _reconnect(account, owner, servers);
+      }
       if (servers.isEmpty) {
         return _fail(
             "Aucun serveur sur ce compte. Acceptez d'abord l'invitation reçue "
@@ -151,6 +170,31 @@ class _PlexLinkWindowState extends ConsumerState<PlexLinkWindow> {
     } on Exception {
       _fail('Plex ne répond pas.', _list);
     }
+  }
+
+  Future<void> _reconnect(
+      AccountModel account, PlexAccount owner, List<PlexServer> servers) async {
+    if (owner.id != plexAccountIdOf(account)) {
+      return _fail(
+          'Ce compte Plex est celui de ${owner.name}. Reconnectez '
+          '${account.name}.',
+          _start);
+    }
+    final machineId = plexMachineId(account.credentials.serverId);
+    final server = servers.where((s) => s.machineId == machineId).firstOrNull;
+    if (server == null) return _fail(PlexAccess.removed.message, _list);
+    setState(() {
+      _servers = [server];
+      _linking = machineId;
+    });
+    final done = await ref.read(plexReconnectProvider)(account,
+        owner: owner, server: server, deviceId: _deviceId);
+    if (done) _token = null;
+    if (!mounted) return;
+    setState(() => _linking = null);
+    if (!done) return _fail(LinkFailure.unreachable.message, _list);
+    Navigator.of(context).pop(true);
+    KinosSnack.show('« ${server.name} » est reconnecté.');
   }
 
   bool _isLinked(PlexServer server) =>
@@ -195,7 +239,9 @@ class _PlexLinkWindowState extends ConsumerState<PlexLinkWindow> {
       canPop: _linking == null,
       child: KinosWindow(
         kind: 'Serveurs',
-        title: 'Se connecter avec Plex',
+        title: widget.reconnect == null
+            ? 'Se connecter avec Plex'
+            : 'Reconnecter Plex',
         hints: const [KeyHint('Échap', 'fermer')],
         actions: [
           OutlinedButton(
@@ -225,7 +271,8 @@ class _PlexLinkWindowState extends ConsumerState<PlexLinkWindow> {
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           child: problem != null
               ? LoginInlineError(problem.message)
-              : _servers.length > 1 || _servers.any(_isLinked)
+              : widget.reconnect == null &&
+                      (_servers.length > 1 || _servers.any(_isLinked))
                   ? _choice()
                   : LoginStatusBlock(
                       showProgress: true,

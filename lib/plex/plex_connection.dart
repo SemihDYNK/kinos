@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:kinos/models/account_model.dart';
+import 'package:kinos/models/credentials_model.dart';
 import 'package:kinos/plex/plex_account.dart';
 import 'package:kinos/plex/plex_auth.dart';
 import 'package:kinos/providers/shared_provider.dart';
@@ -77,17 +78,72 @@ Future<PlexRoutes?> _refresh(Ref ref, AccountModel account) async {
   if (token == null || token.isEmpty) return null;
   final servers =
       await ref.read(plexAuthProvider)(credentials.deviceId).servers(token);
-  final machineId = plexMachineId(credentials.serverId);
-  final server = servers.where((s) => s.machineId == machineId).firstOrNull;
+  final server = _serverOf(account, servers);
   if (server == null) return null;
   final routes = await choosePlexAddress(server,
       identityOf: ref.read(plexIdentityProvider));
   if (routes == null) return null;
-
-  AccountModel moved(AccountModel old) => old.copyWith(
-      credentials: old.credentials.copyWith(
+  await _save(
+      ref,
+      account,
+      (credentials) => credentials.copyWith(
           url: routes.url, localUrl: routes.localUrl, token: server.token));
-  await accounts.updateAccounts((saved) => [
+  return routes;
+}
+
+PlexServer? _serverOf(AccountModel account, List<PlexServer> servers) {
+  final machineId = plexMachineId(account.credentials.serverId);
+  return servers.where((s) => s.machineId == machineId).firstOrNull;
+}
+
+/// Ce que plex.tv dit d'un serveur dont le jeton est refusé.
+enum PlexRenewal { noAccount, notShared, sameToken, renewed }
+
+/// Redemande à plex.tv le jeton du serveur de [account], et le retient s'il a
+/// changé. Lève [PlexUnauthorized] si le compte est refusé aussi.
+Future<PlexRenewal> renewPlexServer(Ref ref, AccountModel account) async {
+  final credentials = account.credentials;
+  final token = await ref
+      .read(sharedUtilityProvider)
+      .secureCredentials
+      .readPlexAccountToken(credentials.serverId, account.id);
+  if (token == null || token.isEmpty) return PlexRenewal.noAccount;
+  final server = _serverOf(account,
+      await ref.read(plexAuthProvider)(credentials.deviceId).servers(token));
+  if (server == null) return PlexRenewal.notShared;
+  if (server.token == credentials.token) return PlexRenewal.sameToken;
+  await _save(
+      ref, account, (credentials) => credentials.copyWith(token: server.token));
+  return PlexRenewal.renewed;
+}
+
+/// Remet [server] à [account] après un nouvel accord sur plex.tv, donné à
+/// l'appareil [deviceId]. Faux si aucune adresse ne répond.
+Future<bool> reconnectPlexServer(Ref ref, AccountModel account,
+    {required PlexAccount owner,
+    required PlexServer server,
+    required String deviceId}) async {
+  final routes = await choosePlexAddress(server,
+      identityOf: ref.read(plexIdentityProvider));
+  if (routes == null) return false;
+  await ref.read(sharedUtilityProvider).secureCredentials.savePlexAccountToken(
+      account.credentials.serverId, account.id, owner.token);
+  await _save(
+      ref,
+      account,
+      (credentials) => credentials.copyWith(
+          url: routes.url,
+          localUrl: routes.localUrl,
+          token: server.token,
+          deviceId: deviceId));
+  return true;
+}
+
+Future<void> _save(Ref ref, AccountModel account,
+    CredentialsModel Function(CredentialsModel) change) async {
+  AccountModel moved(AccountModel old) =>
+      old.copyWith(credentials: change(old.credentials));
+  await ref.read(sharedUtilityProvider).updateAccounts((saved) => [
         for (final other in saved)
           other.sameIdentity(account) ? moved(other) : other
       ]);
@@ -95,5 +151,4 @@ Future<PlexRoutes?> _refresh(Ref ref, AccountModel account) async {
   if (open != null && open.sameIdentity(account)) {
     ref.read(userProvider.notifier).updateUser(moved(open));
   }
-  return routes;
 }

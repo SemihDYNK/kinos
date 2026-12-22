@@ -3,6 +3,9 @@ import 'package:kinos/letterboxd/letterboxd_import_controller.dart'
     show letterboxdImportProvider;
 import 'package:kinos/letterboxd/letterboxd_import_dialog.dart'
     show showLetterboxdImportDialog;
+import 'package:kinos/plex/plex_access.dart';
+import 'package:kinos/profiles/servers/server_selector.dart';
+import 'package:kinos/profiles/servers/servers_screen.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart'
     show KinosSnack;
 import 'package:flutter/material.dart' hide ConnectionState;
@@ -100,6 +103,13 @@ class _NavigationScaffoldState extends ConsumerState<NavigationScaffold> {
             onActionPressed: () => showLetterboxdImportDialog(context));
       }
     });
+    // Un serveur Plex qui retire son accès le dit une fois, où qu'on soit.
+    final serverId = ref.watch(openServerProvider)?.serverId;
+    if (serverId != null) {
+      ref.listen(plexAccessProvider(serverId), (previous, next) {
+        if (previous != next) showPlexAccessNotice(context, ref);
+      });
+    }
     final views = ref.watch(viewsProvider.select((value) => value.views));
     final playerState = ref.watch(mediaPlaybackProvider.select((value) => value.state));
     final currentItem = ref.watch(playBackModel.select((value) => value?.item));

@@ -4,6 +4,8 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/models/account_model.dart';
+import 'package:kinos/plex/plex_access.dart';
+import 'package:kinos/plex/plex_link_window.dart';
 import 'package:kinos/profiles/servers/add_server_window.dart';
 import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'package:kinos/profiles/servers/opening_server_view.dart';
@@ -54,9 +56,9 @@ String readSince(DateTime? at, DateTime now) {
   return 'Lu il y a ${age.inDays} j';
 }
 
-enum _ServerAction { open, rename, remove }
+enum _ServerAction { reconnect, open, rename, remove }
 
-/// Les serveurs Jellyfin du profil : les ouvrir, les nommer, en ajouter.
+/// Les serveurs du profil : les ouvrir, les nommer, en ajouter.
 @RoutePage()
 class ServersScreen extends ConsumerWidget {
   const ServersScreen({super.key});
@@ -76,7 +78,9 @@ class ServersScreen extends ConsumerWidget {
         return "N'est plus connecté sur cet appareil : retirez-le, puis "
             'ajoutez-le de nouveau';
       }
+      final access = ref.watch(plexAccessProvider(server.serverId));
       return [
+        if (access != PlexAccess.ok) access.message,
         if (account != null) 'Compte ${account.name}',
         if (server == open)
           'Ouvert'
@@ -114,7 +118,10 @@ class ServersScreen extends ConsumerWidget {
                     : null,
                 onTap: several
                     ? () => _menu(context, ref, server, server == open)
-                    : null,
+                    : ref.watch(plexAccessProvider(server.serverId)) ==
+                            PlexAccess.reconnect
+                        ? () => reconnectServer(context, ref, server)
+                        : null,
               ),
             ),
           SettingsListTile(
@@ -152,6 +159,9 @@ class ServersScreen extends ConsumerWidget {
       position: RelativeRect.fromLTRB(corner.dx, corner.dy,
           overlay.size.width - corner.dx, overlay.size.height - corner.dy),
       items: [
+        if (ref.read(plexAccessProvider(server.serverId)) ==
+            PlexAccess.reconnect)
+          item(_ServerAction.reconnect, 'Reconnecter'),
         if (!isOpen) item(_ServerAction.open, 'Ouvrir ce serveur'),
         item(_ServerAction.rename, 'Renommer'),
         item(_ServerAction.remove, 'Retirer', AppColors.error),
@@ -159,6 +169,8 @@ class ServersScreen extends ConsumerWidget {
     );
     if (action == null || !context.mounted) return;
     switch (action) {
+      case _ServerAction.reconnect:
+        await reconnectServer(context, ref, server);
       case _ServerAction.open:
         await openServer(context, ref, server);
       case _ServerAction.rename:
@@ -172,17 +184,59 @@ class ServersScreen extends ConsumerWidget {
           placeHolder: server.label,
         );
       case _ServerAction.remove:
-        final router = isOpen ? context.router.root : null;
-        await showDialog<void>(
-            context: context,
-            builder: (_) => _RemoveServer(
-                server: server,
-                // Les pages ouvertes montraient les titres de ce serveur.
-                onRemoved: isOpen
-                    ? () => router?.replaceAll([const DashboardRoute()])
-                    : null));
+        await showRemoveServer(context, server, isOpen: isOpen);
     }
   }
+}
+
+/// Demande avant d'oublier [server].
+Future<void> showRemoveServer(BuildContext context, ProfileServer server,
+    {required bool isOpen}) {
+  final router = isOpen ? context.router.root : null;
+  return showDialog<void>(
+      context: context,
+      builder: (_) => _RemoveServer(
+          server: server,
+          // Les pages ouvertes montraient les titres de ce serveur.
+          onRemoved: isOpen
+              ? () => router?.replaceAll([const DashboardRoute()])
+              : null));
+}
+
+/// Dit que le serveur ouvert n'est plus accessible, avec de quoi y remédier.
+void showPlexAccessNotice(BuildContext context, WidgetRef ref) {
+  final server = ref.read(openServerProvider);
+  if (server == null) return;
+  final access = ref.read(plexAccessProvider(server.serverId));
+  final several = (ref.read(currentProfileProvider)?.servers.length ?? 0) > 1;
+  final (label, action) = switch (access) {
+    PlexAccess.reconnect => (
+        'Reconnecter',
+        () => reconnectServer(context, ref, server)
+      ),
+    PlexAccess.removed when several => (
+        'Retirer',
+        () => showRemoveServer(context, server, isOpen: true)
+      ),
+    // Le refus d'un film se dit en l'ouvrant.
+    _ => (null, null),
+  };
+  if (access != PlexAccess.reconnect && access != PlexAccess.removed) return;
+  KinosSnack.show('« ${server.label} » : ${access.message}',
+      context: context,
+      permanent: true,
+      showCloseButton: true,
+      actionLabel: label,
+      onActionPressed: action);
+}
+
+/// Redemande l'accord de Plex pour [server].
+Future<void> reconnectServer(
+    BuildContext context, WidgetRef ref, ProfileServer server) async {
+  final accounts = await ref.read(sharedUtilityProvider).getAccounts();
+  final account = accounts.where(server.matches).firstOrNull;
+  if (account == null || !context.mounted) return;
+  await showPlexReconnectWindow(context, account);
 }
 
 class _RemoveServer extends ConsumerStatefulWidget {

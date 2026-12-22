@@ -77,6 +77,7 @@ class PlexClient {
     this.gate,
     this.check,
     this.onStalled,
+    this.onAccess,
     this.wait = Future<void>.delayed,
   }) : _client = client ?? http.Client();
 
@@ -93,6 +94,9 @@ class PlexClient {
 
   /// Le serveur ne répond plus : l'état du réseau est à revoir.
   final void Function()? onStalled;
+
+  /// Le jeton est accepté, ou refusé.
+  final void Function(bool accepted)? onAccess;
   final Future<void> Function(Duration) wait;
 
   /// Une adresse du serveur, sans jeton.
@@ -166,14 +170,20 @@ class PlexClient {
       }
       check?.call();
       final code = response.statusCode;
-      if (code >= 200 && code < 300) return response;
+      if (code >= 200 && code < 300) {
+        onAccess?.call(true);
+        return response;
+      }
       final delay = int.tryParse(response.headers['retry-after'] ?? '');
       if (code == 503 && delay != null && attempt < _startupRetries) {
         final asked = Duration(seconds: delay);
         await wait(asked > _maxRetryAfter ? _maxRetryAfter : asked);
         continue;
       }
-      if (code == 401) throw const PlexUnauthorized();
+      if (code == 401) {
+        onAccess?.call(false);
+        throw const PlexUnauthorized();
+      }
       throw PlexFailure(path, code);
     }
   }

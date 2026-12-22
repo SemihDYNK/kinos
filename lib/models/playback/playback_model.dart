@@ -33,6 +33,7 @@ export 'playback_queue_source.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
 import 'package:kinos/models/syncing/sync_item.dart';
 import 'package:kinos/models/video_stream_model.dart';
+import 'package:kinos/plex/plex_access.dart';
 import 'package:kinos/profiles/default_profile.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/connectivity_provider.dart';
@@ -42,6 +43,7 @@ import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/providers/sync_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
+import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/util/bitrate_helper.dart';
 import 'package:kinos/util/duration_extensions.dart';
 import 'package:kinos/util/localization_helper.dart';
@@ -232,7 +234,13 @@ class PlaybackModelHelper {
           await ref.read(syncProvider.notifier).getSyncedItem(newItem.id),
           oldModel: currentModel,
         );
-    if (newModel == null) return null;
+    if (newModel == null) {
+      // Kinos : le film en cours reste là, sans une roue qui tourne sans fin.
+      ref.read(mediaPlaybackProvider.notifier).update((state) => state.copyWith(buffering: false));
+      final refusal = plexPlaybackRefusal(ref.read, ref.read(userProvider));
+      if (refusal != null) KinosSnack.show(refusal);
+      return null;
+    }
     final advancedQueue = currentModel?.playbackQueue.advanceFromCurrentTo(currentModel.item.id, newItem.id);
     final modelToLoad = advancedQueue != null ? newModel.updatePlaybackQueue(advancedQueue) : newModel;
     ref.read(videoPlayerProvider.notifier).loadPlaybackItem(modelToLoad, Duration.zero);
