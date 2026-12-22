@@ -183,10 +183,8 @@ Matière de la 1.0, validée sur maquette le 22 décembre 2026 (conception
   brillance blanche.
 - **Aucune couleur diffuse n'est coupée** par un bord : la couche du halo
   entoure la rangée, jamais dans son défilement. Un voile s'éteint tout seul.
-- **Navigation** : en haut de page, la barre du haut n'a pas de fond ; après
-  50 px de défilement, cette ombre se renforce ; seul le bouton retour d'une
-  fiche se pose sur le verre (`ScrollGlass`). La page
-  ouverte éclaircit ce qui passe dessous (`LitPill`). Un voile couleur du
+- **Navigation** : la barre du haut n'a pas de fond ; seul le bouton retour
+  d'une fiche défilée se pose sur le verre (`ScrollGlass`). Un voile couleur du
   fond la garde lisible sur une image claire (`NavigationVeil`), dosé d'après
   la clarté de l'image (`veilStrength`) : nul sur une image sombre. Pas
   d'autre ombre en haut du bandeau. Jamais
