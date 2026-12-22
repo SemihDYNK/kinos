@@ -33,10 +33,9 @@ et sans Plex Pass, le propriétaire en ayant un :
 | Identifiant TMDB | 48 titres sur 50 |
 | Chapitres / logos | 31 / 28 titres sur 50 |
 | Repères d'intro, aperçus au survol | Aucun sur 50 titres |
-| Conversion (qualité réduite) | Refusée (400), cause inconnue |
+| Conversion (qualité réduite) | Oui : Plex la refuse (400) à une plateforme qu'il ne connaît pas, annoncée dans l'en-tête `X-Plex-Platform` |
 
-Pas essayé : un film entier, une séance faite dans Kinos relue dans
-l'historique, un serveur sans Plex Pass.
+Pas essayé : un serveur sans Plex Pass, le compte d'un propriétaire.
 
 **Règle de Plex.** La lecture vidéo à distance demande un Pass : celui du
 propriétaire, ou celui de la personne. Kinos ne contourne pas cette règle. Un
@@ -182,9 +181,9 @@ derniers ajouts, collections, titres proches, bonus.
   début, position et arrêt à Plex. Arrêté à 90 % ou plus, le titre est relu ;
   si Plex ne l'a pas marqué vu, le traducteur le fait.
 - Les repères d'intro et de générique sont traduits quand le serveur en a.
-- **Qualité.** Le choix de qualité est masqué tant que la conversion est
-  refusée. Le lot 3 commence par en chercher la cause. S'il échoue, Kinos
-  Plex reste en fichier d'origine, et une connexion trop lente le dit.
+- **Qualité.** Le choix de qualité marche comme sur Jellyfin : le serveur
+  convertit, et la lecture repart au même endroit. Après dix secondes
+  d'attente, le lecteur propose de la baisser.
 - **Refus à distance.** Message : « Plex demande un Plex Pass pour regarder à
   distance sur ce serveur. Le Pass du propriétaire suffit. » Jamais une
   attente sans fin.
@@ -196,11 +195,15 @@ derniers ajouts, collections, titres proches, bonus.
   compris, là où Jellyfin ne garde que la dernière.
 - Seules les séances du compte relié sont gardées : l'identifiant du compte
   est vérifié sur chaque ligne. Le propriétaire d'un serveur reçoit celles de
-  tout le monde ; son propre identifiant y serait `1`, à confirmer au lot 4.
-  Dans le doute, aucune séance n'est importée.
+  tout le monde, et s'y appelle `1` : ces lignes ne sont prises que si le
+  serveur confirme son nom. Dans le doute, aucune séance n'est importée.
 - Une séance dont le titre a quitté le serveur n'a plus de lien. Elle est
-  retrouvée par titre et date de sortie sur TMDB si une clé existe. Sinon elle
+  retrouvée par titre et année sur TMDB, par Seerr s'il est configuré. Sinon elle
   est gardée avec son titre seul, jamais jetée ni devinée.
+- Un titre encore là mais démarqué n'a aucune séance, comme sur Jellyfin.
+- Plex ne prend pas de date de visionnage : il note l'instant du marquage.
+  Kinos retient cet instant à côté de la date choisie, et le journal montre la
+  date choisie.
 - La même œuvre à un jour près ne fait qu'une séance, comme entre deux
   Jellyfin. C'est le cas d'un film vu sur Plex et marqué vu sur Jellyfin.
 - **Letterboxd l'emporte.** Beaucoup de films d'un journal Letterboxd ont été
@@ -226,8 +229,13 @@ serveur ouvert sait faire. Un écran masque ce qui manque, sans le griser.
 | Listes de lecture | Hors de ce chantier |
 | Aperçus au survol | Autre format, et absents du serveur essayé |
 | Recherche de sous-titres en ligne | Passe par Jellyfin |
-| Recalage automatique des sous-titres | À vérifier au lot 3 |
-| Modification des fiches, suppression, administration | Propres à Jellyfin |
+| Recalage automatique des sous-titres | Plex refuse de donner le texte d'une piste incluse (501) |
+| Administration du serveur | Propre à Jellyfin |
+
+**Modification des fiches.** Pour le propriétaire du serveur seulement :
+champs, images, identification, collections, et suppression si le serveur
+l'autorise. C'est le serveur qui dit qui en est propriétaire (`/accounts`
+lisible). Un invité ne voit pas ces actions.
 
 Un compte Plex n'est jamais administrateur dans Kinos, même celui du
 propriétaire : les écrans d'administration sont ceux de Jellyfin.

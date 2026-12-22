@@ -1,6 +1,6 @@
 # État des lieux — Kinos
 
-Dernière mise à jour : 2026-12-21 (v0.25.3). Les
+Dernière mise à jour : 2026-12-22 (après v0.25.3). Les
 sections par module datent en partie du 2026-10-08 ; les sections de version
 qui suivent disent ce qui a changé depuis. Ce document est un instantané factuel
 pour reprendre le travail sans repartir de zéro. Il ne répète pas les
@@ -16,7 +16,7 @@ les versions publiées depuis v0.12.0 visent Windows et macOS. Périmètre : **f
 uniquement** — musique, Live TV, livres, photos, SyncPlay et contrôle à
 distance sont explicitement hors scope, bien que largement présents dans
 le code hérité d'amont (jamais retiré, juste jamais utilisé par ce fork).
-Plusieurs profils ; chacun peut relier plusieurs serveurs Jellyfin.
+Plusieurs profils ; chacun peut relier plusieurs serveurs, Jellyfin ou Plex.
 
 Trois intégrations serveur composent l'app :
 - **Jellyfin** — le cœur : authentification, bibliothèque, lecture,
@@ -975,6 +975,26 @@ services reprennent les corps des fenêtres de réglage
 `ArrServiceSettingsCard`) : toute évolution d'un formulaire vaut pour les
 deux. Relance : réglages du profil, « Revoir le tutoriel ».
 
+## Serveurs Plex (22 décembre, pas encore publié)
+
+Conception : `docs/superpowers/specs/2026-12-21-plex-design.md`.
+
+- **Traducteur** (`lib/plex/plex_translator.dart`) : client HTTP de
+  `JellyfinOpenApi` pour un compte Plex. Bibliothèque (`plex_browse`,
+  `plex_items`, `plex_query`), lecture et rapports (`plex_playback`),
+  modification des fiches (`plex_editing`).
+- **Connexion** par le navigateur (`plex_auth`, `plex_connection`,
+  `plex_link_window`), reconnexion quand l'accès est refusé, messages clairs
+  pour un accès retiré ou un Pass manquant (`plex_access`).
+- **Lecture** du fichier d'origine, ou convertie par le serveur quand on
+  baisse la qualité.
+- **Modification** des fiches, images et collections : propriétaire seulement.
+- **Journal** (`plex_history`) : chaque séance de l'historique, titres retirés
+  compris. Un film daté sur Letterboxd ne reçoit aucune séance de Plex.
+- **Pas essayé** : le compte d'un propriétaire (modification, suppression,
+  historique) n'a été vérifié que sur un faux serveur ; le vrai refus de Plex à
+  distance non plus.
+
 ## Décisions d'architecture transversales
 
 - **Riverpod pour tout l'état, `lib/providers/` protégé** : aucun appel
@@ -1063,7 +1083,8 @@ Feuille de route produit (ordre, justification) : voir `CLAUDE.md` §
 Feuille de route. Ordre au 8 décembre 2026 : stabilisation de Kinos normal
 → mode salon → version TV → version distribuable propre, en toute fin.
 **AniList, Letterboxd, tutoriel de premier démarrage et validation de
-Seerr sur le vrai serveur sont faits.** Le Lab Plezy/Plex reste de côté.
+Seerr sur le vrai serveur sont faits.** Plex est
+écrit (section « Serveurs Plex »), pas encore publié.
 
 Ouverts côté code, dans un ordre de priorité suggéré :
 

@@ -24,6 +24,17 @@ chaque divergence coûte à chaque merge. Exception validée le 21 décembre 202
 les profils à plusieurs serveurs (`lib/profiles/servers/`), qui divergent là où
 il le faut.
 
+### Serveurs Plex
+
+`PlexTranslator` (`lib/plex/`) répond aux demandes Jellyfin de Kinos à la place
+d'un serveur Jellyfin : écrans, fiches et journal ne savent pas à quel serveur
+ils parlent. Une demande ou un filtre non traduit échoue (`PlexUnsupported`),
+jamais une liste vide. Un compte est Plex d'après `isPlexServer(serverId)`
+seulement ; ce qui manque sur Plex se masque par `serverCapabilitiesProvider`.
+Une adresse d'image ne contient jamais de jeton. Un film daté dans le journal
+Letterboxd ne reçoit aucune séance de Plex. Ne jamais contourner la règle de
+Plex sur la lecture à distance.
+
 ### Profil et serveurs
 
 Ce qui décrit la personne va au profil Kinos (journal, notes, goûts,
@@ -285,7 +296,8 @@ Films et séries uniquement. Hors périmètre : musique, Live TV, livres,
 photos, SyncPlay, contrôle à distance.
 
 Plusieurs profils, et plusieurs serveurs Jellyfin par profil, un seul ouvert à
-la fois (21 décembre 2026, pas encore publié). Plex viendra ensuite.
+la fois (21 décembre 2026, pas encore publié). Un serveur Plex se relie de la
+même façon (`lib/plex/`, 22 décembre).
 
 **Seerr (Overseerr/Jellyseerr)** est dans le périmètre : demander
 l'ajout d'un titre absent de la bibliothèque, suivre le statut d'une
@@ -381,7 +393,11 @@ Feuille de route, priorité validée le 29 octobre 2026 :
       candidats recommandés
 - [ ] Plusieurs serveurs par profil : Jellyfin écrit, tickets et « Déjà vu »
       validés sur un vrai deuxième serveur (21 décembre 2026) ; restent à
-      essayer le changement pendant un film et le retrait, puis Plex.
+      essayer le changement pendant un film et le retrait. Plex est écrit
+      (22 décembre) et essayé avec un compte invité ; reste à l'essayer avec
+      le compte du propriétaire (modification des fiches, historique).
+      Conception Plex :
+      `docs/superpowers/specs/2026-12-21-plex-design.md`
       Conception :
       `docs/superpowers/specs/2026-12-21-profil-multi-serveurs-design.md`
 - [ ] Extension compagnon Jellyfin (marquage par lot, bibliothèque
