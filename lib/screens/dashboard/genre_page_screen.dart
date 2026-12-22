@@ -160,18 +160,7 @@ class GenrePageScreen extends ConsumerWidget {
                 right: 0,
                 top: 0,
                 height: AppGenrePage.tintFade,
-                child: DecoratedBox(
-                    decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: _fadeStops,
-                  colors: [
-                    for (final at in _fadeStops)
-                      Color.lerp(ground, AppColors.background,
-                          Curves.easeInOutSine.transform(at))!
-                  ],
-                ))),
+                child: GroundFade(ground: ground),
               ),
               SliverMainAxisGroup(slivers: [
             if (page.valueOrNull case final data?)
@@ -228,8 +217,6 @@ class GenrePageScreen extends ConsumerWidget {
     ));
   }
 }
-
-const _fadeStops = [0.0, .125, .25, .375, .5, .625, .75, .875, 1.0];
 
 /// Les rangées de la page entrent en fondu une fois le bandeau arrivé (fin
 /// de la transition de route) ou dès qu'elles arrivent du serveur : jamais

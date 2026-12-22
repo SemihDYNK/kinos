@@ -119,7 +119,7 @@ class EntityHeader {
   /// Photo ou logo (chemin TMDB).
   final String? image;
 
-  /// Image de fond (saga).
+  /// Image de fond (saga, studio, chaîne).
   final String? backdrop;
   final String context;
   final String? biography;

@@ -99,16 +99,23 @@ class EntityState {
       !isAppearance(title) && (main[title.identity] ?? true);
 }
 
+/// Ouvre une connexion à Seerr, à fermer après usage ; `null` sans Seerr.
+final entityClientProvider = Provider<DiscoveryClient? Function()>((ref) =>
+    () => letterboxdDiscoveryClient(ref.read(userProvider)?.seerrCredentials,
+        interval: const Duration(milliseconds: 120), concurrency: 4));
+
+/// Seerr refuse la langue (erreur 400) sur un studio ou une chaîne ; sur
+/// `discover`, il la prend pour la langue d'origine.
+bool seerrTakesLanguage(String path) =>
+    !const ['discover/', 'studio/', 'network/'].any(path.startsWith);
+
 final entityProvider = StateNotifierProvider.autoDispose
     .family<EntityController, EntityState, EntityKey>(
         (ref, key) => EntityController(ref, key));
 
 class EntityController extends StateNotifier<EntityState> {
   EntityController(this.ref, this.key) : super(const EntityState()) {
-    _client = letterboxdDiscoveryClient(
-        ref.read(userProvider)?.seerrCredentials,
-        interval: const Duration(milliseconds: 120),
-        concurrency: 4);
+    _client = ref.read(entityClientProvider)();
     _load();
   }
 
@@ -133,10 +140,8 @@ class EntityController extends StateNotifier<EntityState> {
       {Map<String, String> query = const {}}) {
     final client = _client;
     if (client == null) throw const DiscoveryUnavailable();
-    // Sur `discover`, Seerr prend `language` pour la langue d'origine.
     return client.get(path,
-        query: query,
-        language: path.startsWith('discover/') ? null : _language);
+        query: query, language: seerrTakesLanguage(path) ? _language : null);
   }
 
   static List<Map<String, dynamic>> _list(Object? value) => value is List
@@ -266,17 +271,25 @@ class EntityController extends StateNotifier<EntityState> {
 
   Future<void> _loadCatalogueOwner() async {
     final details = await _get('${_network ? 'network' : 'studio'}/${key.id}');
-    final upcoming = await _get(_discover, query: {
-      ..._owner,
-      _dateGte: _today(),
-      'sortBy': _network ? 'first_air_date.asc' : 'primary_release_date.asc',
-    });
+    final (upcoming, popular) = await (
+      _get(_discover, query: {
+        ..._owner,
+        _dateGte: _today(),
+        'sortBy': _network ? 'first_air_date.asc' : 'primary_release_date.asc',
+      }),
+      _get(_discover, query: {..._owner, 'sortBy': 'popularity.desc'}),
+    ).wait;
     if (!mounted) return;
     final country = details['originCountry'] as String?;
     state = state.copyWith(
         header: EntityHeader(
             name: details['name'] as String? ?? '',
             image: tmdbPath(details['logoPath']),
+            // Le bandeau : l'image du titre le plus connu.
+            backdrop: _list(popular['results'])
+                .map((r) => tmdbPath(r['backdropPath']))
+                .nonNulls
+                .firstOrNull,
             context: [
               _network ? EntityStrings.network : EntityStrings.studio,
               if (country != null && country.isNotEmpty) country,
@@ -397,7 +410,11 @@ final entityLibraryProvider = FutureProvider.autoDispose
   final items = await api.usersUserIdItemsGet(
       studioIds: ids,
       recursive: true,
-      includeItemTypes: [key.series ? BaseItemKind.series : BaseItemKind.movie],
+      // Une chaîne ne diffuse que des séries ; un studio fait les deux.
+      includeItemTypes: [
+        if (!key.series) BaseItemKind.movie,
+        BaseItemKind.series
+      ],
       sortBy: [ItemSortBy.premieredate],
       sortOrder: [SortOrder.descending],
       fields: [ItemFields.providerids],

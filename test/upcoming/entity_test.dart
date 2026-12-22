@@ -1,3 +1,11 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart';
+import 'package:http/testing.dart';
+import 'package:kinos/recommendations/seerr/discovery_client.dart';
+import 'package:kinos/upcoming/entity/studio_links.dart';
+import 'package:kinos/upcoming/upcoming_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinos/models/seerr/seerr_dashboard_model.dart';
 import 'package:kinos/upcoming/entity/entity_models.dart';
@@ -51,5 +59,73 @@ void main() {
     expect(
         const EntityState(main: {'tmdb:movie:1': true}).isMain(film), isTrue);
     expect(state.isMain(series), isTrue);
+  });
+
+  test('a studio page opens: Seerr refuses a language on studios and networks',
+      () async {
+    for (final (kind, detail, discover) in [
+      (UpcomingFollowKind.company, 'studio/41077', 'discover/movies'),
+      (UpcomingFollowKind.network, 'network/49', 'discover/tv'),
+    ]) {
+      final asked = <String>[];
+      final http = MockClient((request) async {
+        final path = request.url.path.split('/api/v1/').last;
+        asked.add(path);
+        if (request.url.queryParameters.containsKey('language')) {
+          return Response('{"message":"Unknown query parameter"}', 400);
+        }
+        return Response(
+            jsonEncode(path == detail
+                ? {'id': 1, 'name': 'A24', 'logoPath': '/a24.png'}
+                : {
+                    'totalPages': 1,
+                    'results': [
+                      {
+                        'id': 7,
+                        'title': 'Moonlight',
+                        'name': 'Moonlight',
+                        'backdropPath': '/m.jpg'
+                      }
+                    ]
+                  }),
+            200);
+      });
+      final container = ProviderContainer(overrides: [
+        entityClientProvider.overrideWithValue(() => DiscoveryClient(
+            baseUrl: Uri.parse('http://seerr.test'),
+            headers: const {},
+            interval: Duration.zero,
+            client: http)),
+      ]);
+      addTearDown(container.dispose);
+      final key = (kind: kind, id: int.parse(detail.split('/').last));
+      final sub = container.listen(entityProvider(key), (_, __) {});
+      while (sub.read().loading) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(sub.read().failed, isFalse);
+      expect(sub.read().header!.name, 'A24');
+      expect(sub.read().header!.backdrop, '/m.jpg');
+      expect(sub.read().catalogue.single.title, 'Moonlight');
+      expect(asked, containsAll([detail, discover]));
+    }
+  });
+
+  test('a studio of a title is found by its name, network before company', () {
+    final details = {
+      'networks': [
+        {'id': 49, 'name': 'HBO'}
+      ],
+      'productionCompanies': [
+        {'id': 3268, 'name': 'HBO'},
+        {'id': 41077, 'name': 'A24'}
+      ],
+    };
+    expect(
+        studioIn(details, 'hbo'), (kind: UpcomingFollowKind.network, id: 49));
+    expect(studioIn(details, 'A24'),
+        (kind: UpcomingFollowKind.company, id: 41077));
+    expect(studioIn(details, 'Inconnu'), isNull);
+    expect(studioIn(const {}, 'A24'), isNull);
   });
 }

@@ -1709,6 +1709,10 @@ abstract final class AppUpcomingLayout {
   static const mosaicRows = 2;
   static const mosaicOpacity = .5;
 
+  /// Page d'un studio : son logo tient lieu de titre.
+  static const studioLogoHeight = 84.0;
+  static const studioLogoWidth = 380.0;
+
   /// Pastilles « Vos suivis ».
   static const followAvatar = 56.0;
   static const followWidth = 88.0;

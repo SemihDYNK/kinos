@@ -97,6 +97,27 @@ class GenreBackdrop extends StatelessWidget {
       );
 }
 
+/// La teinte d'un bandeau qui descend sous lui et s'éteint d'elle-même.
+class GroundFade extends StatelessWidget {
+  const GroundFade({required this.ground, super.key});
+  final Color ground;
+
+  static const _stops = [0.0, .125, .25, .375, .5, .625, .75, .875, 1.0];
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+          decoration: BoxDecoration(
+              gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: _stops,
+                  colors: [
+            for (final at in _stops)
+              Color.lerp(ground, AppColors.background,
+                  Curves.easeInOutSine.transform(at))!
+          ])));
+}
+
 /// Avancement du vol, 0 à la plus petite des deux extrémités et 1 à la plus
 /// grande, d'après la taille courante : indépendant du sens (ouverture ou
 /// retour) et de la courbe.

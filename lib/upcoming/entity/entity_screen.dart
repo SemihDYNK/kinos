@@ -6,7 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/screens/shared/chips/filter_button.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/images_models.dart';
+import 'package:kinos/models/items/series_model.dart';
+import 'package:kinos/providers/theme/palette_service_provider.dart';
+import 'package:kinos/screens/dashboard/genre_hero.dart';
 import 'package:kinos/screens/dashboard/recommendation_tile.dart';
+import 'package:sliver_tools/sliver_tools.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/kinos_image.dart';
@@ -19,6 +23,16 @@ import '../upcoming_screen.dart' show openUpcoming, upcomingTile;
 import '../upcoming_strings.dart';
 import 'entity_models.dart';
 import 'entity_providers.dart';
+
+/// La teinte d'un studio ou d'une chaîne, prise dans l'image du bandeau.
+final _entityTintProvider = FutureProvider.autoDispose.family<Color, String>(
+    (ref, path) async => (await ref.read(paletteServiceProvider).forItem(
+            itemId: 'entity:$path',
+            image: ImageData(
+                    path: tmdbImage(path, size: 'w300'),
+                    key: 'entity-tint:$path')
+                .imageProvider))
+        .tint);
 
 /// La page d'une personne, d'un studio, d'une chaîne ou d'une saga : ce qui
 /// arrive, ce qui est déjà dans la bibliothèque, le reste à demander, et
@@ -169,7 +183,8 @@ class _EntityScreenState extends ConsumerState<EntityScreen> {
         : null;
     final owned = {
       for (final item in jellyfin ?? const <ItemBaseModel>[])
-        if (item.overview.tmdbId case final id?) id
+        if ((item is SeriesModel) == (_kind == UpcomingFollowKind.network))
+          if (item.overview.tmdbId case final id?) id
     };
     final library = jellyfin != null
         ? const <EntityTitle>[]
@@ -203,54 +218,63 @@ class _EntityScreenState extends ConsumerState<EntityScreen> {
                 subtitle: _subtitle(t, role: acting), pill: pill, label: label)
         ], contentPadding: padding);
 
+    final backdrop = owner ? header?.backdrop : null;
+    final tint = backdrop == null
+        ? null
+        : ref.watch(_entityTintProvider(backdrop)).valueOrNull;
     final follow = _follow(state);
     final available = ref.watch(upcomingAvailableProvider);
     final followed = follow != null &&
         ref.watch(upcomingProvider.select((s) => s.isFollowed(follow.key)));
 
+    Widget banner(Color ground) => SliverToBoxAdapter(
+          child: _EntityBanner(
+            kind: _kind,
+            header: state.header,
+            fallbackName: widget.name ?? '',
+            padding: padding,
+            ground: ground,
+            // Stable pendant le tri des rôles : seules les apparitions
+            // évidentes (propre rôle, voix) sont écartées.
+            posters: <String>{
+              for (final t in [
+                ...state.acting,
+                ...state.directing
+              ]..sort((a, b) => b.popularity.compareTo(a.popularity)))
+                if (t.posterPath != null && !isAppearance(t)) t.posterPath!
+            }.take(40).toList(),
+            follow: available && follow != null
+                ? _FollowButton(
+                    label: switch ((_kind, role, followed)) {
+                      (
+                        UpcomingFollowKind.person,
+                        UpcomingRole.directing,
+                        false
+                      ) =>
+                        EntityStrings.followDirecting,
+                      (
+                        UpcomingFollowKind.person,
+                        UpcomingRole.directing,
+                        true
+                      ) =>
+                        EntityStrings.followedDirecting,
+                      (UpcomingFollowKind.person, _, false) =>
+                        EntityStrings.followActing,
+                      (UpcomingFollowKind.person, _, true) =>
+                        EntityStrings.followedActing,
+                      (UpcomingFollowKind.collection, _, false) =>
+                        EntityStrings.followSaga,
+                      (UpcomingFollowKind.collection, _, true) =>
+                        EntityStrings.followedSaga,
+                      (_, _, false) => EntityStrings.follow,
+                      (_, _, true) => EntityStrings.followed,
+                    },
+                    followed: followed,
+                    onTap: _toggleFollow)
+                : null,
+          ),
+        );
     final slivers = <Widget>[
-      SliverToBoxAdapter(
-        child: _EntityBanner(
-          kind: _kind,
-          header: state.header,
-          fallbackName: widget.name ?? '',
-          padding: padding,
-          // Stable pendant le tri des rôles : seules les apparitions
-          // évidentes (propre rôle, voix) sont écartées.
-          posters: <String>{
-            for (final t in [
-              ...state.acting,
-              ...state.directing
-            ]..sort((a, b) => b.popularity.compareTo(a.popularity)))
-              if (t.posterPath != null && !isAppearance(t)) t.posterPath!
-          }.take(40).toList(),
-          follow: available && follow != null
-              ? _FollowButton(
-                  label: switch ((_kind, role, followed)) {
-                    (
-                      UpcomingFollowKind.person,
-                      UpcomingRole.directing,
-                      false
-                    ) =>
-                      EntityStrings.followDirecting,
-                    (UpcomingFollowKind.person, UpcomingRole.directing, true) =>
-                      EntityStrings.followedDirecting,
-                    (UpcomingFollowKind.person, _, false) =>
-                      EntityStrings.followActing,
-                    (UpcomingFollowKind.person, _, true) =>
-                      EntityStrings.followedActing,
-                    (UpcomingFollowKind.collection, _, false) =>
-                      EntityStrings.followSaga,
-                    (UpcomingFollowKind.collection, _, true) =>
-                      EntityStrings.followedSaga,
-                    (_, _, false) => EntityStrings.follow,
-                    (_, _, true) => EntityStrings.followed,
-                  },
-                  followed: followed,
-                  onTap: _toggleFollow)
-              : null,
-        ),
-      ),
       SliverPadding(
         padding: padding.copyWith(top: AppSpacing.md),
         sliver: SliverToBoxAdapter(
@@ -412,7 +436,33 @@ class _EntityScreenState extends ConsumerState<EntityScreen> {
           backgroundColor: AppColors.background,
           body: ScrollPinnedBackButton(
             restLeft: padding.left,
-            child: CustomScrollView(slivers: slivers),
+            restTop: owner
+                ? MediaQuery.paddingOf(context).top +
+                    AppTopNavigation.contentInset
+                : AppSpacing.xl,
+            child: TweenAnimationBuilder<Color?>(
+                tween: ColorTween(
+                    begin: AppColors.background,
+                    end: tint ?? AppColors.background),
+                duration: AppMotion.enabled(context)
+                    ? AppDurations.heroSlide
+                    : Duration.zero,
+                curve: AppMotion.easeOut,
+                builder: (context, ground, _) => CustomScrollView(slivers: [
+                      banner(ground!),
+                      if (owner)
+                        SliverStack(children: [
+                          SliverPositioned(
+                              left: 0,
+                              right: 0,
+                              top: 0,
+                              height: AppGenrePage.tintFade,
+                              child: GroundFade(ground: ground)),
+                          SliverMainAxisGroup(slivers: slivers),
+                        ])
+                      else
+                        ...slivers,
+                    ])),
           ),
         ),
       ),
@@ -427,6 +477,7 @@ class _EntityBanner extends StatelessWidget {
       required this.fallbackName,
       required this.padding,
       this.posters = const [],
+      this.ground = AppColors.background,
       this.follow});
   final UpcomingFollowKind kind;
   final EntityHeader? header;
@@ -436,6 +487,9 @@ class _EntityBanner extends StatelessWidget {
   /// Personne : ses affiches les plus connues, en mosaïque de fond.
   final List<String> posters;
   final Widget? follow;
+
+  /// Studio, chaîne : la teinte de l'image du bandeau.
+  final Color ground;
 
   void _biography(BuildContext context) => showKinosWindow<void>(
         context,
@@ -458,15 +512,18 @@ class _EntityBanner extends StatelessWidget {
     final logo = kind == UpcomingFollowKind.company ||
         kind == UpcomingFollowKind.network;
     final size = MediaQuery.sizeOf(context);
-    final height = logo
-        ? AppUpcomingLayout.bannerMin
-        : (size.height * AppUpcomingLayout.bannerFactor)
-            .clamp(AppUpcomingLayout.bannerMin, AppUpcomingLayout.bannerMax);
+    final height = (size.height * AppUpcomingLayout.bannerFactor)
+        .clamp(AppUpcomingLayout.bannerMin, AppUpcomingLayout.bannerMax);
     final header = this.header;
     final secondary = AppColors.textPrimary.withValues(alpha: .75);
     final image = header?.image;
     final backdrop = header?.backdrop;
     final biography = header?.biography;
+
+    Widget title(String name) => Text(name,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: text.displayMedium?.copyWith(color: AppColors.textPrimary));
 
     Widget fade(Alignment begin, Alignment end) => DecoratedBox(
             decoration: BoxDecoration(
@@ -486,10 +543,17 @@ class _EntityBanner extends StatelessWidget {
         // L'image s'arrête juste avant le bord du bandeau : son liseré
         // tombe sous le fondu, opaque à cet endroit. Plus de ligne.
         Padding(
-          padding:
-              const EdgeInsets.only(bottom: AppUpcomingLayout.bannerEdgeInset),
+          padding: EdgeInsets.only(
+              bottom: logo ? 0 : AppUpcomingLayout.bannerEdgeInset),
           child: logo
-              ? const ColoredBox(color: AppColors.surface)
+              ? GenreBackdrop(
+                  image: backdrop == null
+                      ? null
+                      : ImageData(
+                          path: tmdbImage(backdrop, size: 'w1280'),
+                          key: 'entity-backdrop:$backdrop'),
+                  ground: ground,
+                  mix: 1)
               : kind == UpcomingFollowKind.collection && backdrop != null
                   ? KinosImage(
                       image: ImageData(
@@ -508,7 +572,7 @@ class _EntityBanner extends StatelessWidget {
                         ]))
                       : const SizedBox.shrink(),
         ),
-        fade(Alignment.bottomCenter, Alignment.topCenter),
+        if (!logo) fade(Alignment.bottomCenter, Alignment.topCenter),
         if (kind == UpcomingFollowKind.person)
           Align(
             alignment: Alignment.centerLeft,
@@ -540,34 +604,28 @@ class _EntityBanner extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (logo && image != null) ...[
-                    DecoratedBox(
-                      decoration: const BoxDecoration(
-                          color: AppColors.textPrimary,
-                          borderRadius: AppRadii.cardBorder),
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.sm),
-                        child: SizedBox(
-                          height: AppUpcomingLayout.followAvatar,
-                          child: KinosImage(
-                              image: ImageData(
-                                  path: tmdbImage(image, size: 'w300'),
-                                  key: 'entity-logo:$image'),
-                              fit: BoxFit.contain),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
                   if (header?.context.isNotEmpty ?? false)
-                    Text(header!.context,
+                    Text(
+                        logo && image != null
+                            ? '${header!.name} · ${header.context}'
+                            : header!.context,
                         style: text.bodyMedium?.copyWith(color: secondary)),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(header?.name ?? fallbackName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.displayMedium
-                          ?.copyWith(color: AppColors.textPrimary)),
+                  SizedBox(height: logo ? AppSpacing.sm : AppSpacing.xxs),
+                  if (logo && image != null)
+                    SizedBox(
+                      height: AppUpcomingLayout.studioLogoHeight,
+                      width: AppUpcomingLayout.studioLogoWidth,
+                      child: KinosImage(
+                          image: ImageData(
+                              path: tmdbLightLogo(image),
+                              key: 'entity-logo-light:$image'),
+                          fit: BoxFit.contain,
+                          alignment: Alignment.bottomLeft,
+                          imageErrorBuilder: (_, __, ___) =>
+                              title(header!.name)),
+                    )
+                  else
+                    title(header?.name ?? fallbackName),
                   const SizedBox(height: AppSpacing.md),
                   Wrap(
                     spacing: AppSpacing.xs,

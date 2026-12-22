@@ -10,6 +10,9 @@ import 'package:kinos/util/string_extensions.dart';
 import 'package:kinos/util/text_metrics.dart';
 import 'package:kinos/widgets/shared/modal_bottom_sheet.dart';
 
+/// Un nom et ce qu'il ouvre.
+typedef _Link = ({String name, Future<void> Function() open});
+
 /// Casting (grille compacte) et informations techniques, en deux colonnes —
 /// 60/40, l'une sous l'autre en dessous de [_narrowBreakpoint].
 class MediaInfoSection extends StatelessWidget {
@@ -22,16 +25,40 @@ class MediaInfoSection extends StatelessWidget {
   /// leurs noms deviennent des liens vers leur page.
   final Map<String, List<Person>> links;
 
+  /// Studios, par libellé, et ce qui ouvre leur page.
+  final Map<String, List<Studio>> studios;
+  final Future<void> Function(Studio studio)? onStudio;
+
   const MediaInfoSection({
     required this.people,
     required this.info,
     required this.contentPadding,
     this.cinematic = false,
     this.links = const {},
+    this.studios = const {},
+    this.onStudio,
     super.key,
   });
 
   static const _narrowBreakpoint = 720.0;
+
+  Map<String, List<_Link>> _links(BuildContext context) => {
+        for (final MapEntry(:key, :value) in links.entries)
+          key: [
+            for (final person in value)
+              (
+                name: person.name,
+                open: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (context) => PersonDetailScreen(person: person)))
+              )
+          ],
+        if (onStudio case final open?)
+          for (final MapEntry(:key, :value) in studios.entries)
+            key: [
+              for (final studio in value)
+                (name: studio.name, open: () => open(studio))
+            ],
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -55,8 +82,8 @@ class MediaInfoSection extends StatelessWidget {
 
           final cast =
               _CastGrid(people: people, width: castWidth, showRoles: cinematic);
-          final panel =
-              _InfoPanel(info: info, compact: cinematic, links: links);
+          final panel = _InfoPanel(
+              info: info, compact: cinematic, links: _links(context));
 
           // Un seul groupe de traversal : l'ordre de lecture (grille de
           // casting puis panneau) reste cohérent que les colonnes soient
@@ -363,7 +390,7 @@ class _InfoPanel extends StatelessWidget {
   final List<({String label, String value})> info;
 
   final bool compact;
-  final Map<String, List<Person>> links;
+  final Map<String, List<_Link>> links;
   const _InfoPanel(
       {required this.info, this.compact = false, this.links = const {}});
 
@@ -372,14 +399,15 @@ class _InfoPanel extends StatelessWidget {
         .textTheme
         .bodyMedium
         ?.copyWith(color: AppColors.textPrimary);
-    final people = links[entry.label];
-    if (people == null || people.isEmpty)
+    final names = links[entry.label];
+    if (names == null || names.isEmpty) {
       return Text(entry.value, style: style);
+    }
     return Wrap(children: [
-      for (final (i, person) in people.indexed)
+      for (final (i, link) in names.indexed)
         Row(mainAxisSize: MainAxisSize.min, children: [
-          _PersonLink(person: person, style: style),
-          if (i < people.length - 1) Text(', ', style: style),
+          Flexible(child: _NameLink(link: link, style: style)),
+          if (i < names.length - 1) Text(', ', style: style),
         ]),
     ]);
   }
@@ -431,29 +459,40 @@ class _InfoPanel extends StatelessWidget {
   }
 }
 
-/// Un nom qui ouvre la page de la personne, souligné au survol et au focus.
-class _PersonLink extends StatefulWidget {
-  const _PersonLink({required this.person, this.style});
-  final Person person;
+/// Un nom qui ouvre une page (personne, studio), souligné au survol et au focus.
+class _NameLink extends StatefulWidget {
+  const _NameLink({required this.link, this.style});
+  final _Link link;
   final TextStyle? style;
 
   @override
-  State<_PersonLink> createState() => _PersonLinkState();
+  State<_NameLink> createState() => _NameLinkState();
 }
 
-class _PersonLinkState extends State<_PersonLink> {
+class _NameLinkState extends State<_NameLink> {
   bool _active = false;
+  bool _opening = false;
+
+  /// Un studio se cherche d'abord : un second clic n'ouvre pas deux pages.
+  Future<void> _open() async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      await widget.link.open();
+    } finally {
+      _opening = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) => FocusRing(
         borderRadius: AppRadii.controlBorder,
-        onActivate: () => Navigator.of(context).push(MaterialPageRoute(
-            builder: (context) => PersonDetailScreen(person: widget.person))),
+        onActivate: _open,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           onEnter: (_) => setState(() => _active = true),
           onExit: (_) => setState(() => _active = false),
-          child: Text(widget.person.name,
+          child: Text(widget.link.name,
               style: widget.style?.copyWith(
                   decoration: _active ? TextDecoration.underline : null,
                   decorationColor: AppColors.textPrimary)),

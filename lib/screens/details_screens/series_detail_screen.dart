@@ -26,6 +26,7 @@ import 'package:kinos/playback/series_track_preferences.dart';
 import 'package:kinos/screens/details_screens/components/series_track_memory.dart';
 import 'package:kinos/screens/shared/media_detail_scaffold.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/upcoming/entity/studio_links.dart';
 import 'package:kinos/util/humanize_duration.dart';
 import 'package:kinos/util/item_base_model/item_base_model_extensions.dart';
 import 'package:kinos/util/item_base_model/play_item_helpers.dart';
@@ -312,6 +313,13 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                                   .writer(details.overview.writers.length):
                               details.overview.writers,
                         },
+                        studios: {
+                          context.localized
+                                  .studio(details.overview.studios.length):
+                              details.overview.studios,
+                        },
+                        onStudio: (studio) => openStudio(context, ref, studio,
+                            series: true, tmdbId: details.overview.tmdbId),
                         contentPadding: padding),
                   ),
                 ),
