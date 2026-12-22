@@ -14,7 +14,6 @@ class ServerCapabilities {
         remoteSubtitles = all,
         subtitleSync = all,
         editing = all || owner,
-        quality = all,
         suggestions = all;
 
   /// Le cœur, son filtre, sa rangée et son tri.
@@ -33,9 +32,6 @@ class ServerCapabilities {
 
   /// Modifier une fiche, une collection, relire une bibliothèque.
   final bool editing;
-
-  /// Le choix de la qualité dans le lecteur.
-  final bool quality;
 
   /// Les suggestions que le serveur fait lui-même.
   final bool suggestions;

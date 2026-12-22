@@ -481,7 +481,12 @@ class PlaybackModelHelper {
         return null;
       }
 
-      final mediaSource = playbackInfo.mediaSources?[newStreamModel?.versionStreamIndex ?? 0];
+      // Kinos : le serveur ne rend que la version demandée ; son rang sur la
+      // fiche n'est alors plus le sien ici.
+      final wantedVersion = newStreamModel?.currentVersionStream?.id;
+      final mediaSource = playbackInfo.mediaSources?.firstWhereOrNull((source) => source.id == wantedVersion) ??
+          playbackInfo.mediaSources?.elementAtOrNull(newStreamModel?.versionStreamIndex ?? 0) ??
+          playbackInfo.mediaSources?.firstOrNull;
 
       if (mediaSource == null) {
         return null;

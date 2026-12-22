@@ -265,7 +265,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Rechercher des sous-titres'), shown);
       expect(find.text('Vitesse'), findsOneWidget);
-      expect(find.text('Qualité'), shown);
+      expect(find.text('Qualité'), findsOneWidget);
       await tester.tap(find.text('Régler les sous-titres'));
       await tester.pumpAndSettle();
       expect(find.text('Recaler automatiquement'), shown);

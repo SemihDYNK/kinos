@@ -269,12 +269,17 @@ MediaStream _stream(PlexJson stream, int position) {
       videoRangeType: video ? range : null);
 }
 
-MediaSourceInfo _source(PlexJson media) {
+/// Les pistes du fichier [part], dans l'ordre de `MediaSourceInfo.mediaStreams`.
+List<PlexJson> plexStreams(PlexJson part) => [
+      for (final stream in _list(part['Stream']))
+        if (_streamTypes.containsKey(stream['streamType'])) stream
+    ];
+
+MediaSourceInfo plexSource(PlexJson media) {
   final part = _list(media['Part']).firstOrNull ?? const {};
   final streams = [
-    for (final (position, stream) in _list(part['Stream']).indexed)
-      if (_streamTypes.containsKey(stream['streamType']))
-        (stream, _stream(stream, position))
+    for (final (position, stream) in plexStreams(part).indexed)
+      (stream, _stream(stream, position))
   ];
   int? chosen(int type, {bool orDefault = false}) {
     final all = streams.where((s) => s.$1['streamType'] == type);
@@ -414,7 +419,7 @@ BaseItemDto plexItem(PlexJson item,
                   plexTicks(_number(chapter['startTimeOffset']) ?? 0),
               imageTag: tag(chapter['thumb']))
       ],
-      mediaSources: sources ? [for (final m in media) _source(m)] : null);
+      mediaSources: sources ? [for (final m in media) plexSource(m)] : null);
 }
 
 const _collectionTypes = {

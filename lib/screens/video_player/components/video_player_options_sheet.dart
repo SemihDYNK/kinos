@@ -250,8 +250,7 @@ class _VideoOptionsMobileState extends ConsumerState<VideoOptions> {
               ],
             ),
           ),
-          if (bitRateOptions?.isNotEmpty == true &&
-              ref.watch(serverCapabilitiesProvider).quality)
+          if (bitRateOptions?.isNotEmpty == true)
             ListTile(
               title: Row(
                 mainAxisSize: MainAxisSize.min,

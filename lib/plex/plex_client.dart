@@ -132,8 +132,9 @@ class PlexClient {
   Future<void> send(String path,
           {String method = 'GET',
           Map<String, String> query = const {},
+          Map<String, String> headers = const {},
           List<int>? body}) =>
-      _paced(path, () => _request(method, path, query, const {}, body),
+      _paced(path, () => _request(method, path, query, headers, body),
           repeatable: false);
 
   Future<http.Response> _paced(

@@ -16,6 +16,7 @@ import 'package:kinos/plex/plex_client.dart';
 import 'package:kinos/plex/plex_editing.dart';
 import 'package:kinos/plex/plex_images.dart';
 import 'package:kinos/plex/plex_items.dart';
+import 'package:kinos/plex/plex_playback.dart';
 import 'package:kinos/plex/plex_query.dart';
 import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
@@ -50,6 +51,7 @@ class PlexTranslator extends http.BaseClient {
       PlexLibrary(plex, plexMachineId(account.credentials.serverId));
 
   late final _editing = PlexEditing(_library);
+  late final _reports = PlexReports(_library);
 
   late final List<PlexRoute> _routes = [
     PlexRoute('GET', 'system/info/public', _serverInfo),
@@ -71,6 +73,8 @@ class PlexTranslator extends http.BaseClient {
         known: plexItemsParameters),
     ...PlexBrowse(_library).routes,
     ..._editing.routes,
+    ..._reports.routes,
+    ...PlexPlayback(_library, _reports).routes,
     // En dernier : `items/filters2` lui ressemble.
     PlexRoute('GET', 'items/*', (call) => _library.item(call.ids.first),
         known: {'userid'}),

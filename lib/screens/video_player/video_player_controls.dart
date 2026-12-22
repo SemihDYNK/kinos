@@ -27,7 +27,6 @@ import 'package:kinos/models/media_playback_model.dart';
 import 'package:kinos/models/playback/playback_model.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
 import 'package:kinos/providers/arguments_provider.dart';
-import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/pip_provider.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
@@ -1068,8 +1067,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
                         if (AdaptiveLayout.viewSizeOf(context) >=
                                 ViewSize.tablet &&
                             ref.read(videoPlayerProvider).hasPlayer) ...{
-                          if (bitRateOptions?.isNotEmpty == true &&
-                              ref.watch(serverCapabilitiesProvider).quality)
+                          if (bitRateOptions?.isNotEmpty == true)
                             Tooltip(
                               message: context.localized.qualityOptionsTitle,
                               child: IconButton(
