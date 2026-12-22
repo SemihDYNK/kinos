@@ -145,6 +145,12 @@ défilement ou d'une section.
   car ses libellés couvrent le contenu. Son contenu et le rôle du K ne changent
   pas.
 - Le menu du profil et les résultats de la recherche prennent le verre.
+- Tant que l'image du film est à l'écran, le K (ou le mot, barre dépliée) prend
+  le dégradé des lettres de l'intro dans la teinte du film, éclairci autant
+  qu'il faut pour rester lisible, avec une lumière très légère derrière lui : la
+  retenue du clap de l'intro, immobile (`MarkLight`). Blanc sinon.
+- Au défilement, la flèche de retour se place sous le K, jamais à sa hauteur.
+- « Gérer les serveurs » est dans le menu du profil même avec un seul serveur.
 - L'option « s'efface en descendant » de la maquette n'est pas retenue.
 
 ## 3. L'accueil
@@ -195,8 +201,7 @@ le tirage actuel.
 
 L'image vole de la tuile jusqu'au bandeau, comme aujourd'hui, et la page prend
 sa teinte avant de revenir au noir. Nom du genre en très grand à la place d'un
-logo, puis une ligne : nombre de titres, nombre vus, titre le mieux noté (omis
-s'il n'y en a pas).
+logo, sans ligne de chiffres dessous (retirée à la demande de l'utilisateur).
 
 Rangée ajoutée en premier : « Vos préférés », les titres du genre notés 4 ou
 plus, à partir de quatre titres. Les autres rangées restent.

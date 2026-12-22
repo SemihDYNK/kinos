@@ -50,6 +50,8 @@ Pour ouvrir ou montrer un titre du journal, passer par
 `serverItemResolverProvider` (`server_item_resolver.dart`), qui le retrouve par
 TMDB sur le serveur ouvert : jamais `event.jellyfinId` directement. Un seul
 serveur est ouvert à la fois ; une tâche longue passe par `onThisServer`.
+« Continuer à regarder » propose l'épisode qui suit le dernier vu sur un autre
+serveur (`follow_elsewhere.dart`), sans rien écrire sur le serveur ouvert.
 « Déjà vu » sur un autre serveur est un affichage : l'état « vu » du serveur
 n'est jamais modifié pour autant.
 

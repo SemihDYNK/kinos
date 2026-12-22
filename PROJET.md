@@ -1104,7 +1104,10 @@ publication groupée à la fin, sur accord de l'utilisateur.
       p50/p90/p99 en ms : avant 3,3/8,6/13,7, après 2,4/8,2/14,4 (moyennes de
       trois passages). Retour en arrière : étiquette `avant-da-1.0`.
       Lot 2 (panneau unique) et barres de la direction A faits sur la même
-      branche, à valider à l'écran.
+      branche. Lot 3 (« Votre fil », « Après X, noté… », images et pages de
+      genre, K aux couleurs du film) fait, à valider à l'écran.
+      « Continuer à regarder » suit aussi ce qui a été vu sur un autre serveur
+      du profil (`lib/stats/follow_elsewhere.dart`), sans rien y écrire.
 - [ ] Version d'essai Windows et macOS, dont une personne sur Plex seul :
       branche `essai/1.0` (0.99.0, consignes dans `docs/desktop-testing.md`),
       construite par « Run workflow » et envoyée à la main (une préversion
