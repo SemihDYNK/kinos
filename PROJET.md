@@ -78,7 +78,7 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
 - **Prix sur les tickets** (`lib/stats/history/awards.dart`, `award_lists.dart`,
   `award_paint.dart`) : Palme d'or, César et Emmy rejoignent l'Oscar ; dessin du
   prix dans le grain à 5/5 ; ligne « Prix » au verso ; filtres par prix dans la
-  Collection, dont le cache est relu une fois (`collection:v2`). Neuf Palmes
+  Collection, dont le cache est relu une fois (`collection:v2`). Huit Palmes
   manquantes (1972 à 1982) ajoutées à `palmeDor`, qui sert aussi « Du moment ».
 
 ## v1.0.0 : plusieurs serveurs par profil
