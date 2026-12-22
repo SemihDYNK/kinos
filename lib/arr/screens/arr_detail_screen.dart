@@ -29,6 +29,7 @@ import 'package:kinos/util/router_extension.dart';
 import 'package:kinos/util/sliver_list_padding.dart';
 import 'package:kinos/widgets/shared/fading_hero_backdrop.dart';
 import 'package:kinos/widgets/shared/scroll_pinned_back_button.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 /// Fiche détail Arr — ouverte depuis une jaquette de la bibliothèque
 /// (cf. `ArrLibraryGrid`). Alimentée par Radarr/Sonarr, pas par Jellyfin :
@@ -97,27 +98,15 @@ class _ArrDetailScreenState extends ConsumerState<ArrDetailScreen> {
 
   Future<void> _confirmRemove(
       BuildContext context, ArrDetailEntry entry) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => GlassAlertDialog(
-        backgroundColor: AppColors.surfaceHigh,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetBorder),
-        title: const Text('Supprimer de la bibliothèque'),
-        content: Text(
-            '"${entry.title}" sera retiré de ${widget.service.label}, fichier compris.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Supprimer'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmInPanel(
+      context,
+      title: 'Supprimer de la bibliothèque ?',
+      body:
+          '« ${entry.title} » sera retiré de ${widget.service.label}, fichier compris.',
+      accept: 'Supprimer',
+      danger: true,
     );
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       final notifier = ref.read(arrDetailProvider(_key).notifier);
       await _runAction(notifier.remove, failureContext: 'Suppression');
       if (mounted) context.router.popBack();

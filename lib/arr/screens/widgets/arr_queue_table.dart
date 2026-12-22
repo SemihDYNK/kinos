@@ -6,6 +6,7 @@ import 'package:kinos/arr/models/arr_queue_item.dart';
 import 'package:kinos/screens/details_screens/components/media_info_formatters.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/focus_row.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 enum _ArrQueueColumn {
   title,
@@ -189,48 +190,29 @@ class _ArrQueueTableState extends State<ArrQueueTable> {
   }) async {
     final totalItems = groups.fold<int>(0, (sum, g) => sum + g.episodeCount);
     final multiple = totalItems > 1;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => GlassAlertDialog(
-        backgroundColor: AppColors.surfaceHigh,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetBorder),
-        title: Text(
-            blocklist ? 'Blocklist et remplacement' : 'Retirer de la file'),
-        content: Text(
-          blocklist
-              ? '${multiple ? '$totalItems éléments seront' : "\"${groups.first.title}\" sera"} '
-                  'bloqués et retirés du client de téléchargement ; le serveur cherchera un remplacement.'
-              : '${multiple ? '$totalItems éléments seront' : "\"${groups.first.title}\" sera"} '
-                  'retirés de la file et annulés côté client de téléchargement.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Confirmer'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmInPanel(
+      context,
+      title: blocklist ? 'Bloquer et remplacer ?' : 'Retirer de la file ?',
+      body: blocklist
+          ? '${multiple ? '$totalItems éléments seront bloqués et retirés' : '« ${groups.first.title} » sera bloqué et retiré'} '
+              'du client de téléchargement ; le serveur cherchera un remplacement.'
+          : '${multiple ? '$totalItems éléments seront retirés de la file et annulés' : '« ${groups.first.title} » sera retiré de la file et annulé'} '
+              'côté client de téléchargement.',
+      accept: blocklist ? 'Bloquer' : 'Retirer',
+      danger: true,
     );
-    if (confirmed == true) {
+    if (confirmed) {
       widget.onRemove(groups, removeFromClient: true, blocklist: blocklist);
       _clearSelection();
     }
   }
 
   Future<void> _showDetail(BuildContext context, ArrQueueItem item) {
-    return showDialog(
-      context: context,
-      builder: (context) => GlassAlertDialog(
-        backgroundColor: AppColors.surfaceHigh,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetBorder),
-        title:
-            Text(item.title, style: Theme.of(context).textTheme.headlineMedium),
-        content: SizedBox(
-          width: 420,
+    return showGlassPanel<void>(
+      context,
+      builder: (context) => PanelPage(
+        title: item.title,
+        child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -271,7 +253,8 @@ class _ArrQueueTableState extends State<ArrQueueTable> {
           ),
         ),
         actions: [
-          TextButton(
+          OutlinedButton(
+            autofocus: true,
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Fermer'),
           ),

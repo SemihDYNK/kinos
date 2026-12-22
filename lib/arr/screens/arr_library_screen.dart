@@ -1,6 +1,5 @@
 import 'package:kinos/screens/shared/outlined_text_field.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
 
 import 'package:auto_route/auto_route.dart';
@@ -17,6 +16,7 @@ import 'package:kinos/screens/shared/chips/filter_button.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 /// Onglet "Bibliothèque" — grille virtualisée des jaquettes, un seul
 /// appel par session (cf. [arrLibraryProvider]). Tri/filtre dans
@@ -111,27 +111,15 @@ class _ArrLibraryScreenState extends ConsumerState<ArrLibraryScreen> {
 
   Future<void> _confirmRemove(
       BuildContext context, ArrLibraryEntry entry) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => GlassAlertDialog(
-        backgroundColor: AppColors.surfaceHigh,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetBorder),
-        title: const Text('Supprimer de la bibliothèque'),
-        content: Text(
-            '"${entry.title}" sera retiré de ${widget.service.label}, fichier compris.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Supprimer'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmInPanel(
+      context,
+      title: 'Supprimer de la bibliothèque ?',
+      body:
+          '« ${entry.title} » sera retiré de ${widget.service.label}, fichier compris.',
+      accept: 'Supprimer',
+      danger: true,
     );
-    if (confirmed == true) {
+    if (confirmed) {
       _runAction(
         () =>
             ref.read(arrLibraryProvider(widget.service).notifier).remove(entry),
@@ -142,29 +130,13 @@ class _ArrLibraryScreenState extends ConsumerState<ArrLibraryScreen> {
 
   Future<void> _showEdit(BuildContext context, ArrLibraryEntry entry) async {
     var monitored = entry.monitored;
-    final confirmed = await showDialog<bool>(
-      context: context,
+    final confirmed = await showGlassPanel<bool>(
+      context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => GlassAlertDialog(
-          backgroundColor: AppColors.surfaceHigh,
-          shape:
-              const RoundedRectangleBorder(borderRadius: AppRadii.sheetBorder),
-          title: Text('Modifier "${entry.title}"'),
-          content: SizedBox(
-            width: 380,
-            child: Row(
-              children: [
-                Checkbox(
-                  value: monitored,
-                  onChanged: (value) =>
-                      setDialogState(() => monitored = value ?? monitored),
-                ),
-                const Text('Surveillé'),
-              ],
-            ),
-          ),
+        builder: (context, setPage) => PanelPage(
+          title: 'Modifier « ${entry.title} »',
           actions: [
-            TextButton(
+            OutlinedButton(
               onPressed: () => Navigator.of(context).pop(false),
               child: const Text('Annuler'),
             ),
@@ -173,6 +145,13 @@ class _ArrLibraryScreenState extends ConsumerState<ArrLibraryScreen> {
               child: const Text('Enregistrer'),
             ),
           ],
+          child: SwitchListTile(
+            autofocus: true,
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Surveillé'),
+            value: monitored,
+            onChanged: (value) => setPage(() => monitored = value),
+          ),
         ),
       ),
     );

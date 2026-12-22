@@ -21,6 +21,7 @@ import 'package:kinos/screens/settings/widgets/transcode_settings_popup.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/refresh_state.dart';
 import 'package:kinos/widgets/shared/filled_button_await.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 class SyncOptionsButton extends ConsumerWidget {
   final SyncedItem syncedItem;
@@ -210,27 +211,22 @@ class SyncOptionsButton extends ConsumerWidget {
 
 Future<dynamic> _deleteSyncedItems(
     BuildContext context, SyncedItem syncedItem, List<SyncedItem> syncedChildren, WidgetRef ref) {
-  return showDialog(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) => GlassAlertDialog(
-      title: Text(context.localized.syncDeleteAllItemsTitle(syncedItem.itemModel?.name ?? "")),
-      content: Text(
-        context.localized.syncDeleteAllItemsDesc(syncedItem.itemModel?.name ?? "", syncedChildren.length),
-      ),
-      scrollable: true,
+  return showGlassPanel<void>(
+    context,
+    builder: (context) => PanelPage(
+      title: context.localized.syncDeleteAllItemsTitle(syncedItem.itemModel?.name ?? ""),
+      body: context.localized.syncDeleteAllItemsDesc(syncedItem.itemModel?.name ?? "", syncedChildren.length),
       actions: [
-        ElevatedButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.localized.cancel)),
+        OutlinedButton(
+            autofocus: true,
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(context.localized.cancel)),
         FilledButtonAwait(
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.errorContainer,
-            foregroundColor: Theme.of(context).colorScheme.onErrorContainer,
-            iconColor: Theme.of(context).colorScheme.onErrorContainer,
-          ),
+          style: PanelPage.dangerStyle,
           onPressed: () async {
             final deleteList = syncedChildren.map((e) => ref.read(syncProvider.notifier).deleteFullSyncFiles(e, null));
             await Future.wait(deleteList);
-            Navigator.of(context).pop();
+            if (context.mounted) Navigator.of(context).pop();
           },
           child: Text(
             context.localized.delete,
@@ -249,20 +245,16 @@ Future<dynamic> _syncRemainingItems(
   TranscodeDownloadModel? transcodeModel,
   TranscodeMusicDownloadModel? musicTranscodeModel,
 }) {
-  return showDialog(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) => GlassAlertDialog(
-      title: Text(context.localized.syncAllItemsTitle(syncedItem.itemModel?.name ?? "")),
-      content: Text(
-        context.localized.syncAllItemsDesc(
-          syncedItem.itemModel?.name ?? "",
-          unSyncedChildren.length,
-        ),
-      ),
-      scrollable: true,
+  return showGlassPanel<void>(
+    context,
+    builder: (context) => PanelPage(
+      title: context.localized.syncAllItemsTitle(syncedItem.itemModel?.name ?? ""),
+      body: context.localized.syncAllItemsDesc(syncedItem.itemModel?.name ?? "", unSyncedChildren.length),
       actions: [
-        ElevatedButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.localized.cancel)),
+        OutlinedButton(
+            autofocus: true,
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(context.localized.cancel)),
         FilledButtonAwait(
           onPressed: () async {
             final syncList = unSyncedChildren.map((e) => ref.read(syncProvider.notifier).syncSyncedItem(
@@ -272,7 +264,7 @@ Future<dynamic> _syncRemainingItems(
                   musicTranscodeModel: musicTranscodeModel,
                 ));
             await Future.wait(syncList);
-            Navigator.of(context).pop();
+            if (context.mounted) Navigator.of(context).pop();
           },
           child: Text(
             context.localized.sync,

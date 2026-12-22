@@ -8,6 +8,7 @@ import 'package:kinos/arr/screens/widgets/arr_rejection_tooltip.dart';
 import 'package:kinos/screens/details_screens/components/media_info_formatters.dart';
 import 'package:kinos/screens/shared/media/external_urls.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 enum _ArrReleaseColumn {
   rejected,
@@ -158,31 +159,18 @@ class _ArrReleaseTableState extends State<ArrReleaseTable> {
 
   Future<void> _handleGrab(ArrRelease release) async {
     if (release.rejected) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => GlassAlertDialog(
-          title: const Text('Release rejetée'),
-          content: Text(
-            release.rejections.isEmpty
-                ? 'Cette release a été rejetée par les critères de qualité. '
-                    'L\'envoyer au téléchargement quand même ?'
-                : 'Cette release a été rejetée pour :\n'
-                    '${release.rejections.map((r) => '• $r').join('\n')}\n\n'
-                    'L\'envoyer au téléchargement quand même ?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Envoyer quand même'),
-            ),
-          ],
-        ),
+      final confirmed = await confirmInPanel(
+        context,
+        title: 'Release rejetée',
+        body: release.rejections.isEmpty
+            ? 'Cette release a été rejetée par les critères de qualité. '
+                "L'envoyer au téléchargement quand même ?"
+            : 'Cette release a été rejetée pour :\n'
+                '${release.rejections.map((r) => '• $r').join('\n')}\n\n'
+                "L'envoyer au téléchargement quand même ?",
+        accept: 'Envoyer quand même',
       );
-      if (confirmed != true) return;
+      if (!confirmed) return;
     }
     widget.onGrab(release);
   }
