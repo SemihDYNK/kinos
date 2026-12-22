@@ -109,8 +109,8 @@ semi-transparent posé par-dessus un contenu plein cadre
 (`SideNavigationRail`). Depuis la validation utilisateur du 27 octobre 2026,
 la bannière et son fond teinté passent volontairement derrière la navigation,
 jusqu'au bord de la fenêtre. Aucun fond noir rectangulaire derrière la capsule.
-Seule la capsule garde son matériau graphite translucide et dépoli : le flou
-est découpé à ses contours, jamais appliqué au bandeau. La largeur
+Repliée, la barre n'a aucun fond ; dépliée, elle se pose sur le verre
+(`BareGlass`), découpé à ses contours, jamais appliqué au bandeau. La largeur
 `AdaptiveLayout.of(context).sideBarWidth` réserve l'espace des textes et actions,
 pas celui de l'image ou du dégradé. Les grilles de jaquettes restent neutres.
 
@@ -150,33 +150,35 @@ les boutons de verre reçoivent un voile de la teinte claire
 ci-dessus) ou vive au choix dans les réglages (« Teinte des fiches »).
 Hors des fiches, le bouton Lire reste blanc et les boutons neutres.
 
-Matériau des boutons et panneaux (`AppMaterial`, `MaterialLight`) :
-liseré en haut, plus faible en bas, flancs éteints, lueur qui monte du
-bas. Discret — ne jamais le renforcer. Blanc hors des fiches ; sur une
-fiche, reflets, contour, lueur et remplissage prennent la teinte claire
-(intensités inchangées).
+Matière de la 1.0, validée sur maquette le 22 décembre 2026 (conception
+`docs/superpowers/specs/2026-12-22-direction-artistique-1-0-design.md`) :
 
-Boutons de verre, validé le 8 décembre 2026 (maquette
-`docs/superpowers/specs/references/kinos-boutons-fiche-maquette.html`) :
-la lueur du bas suit le contour du bouton, en croissant glissé vers la
-droite, jamais en bande droite ; le liseré s'avive en un seul point de
-brillance vers 10 h, avec un reflet très léger en haut à gauche. Sur une
-fiche, ce point est dans la teinte du film en plus vif, jamais en blanc.
-Pas de second point en bas : ajouté à la lueur, il fait un menton. Les
-panneaux de la taille d'une commande (sélecteur de pistes, onglets de
-saisons, puces) reçoivent la même lumière ; les badges et les grands
-panneaux (capsule latérale, menus, fenêtres) gardent la lueur en bande.
-Sur une forme large, le point de brillance reste sur l'arrondi du bout
-gauche. Le bouton Lire reste plein, avec ses deux liserés et cette même
-lumière en blanc, monté dans une bande de verre de 2 px bordée d'un trait
-fin et, sur une fiche, entouré d'un halo de la teinte. Forme : la gélule
-(les courbes continues ont été écartées). Sur une fiche, les icônes des
-boutons prennent la teinte claire (`GlassInk`), les libellés restent
-blancs ; le cercle du « vu » occupe près des deux tiers de son bouton. Sous le bandeau d'une fiche : teinte pleine (le
-bas de l'image s'y fond exactement), puis une descente en courbe vers
-`heroDeep` sur la hauteur du contenu. Barre du haut et capsule latérale
-en forme de gélule (bouts entièrement arrondis, pastille active qui
-glisse — `GlassTabs`).
+- **Un seul verre** (`glassFilter`, `FrostedSurface`), mat, sans contour, ni
+  liseré, ni reflet. Il assombrit d'autant plus que l'image est claire, les
+  trois couleurs ensemble : la teinte du film reste, et un texte blanc garde
+  4,5:1 même sur du blanc. Jamais un gris posé par-dessus. Le lecteur garde
+  l'ancien verre (`legacy: true`) jusqu'à sa propre maquette.
+- **Une seule forme de commande** : la gélule (`PillFace`), sans contour.
+  Repos : voile léger ; choix d'un groupe non choisi : aucune forme ; choisi
+  ou survolé : voile plus fort ; clavier : blanc plein, texte noir. Seuls
+  Lire et le focus ont une lueur autour d'eux.
+- **Halo** (`PosterHalo` dans une `HaloLayer`) : l'affiche survolée ou
+  focalisée diffuse ses couleurs autour d'elle, et d'elle seule ; la page ne
+  change jamais de couleur. Au clavier s'ajoutent un bord blanc net et une
+  brillance blanche.
+- **Aucune couleur diffuse n'est coupée** par un bord : la couche du halo
+  entoure la rangée, jamais dans son défilement. Un voile s'éteint tout seul.
+- **Navigation** : en haut de page, la barre du haut n'a pas de fond ; après
+  50 px de défilement, elle se pose sur le verre (`ScrollGlass`). La page
+  ouverte éclaircit ce qui passe dessous (`LitPill`). Un voile couleur du
+  fond la garde lisible sur une image claire (`NavigationVeil`). Jamais
+  d'`Opacity` autour d'un `BackdropFilter`.
+
+Sur une fiche, les icônes des boutons prennent la teinte claire (`GlassInk`),
+les libellés restent blancs ; le cercle du « vu » occupe près des deux tiers de
+son bouton. Sous le bandeau d'une fiche : teinte pleine (le bas de l'image s'y
+fond exactement), puis une descente en courbe vers `heroDeep` sur la hauteur du
+contenu.
 
 ### Lecteur
 
