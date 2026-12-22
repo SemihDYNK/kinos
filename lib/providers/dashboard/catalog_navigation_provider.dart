@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/providers/api_provider.dart';
+import 'package:kinos/providers/dashboard_provider.dart';
 import 'package:kinos/providers/seerr_api_provider.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -15,66 +16,77 @@ final catalogScopeProvider = StateProvider<CatalogScope>((ref) {
   ref.watch(userProvider.select((user) => (user?.id, user?.credentials)));
   return allCatalog;
 });
-typedef CatalogHome = ({
-  List<ItemBaseModel> hero,
-  List<ItemBaseModel> recent,
-  List<ItemBaseModel> resume
-});
+typedef CatalogHome = ({List<ItemBaseModel> hero, List<ItemBaseModel> recent});
 final catalogHomeProvider =
     FutureProvider.family<CatalogHome, CatalogScope>((ref, scope) async {
   final account =
       ref.watch(userProvider.select((user) => (user?.id, user?.credentials)));
   if (account.$1 == null) {
-    return (
-      hero: <ItemBaseModel>[],
-      recent: <ItemBaseModel>[],
-      resume: <ItemBaseModel>[]
-    );
+    return (hero: <ItemBaseModel>[], recent: <ItemBaseModel>[]);
   }
-  final api = ref.read(jellyApiProvider);
   final types = scope.kind == null
       ? [BaseItemKind.movie, BaseItemKind.series]
       : [scope.kind!];
-  Future<List<ItemBaseModel>> load(
-      {required bool resume,
-      required ItemSortBy sort,
-      required int limit}) async {
-    final response = await api
-        .itemsGet(
-          parentId: scope.libraryId,
-          recursive: true,
-          includeItemTypes: resume && scope.kind == BaseItemKind.series
-              ? [BaseItemKind.episode]
-              : types,
-          filters: resume ? [ItemFilter.isresumable] : null,
-          sortBy: [sort],
-          sortOrder: [SortOrder.descending],
-          limit: limit,
-          enableTotalRecordCount: false,
-          enableUserData: true,
-          enableImageTypes: [
-            ImageType.backdrop,
-            ImageType.primary,
-            ImageType.logo,
-            ImageType.thumb
-          ],
-          fields: [
-            ItemFields.overview,
-            ItemFields.mediastreams,
-            ItemFields.mediasources
-          ],
-        )
-        .timeout(homeRequestPatience);
-    if (!response.isSuccessful) throw StateError('Catalogue indisponible');
-    final items = response.body?.items ?? <ItemBaseModel>[];
-    return resume
-        ? items
-            .where((item) =>
-                item.userData.playbackPositionTicks > 0 &&
-                !item.userData.played)
-            .toList()
-        : items;
-  }
+  final (hero, recent) = await (
+    _loadCatalog(ref, scope, types: types, sort: ItemSortBy.random, limit: 8),
+    _loadCatalog(ref, scope,
+        types: types, sort: ItemSortBy.datecreated, limit: 24),
+  ).wait;
+  return (hero: hero, recent: recent);
+});
+
+Future<List<ItemBaseModel>> _loadCatalog(Ref ref, CatalogScope scope,
+    {required List<BaseItemKind> types,
+    required ItemSortBy sort,
+    required int limit,
+    List<ItemFilter>? filters}) async {
+  final response = await ref
+      .read(jellyApiProvider)
+      .itemsGet(
+        parentId: scope.libraryId,
+        recursive: true,
+        includeItemTypes: types,
+        filters: filters,
+        sortBy: [sort],
+        sortOrder: [SortOrder.descending],
+        limit: limit,
+        enableTotalRecordCount: false,
+        enableUserData: true,
+        enableImageTypes: [
+          ImageType.backdrop,
+          ImageType.primary,
+          ImageType.logo,
+          ImageType.thumb
+        ],
+        fields: [
+          ItemFields.overview,
+          ItemFields.mediastreams,
+          ItemFields.mediasources
+        ],
+      )
+      .timeout(homeRequestPatience);
+  if (!response.isSuccessful) throw StateError('Catalogue indisponible');
+  return response.body?.items ?? <ItemBaseModel>[];
+}
+
+/// Les reprises d'un onglet. Le compte fait partie de la demande : celles d'un
+/// autre serveur ne s'affichent jamais, même le temps d'une relecture.
+typedef CatalogResumeKey = ({
+  CatalogScope scope,
+  String? userId,
+  String? serverId
+});
+
+/// « Continuer à regarder » d'un onglet, relu chaque fois que celui de « À la
+/// une » vient de l'être : les deux pages disent la même chose. Le bandeau,
+/// tiré au hasard, ne bouge pas pour autant.
+final catalogResumeProvider =
+    FutureProvider.family<List<ItemBaseModel>, CatalogResumeKey>(
+        (ref, key) async {
+  if (key.userId == null) return const [];
+  ref.watch(dashboardProvider.select((home) => home.resumeVideo));
+  final scope = key.scope;
+  final api = ref.read(jellyApiProvider);
 
   // Comme sur « À la une » : après les épisodes entamés, les épisodes
   // suivants des séries en cours. Best-effort, sans priver l'onglet.
@@ -112,16 +124,25 @@ final catalogHomeProvider =
     }
   }
 
-  final lists = await Future.wait([
-    load(resume: false, sort: ItemSortBy.random, limit: 8),
-    load(resume: false, sort: ItemSortBy.datecreated, limit: 24),
-    load(resume: true, sort: ItemSortBy.dateplayed, limit: 16),
+  final (started, next) = await (
+    _loadCatalog(ref, scope,
+        types: switch (scope.kind) {
+          null => [BaseItemKind.movie, BaseItemKind.series],
+          BaseItemKind.series => [BaseItemKind.episode],
+          final kind => [kind],
+        },
+        filters: [ItemFilter.isresumable],
+        sort: ItemSortBy.dateplayed,
+        limit: 16),
     nextUp(),
-  ]);
+  ).wait;
   final seen = <String>{};
-  final resume =
-      [...lists[2], ...lists[3]].where((item) => seen.add(item.id)).toList();
-  return (hero: lists[0], recent: lists[1], resume: resume);
+  return [
+    for (final item in started)
+      if (item.userData.playbackPositionTicks > 0 && !item.userData.played)
+        item,
+    ...next,
+  ].where((item) => seen.add(item.id)).toList();
 });
 
 /// Requête de recherche rapide : texte saisi et langue de l'interface

@@ -6,6 +6,10 @@ import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/movie_model.dart';
+import 'package:kinos/models/view_model.dart';
+import 'package:kinos/models/views_model.dart';
+import 'package:kinos/providers/dashboard_provider.dart';
+import 'package:kinos/providers/views_provider.dart';
 import 'package:kinos/providers/service_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/dashboard/catalog_navigation_provider.dart';
@@ -27,6 +31,53 @@ class CatalogApi implements JellyService {
     calls.add(invocation.namedArguments);
     return Future.value(
         Response(http.Response('', 200), ServerQueryResult(items: items)));
+  }
+}
+
+/// Un film entamé il y a longtemps, et seize épisodes depuis.
+class ResumeApi extends CatalogApi {
+  bool started = true;
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    if (invocation.memberName == #showsNextUpGet) {
+      return Future.value(Response<BaseItemDtoQueryResult>(
+          http.Response('', 200), const BaseItemDtoQueryResult(items: [])));
+    }
+    if (invocation.memberName == #itemsGet) {
+      final types = invocation.namedArguments[#includeItemTypes] as List;
+      items = !started
+          ? []
+          : types.contains(BaseItemKind.movie)
+              ? [_started('film', DateTime(2026, 1))]
+              : [
+                  for (var i = 15; i >= 0; i--)
+                    _started('episode$i', DateTime(2026, 12, 1, i))
+                ];
+    }
+    return super.noSuchMethod(invocation);
+  }
+
+  static ItemBaseModel _started(String id, DateTime at) =>
+      MovieModel.fromBaseDto(
+          BaseItemDto(
+              id: id,
+              name: id,
+              userData: UserItemDataDto(
+                  playbackPositionTicks: 1, played: false, lastPlayedDate: at)),
+          null);
+}
+
+/// La seule bibliothèque est décochée des ajouts récents.
+class MovieViews extends ViewsNotifier {
+  MovieViews(super.ref) {
+    state = ViewsModel(views: [
+      ViewModel.fromBodyDto(
+          const BaseItemDto(
+              id: 'films',
+              name: 'Films',
+              collectionType: CollectionType.movies),
+          ref)
+    ]);
   }
 }
 
@@ -112,6 +163,9 @@ void main() {
     addTearDown(container.dispose);
     const scope = (kind: BaseItemKind.series, libraryId: 'shows');
     await container.read(catalogHomeProvider(scope).future);
+    await container.read(
+        catalogResumeProvider((scope: scope, userId: 'a', serverId: 's'))
+            .future);
     expect(api.calls, hasLength(3));
     expect(
         api.calls.every(
@@ -149,7 +203,51 @@ void main() {
         catalogHomeProvider((kind: BaseItemKind.movie, libraryId: null))
             .future);
     expect(home.hero, hasLength(3));
-    expect(home.resume.map((item) => item.id), ['started']);
+    final resume = await container.read(catalogResumeProvider((
+      scope: (kind: BaseItemKind.movie, libraryId: null),
+      userId: 'a',
+      serverId: 's'
+    )).future);
+    expect(resume.map((item) => item.id), ['started']);
+  });
+  test('the Films row is read again with the home, not the hero', () async {
+    final api = ResumeApi();
+    final container = ProviderContainer(overrides: [
+      userProvider.overrideWith(TestUser.new),
+      jellyApiProvider.overrideWith(() => Api(api)),
+      viewsProvider.overrideWith(MovieViews.new),
+    ]);
+    addTearDown(container.dispose);
+    const scope = (kind: BaseItemKind.movie, libraryId: null);
+    final films =
+        catalogResumeProvider((scope: scope, userId: 'a', serverId: 's'));
+    container.listen(films, (_, __) {});
+    container.listen(catalogHomeProvider(scope), (_, __) {});
+    await container.read(catalogHomeProvider(scope).future);
+    expect((await container.read(films.future)).map((i) => i.id), ['film']);
+
+    api.started = false;
+    api.calls.clear();
+    await container.read(dashboardProvider.notifier).fetchNextUpAndResume();
+    expect(await container.read(films.future), isEmpty);
+    expect(
+        api.calls.any((c) => c[#sortBy].contains(ItemSortBy.random)), isFalse);
+  });
+  test('home resume: films keep their own share, whatever the libraries hidden',
+      () async {
+    final api = ResumeApi();
+    final container = ProviderContainer(overrides: [
+      userProvider.overrideWith(TestUser.new),
+      jellyApiProvider.overrideWith(() => Api(api)),
+      viewsProvider.overrideWith(MovieViews.new),
+    ]);
+    addTearDown(container.dispose);
+    await container.read(dashboardProvider.notifier).fetchNextUpAndResume();
+    // Seize épisodes plus récents n'évincent pas le film ; il vient après.
+    final row = container.read(dashboardProvider).resumeVideo;
+    expect(row, hasLength(17));
+    expect(row.first.id, 'episode15');
+    expect(row.last.id, 'film');
   });
   test('empty quick search makes no request; results are profile scoped',
       () async {

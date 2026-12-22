@@ -278,7 +278,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         index: index,
         child: scope == allCatalog
             ? _buildDashboard(context)
-            : CatalogHomeScreen(scope: scope));
+            : CatalogHomeScreen(scope: scope, onAction: _refreshAfterAction));
   }
 
   Widget _buildDashboard(BuildContext context) {
