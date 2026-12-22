@@ -164,18 +164,23 @@ réordonnables comme maintenant.
 Une rangée qui s'ouvre sur « Aujourd'hui », avec les séances passées à gauche et
 les sorties suivies à droite.
 
-- **À gauche** : les 20 dernières séances datées du journal, avec la date et la
-  note. Plusieurs épisodes d'une même série le même jour font une tuile. Les
-  titres sans date de visionnage n'y sont pas. Un trou de poinçon marque ces
-  affiches, et n'apparaît nulle part ailleurs.
-- **À droite** : les 20 prochaines sorties des titres suivis, avec la date et
-  « au cinéma », « premier épisode », etc. Vide si Prochainement est désactivé.
-- **Au clic** : une séance ouvre la fiche, retrouvée par
-  `serverItemResolverProvider` ; une sortie ouvre ce qu'ouvre Prochainement.
+- **À gauche** : les 20 dernières séances datées du journal, en tickets (ceux de
+  l'historique, avec tous leurs gestes), à la hauteur des affiches, avec la date
+  et la note dessous. Plusieurs épisodes d'une même série le même jour font un
+  seul ticket. Les titres sans date de visionnage n'y sont pas.
+- **« Aujourd'hui »** : un trait fin qui s'éteint à ses deux bouts, sa date sur la
+  ligne des autres. La rangée s'ouvre toujours sur un ticket entier.
+- **À droite** : les 20 prochaines sorties attendues (suivis, films de la
+  watchlist Letterboxd pas encore sortis, Radarr et Sonarr), en affiches, avec la
+  date et « au cinéma », « premier épisode », etc. À moins de cinq, les grandes
+  sorties complètent, marquées « grande sortie ». Vide si Prochainement est
+  désactivé.
+- **Au clic** : un ticket s'ouvre en grand, comme dans l'historique ; F ou le clic
+  droit mènent à la fiche. Une sortie ouvre ce qu'ouvre Prochainement.
 - **Profil neuf** : sans séance ni sortie, la rangée n'existe pas. Avec un seul
   des deux côtés, elle commence à « Aujourd'hui » ou s'y termine.
-- Données déjà locales (journal, notes, frise de Prochainement) : la rangée
-  n'ajoute aucun calcul au serveur, hors images et résolution au clic.
+- La frise de Prochainement est relue au plus une fois par jour, vingt secondes
+  après l'accueil. Un ticket n'est construit qu'à moins d'un écran de la vue.
 
 ### Après Collateral, noté 5 sur 5
 
