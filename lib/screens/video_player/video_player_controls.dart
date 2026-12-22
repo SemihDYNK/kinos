@@ -111,6 +111,11 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
 
   bool _speedBoostActive = false;
   double? _originalSpeed;
+
+  /// Rend la vitesse d'avant l'accélération. Gardé tout prêt : `ref` ne
+  /// répond plus dans [dispose], et une erreur là empêcherait de fermer toute
+  /// la page du lecteur.
+  void Function(double speed)? _setSpeed;
   Timer? _spaceHoldTimer;
 
   /// La vitesse à lire sur la barre, seule à l'écran, un temps après chaque
@@ -151,7 +156,11 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
     _closing = true;
     _speedMarkTimer?.cancel();
     _clicks.dispose();
-    _deactivateSpeedBoost();
+    final setSpeed = _setSpeed;
+    final speed = _originalSpeed;
+    if (_speedBoostActive && setSpeed != null && speed != null) {
+      scheduleMicrotask(() => setSpeed(speed));
+    }
     timer.cancel();
     _progressFocusNode.dispose();
     for (final pulse in _pulses.values) {
@@ -1499,8 +1508,13 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
     _speedBoostActive = true;
     // La barre reste seule, sans les boutons ; un geste de souris les ramène.
     if (!_anyPopoverOpen) setState(() => showOverlay = false);
-    ref.read(videoPlayerProvider).setSpeed(settings.speedBoostRate);
-    ref.read(playbackRateProvider.notifier).state = settings.speedBoostRate;
+    final player = ref.read(videoPlayerProvider);
+    final rate = ref.read(playbackRateProvider.notifier);
+    _setSpeed = (speed) {
+      player.setSpeed(speed);
+      if (rate.mounted) rate.state = speed;
+    };
+    _setSpeed!(settings.speedBoostRate);
   }
 
   /// Une vitesse choisie, au clavier ou en tenant Espace, se lit sur la barre
@@ -1523,8 +1537,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
 
     _speedBoostActive = false;
     if (_originalSpeed != null) {
-      ref.read(videoPlayerProvider).setSpeed(_originalSpeed!);
-      ref.read(playbackRateProvider.notifier).state = _originalSpeed!;
+      _setSpeed?.call(_originalSpeed!);
       _originalSpeed = null;
     }
   }

@@ -1,3 +1,4 @@
+import 'package:kinos/screens/shared/detail_scaffold.dart';
 import 'package:kinos/screens/shared/media_detail_scaffold.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -72,6 +73,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(heroPaletteProvider), same(previous));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('une fiche simple se ferme sans erreur et rend le fond neutre',
+      (tester) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+            const MethodChannel('window_manager'), (_) async => null);
+    final container = ProviderContainer();
+    var visible = true;
+    late StateSetter update;
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: shell(SliverToBoxAdapter(
+            child: SizedBox(
+                height: 900,
+                child: StatefulBuilder(builder: (context, setState) {
+                  update = setState;
+                  return visible
+                      ? DetailScaffold(
+                          label: 'Personne',
+                          content: (_, __) => const SizedBox.shrink())
+                      : const SizedBox.shrink();
+                }))))));
+    await tester.pumpAndSettle();
+    container.read(heroPaletteProvider.notifier).state =
+        PaletteService(InMemoryPaletteCache())
+            .fromSeed(const Color(0xFF246B69));
+    update(() => visible = false);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(container.read(heroPaletteProvider), HeroPalette.fallback);
+    // La vérification des mises à jour, lancée par le menu du profil.
+    container.dispose();
   });
 
   testWidgets(

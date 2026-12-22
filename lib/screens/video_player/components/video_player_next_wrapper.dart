@@ -94,7 +94,7 @@ class _VideoPlayerNextWrapperState
 
   void determineShow(MediaPlaybackModel model) {
     final playerState =
-        ref.watch(mediaPlaybackProvider.select((value) => value.state));
+        ref.read(mediaPlaybackProvider.select((value) => value.state));
     if (playerState != VideoPlayerState.fullScreen) {
       showOverwrite = false;
       show = false;

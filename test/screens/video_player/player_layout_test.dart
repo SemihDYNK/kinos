@@ -188,6 +188,22 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('fermé Espace tenu, le lecteur rend la vitesse et se libère',
+      (tester) async {
+    await open(tester);
+    container.read(videoPlayerSettingsProvider.notifier).state = container
+        .read(videoPlayerSettingsProvider)
+        .copyWith(enableSpeedBoost: true);
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(container.read(playbackRateProvider), 2);
+    await close(tester);
+    expect(player.setSpeedCalls.last, 1);
+    expect(container.read(playbackRateProvider), 1);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+  });
+
   testWidgets('en pause, le détail vient après un temps', (tester) async {
     await open(tester, playing: false);
     expect(find.textContaining('Deux').hitTestable(), findsNothing);

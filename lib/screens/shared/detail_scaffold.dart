@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
 
@@ -87,6 +89,7 @@ class _DetailScaffoldState extends ConsumerState<DetailScaffold> {
   ImageData? _lastPaletteImage;
 
   WindowTitleNotifier? _windowTitleNotifier;
+  StateController<HeroPalette>? _palette;
 
   void _pushTitle() {
     final isCurrent = ModalRoute.of(context)?.isCurrent ?? false;
@@ -110,6 +113,7 @@ class _DetailScaffoldState extends ConsumerState<DetailScaffold> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _windowTitleNotifier = ref.read(windowTitleProvider.notifier);
+    _palette = ref.read(heroPaletteProvider.notifier);
     _pushTitle();
   }
 
@@ -118,7 +122,13 @@ class _DetailScaffoldState extends ConsumerState<DetailScaffold> {
     _windowTitleNotifier?.removeTitle(this);
     // Le bandeau est propre à cet écran : ne pas laisser sa teinte déteindre
     // sur ce qui s'affiche ensuite (retour au tableau de bord, par ex.).
-    ref.read(heroPaletteProvider.notifier).state = HeroPalette.fallback;
+    // `ref` ne répond plus ici : une erreur empêcherait de fermer la page.
+    final palette = _palette;
+    scheduleMicrotask(() {
+      if (palette != null && palette.mounted) {
+        palette.state = HeroPalette.fallback;
+      }
+    });
     super.dispose();
   }
 
