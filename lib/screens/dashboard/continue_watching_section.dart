@@ -1,5 +1,8 @@
 import 'package:kinos/widgets/shared/poster_halo.dart';
+import 'package:kinos/providers/dashboard/continue_hidden.dart';
+import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/screens/shared/media/item_context_menu.dart';
+import 'package:kinos/widgets/shared/item_actions.dart';
 import 'package:kinos/screens/shared/media_navigation.dart';
 import 'package:kinos/widgets/shared/cross_axis_sliver_builder.dart';
 import 'package:flutter/material.dart';
@@ -176,6 +179,7 @@ class _ContinueWatchingSectionState extends State<ContinueWatchingSection> {
                                   height: tileHeight,
                                   child: _ContinueWatchingCard(
                                       item: widget.items[index],
+                                      row: widget.items,
                                       focusNode: _nodeFor(index))),
                               if (index < widget.items.length - 1)
                                 const SizedBox(width: AppSpacing.gridGap),
@@ -194,8 +198,16 @@ class _ContinueWatchingSectionState extends State<ContinueWatchingSection> {
 class _ContinueWatchingCard extends ConsumerWidget {
   final ItemBaseModel item;
 
-  const _ContinueWatchingCard({required this.item, required this.focusNode});
+  const _ContinueWatchingCard(
+      {required this.item, required this.row, required this.focusNode});
+  final List<ItemBaseModel> row;
   final FocusNode focusNode;
+
+  void _remove(WidgetRef ref) {
+    final undo = ref.read(continueHiddenProvider.notifier).hide(item, row);
+    KinosSnack.show('${item.title} n\'est plus dans « Continuer à regarder »',
+        actionLabel: 'Annuler', onActionPressed: undo);
+  }
 
   /// Un épisode commencé se reprend ; sinon c'est le prochain à voir.
   bool get _started => item.userData.progress > 0;
@@ -239,6 +251,13 @@ class _ContinueWatchingCard extends ConsumerWidget {
         key: ValueKey(item.id),
         builder: (context) => ItemContextMenuRegion(
             item: item,
+            actions: () => [
+                  ItemActionButton(
+                    icon: const Icon(Icons.playlist_remove_rounded),
+                    label: const Text('Retirer de « Continuer à regarder »'),
+                    action: () => _remove(ref),
+                  ),
+                ],
             child: FocusRing(
               posterMotion: true,
               focusNode: MediaNavigationScope.focusOf(context),

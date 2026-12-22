@@ -17,7 +17,8 @@ class ProfileTile {
 
 /// Une vignette par profil, dans l'ordre des comptes enregistrés.
 List<ProfileTile> profileTiles(
-    List<AccountModel> accounts, List<KinosProfile> profiles) {
+    List<AccountModel> accounts, List<KinosProfile> profiles,
+    [Map<String, String> names = const {}]) {
   final groups = <String, List<AccountModel>>{};
   final owners = <String, KinosProfile>{};
   for (final account in accounts) {
@@ -40,7 +41,7 @@ List<ProfileTile> profileTiles(
         return ProfileTile(
             account: last,
             shown: last.copyWith(
-                name: origin?.name ?? owners[id]!.name,
+                name: names[id] ?? origin?.name ?? owners[id]!.name,
                 avatar: origin?.avatar ?? owners[id]!.avatar),
             accounts: linked);
       }()

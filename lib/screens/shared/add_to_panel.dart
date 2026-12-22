@@ -39,7 +39,8 @@ class AddToPanel extends StatelessWidget {
 
   Future<void> _create(BuildContext context) async {
     final name = await showGlassPanel<String>(context,
-        returns: true, builder: (_) => _NamePage(title: newLabel));
+        returns: true,
+        builder: (_) => NamePage(title: newLabel, accept: 'Créer'));
     if (name != null) onCreate(name);
   }
 
@@ -151,17 +152,28 @@ class _Line extends StatelessWidget {
       );
 }
 
-/// Le nom d'une nouvelle collection ; Entrée la crée et revient à la liste.
-class _NamePage extends StatefulWidget {
-  const _NamePage({required this.title});
+/// Une page du panneau qui demande un nom, et le rend. [emptyHint] : laissé
+/// vide, le nom redevient celui-là.
+class NamePage extends StatefulWidget {
+  const NamePage(
+      {required this.title,
+      required this.accept,
+      this.initial = '',
+      this.emptyHint,
+      super.key});
   final String title;
+  final String accept;
+  final String initial;
+  final String? emptyHint;
 
   @override
-  State<_NamePage> createState() => _NamePageState();
+  State<NamePage> createState() => _NamePageState();
 }
 
-class _NamePageState extends State<_NamePage> {
-  final _name = TextEditingController();
+class _NamePageState extends State<NamePage> {
+  late final _name = TextEditingController(text: widget.initial)
+    ..selection =
+        TextSelection(baseOffset: 0, extentOffset: widget.initial.length);
 
   @override
   void dispose() {
@@ -169,9 +181,12 @@ class _NamePageState extends State<_NamePage> {
     super.dispose();
   }
 
+  bool _valid(String name) =>
+      name.trim().isNotEmpty || widget.emptyHint != null;
+
   void _done() {
     final name = _name.text.trim();
-    if (name.isNotEmpty) Navigator.of(context).pop(name);
+    if (_valid(name)) Navigator.of(context).pop(name);
   }
 
   @override
@@ -185,8 +200,8 @@ class _NamePageState extends State<_NamePage> {
           ValueListenableBuilder(
             valueListenable: _name,
             builder: (_, value, __) => FilledButton(
-              onPressed: value.text.trim().isEmpty ? null : _done,
-              child: const Text('Créer'),
+              onPressed: _valid(value.text) ? _done : null,
+              child: Text(widget.accept),
             ),
           ),
         ],
@@ -194,7 +209,8 @@ class _NamePageState extends State<_NamePage> {
           controller: _name,
           autofocus: true,
           onSubmitted: (_) => _done(),
-          decoration: const InputDecoration(labelText: 'Nom'),
+          decoration:
+              InputDecoration(labelText: 'Nom', hintText: widget.emptyHint),
         ),
       );
 }

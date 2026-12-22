@@ -66,7 +66,8 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
     final screen = ref.watch(authProvider.select((value) => value.screen));
     final tiles = profileTiles(
         ref.watch(authProvider.select((value) => value.accounts)),
-        ref.watch(profilesProvider));
+        ref.watch(profilesProvider),
+        ref.watch(profileNamesProvider));
     return RouteWrapper(
       child: CustomKeyboardWrapper(
         child: Scaffold(

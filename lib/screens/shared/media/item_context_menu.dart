@@ -14,9 +14,12 @@ import 'package:kinos/widgets/shared/item_actions.dart';
 /// la tuile reste telle quelle.
 class ItemContextMenuRegion extends ConsumerWidget {
   const ItemContextMenuRegion(
-      {required this.item, required this.child, super.key});
+      {required this.item, required this.child, this.actions, super.key});
   final ItemBaseModel? item;
   final Widget child;
+
+  /// Les actions propres à la rangée où se trouve la tuile.
+  final List<ItemAction> Function()? actions;
 
   static const shortcuts = [
     SingleActivator(LogicalKeyboardKey.contextMenu),
@@ -31,14 +34,16 @@ class ItemContextMenuRegion extends ConsumerWidget {
       final box = context.findRenderObject() as RenderBox?;
       if (box == null || !box.hasSize) return;
       showItemContextMenu(
-          context, ref, item, box.localToGlobal(box.size.center(Offset.zero)));
+          context, ref, item, box.localToGlobal(box.size.center(Offset.zero)),
+          extra: actions?.call() ?? const []);
     }
 
     return CallbackShortcuts(
       bindings: {for (final key in shortcuts) key: atTile},
       child: GestureDetector(
-        onSecondaryTapDown: (details) =>
-            showItemContextMenu(context, ref, item, details.globalPosition),
+        onSecondaryTapDown: (details) => showItemContextMenu(
+            context, ref, item, details.globalPosition,
+            extra: actions?.call() ?? const []),
         child: child,
       ),
     );
@@ -49,8 +54,9 @@ class ItemContextMenuRegion extends ConsumerWidget {
 /// (lire, puis le suivi, puis le rangement, puis la gestion, et la
 /// suppression à part).
 Future<void> showItemContextMenu(
-    BuildContext context, WidgetRef ref, ItemBaseModel item, Offset at) async {
-  final actions = item.generateActions(context, ref);
+    BuildContext context, WidgetRef ref, ItemBaseModel item, Offset at,
+    {List<ItemAction> extra = const []}) async {
+  final actions = item.generateActions(context, ref, otherActions: extra);
   await showGlassMenu<dynamic>(
     context: context,
     position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy),

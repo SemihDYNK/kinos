@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/providers/theme/app_theme_provider.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/providers/dashboard/continue_hidden.dart';
 import 'package:kinos/screens/dashboard/continue_watching_section.dart';
 import 'package:kinos/screens/dashboard/hero_carousel.dart';
 import 'package:kinos/theme/app_theme.dart';
@@ -34,6 +35,8 @@ class HomeHeroSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sidebar = AdaptiveLayout.of(context).sideBarWidth;
+    final resumeItems =
+        withoutHidden(this.resumeItems, ref.watch(continueHiddenProvider));
     if (heroItems.isEmpty) {
       return ContinueWatchingSection(
           items: resumeItems, contentPadding: contentPadding);

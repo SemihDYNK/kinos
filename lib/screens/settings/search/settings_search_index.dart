@@ -157,6 +157,7 @@ List<SettingsSearchEntry> settingsSearchEntries(
     ]),
     ...page(l10n.settingsProfileTitle, const ProfileSettingsRoute(), [
       ('Photo de profil', 'avatar image'),
+      ('Nom du profil', 'renommer pseudo tickets'),
       (serversTitle, 'jellyfin ajouter relier ami'),
       (l10n.settingSecurityApplockTitle, l10n.settingsSecurity),
       (l10n.password, l10n.settingsSecurity),

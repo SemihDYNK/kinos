@@ -40,6 +40,7 @@ import 'package:kinos/screens/settings/widgets/settings_label_divider.dart';
 import 'package:kinos/screens/settings/widgets/settings_list_group.dart';
 import 'package:kinos/screens/settings/widgets/settings_message_box.dart';
 import 'package:kinos/screens/settings/widgets/settings_owner_header.dart';
+import 'package:kinos/screens/shared/add_to_panel.dart';
 import 'package:kinos/screens/shared/authenticate_button_options.dart';
 import 'package:kinos/screens/shared/input_fields.dart';
 import 'package:kinos/seerr/seerr_models.dart';
@@ -48,6 +49,7 @@ import 'package:kinos/services/notification_service.dart';
 import 'package:kinos/util/jellyfin_extension.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/simple_duration_picker.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 import 'package:kinos/widgets/shared/item_actions.dart';
 
 @RoutePage()
@@ -127,8 +129,31 @@ class _UserSettingsPageState extends ConsumerState<ProfileSettingsPage> with Wid
           [
             SettingsListTile(
               label: const Text('Photo de profil'),
-              subLabel: Text(profile?.name ?? user?.name ?? ""),
+              subLabel: const Text('Celle de votre compte, montrée partout dans Kinos'),
               onTap: () => showProfilePhotoDialog(context),
+            ),
+            SettingsListTile(
+              label: const Text('Nom du profil'),
+              subLabel: Text(ref.watch(profileUserProvider)?.name ?? ''),
+              onTap: profile == null
+                  ? null
+                  : () async {
+                      final name = await showGlassPanel<String>(
+                        context,
+                        centered: true,
+                        builder: (_) => NamePage(
+                          title: 'Nom du profil',
+                          accept: 'Enregistrer',
+                          initial: ref.read(profileUserProvider)?.name ?? '',
+                          emptyHint: profile.name,
+                        ),
+                      );
+                      if (name == null) return;
+                      // Le nom du compte lui-même : rien à retenir.
+                      await ref
+                          .read(profileNamesProvider.notifier)
+                          .rename(profile.id, name == profile.name ? '' : name);
+                    },
             ),
             SettingsListTile(
               label: const Text(serversTitle),

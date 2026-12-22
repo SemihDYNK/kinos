@@ -70,6 +70,45 @@ class ProfilesNotifier extends Notifier<List<KinosProfile>> {
   }
 }
 
+/// Le nom choisi pour chaque profil (identifiant du profil → nom), à part des
+/// comptes : celui de Jellyfin ou de Plex ne change jamais, et une
+/// déconnexion ne le fait pas oublier.
+final profileNamesProvider =
+    NotifierProvider<ProfileNames, Map<String, String>>(ProfileNames.new);
+
+class ProfileNames extends Notifier<Map<String, String>> {
+  static const storageKey = 'kinosProfileNames';
+
+  @override
+  Map<String, String> build() {
+    try {
+      final raw = ref.watch(sharedPreferencesProvider).getString(storageKey);
+      if (raw == null) return const {};
+      return {
+        for (final MapEntry(:key, :value) in (jsonDecode(raw) as Map).entries)
+          if (value is String && value.isNotEmpty) '$key': value
+      };
+    } on UnimplementedError {
+      return const {};
+    } catch (error) {
+      _log.warning('Noms des profils illisibles : $error');
+      return const {};
+    }
+  }
+
+  /// Vide, le profil reprend le nom de son compte.
+  Future<void> rename(String profileId, String name) async {
+    final chosen = name.trim();
+    final next = {...state}..remove(profileId);
+    if (chosen.isNotEmpty) next[profileId] = chosen;
+    final saved = await ref
+        .read(sharedPreferencesProvider)
+        .setString(storageKey, jsonEncode(next));
+    if (!saved) throw StateError('Nom non enregistré');
+    state = next;
+  }
+}
+
 /// Le profil de la personne connectée, quel que soit le serveur ouvert.
 final currentProfileProvider = Provider<KinosProfile?>((ref) {
   ref.watch(userProvider.select((u) => (
@@ -102,7 +141,9 @@ final profileUserProvider = Provider<AccountModel?>((ref) {
   final profile = ref.watch(currentProfileProvider);
   return account == null || profile == null
       ? account
-      : account.copyWith(name: profile.name, avatar: profile.avatar);
+      : account.copyWith(
+          name: ref.watch(profileNamesProvider)[profile.id] ?? profile.name,
+          avatar: profile.avatar);
 });
 
 /// La clé du serveur ouvert dans les données du profil : vide pour celui

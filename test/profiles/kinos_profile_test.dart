@@ -50,6 +50,18 @@ Future<(ProviderContainer, TestUser)> open(AccountModel? user,
 }
 
 void main() {
+  test('a chosen name is shown everywhere and leaves the account alone',
+      () async {
+    final (container, _) = await open(a);
+    final id = KinosProfile.single(a).id;
+    await container.read(profileNamesProvider.notifier).rename(id, ' Sam ');
+    expect(container.read(profileUserProvider)!.name, 'Sam');
+    expect(container.read(userProvider)!.name, a.name);
+    expect(container.read(profilesProvider), isEmpty);
+    await container.read(profileNamesProvider.notifier).rename(id, '');
+    expect(container.read(profileUserProvider)!.name, a.name);
+  });
+
   test('the profile id is the end of the scopes already saved', () {
     expect(profileIdFor(serverId: 's', url: 'https://x', userId: 'u'),
         '["s","u"]');
