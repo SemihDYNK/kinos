@@ -39,7 +39,6 @@ void main() {
           color: const Color(0xFF336688))
   ]);
 
-  late VoidCallback gone;
   var opened = 0, done = 0, below = 0, keysBelow = 0;
 
   Future<void> mount(WidgetTester tester, Future<UpdateIntroFilms> films,
@@ -68,10 +67,6 @@ void main() {
                           films: films,
                           tint: const Color(0xFF3B1F55),
                           cues: cues == null ? null : () => cues,
-                          curtain: (_, g) {
-                            gone = g;
-                            return const Text('lame');
-                          },
                           onOpening: () => opened++,
                           onDone: () {
                             done++;
@@ -93,16 +88,13 @@ void main() {
     ('three films', three),
     ('nothing at all', UpdateIntroFilms.none),
   ]) {
-    testWidgets('$name: waits for the blade, then opens the home once',
+    testWidgets('$name: starts at once, then opens the home once',
         (tester) async {
       final cues = _Cues();
       await mount(tester, Future.value(films), cues: cues);
-      await run(tester, 3);
-      expect(find.text('lame'), findsOneWidget);
-      expect(cues.calls, isEmpty, reason: 'rien avant la fin de la lame');
-      gone();
-      await run(tester, 1);
-      expect(find.text('lame'), findsNothing);
+      await run(tester, .3);
+      expect(cues.calls, ['note 0'],
+          reason: 'la première ligne, tout de suite');
       expect(opened, 0);
       await run(tester, 40);
       expect((opened, done), (1, 1));
@@ -116,35 +108,26 @@ void main() {
     });
   }
 
-  testWidgets('a click skips everything, even during the blade',
-      (tester) async {
-    for (final duringBlade in [true, false]) {
-      final cues = _Cues();
-      await mount(tester, Future.value(three), cues: cues);
-      if (!duringBlade) {
-        gone();
-        await run(tester, 2);
-      }
-      await tester.tapAt(const Offset(200, 200));
-      await tester.pump();
-      expect(opened, 1);
-      await tester.pump(AppUpdateIntro.skipFade * 2);
-      await tester.pump();
-      expect(done, 1);
-      expect(below, 0);
-      expect(cues.calls.last, 'skip');
-      gone();
-      await tester.pump(const Duration(seconds: 1));
-      expect(done, 1);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-    }
+  testWidgets('a click skips everything', (tester) async {
+    final cues = _Cues();
+    await mount(tester, Future.value(three), cues: cues);
+    await run(tester, 2);
+    await tester.tapAt(const Offset(200, 200));
+    await tester.pump();
+    expect(opened, 1);
+    await tester.pump(AppUpdateIntro.skipFade * 2);
+    await tester.pump();
+    expect(done, 1);
+    expect(below, 0);
+    expect(cues.calls.last, 'skip');
+    await tester.pump(const Duration(seconds: 1));
+    expect(done, 1);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a key skips it, never reaches the home, then returns to it',
       (tester) async {
     await mount(tester, Future.value(three));
-    gone();
     await run(tester, 1);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     expect(keysBelow, 0);
@@ -160,7 +143,6 @@ void main() {
       (tester) async {
     final never = Completer<UpdateIntroFilms>();
     await mount(tester, never.future);
-    gone();
     await tester.pump(AppUpdateIntro.filmsBudget);
     await run(tester, 40);
     expect(done, 1);
@@ -174,7 +156,6 @@ void main() {
     await mount(tester, failed.future);
     failed.future.ignore();
     failed.completeError(StateError('disque'));
-    gone();
     await tester.pump();
     await run(tester, 40);
     expect(done, 1);
@@ -185,7 +166,6 @@ void main() {
       (tester) async {
     final cues = _Cues();
     await mount(tester, Future.value(many), cues: cues, reduced: true);
-    gone();
     await tester.pump();
     await run(tester, 4);
     expect((opened, done), (1, 1));
@@ -197,7 +177,6 @@ void main() {
     UpdateIntro.frameCap = AppUpdateIntro.frameCap;
     final cues = _Cues();
     await mount(tester, Future.value(many), cues: cues);
-    gone();
     await tester.pump();
     var spent = 0;
     while (done == 0 && spent < 60) {
@@ -293,7 +272,6 @@ void main() {
   testWidgets('one hiccup changes nothing', (tester) async {
     UpdateIntro.frameCap = AppUpdateIntro.frameCap;
     await mount(tester, Future.value(many));
-    gone();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 900));
     for (var i = 0; i < 400; i++) {

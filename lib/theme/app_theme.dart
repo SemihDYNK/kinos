@@ -3595,14 +3595,11 @@ abstract final class AppUpdateIntro {
   static const briefHush = .35;
   static const briefHold = 1.25;
   static const briefOpen = 1.1;
-  static const briefSkipAfter = .35;
+  static const skipAfter = .35;
   static const briefNextDelay = Duration(milliseconds: 2500);
   static const briefShineFrom = .35;
   static const briefShineTime = .85;
 
-  /// Elle part sans Galaxie pour lire le journal : une attente un peu plus
-  /// longue, et moins pour les images.
-  static const briefFilmsBudget = Duration(seconds: 4);
   static const briefImageBudget = Duration(milliseconds: 900);
 
   // Titres des premiers films.
@@ -3620,8 +3617,9 @@ abstract final class AppUpdateIntro {
 
   static const skipFade = Duration(milliseconds: 260);
 
-  /// Attente maximale du journal une fois Galaxie finie.
-  static const filmsBudget = Duration(milliseconds: 600);
+  /// Attente maximale du journal, écran noir ; et de l'image de chaque film.
+  static const filmsBudget = Duration(seconds: 4);
+  static const imageBudget = Duration(milliseconds: 1800);
 
   /// Le premier dessin, hors de l'écran.
   static const warmBudget = Duration(milliseconds: 250);

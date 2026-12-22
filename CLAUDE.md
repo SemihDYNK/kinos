@@ -335,8 +335,9 @@ Validée le 22 décembre 2026, refaite le même jour (`lib/update_intro/`,
 conception `docs/superpowers/specs/2026-12-22-intro-1-0-design.md`). Deux
 durées, une seule intro ; le mot est « KINOS », « 1.0 » n'est que son nom.
 
-- **Longue**, une seule fois, après Galaxie, au premier démarrage avec un compte
-  (rejouée une fois pour tous en v1.0.1). Le premier film s'ouvre sur sa ligne,
+- **Longue**, une seule fois, au premier démarrage avec un compte (rejouée une
+  fois pour tous en v1.0.1), sans Galaxie devant : la première ligne, tout de
+  suite. Le premier film s'ouvre sur sa ligne,
   chaque film vu est une ligne de lumière, les 5/5 s'ouvrent avec leur titre,
   tout se rejoint dans le faisceau, « KINOS » en verre s'allume et l'accueil
   s'ouvre. `KINOS_UPDATE_INTRO=1` la force sans rien noter.

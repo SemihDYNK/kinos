@@ -14,7 +14,7 @@ class IntroLine {
       required this.phase,
       required this.near});
 
-  /// Son arrivée, en secondes depuis la sortie de la lame.
+  /// Son arrivée, en secondes depuis la première.
   final double start;
 
   /// Son écart à l'axe, à mi-hauteur.

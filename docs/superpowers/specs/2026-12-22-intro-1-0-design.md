@@ -6,10 +6,8 @@ elle contient des affiches).
 
 ## Ce qu'on voit
 
-1. **Galaxie**, comme d'habitude, jusqu'à KINOS. Sa lame traverse l'écran, mais
-   découvre du noir au lieu de l'accueil.
-2. La lame **entièrement sortie**, une seule ligne de lumière monte en biais :
-   le premier film du journal. Elle s'ouvre sur son image, le titre et la date à
+1. Du noir, sans Galaxie devant (demande de l'utilisateur, 23 décembre).
+2. Une seule ligne de lumière monte en biais : le premier film du journal. Elle s'ouvre sur son image, le titre et la date à
    côté.
 3. Les lignes suivantes arrivent une à une, puis par dizaines : **un film, une
    ligne**, dans la couleur de son affiche. Jusqu'à huit films notés 5/5
@@ -25,7 +23,7 @@ elle contient des affiches).
    blanc et des brins fins. Sur une machine trop lente, les lettres polies et le
    faisceau simple d'avant.
 
-Environ 15 secondes après Galaxie.
+Environ 15 secondes, pendant que l'accueil charge.
 
 ## Quand
 
@@ -39,8 +37,8 @@ Environ 15 secondes après Galaxie.
 - Notée comme jouée **au moment où elle part** : si quoi que ce soit échoue, elle
   ne se rejoue pas en boucle.
 - Pour la mise au point : `KINOS_UPDATE_INTRO=1`, qui ne note rien.
-- Le style choisi ne compte pas ce jour-là. Si la vidéo ne
-  peut pas se lire, l'intro calculée la remplace, et les lignes suivent.
+- Le style choisi ne compte pas ce jour-là. Profil verrouillé : elle se joue sans
+  ses films.
 
 ## La version courte : le style « 1.0 »
 
@@ -48,7 +46,7 @@ Demandée le 22 décembre 2026, à la place de la galerie de verre dans les rég
 et le tutoriel : 1.0, Galaxie ou Aurore. Qui avait choisi la galerie passe à
 « 1.0 ». Galaxie reste le style par défaut sous Linux et macOS, « 1.0 » ailleurs.
 
-- Environ huit secondes, sans Galaxie devant. L'écran se remplit de lignes de
+- Environ huit secondes. L'écran se remplit de lignes de
   toutes les couleurs dès le début (`fullCrowd`, 360 au moins), même si les films
   manquent ou arrivent trop tard.
 - Le dernier film découvert s'ouvre le premier, puis trois autres tirés au sort
@@ -63,8 +61,8 @@ et le tutoriel : 1.0, Galaxie ou Aurore. Qui avait choisi la galerie passe à
 
 ## Ce qui ne doit jamais arriver
 
-- **Attendre.** L'accueil se prépare comme d'habitude, avant la lame. Le journal
-  est lu en local, avec un délai court : passé ce délai, les lignes partent sans
+- **Attendre.** L'accueil se prépare derrière. Le journal
+  est lu en local, avec un délai : passé ce délai, les lignes partent sans
   lui. Une image pas arrivée à son tour laisse sa place aux lignes.
 - **Rester bloqué.** Un clic ou une touche passe tout, à n'importe quel moment,
   en un fondu.

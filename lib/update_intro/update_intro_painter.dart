@@ -294,8 +294,8 @@ class UpdateIntroScene {
   }
 }
 
-/// La scène entière, du noir derrière la lame jusqu'à l'accueil ouvert.
-/// [time] : secondes depuis la sortie de la lame.
+/// La scène entière, du noir jusqu'à l'accueil ouvert.
+/// [time] : secondes depuis la première ligne.
 class UpdateIntroPainter extends CustomPainter {
   UpdateIntroPainter(
       {required this.scene,

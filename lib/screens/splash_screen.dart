@@ -56,27 +56,25 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             version: ref.read(applicationInfoProvider).version,
             hasAccount: hasSavedAccounts(preferences));
     final choice = resolveStartupIntro(preferences);
-    // L'intro de la 1.0 suit toujours Galaxie, quel que soit le réglage.
-    if (_update) return StartupIntro.video;
+    // La longue passe avant le réglage, sans rien devant elle.
+    if (_update) return StartupIntro.films;
     // Sans compte, aucun film à montrer : Galaxie.
     return choice == StartupIntro.films && !hasSavedAccounts(preferences)
         ? StartupIntro.video
         : choice;
   }();
 
-  /// L'intro de la mise à jour 1.0, une seule fois (cf. [UpdateIntro]).
+  /// La version longue de « 1.0 », une seule fois (cf. [UpdateIntro]).
   bool _update = false;
 
   /// Le style « 1.0 » : il se joue pendant que l'accueil se prépare, dans un
-  /// calque qui survit à cet écran. Faux si le profil est verrouillé.
+  /// calque qui survit à cet écran. Faux si le profil est verrouillé, sauf pour
+  /// la longue, qui se joue alors sans ses films.
   late bool _films = _choice == StartupIntro.films &&
       ref.read(argumentsStateProvider).newWindow != true;
 
   /// Son calque est posé, et l'accueil est la page du dessous.
   final _homeShown = ValueNotifier(false);
-
-  /// Passée d'un clic pendant Galaxie : l'accueil s'ouvre directement.
-  bool _skipped = false;
 
   /// Intro du projecteur (gros plan, clap, aurore, faisceau), sauf pour une
   /// fenêtre secondaire ou avec l'ancienne animation. (Au lancement, la
@@ -97,6 +95,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   /// la lumière (cf. `lib/screens/shared/classic/`).
   late final bool _classic = _intro &&
       !_wantsVideo &&
+      _choice != StartupIntro.films &&
       startupIntroStyle(ref.read(sharedPreferencesProvider)) ==
           StartupIntroStyle.aurora;
   StartupVideo? _video;
@@ -119,7 +118,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   /// projecteur joue pendant l'ouverture, sur l'accueil.
   StartupSounds? _sounds;
 
-  /// Ceux de l'intro de la 1.0, après Galaxie.
+  /// Ceux de l'intro « 1.0 ».
   UpdateIntroSounds? _updateSounds;
   bool _revealed = false;
 
@@ -139,9 +138,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       _sounds = sounds;
       // La nappe monte dès le noir de l'intro.
       sounds?.start();
-    }).then((_) async {
-      if (!_update || _revealed) return;
-      await _prepareFilmSounds();
     }));
   }
 
@@ -156,7 +152,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     super.initState();
     // Le fond liquide du clap : prêt bien avant lui (repli sur l'aurore).
     if (_intro && !_classic) unawaited(StartupAurora.loadLiquid());
-    if (_update || _films) unawaited(UpdateIntroShaders.load());
+    if (_films) unawaited(UpdateIntroShaders.load());
     if (_wantsVideo) {
       // Le lecteur est partagé par les écrans de démarrage du lancement :
       // celui-ci ne le libère pas en disparaissant (l'ouverture le libère
@@ -191,17 +187,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           await ref.read(sharedUtilityProvider).getActiveAccount();
       if (!mounted) return;
       ref.read(userProvider.notifier).updateUser(lastUsedAccount);
-      // Le journal est lu pendant Galaxie. Un profil verrouillé ne montre
-      // pas ses films.
-      if (_choice == StartupIntro.video &&
-          _update &&
-          lastUsedAccount?.authMethod == Authentication.autoLogin) {
-        ref.read(updateIntroFilmsProvider(false));
-      }
       if (_films) {
-        if (lastUsedAccount?.authMethod == Authentication.autoLogin) {
+        final open = lastUsedAccount?.authMethod == Authentication.autoLogin;
+        if (open || _update) {
           _markLogoReady();
-          _cover(true);
+          _cover(open);
         } else {
           // Verrouillé : ses films ne se montrent pas, l'intro sans eux.
           setState(() => _films = false);
@@ -276,16 +266,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         StartupCurtainPhase.covering;
     final overlay = Overlay.of(context, rootOverlay: true);
     late final OverlayEntry curtain;
-    final update = _update && !_skipped;
     // Notée dès maintenant, même passée : elle ne revient jamais.
     if (_update) {
       unawaited(markUpdateIntroPlayed(ref.read(sharedPreferencesProvider)));
     }
-    final films = _films
-        ? ref.read(updateIntroFilmsProvider(true).future)
-        : update && loggedIn
-            ? ref.read(updateIntroFilmsProvider(false).future)
-            : Future.value(UpdateIntroFilms.none);
+    // Un profil verrouillé ne montre pas ses films.
+    final films = _films && loggedIn
+        ? ref.read(updateIntroFilmsProvider(!_update).future)
+        : Future.value(UpdateIntroFilms.none);
     curtain = OverlayEntry(
       builder: (_) => Positioned.fill(
         child: Consumer(builder: (context, overlayRef, _) {
@@ -303,7 +291,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             _updateSounds?.release();
             _video?.release();
             StartupFrameLog.stop();
-            if (update || _films) {
+            if (_films) {
               overlayRef.invalidate(updateIntroFilmsProvider);
             }
             overlayRef.read(startupCurtainPhaseProvider.notifier).state =
@@ -326,7 +314,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             return ValueListenableBuilder(
               valueListenable: _homeShown,
               builder: (context, shown, _) => UpdateIntro(
-                brief: true,
+                brief: !_update,
                 ready: shown && ready,
                 tint: banner.isFallback ? tint : banner.tint,
                 films: films,
@@ -334,25 +322,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 onOpening: opening,
                 onDone: revealed,
               ),
-            );
-          }
-          if (update) {
-            // L'accueil est déjà là, dessous : la teinte même de son bandeau.
-            final banner = overlayRef.watch(heroPaletteProvider);
-            return UpdateIntro(
-              tint: banner.isFallback ? tint : banner.tint,
-              films: films,
-              cues: () => _updateSounds,
-              onOpening: opening,
-              onDone: revealed,
-              onCurtainGone: () => _video?.release(),
-              curtain: (_, gone) => StartupCurtain(
-                  intro: _intro,
-                  word: _word,
-                  tint: tint,
-                  ready: ready,
-                  video: _video,
-                  onRevealed: gone),
             );
           }
           return StartupCurtain(
@@ -453,7 +422,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                     video: _video,
                     tint: ref.watch(startupTintProvider),
                     onClap: () => _sounds?.clap(),
-                    onSkipped: () => _skipped = true,
                     onLogoReady: _markLogoReady)),
       ),
     );

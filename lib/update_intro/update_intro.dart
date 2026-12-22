@@ -33,30 +33,21 @@ abstract interface class UpdateIntroCues {
   void skip();
 }
 
-/// L'intro « 1.0 », posée par-dessus l'accueil : longue, une fois, après
-/// Galaxie ; courte ([brief]), à chaque démarrage pour qui l'a choisie, pendant
-/// que l'accueil se prépare.
+/// L'intro « 1.0 », posée par-dessus l'accueil pendant qu'il se prépare : longue,
+/// une fois ; courte ([brief]), à chaque démarrage pour qui l'a choisie.
 ///
-/// [curtain] est l'ouverture habituelle (la lame de Galaxie) : elle découvre
-/// le noir de cette intro au lieu de l'accueil. La lame sortie, les lignes
-/// commencent ; à la fin, elles ouvrent l'accueil. Un clic ou une touche passe
-/// tout, à n'importe quel moment.
+/// Du noir, la première ligne monte ; à la fin, le faisceau ouvre l'accueil. Un
+/// clic ou une touche passe tout, à n'importe quel moment.
 class UpdateIntro extends StatefulWidget {
   const UpdateIntro(
-      {this.curtain,
-      this.brief = false,
+      {this.brief = false,
       this.ready = true,
       required this.films,
       required this.onOpening,
       required this.onDone,
-      this.onCurtainGone,
       this.tint,
       this.cues,
       super.key});
-
-  /// Construit l'ouverture habituelle ; elle appelle `gone` une fois sortie.
-  /// Null : l'intro part seule, tout de suite.
-  final Widget Function(BuildContext context, VoidCallback gone)? curtain;
 
   /// La version courte, celle du style « 1.0 ».
   final bool brief;
@@ -75,9 +66,6 @@ class UpdateIntro extends StatefulWidget {
   /// Plus rien à montrer : le calque peut partir.
   final VoidCallback onDone;
 
-  /// L'ouverture habituelle n'est plus à l'écran.
-  final VoidCallback? onCurtainGone;
-
   /// Avance maximale par image ; null dans les tests, où le temps saute.
   @visibleForTesting
   static Duration? frameCap = AppUpdateIntro.frameCap;
@@ -88,7 +76,7 @@ class UpdateIntro extends StatefulWidget {
 
 class _UpdateIntroState extends State<UpdateIntro>
     with TickerProviderStateMixin {
-  /// Secondes depuis la sortie de la lame ; négatif avant.
+  /// Secondes depuis la première ligne ; négatif avant.
   final _time = ValueNotifier<double>(-1);
   late final _fade =
       AnimationController(vsync: this, duration: AppUpdateIntro.skipFade);
@@ -98,7 +86,7 @@ class _UpdateIntroState extends State<UpdateIntro>
 
   UpdateIntroFilms _films = UpdateIntroFilms.none;
   UpdateIntroScene? _scene;
-  bool _curtainGone = false, _still = false;
+  bool _still = false;
   bool _opened = false, _skipped = false, _done = false;
 
   /// Passée avant que l'accueil ne soit prêt : elle s'ouvrira dès qu'il l'est.
@@ -117,7 +105,7 @@ class _UpdateIntroState extends State<UpdateIntro>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _focus.requestFocus();
-      if (widget.curtain == null) _gone();
+      unawaited(_begin());
     });
   }
 
@@ -160,23 +148,13 @@ class _UpdateIntroState extends State<UpdateIntro>
     super.dispose();
   }
 
-  void _gone() {
-    if (_curtainGone || !mounted) return;
-    setState(() => _curtainGone = true);
-    widget.onCurtainGone?.call();
-    if (!_skipped) unawaited(_begin());
-  }
-
   Future<void> _begin() async {
-    // Le journal est lu depuis longtemps, d'ordinaire ; sinon, sans lui.
+    // Un journal trop long à lire : sans lui.
     var late = false;
     final films = await widget.films.then((films) {
       if (late || !mounted) films.dispose();
       return films;
-    }).timeout(
-        widget.brief
-            ? AppUpdateIntro.briefFilmsBudget
-            : AppUpdateIntro.filmsBudget, onTimeout: () {
+    }).timeout(AppUpdateIntro.filmsBudget, onTimeout: () {
       late = true;
       return UpdateIntroFilms.none;
     }).catchError((_) => UpdateIntroFilms.none);
@@ -422,7 +400,7 @@ class _UpdateIntroState extends State<UpdateIntro>
     if (_skipped || _done || _opened) return;
     // Au lancement, la touche qui a ouvert Kinos arrive encore : elle ne passe
     // pas une intro que personne n'a vue.
-    if (widget.brief && _time.value < AppUpdateIntro.briefSkipAfter) return;
+    if (_time.value < AppUpdateIntro.skipAfter) return;
     if (!_hurried) widget.cues?.call()?.skip();
     if (!_ready) {
       _hurried = true;
@@ -468,8 +446,6 @@ class _UpdateIntroState extends State<UpdateIntro>
                   )
                 else
                   const ColoredBox(color: AppColors.scrim),
-                if (widget.curtain case final curtain? when !_curtainGone)
-                  curtain(context, _gone),
               ]),
             ),
           ),

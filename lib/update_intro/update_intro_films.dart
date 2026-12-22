@@ -418,8 +418,13 @@ final updateIntroFilmsProvider =
     final plan = await draw(preferences.getInt(introSeedKey) ?? 0);
     final images = await Future.wait([
       for (final pick in plan.picks)
-        _image(ref, pick.item, pick.line,
-            brief ? AppUpdateIntro.briefImageBudget : _imageBudget),
+        _image(
+            ref,
+            pick.item,
+            pick.line,
+            brief
+                ? AppUpdateIntro.briefImageBudget
+                : AppUpdateIntro.imageBudget),
     ]);
     final shown = UpdateIntroFilms(
         films: plan.films,
