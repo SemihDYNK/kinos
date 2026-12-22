@@ -104,7 +104,8 @@ void main() {
       Color(0xFF3A3A0A),
       Color(0xFF2A0A3A),
     ]) {
-      for (final color in brandColors(tint)) {
+      final colors = brandColors(tint, null);
+      for (final color in [colors.top, colors.bottom]) {
         expect(contrastRatio(color, AppNavigation.brandGround),
             greaterThanOrEqualTo(AppNavigation.brandContrast));
       }

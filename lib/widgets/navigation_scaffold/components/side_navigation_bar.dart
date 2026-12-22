@@ -152,8 +152,8 @@ class SideNavigationRail extends ConsumerWidget {
             .contains(context.router.current.name);
     // Le K prend les couleurs du film, comme à la fin de l'intro.
     final brand = onImage
-        ? ref.watch(
-            heroPaletteProvider.select((p) => p.isFallback ? null : p.tint))
+        ? ref.watch(heroPaletteProvider
+            .select((p) => p.isFallback ? null : brandColors(p.tint, p.edges)))
         : null;
     final glow = onImage
         ? ref.watch(heroPaletteProvider.select((p) => p.light.withValues(
@@ -271,7 +271,7 @@ class SideNavigationRail extends ConsumerWidget {
                                         child: Center(
                                             child: _BrandSwap(
                                                 progress: progress,
-                                                tint: brand)),
+                                                colors: brand)),
                                       )),
                                     )),
                               ),
@@ -807,46 +807,56 @@ bool _isLaidOut(FocusNode node) {
   return ro is RenderBox && ro.hasSize;
 }
 
+typedef BrandColors = ({Color top, Color bottom});
+
 /// Les couleurs du logo sur l'image d'un film : le dégradé des lettres de
 /// l'intro, éclairci autant qu'il faut pour rester lisible sur l'image.
-List<Color> brandColors(Color tint) => [
-      for (final color in StartupAurora.letterColorsFor(tint))
-        () {
-          var shown = color;
-          for (var mix = 0.0;
-              contrastRatio(shown, AppNavigation.brandGround) <
-                      AppNavigation.brandContrast &&
-                  mix <= 1;
-              mix += .05) {
-            shown = Color.lerp(color, AppColors.textPrimary, mix)!;
-          }
-          return shown;
-        }()
-    ];
+BrandColors brandColors(Color tint, EdgeLight? edges) {
+  // Le gris derrière le logo : l'image sous son voile, au plus clair des deux
+  // bords ; le pire cas si on ne le connaît pas.
+  final worst = AppNavigation.brandGround.r;
+  final seen = edges == null
+      ? worst
+      : (math.max(edges.top, edges.side) *
+              (1 - AppHeroLayout.imageUniformScrimOpacity))
+          .clamp(AppColors.background.r, worst);
+  final ground = Color.from(alpha: 1, red: seen, green: seen, blue: seen);
+  Color readable(Color color) {
+    for (var mix = 0.0; mix < 1; mix += .05) {
+      final shown = Color.lerp(color, AppColors.textPrimary, mix)!;
+      if (contrastRatio(shown, ground) >= AppNavigation.brandContrast) {
+        return shown;
+      }
+    }
+    return AppColors.textPrimary;
+  }
+
+  final letters = StartupAurora.letterColorsFor(tint);
+  return (top: readable(letters.first), bottom: readable(letters.last));
+}
 
 /// Le logo suit la même progression que la barre : l'icône s'efface pendant
 /// que le mot apparaît au même endroit, sans disparition intermédiaire.
 class _BrandSwap extends StatelessWidget {
-  const _BrandSwap({required this.progress, required this.tint});
+  const _BrandSwap({required this.progress, required this.colors});
   final double progress;
 
-  /// La dominante du film à l'écran ; null : le logo est blanc.
-  final Color? tint;
+  /// Le haut et le bas du dégradé ; null : le logo est blanc.
+  final BrandColors? colors;
 
   @override
   Widget build(BuildContext context) {
     final p = progress.clamp(0.0, 1.0);
     final wordmark = Curves.easeIn.transform(p);
     final icon = 1 - Curves.easeOut.transform(p);
-    final colors = tint == null ? null : brandColors(tint!);
     final duration =
         AppMotion.enabled(context) ? AppDurations.heroSlide : Duration.zero;
     Widget inked(Widget logo) => TweenAnimationBuilder<Color?>(
-          tween: ColorTween(end: colors?.first ?? AppColors.textPrimary),
+          tween: ColorTween(end: colors?.top ?? AppColors.textPrimary),
           duration: duration,
           curve: AppMotion.easeOut,
           builder: (context, top, child) => TweenAnimationBuilder<Color?>(
-            tween: ColorTween(end: colors?.last ?? AppColors.textPrimary),
+            tween: ColorTween(end: colors?.bottom ?? AppColors.textPrimary),
             duration: duration,
             curve: AppMotion.easeOut,
             builder: (context, bottom, child) => ShaderMask(
