@@ -298,7 +298,7 @@ void main() {
     expect(dto.productionYear, isNull);
     expect(dto.premiereDate, isNull);
     expect(dto.runTimeTicks, isNull);
-    expect(dto.imageTags, isEmpty);
+    expect(dto.imageTags, {'Logo': 'abc:/library/metadata/1/clearLogos'});
     expect(dto.backdropImageTags, isEmpty);
     expect(dto.providerIds, isEmpty);
     expect(dto.communityRating, isNull);

@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:http/http.dart' as http;
 
@@ -63,11 +67,89 @@ class PlexImageFileService extends FileService {
     final uri = Uri.parse(url);
     final access = PlexImageAccess.headersFor(uri);
     if (access.isEmpty) return inner.get(url, headers: headers);
+    if (uri.path.endsWith('/clearLogos')) return _anyLogo(uri, access);
     // Une redirection emporterait le jeton ailleurs.
     final request = http.Request('GET', uri)
       ..followRedirects = false
       ..headers.addAll({...?headers, ...access});
     return HttpGetResponse(await _client.send(request));
+  }
+
+  /// Les logos essayés avant de s'en tenir au titre écrit.
+  static const _tried = 6;
+
+  Future<http.Response> _read(Uri uri, Map<String, String> headers) async =>
+      http.Response.fromStream(await _client.send(http.Request('GET', uri)
+        ..followRedirects = false
+        ..headers.addAll(headers)));
+
+  /// Plex connaît des logos pour ce titre et n'en a choisi aucun : le premier
+  /// qui se lit sur un fond sombre. Aucun : 404, et le titre s'écrit.
+  ///
+  /// Rien n'est changé sur le serveur.
+  Future<FileServiceResponse> _anyLogo(
+      Uri list, Map<String, String> access) async {
+    final none =
+        HttpGetResponse(http.StreamedResponse(const Stream.empty(), 404));
+    final response = await _read(list.replace(queryParameters: const {}),
+        {...access, 'Accept': 'application/json'});
+    if (response.statusCode != 200) return none;
+    final Object? body;
+    try {
+      body = jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
+      return none;
+    }
+    final keys = [
+      if (body case {'MediaContainer': {'Metadata': final List logos}}) ...[
+        for (final logo in logos)
+          if (logo case {'key': final String key, 'selected': true}) key,
+        for (final logo in logos)
+          if (logo case {'key': final String key}) key,
+      ]
+    ];
+    final at = list.path.indexOf('/library/metadata/');
+    final address = list.replace(path: list.path.substring(0, at)).toString();
+    String sized(String key, int width, int height) =>
+        plexImageUrl(address.split('?').first, '',
+            type: ImageType.logo, tag: ':$key', width: width, height: height);
+    int size(String name, int fallback) =>
+        int.tryParse(list.queryParameters[name] ?? '') ?? fallback;
+    for (final key in {...keys}.take(_tried)) {
+      final small = await _read(Uri.parse(sized(key, 160, 64)), access);
+      if (small.statusCode != 200 || !await readsOnDark(small.bodyBytes)) {
+        continue;
+      }
+      final request = http.Request(
+          'GET', Uri.parse(sized(key, size('width', 800), size('height', 310))))
+        ..followRedirects = false
+        ..headers.addAll(access);
+      return HttpGetResponse(await _client.send(request));
+    }
+    return none;
+  }
+}
+
+/// Vrai si le logo [bytes] se voit sur un fond sombre : une bonne part de ce
+/// qu'il dessine est claire ou colorée. Un logo noir n'est pas rare.
+Future<bool> readsOnDark(List<int> bytes) async {
+  try {
+    final codec = await ui.instantiateImageCodec(Uint8List.fromList(bytes));
+    final image = (await codec.getNextFrame()).image;
+    final data =
+        await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+    image.dispose();
+    codec.dispose();
+    if (data == null) return false;
+    var drawn = 0, bright = 0;
+    for (var i = 0; i + 3 < data.lengthInBytes; i += 4) {
+      if (data.getUint8(i + 3) < 128) continue;
+      drawn++;
+      if ([0, 1, 2].any((c) => data.getUint8(i + c) >= 110)) bright++;
+    }
+    return drawn > 0 && bright / drawn >= .25;
+  } catch (_) {
+    return false;
   }
 }
 
@@ -102,6 +184,15 @@ String plexImageUrl(String address, String itemId,
   final base = Uri.tryParse(address);
   if (base == null || !base.hasAuthority) return public ? path : '';
   if (!public && !path.startsWith('/')) return '';
+  // Pas une image : la liste où en prendre une.
+  if (path.endsWith('/clearLogos')) {
+    return base.replace(
+        path: '${base.path.replaceFirst(RegExp(r'/$'), '')}$path',
+        queryParameters: {
+          if (width != null) 'width': '$width',
+          if (height != null) 'height': '$height',
+        }).toString();
+  }
   final prefix = base.path.endsWith('/')
       ? base.path.substring(0, base.path.length - 1)
       : base.path;

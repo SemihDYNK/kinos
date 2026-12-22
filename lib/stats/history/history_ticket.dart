@@ -1114,6 +1114,11 @@ class _SeanceTicketState extends State<SeanceTicket> {
         ]);
       case SeanceSpecial.openingDay:
         final logo = widget.logo;
+        final written = Text(seanceTitle(s.event).toUpperCase(),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: _rectoTitle);
         return Stack(fit: StackFit.expand, children: [
           picture,
           _scrim(),
@@ -1124,12 +1129,10 @@ class _SeanceTicketState extends State<SeanceTicket> {
                       child: Image(
                           image: logo,
                           fit: BoxFit.contain,
-                          gaplessPlayback: true))
-                  : Text(seanceTitle(s.event).toUpperCase(),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: _rectoTitle),
+                          gaplessPlayback: true,
+                          errorBuilder: (_, __, ___) =>
+                              Center(child: written)))
+                  : written,
               relief: true)),
         ]);
       case SeanceSpecial.oscar:

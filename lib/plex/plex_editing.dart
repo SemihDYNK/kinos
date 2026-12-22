@@ -127,7 +127,9 @@ class PlexEditing {
     return [
       if (poster is String)
         ImageInfo(imageType: ImageType.primary, imageTag: poster),
-      if (logo is String) ImageInfo(imageType: ImageType.logo, imageTag: logo),
+      // Celui que Kinos prend de lui-même n'est pas un choix.
+      if (logo is String && !isPlexAutoLogo(logo))
+        ImageInfo(imageType: ImageType.logo, imageTag: logo),
       for (final (index, tag) in (tags.backdropImageTags ?? const []).indexed)
         ImageInfo(
             imageType: ImageType.backdrop, imageIndex: index, imageTag: tag),

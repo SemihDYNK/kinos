@@ -18,6 +18,14 @@ String plexTag(String machineId, String imagePath) => '$machineId:$imagePath';
 /// L'adresse portée par une étiquette de [plexTag].
 String plexTagPath(String tag) => tag.substring(tag.indexOf(':') + 1);
 
+/// Le logo d'un titre dont Plex n'en a choisi aucun : sa liste, où Kinos en
+/// prend un au téléchargement (cf. `PlexImageFileService`).
+String plexAutoLogoPath(String itemId) =>
+    '/library/metadata/$itemId/clearLogos';
+
+/// Vrai si l'étiquette [tag] n'est pas un logo choisi sur le serveur.
+bool isPlexAutoLogo(String tag) => plexTagPath(tag).endsWith('/clearLogos');
+
 const _sectionPrefix = 'section-';
 const _personPrefix = 'person-';
 const _genrePrefix = 'genre-';
@@ -340,7 +348,15 @@ BaseItemDto plexItem(PlexJson item,
   final seasonId = episode ? _text(item['parentRatingKey']) : null;
   final poster = tag(item['thumb']);
   final backdrop = tag(item['art']);
-  final logo = image('clearLogo');
+  final logo = image('clearLogo') ??
+      switch (kind) {
+        BaseItemKind.movie ||
+        BaseItemKind.series =>
+          plexTag(machineId, plexAutoLogoPath(id)),
+        _ when seriesId != null =>
+          plexTag(machineId, plexAutoLogoPath(seriesId)),
+        _ => null,
+      };
   final released = _day(item['originallyAvailableAt']);
   final duration = _number(item['duration']);
   final leaves = _number(item['leafCount'])?.toInt();

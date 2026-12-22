@@ -138,6 +138,30 @@ void main() {
     expect(query['genre[].tag.tag-'], 'Comedy,Com%C3%A9die');
   });
 
+  test('un logo que Plex n’a pas choisi n’est pas dit choisi', () async {
+    Future<List<ImageType?>> current(Object images) async {
+      await start({
+        '/library/metadata/10': {
+          'Metadata': [
+            {'ratingKey': '10', 'type': 'movie', 'title': 'X', 'Image': images}
+          ]
+        },
+      });
+      return [
+        for (final image
+            in (await api.itemsItemIdImagesGet(itemId: '10')).body!)
+          image.imageType
+      ];
+    }
+
+    expect(await current(const []), isEmpty);
+    expect(
+        await current([
+          {'type': 'clearLogo', 'url': '/library/metadata/10/clearLogo/1'}
+        ]),
+        [ImageType.logo]);
+  });
+
   test('une image déjà chez Plex est choisie, une autre est envoyée', () async {
     const key = '/library/metadata/10/file?url=metadata%3A%2F%2Fposters%2Fx_1';
     await start({

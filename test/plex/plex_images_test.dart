@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:ui' as ui;
+
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,9 +91,23 @@ void main() {
     }
   });
 
-  test('un titre sans logo ni affiche : rien à demander', () {
+  test('un film sans logo choisi : la liste des siens, sans jeton', () {
+    final logo =
+        images({'ratingKey': '1', 'type': 'movie', 'title': 'X'}).logo!;
+    final url = Uri.parse(logo.path);
+    expect(url.origin, 'https://loin.test:32400');
+    expect(url.path, '/library/metadata/1/clearLogos');
+    expect(int.parse(url.queryParameters['width']!), greaterThan(0));
+    expect('${logo.path} ${logo.key}', isNot(contains('jeton')));
+    expect(
+        Uri.parse(plexImageUrl('https://loin.test:32400', '1',
+                type: ImageType.logo, tag: ':${plexAutoLogoPath('1')}'))
+            .path,
+        '/library/metadata/1/clearLogos');
+  });
+
+  test('un titre sans affiche : rien à demander', () {
     final all = images({'ratingKey': '1', 'type': 'movie', 'title': 'X'});
-    expect(all.logo, isNull);
     expect(all.primary, isNull);
     expect(all.backDrop, isEmpty);
   });
@@ -113,6 +130,18 @@ void main() {
     expect(path(parent.primary), '/library/metadata/40/thumb/2');
     expect(path(parent.logo), '/library/metadata/40/clearLogo/2');
     expect(path(parent.backDrop!.single), '/library/metadata/40/art/2');
+  });
+
+  test('un épisode sans logo : ceux de sa série', () {
+    final dto = plexItem({
+      'ratingKey': '50',
+      'type': 'episode',
+      'grandparentRatingKey': '40',
+    }, machineId: 'abc');
+    final parent =
+        open(plexAccount(), (ref) => ImagesData.fromBaseItemParent(dto, ref))!;
+    expect(
+        Uri.parse(parent.logo!.path).path, '/library/metadata/40/clearLogos');
   });
 
   test('deux serveurs Plex, même titre 48 : deux clés de cache', () {
@@ -218,6 +247,81 @@ void main() {
       PlexImageAccess.rememberAccount(jellyfin);
       expect(PlexImageAccess.headersFor(Uri.parse('https://jelly.test/x')),
           isEmpty);
+    });
+  });
+
+  group('aucun logo choisi', () {
+    late List<http.BaseRequest> sent;
+
+    Future<List<int>> logo(ui.Color color) async {
+      final recorder = ui.PictureRecorder();
+      ui.Canvas(recorder).drawRect(
+          const ui.Rect.fromLTWH(4, 4, 24, 8), ui.Paint()..color = color);
+      final image = await recorder.endRecording().toImage(32, 16);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      return png!.buffer.asUint8List();
+    }
+
+    /// Ce que rend Kinos quand Plex propose [logos].
+    Future<FileServiceResponse> ask(Map<String, List<int>> logos,
+        {int status = 200, String? selected}) {
+      sent = [];
+      final client = MockClient((request) async {
+        sent.add(request);
+        if (request.url.path.endsWith('/clearLogos')) {
+          return http.Response(
+              jsonEncode({
+                'MediaContainer': {
+                  'size': logos.length,
+                  if (logos.isNotEmpty)
+                    'Metadata': [
+                      for (final key in logos.keys)
+                        {'key': key, 'selected': key == selected}
+                    ]
+                }
+              }),
+              status);
+        }
+        return http.Response.bytes(
+            logos[request.url.queryParameters['url']]!, 200);
+      });
+      PlexImageAccess.rememberAccount(plexAccount());
+      return PlexImageFileService(HttpFileService(httpClient: client),
+              client: client)
+          .get(
+              'https://loin.test:32400/library/metadata/1/clearLogos'
+              '?width=500&height=200',
+              headers: {'If-None-Match': 'vieux'});
+    }
+
+    test('le premier qui se lit sur un fond sombre', () async {
+      final black = await logo(const ui.Color(0xFF000000));
+      final white = await logo(const ui.Color(0xFFFFFFFF));
+      final red = await logo(const ui.Color(0xFFC01020));
+      final got = await ask({'/a': black, '/b': white, '/c': red});
+      expect(got.statusCode, 200);
+      final last = sent.last.url.queryParameters;
+      expect(sent.last.url.path, '/photo/:/transcode');
+      expect(
+          (last['url'], last['width'], last['height']), ('/b', '500', '200'));
+      expect(sent.first.headers['Accept'], 'application/json');
+      expect(sent.first.headers.containsKey('If-None-Match'), isFalse);
+      for (final request in sent) {
+        expect(request.method, 'GET');
+        expect(request.headers['X-Plex-Token'], 'jeton-serveur');
+        expect('${request.url}', isNot(contains('jeton')));
+      }
+      expect(await readsOnDark(red), isTrue);
+      await ask({'/a': white, '/b': white}, selected: '/b');
+      expect(sent.last.url.queryParameters['url'], '/b');
+    });
+
+    test('aucun, tous noirs, ou refusé : le titre s’écrira', () async {
+      final black = await logo(const ui.Color(0xFF101010));
+      expect((await ask({})).statusCode, 404);
+      expect((await ask({'/a': black})).statusCode, 404);
+      expect((await ask({}, status: 403)).statusCode, 404);
+      expect(await readsOnDark([1, 2, 3]), isFalse);
     });
   });
 
