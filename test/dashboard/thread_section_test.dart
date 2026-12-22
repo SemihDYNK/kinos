@@ -16,6 +16,7 @@ import 'package:kinos/stats/stats_screen.dart' show viewingEventsProvider;
 import 'package:kinos/stats/viewing_log.dart';
 import 'package:kinos/upcoming/upcoming_providers.dart';
 import 'package:kinos/widgets/shared/poster_halo.dart';
+import 'package:kinos/widgets/shared/poster_scroll_row.dart';
 
 import '../widgets/seerr_discovery_section_test.dart' show shell, TestUser;
 
@@ -83,5 +84,52 @@ void main() {
     expect(find.byType(SeanceTicket), findsWidgets);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('a row with a marker never jumps over it', (tester) async {
+    tester.view.physicalSize = const Size(1600, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Widget row(int after) => shell(SliverToBoxAdapter(
+            child: PosterScrollRow(
+          title: 'Votre fil',
+          itemCount: 20 + after,
+          markerIndex: 20,
+          markerWidth: 80,
+          marker: const Text('Aujourd’hui'),
+          itemBuilder: (i, node) =>
+              Focus(focusNode: node, child: Text('Tuile $i')),
+        )));
+    double at() => tester.getCenter(find.text('Aujourd’hui')).dx;
+    // Les sorties arrivent après les tickets : la rangée se recale.
+    await tester.pumpWidget(row(0));
+    await tester.pumpAndSettle();
+    expect(at(), inInclusiveRange(0, 1600));
+    await tester.pumpWidget(row(12));
+    await tester.pumpAndSettle();
+    final home = at();
+    expect(home, inInclusiveRange(400, 1200));
+
+    for (final (go, back) in [
+      (Icons.chevron_right, Icons.chevron_left),
+      (Icons.chevron_left, Icons.chevron_right),
+    ]) {
+      await tester.tap(find.byIcon(go));
+      await tester.pumpAndSettle();
+      expect(at(), isNot(closeTo(home, 1)));
+      await tester.tap(find.byIcon(back));
+      await tester.pumpAndSettle();
+      expect(at(), closeTo(home, 1));
+    }
+    // Deux pages plus loin, le retour s'y arrête encore.
+    await tester.tap(find.byIcon(Icons.chevron_left));
+    await tester.tap(find.byIcon(Icons.chevron_left));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 4 && (at() - home).abs() > 1; i++) {
+      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.pumpAndSettle();
+    }
+    expect(at(), closeTo(home, 1));
+    expect(tester.takeException(), isNull);
   });
 }

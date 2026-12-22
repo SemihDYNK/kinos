@@ -868,7 +868,7 @@ class SeanceTile extends ConsumerWidget {
     final manual = chosen.containsKey(s.id);
     final flipped = ref.read(flippedSeancesProvider).contains(s.id);
     PopupMenuItem<VoidCallback> line(String label, VoidCallback action,
-            {String? key, bool checked = false}) =>
+            {bool checked = false}) =>
         PopupMenuItem<VoidCallback>(
           value: action,
           child: Row(children: [
@@ -878,10 +878,6 @@ class SeanceTile extends ConsumerWidget {
                     ? const Icon(Icons.check_rounded, size: AppSpacing.md)
                     : null),
             Expanded(child: Text(label)),
-            if (key != null)
-              Text(key,
-                  style: AppTypography.meta
-                      .copyWith(color: AppColors.textSecondary)),
           ]),
         );
     final chosenAction = await showGlassMenu<VoidCallback>(
@@ -890,19 +886,16 @@ class SeanceTile extends ConsumerWidget {
       constraints: const BoxConstraints(
           minWidth: AppMenu.minWidth, maxWidth: AppMenu.maxWidth),
       items: [
-        line(openLabel, onOpen, key: 'Entrée'),
-        line(
-            flipped ? 'Montrer le recto' : 'Montrer le verso', () => _flip(ref),
-            key: 'R'),
+        line(openLabel, onOpen),
+        line(flipped ? 'Montrer le recto' : 'Montrer le verso',
+            () => _flip(ref)),
         if (item != null && showFiche)
-          line('Ouvrir la fiche', () => item.navigateTo(context, ref: ref),
-              key: 'F')
+          line('Ouvrir la fiche', () => item.navigateTo(context, ref: ref))
         else if (visual.origin case final origin? when showFiche)
           line('Ouvrir sur ${origin.server.label}',
-              () => openTitleOn(context, ref, origin),
-              key: 'F'),
+              () => openTitleOn(context, ref, origin)),
         if (review != null)
-          line('Lire la critique', () => _read(context, ref, visual), key: 'L'),
+          line('Lire la critique', () => _read(context, ref, visual)),
         const PopupMenuDivider(height: 3),
         for (final venue in SeanceVenue.values)
           line(

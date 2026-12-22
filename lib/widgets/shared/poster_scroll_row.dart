@@ -56,14 +56,42 @@ class _PosterScrollRowState extends State<PosterScrollRow> {
   /// La position visée : un second appui pendant le glissement part d'elle.
   double? _target;
 
+  /// La position où le repère est au milieu, passé et avenir autour de lui.
+  double? _home;
+
+  /// Tant que personne n'a fait défiler la rangée, elle reste sur le repère,
+  /// même si des tuiles arrivent après coup.
+  bool _moved = false;
+
+  void _keepHome(double home) {
+    if (_home == home) return;
+    _home = home;
+    if (_controller == null) {
+      _controller = ScrollController(initialScrollOffset: home);
+    } else if (!_moved) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _moved || !_scroll.hasClients) return;
+        _scroll.jumpTo(home.clamp(0.0, _scroll.position.maxScrollExtent));
+      });
+    }
+  }
+
   Duration get _duration => MediaQuery.disableAnimationsOf(context)
       ? Duration.zero
       : AppDurations.rowScroll;
 
   Future<void> _move(double delta) async {
     if (!_scroll.hasClients) return;
-    final target = ((_target ?? _scroll.offset) + delta)
-        .clamp(0.0, _scroll.position.maxScrollExtent);
+    _moved = true;
+    final from = _target ?? _scroll.offset;
+    var target = (from + delta).clamp(0.0, _scroll.position.maxScrollExtent);
+    // Une page ne saute jamais par-dessus le repère : elle s'y arrête.
+    if (_home case final home?
+        when (home - from) * delta > 0 &&
+            (home - from).abs() > AppSpacing.xxl &&
+            (home - from).abs() < (target - from).abs()) {
+      target = home;
+    }
     if (_duration == Duration.zero) {
       _scroll.jumpTo(target);
       return;
@@ -103,9 +131,13 @@ class _PosterScrollRowState extends State<PosterScrollRow> {
                   (width + AppSpacing.gridGap) +
               widget.markerWidth -
               constraints.maxWidth;
-          _controller ??= ScrollController(
-              initialScrollOffset:
-                  math.max(0, (math.min(wanted, end) / tile).floor()) * tile);
+          final whole =
+              math.max(0, (math.min(wanted, end) / tile).floor()) * tile;
+          final markerEnd = widget.markerIndex * tile + widget.markerWidth;
+          // Rien après le repère : il reste visible, quitte à couper à gauche.
+          _keepHome(markerEnd > whole + constraints.maxWidth
+              ? math.max(0, end)
+              : whole);
         }
         final marker = widget.marker == null
             ? null
@@ -175,6 +207,7 @@ class _PosterScrollRowState extends State<PosterScrollRow> {
                                     next >= widget.itemCount) {
                                   return KeyEventResult.ignored;
                                 }
+                                _moved = true;
                                 _nodes[next].requestFocus();
                                 final target = _nodes[next].context;
                                 if (target != null) {
