@@ -225,8 +225,11 @@ class _LibraryFilterChipsState extends ConsumerState<LibraryFilterChips> {
         ),
       if (!widget.quickOnly)
         CategoryChip<ItemFilter>(
-          label: Text(context.localized
-              .filter(librarySearchResults.filters.itemFilters.length)),
+          // Dans le panneau « Filtres », une ligne « Filtres » ne dirait rien.
+          label: Text(widget.wrap
+              ? 'État'
+              : context.localized
+                  .filter(librarySearchResults.filters.itemFilters.length)),
           items: librarySearchResults.filters.itemFilters,
           labelBuilder: (item) => Text(item.label(context)),
           onSave: (value) => libraryProvider.setFilters(

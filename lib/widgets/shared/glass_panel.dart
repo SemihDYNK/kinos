@@ -761,8 +761,9 @@ class PanelChoice extends StatelessWidget {
                       child: label),
                 ),
                 if (value != null)
-                  Flexible(
+                  Expanded(
                     child: Text(value!,
+                        textAlign: TextAlign.end,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.body

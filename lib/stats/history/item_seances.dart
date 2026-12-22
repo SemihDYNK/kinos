@@ -308,18 +308,32 @@ class _SeancePileState extends State<SeancePile>
     final aside = widget.aside;
     if (aside == null) return _pile(context, null, 0);
     return LayoutBuilder(builder: (context, constraints) {
-      final closed = AppHistoryLayout.ticketWidth * AppHistoryLayout.ficheScale +
-          AppHistoryLayout.pilePeek * (widget.count - 1) +
-          AppSpacing.lg;
+      final closed = _closedWidth(widget.count) + AppSpacing.lg;
       final room = math.min(
           constraints.maxWidth - closed, AppHistoryLayout.asideWidth);
       return room < AppHistoryLayout.asideMinWidth
           ? _pile(context, null, 0)
-          : _pile(context, aside, room);
+          : _pile(context, aside, room, constraints.maxWidth);
     });
   }
 
-  Widget _pile(BuildContext context, Widget? aside, double room) {
+  /// Une pile avec ses informations ne montre que ses trois premiers tickets :
+  /// au-delà, elle s'étendrait sur le texte.
+  static int _layer(int i) => math.min(i, AppHistoryLayout.asideSeances - 1);
+
+  /// La largeur de cette pile fermée, coin penché du dernier compris.
+  static double _closedWidth(int count) {
+    const scale = AppHistoryLayout.ficheScale;
+    final last = _layer(count - 1);
+    return AppHistoryLayout.ticketWidth * scale +
+        AppHistoryLayout.pilePeek * last +
+        AppHistoryLayout.ticketHeight *
+            scale *
+            math.sin(AppHistoryLayout.pileTilt * last);
+  }
+
+  Widget _pile(BuildContext context, Widget? aside, double room,
+      [double maxWidth = double.infinity]) {
     const scale = AppHistoryLayout.ficheScale;
     const width = AppHistoryLayout.ticketWidth * scale;
     const height = AppHistoryLayout.ticketHeight * scale;
@@ -352,7 +366,11 @@ class _SeancePileState extends State<SeancePile>
     }
 
     const lift = AppHistoryLayout.pileLift;
-    final closed = width + AppHistoryLayout.pilePeek * (n - 1);
+    final closed = _closedWidth(n);
+    int layer(int i) => aside == null ? i : _layer(i);
+    // Trop de tickets pour la fenêtre : étalés, ils se recouvrent un peu.
+    final spread = math.min(
+        width + AppHistoryLayout.pileGap, (maxWidth - width) / (n - 1));
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -375,8 +393,8 @@ class _SeancePileState extends State<SeancePile>
           animation: _spread,
           builder: (context, _) {
             final t = aside == null ? _curve.value : _late.value;
-            final step = lerpDouble(AppHistoryLayout.pilePeek,
-                width + AppHistoryLayout.pileGap, t)!;
+            double left(int i) => lerpDouble(
+                AppHistoryLayout.pilePeek * layer(i), spread * i, t)!;
             final count = Opacity(
               opacity: (1 - t * 2).clamp(0.0, 1.0),
               child: Text('×$n',
@@ -384,20 +402,20 @@ class _SeancePileState extends State<SeancePile>
                       color: AppColors.textPrimary,
                       fontSize: AppHistoryLayout.pileCount)),
             );
-            final pile = width + step * (n - 1);
+            final pile = width + left(n - 1);
             return SizedBox(
               width: aside == null
                   ? pile + AppSpacing.lg + AppHistoryLayout.pileCount * 2
                   : math.max(pile, closed + AppSpacing.lg + room),
-              height: height + lift * (n - 1),
+              height: height + lift * layer(n - 1),
               child: Stack(clipBehavior: Clip.none, children: [
                 // Les plus anciens d'abord : le plus récent est devant.
                 for (var i = n - 1; i >= 0; i--)
                   Positioned(
-                    left: step * i,
-                    top: lift * (n - 1) - lift * i * (1 - t),
+                    left: left(i),
+                    top: lift * layer(n - 1) - lift * layer(i) * (1 - t),
                     child: Transform.rotate(
-                      angle: AppHistoryLayout.pileTilt * i * (1 - t),
+                      angle: AppHistoryLayout.pileTilt * layer(i) * (1 - t),
                       alignment: Alignment.bottomCenter,
                       child: tickets[i],
                     ),
@@ -411,7 +429,7 @@ class _SeancePileState extends State<SeancePile>
                 else
                   Positioned(
                     left: closed + AppSpacing.lg,
-                    top: lift * (n - 1),
+                    top: lift * layer(n - 1),
                     width: room,
                     child: IgnorePointer(
                       child: Opacity(

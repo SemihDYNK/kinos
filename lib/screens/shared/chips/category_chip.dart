@@ -27,21 +27,24 @@ class CategoryChip<T> extends StatelessWidget {
     super.key,
   });
 
+  /// Le texte d'un libellé, avec ou sans icône devant.
+  static String? _textOf(Widget label) => switch (label) {
+        Text(:final data) => data,
+        Row(:final children) => children.map(_textOf).nonNulls.firstOrNull,
+        _ => null,
+      };
+
   @override
   Widget build(BuildContext context) {
     final selection = items.included.isNotEmpty;
     return FilterMenu(
       multiple: true,
-      title: switch (label) { Text(:final data?) => data, _ => null },
-      value: items.included.isEmpty
-          ? null
-          : [
-              for (final item in items.included)
-                switch (labelBuilder(item)) {
-                  Text(:final data?) => data,
-                  _ => null,
-                }
-            ].nonNulls.join(', '),
+      title: _textOf(label),
+      value: selection
+          ? [
+              for (final item in items.included) _textOf(labelBuilder(item))
+            ].nonNulls.join(', ')
+          : null,
       isSelected: selection,
       icon: selection ? (activeIcon ?? IconsaxPlusBold.archive_tick) : null,
       label: label,
