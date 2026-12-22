@@ -550,6 +550,7 @@ class _PosterMesh extends CustomPainter {
     DatePrecision.day => ('${event.at.day}', '$month.'),
     DatePrecision.month => ('', '$month. ${event.at.year}'),
     DatePrecision.year => ('${event.at.year}', ''),
+    DatePrecision.marked => ('VU', ''),
   };
 }
 
@@ -2063,6 +2064,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
       DatePrecision.day => DateFormat('EEE d MMM y', 'fr').format(at),
       DatePrecision.month => DateFormat('MMMM y', 'fr').format(at),
       DatePrecision.year => '${at.year}',
+      DatePrecision.marked => 'Date inconnue',
     };
     return s.timed ? '$date · ${DateFormat('HH:mm').format(s.time!)}' : date;
   }

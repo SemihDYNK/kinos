@@ -106,6 +106,9 @@ class KinosProfile {
   /// d'origine, dont les données existantes ne portent aucune marque.
   String serverKey(String serverId) => serverId == _origin ? '' : serverId;
 
+  /// L'inverse de [serverKey].
+  String serverId(String serverKey) => serverKey.isEmpty ? _origin : serverKey;
+
   String get _origin => (jsonDecode(id) as List).first as String;
 
   /// Le premier serveur est toujours relié.

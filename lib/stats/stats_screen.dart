@@ -30,6 +30,7 @@ import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 
 import 'history/history_section.dart';
+import 'bulk_marks.dart';
 import 'viewing_backfill.dart';
 import 'viewing_log.dart';
 import 'viewing_recorder.dart';
@@ -42,7 +43,9 @@ final viewingEventsProvider =
     FutureProvider.autoDispose<List<ViewingEvent>>((ref) async {
   final store = ref.watch(viewingLogStoreProvider);
   if (store == null) return const <ViewingEvent>[];
-  return store.all();
+  final profile = ref.watch(currentProfileProvider);
+  final events = await store.all();
+  return profile == null ? events : withoutBulkMarks(events, profile);
 });
 
 /// Les fiches Jellyfin de tous les films du journal (affiches, images de
@@ -461,7 +464,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   color: dataColor,
                   highlight: _focusedDay)),
         HistorySection(
-            events: events!,
+            // Un titre sans date n'a pas sa place dans une suite de jours.
+            events: [
+              for (final e in events!)
+                if (e.knowsYear) e
+            ],
             period: _period,
             items: byId,
             focusedDay: _focusedDay),

@@ -20,7 +20,10 @@ enum ViewingSource {
 /// Letterboxd, une date précise), seulement le mois, ou seulement l'année
 /// (« vu en décembre », « vu en 2019 »). Une date inconnue n'entre pas dans
 /// le journal.
-enum DatePrecision { day, month, year }
+///
+/// [marked] : vu, mais marqué en masse, donc sans date ni durée. Le journal ne
+/// l'enregistre pas, l'affichage le déduit (`bulk_marks.dart`).
+enum DatePrecision { day, month, year, marked }
 
 /// Une séance : un film ou un épisode vu un jour donné.
 class ViewingEvent {
@@ -120,13 +123,16 @@ class ViewingEvent {
   bool get knowsDay => precision == DatePrecision.day;
 
   /// Le mois est connu : la séance compte dans les mois de l'année.
-  bool get knowsMonth => precision != DatePrecision.year;
+  bool get knowsMonth => knowsDay || precision == DatePrecision.month;
+
+  /// L'année est connue : la séance compte dans son année.
+  bool get knowsYear => precision != DatePrecision.marked;
 
   /// Durée retenue pour les statistiques : le temps regardé, sinon la durée
-  /// du titre s'il a été vu en entier.
+  /// du titre s'il a été vu en entier. Un marquage en masse n'en dit rien.
   int get seconds => watchedSeconds > 0
       ? watchedSeconds
-      : (completed ? (runtimeSeconds ?? 0) : 0);
+      : (completed && knowsYear ? (runtimeSeconds ?? 0) : 0);
 
   static String dayOf(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

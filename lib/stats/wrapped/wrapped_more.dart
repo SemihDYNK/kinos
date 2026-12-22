@@ -37,7 +37,7 @@ WrappedVersus? wrappedVersus(
   };
   final discovered = {
     for (final e in all)
-      if (e.isMovie && e.at.year == year)
+      if (e.isMovie && e.knowsYear && e.at.year == year)
         for (final d in e.directors)
           if (!before.contains(d)) d
   };

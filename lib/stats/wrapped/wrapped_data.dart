@@ -141,13 +141,16 @@ WrappedEver? wrappedEver(Iterable<ViewingEvent> all, int year) {
     if (e.at.year > year) continue;
     seconds += e.seconds;
     if (!e.isMovie) {
-      episodesByYear[e.at.year] = (episodesByYear[e.at.year] ?? 0) + 1;
+      if (e.knowsYear) {
+        episodesByYear[e.at.year] = (episodesByYear[e.at.year] ?? 0) + 1;
+      }
       episodes++;
       shows.add(e.seriesTitle ?? e.title);
       continue;
     }
-    (byYear[e.at.year] ??= {}).add(e.identity);
     films.add(e.identity);
+    if (!e.knowsYear) continue;
+    (byYear[e.at.year] ??= {}).add(e.identity);
     if (first == null || e.at.isBefore(first.at)) first = e;
   }
   if (byYear.length < _minEverYears) return null;
@@ -353,7 +356,7 @@ WrappedData computeWrapped(
   final stats = computeStats(all, ratings, StatsPeriod(year: year));
   final timeline = [
     for (final e in all)
-      if (e.isMovie && e.at.year == year) e
+      if (e.isMovie && e.knowsYear && e.at.year == year) e
   ]..sort((a, b) => a.at.compareTo(b.at));
 
   // Un film une fois : sa dernière séance de l'année.
@@ -488,7 +491,7 @@ WrappedData computeWrapped(
 
   final bySeries = <String, List<ViewingEvent>>{};
   for (final e in all) {
-    if (!e.isMovie && e.at.year == year) {
+    if (!e.isMovie && e.knowsYear && e.at.year == year) {
       (bySeries[e.seriesTitle ?? e.title] ??= []).add(e);
     }
   }
@@ -499,7 +502,7 @@ WrappedData computeWrapped(
   final top = stats.topRated;
   final hours = wrappedHours([
     for (final e in all)
-      if (e.at.year == year) e
+      if (e.knowsYear && e.at.year == year) e
   ]);
   final rewatched = viewings.values.where((n) => n > 1).length +
       timeline.where((e) => e.rewatch && viewings[e.identity] == 1).length;

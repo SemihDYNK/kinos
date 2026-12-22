@@ -1278,7 +1278,10 @@ class _SharePageState extends ConsumerState<_SharePage> {
                                 if (s.venue == SeanceVenue.cinema &&
                                     s.special != null)
                                   s.special!.label.toLowerCase(),
-                                DateFormat('d MMMM y', 'fr').format(s.event.at),
+                                s.event.knowsYear
+                                    ? DateFormat('d MMMM y', 'fr')
+                                        .format(s.event.at)
+                                    : 'Date inconnue',
                               ].join(' · '),
                               style: meta),
                         ]),

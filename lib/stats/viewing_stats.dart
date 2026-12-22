@@ -126,9 +126,16 @@ ViewingStats computeStats(List<ViewingEvent> all,
   final events = [
     for (final e in all)
       // Une séance datée d'une année seulement n'entre dans aucun mois.
-      if (period.contains(e.at) && (period.month == null || e.knowsMonth)) e
+      // Sans année, elle ne compte que depuis toujours.
+      if (period.contains(e.at) &&
+          (period.year == null || e.knowsYear) &&
+          (period.month == null || e.knowsMonth))
+        e
   ]..sort((a, b) => a.at.compareTo(b.at));
-  final years = ({for (final e in all) e.at.year}.toList()
+  final years = ({
+    for (final e in all)
+      if (e.knowsYear) e.at.year
+  }.toList()
     ..sort((a, b) => b.compareTo(a)));
 
   final movies = [
@@ -158,7 +165,7 @@ ViewingStats computeStats(List<ViewingEvent> all,
   // Une tranche demande la précision qui la décrit (le mois pour les mois
   // d'une année, le jour pour les jours d'un mois) ; les jours, un jour.
   final bucketed = period.year == null
-      ? (ViewingEvent e) => true
+      ? (ViewingEvent e) => e.knowsYear
       : period.month == null
           ? (ViewingEvent e) => e.knowsMonth
           : (ViewingEvent e) => e.knowsDay;
