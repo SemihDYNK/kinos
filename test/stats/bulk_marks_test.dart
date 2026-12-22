@@ -128,6 +128,36 @@ void main() {
     expect(computeWrapped(events, const {}, 2024).stats.isEmpty, isTrue);
   });
 
+  group('parcourus en avance rapide', () {
+    List<int> seconds(List<ViewingEvent> events) =>
+        [for (final e in atRealPace(events, onPlex)) e.seconds];
+
+    test('le temps passé, pas la durée', () {
+      final run = batch(4, every: 120);
+      expect(seconds(run), [120, 120, 120, 120]);
+      final events = atRealPace(run, onPlex);
+      expect(events.map((e) => (e.key, e.completed, e.precision)),
+          run.map((e) => (e.key, true, DatePrecision.day)));
+      // Une vraie séance le même jour garde sa durée.
+      expect(seconds([...run, film(9, DateTime(2024, 12, 22, 21))]),
+          [120, 120, 120, 120, 3600]);
+    });
+
+    test('une vraie soirée garde ses durées', () {
+      // Générique et introduction passés.
+      expect(seconds(batch(6, every: 3000)), everyElement(3600));
+      expect(seconds(batch(3, every: 120)), everyElement(3600));
+      expect(
+          seconds(batch(6, every: 120, server: 'jelly')), everyElement(3600));
+    });
+
+    test('un titre marqué en masse reste sans heures', () {
+      final events = atRealPace(withoutBulkMarks(batch(6), onPlex), onPlex);
+      expect(events.map((e) => (e.seconds, e.knowsYear)),
+          everyElement((0, false)));
+    });
+  });
+
   test('« date inconnue » choisie dans Kinos reste hors du journal', () {
     final mark = WatchMark.fromJson({'t': 0, 'p': 'unknown'})!;
     expect(mark.precision, isNull);

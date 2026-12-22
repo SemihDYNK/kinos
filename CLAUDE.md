@@ -36,7 +36,8 @@ Letterboxd ne reçoit aucune séance de Plex. Ne jamais contourner la règle de
 Plex sur la lecture à distance. Un titre sans logo choisi sur Plex en prend un,
 lisible sur fond sombre, dans la liste de Plex, pour l'affichage seulement.
 Des titres marqués en masse sur Plex (`withoutBulkMarks`) restent vus, sans
-date ni heures : ils ne comptent que « Depuis toujours ».
+date ni heures : ils ne comptent que « Depuis toujours ». Parcourus en avance
+rapide (`atRealPace`), ils gardent leur date et comptent le temps réel passé.
 
 ### Profil et serveurs
 

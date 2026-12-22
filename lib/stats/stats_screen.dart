@@ -45,7 +45,9 @@ final viewingEventsProvider =
   if (store == null) return const <ViewingEvent>[];
   final profile = ref.watch(currentProfileProvider);
   final events = await store.all();
-  return profile == null ? events : withoutBulkMarks(events, profile);
+  return profile == null
+      ? events
+      : atRealPace(withoutBulkMarks(events, profile), profile);
 });
 
 /// Les fiches Jellyfin de tous les films du journal (affiches, images de

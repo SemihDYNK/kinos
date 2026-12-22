@@ -185,7 +185,10 @@ class ViewingEvent {
   }
 
   ViewingEvent copyWith(
-          {DateTime? at, DatePrecision? precision, Set<String>? servers}) =>
+          {DateTime? at,
+          DatePrecision? precision,
+          Set<String>? servers,
+          int? watchedSeconds}) =>
       ViewingEvent(
         identity: identity,
         kind: kind,
@@ -195,7 +198,7 @@ class ViewingEvent {
         season: season,
         episode: episode,
         at: at ?? this.at,
-        watchedSeconds: watchedSeconds,
+        watchedSeconds: watchedSeconds ?? this.watchedSeconds,
         runtimeSeconds: runtimeSeconds,
         completed: completed,
         sources: sources,

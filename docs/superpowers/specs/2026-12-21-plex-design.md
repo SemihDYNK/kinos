@@ -205,11 +205,12 @@ derniers ajouts, collections, titres proches, bonus.
   série, la saison et le numéro suffisent, le ticket dit « Épisode 3 ».
 - Un titre encore là mais démarqué n'a aucune séance, comme sur Jellyfin.
 - Marqués en masse (une saison, une bibliothèque), les titres se suivent à moins
-  d'une minute l'un de l'autre, à quatre ou plus. Plus lents (une à trois
-  minutes), ils ont pu être parcourus : leur date est vraie, on n'y touche pas.
-  Les autres restent vus, sans date ni heures,
-  et s'effacent devant une vraie séance. Décidé à l'affichage
-  (`lib/stats/bulk_marks.dart`), le journal n'est pas modifié.
+  d'une minute l'un de l'autre, à quatre ou plus. Ils restent vus, sans date ni
+  heures, et s'effacent devant une vraie séance.
+- Parcourus en avance rapide, ils se suivent moins vite, mais en moins de la
+  moitié de leur durée : leur date est vraie, ils comptent le temps passé
+  dessus. Les deux se décident à l'affichage (`lib/stats/bulk_marks.dart`), le
+  journal n'est pas modifié.
 - Plex ne prend pas de date de visionnage : il note l'instant du marquage.
   Kinos retient cet instant à côté de la date choisie, et le journal montre la
   date choisie.
