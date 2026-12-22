@@ -9,11 +9,11 @@ void main() {
   final now = DateTime(2026, 11, 17, 20);
 
   Future<SharedPreferences> prefs([DateTime? lastLaunch]) async {
-    // La longueur seule : le style galerie garde la version longue calculée.
+    // La longueur seule : le style aurore garde la version longue calculée.
     SharedPreferences.setMockInitialValues({
       if (lastLaunch != null)
         startupLastLaunchKey: lastLaunch.millisecondsSinceEpoch,
-      startupIntroStyleKey: StartupIntroStyle.gallery.name,
+      startupIntroStyleKey: StartupIntroStyle.aurora.name,
     });
     return SharedPreferences.getInstance();
   }
@@ -64,7 +64,7 @@ void main() {
         {DateTime? lastLaunch}) async {
       SharedPreferences.setMockInitialValues({
         startupIntroModeKey: mode.name,
-        startupIntroStyleKey: StartupIntroStyle.gallery.name,
+        startupIntroStyleKey: StartupIntroStyle.aurora.name,
         if (lastLaunch != null)
           startupLastLaunchKey: lastLaunch.millisecondsSinceEpoch,
       });
@@ -104,14 +104,28 @@ void main() {
     expect(resolve(p), StartupIntro.short);
   });
 
-  test('style aurore ou galerie : la version longue calculée', () async {
+  test('style « 1.0 » : à la place de la version longue seulement', () async {
+    final p = await prefs();
+    await p.setString(startupIntroStyleKey, StartupIntroStyle.films.name);
+    expect(resolve(p), StartupIntro.films);
+    expect(resolve(p), StartupIntro.short);
+  });
+
+  test('qui avait choisi la galerie prend « 1.0 »', () async {
+    final p = await prefs();
+    await p.setString(startupIntroStyleKey, 'gallery');
+    expect(startupIntroStyle(p), StartupIntroStyle.films);
+    expect(resolve(p), StartupIntro.films);
+  });
+
+  test('style aurore : la version longue calculée', () async {
     final p = await prefs();
     await p.setString(startupIntroStyleKey, StartupIntroStyle.aurora.name);
     expect(resolve(p), StartupIntro.long);
     expect(startupIntroStyle(p), StartupIntroStyle.aurora);
   });
 
-  test('sans réglage : la galaxie sous Linux et macOS, la galerie ailleurs',
+  test('sans réglage : la galaxie sous Linux et macOS, « 1.0 » ailleurs',
       () async {
     SharedPreferences.setMockInitialValues({});
     final p = await SharedPreferences.getInstance();
@@ -122,7 +136,7 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       expect(startupIntroStyle(p), StartupIntroStyle.galaxy);
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-      expect(startupIntroStyle(p), StartupIntroStyle.gallery);
+      expect(startupIntroStyle(p), StartupIntroStyle.films);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

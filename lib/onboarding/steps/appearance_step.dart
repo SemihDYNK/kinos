@@ -26,7 +26,7 @@ class AppearanceStep extends ConsumerWidget {
 
   static List<Color> _swatch(StartupIntroStyle style) => switch (style) {
         StartupIntroStyle.galaxy => AppOnboardingLayout.introGalaxy,
-        StartupIntroStyle.gallery => AppOnboardingLayout.introGallery,
+        StartupIntroStyle.films => AppOnboardingLayout.introFilms,
         StartupIntroStyle.aurora => AppOnboardingLayout.introAurora,
       };
 
@@ -55,8 +55,8 @@ class AppearanceStep extends ConsumerWidget {
           runSpacing: AppOnboardingLayout.choiceSpacing,
           children: [
             for (final value in [
+              StartupIntroStyle.films,
               StartupIntroStyle.galaxy,
-              StartupIntroStyle.gallery,
               StartupIntroStyle.aurora,
             ])
               ChoiceCard(

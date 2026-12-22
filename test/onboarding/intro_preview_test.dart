@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinos/onboarding/intro_preview.dart';
 import 'package:kinos/screens/shared/classic/startup_curtain.dart' as classic;
 import 'package:kinos/screens/shared/startup_curtain.dart';
 import 'package:kinos/services/startup_session.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/update_intro/update_intro.dart';
+import 'package:kinos/update_intro/update_intro_films.dart';
 
 void main() {
   // Le temps des tests avance par grands sauts : sans plafond par image.
@@ -28,10 +31,15 @@ void main() {
 
   late BuildContext context;
   Future<void> mount(WidgetTester tester) =>
-      tester.pumpWidget(MaterialApp(home: Builder(builder: (c) {
-        context = c;
-        return const Scaffold(body: Text('dessous'));
-      })));
+      tester.pumpWidget(ProviderScope(
+          overrides: [
+            updateIntroFilmsProvider
+                .overrideWith((ref, brief) async => UpdateIntroFilms.none),
+          ],
+          child: MaterialApp(home: Builder(builder: (c) {
+            context = c;
+            return const Scaffold(body: Text('dessous'));
+          }))));
 
   // Le trait d'attente et l'aurore tournent sans fin : pas de pumpAndSettle.
   Future<void> playOut(WidgetTester tester) async {
@@ -53,11 +61,11 @@ void main() {
   testWidgets('plays the intro then leaves the screen', (tester) async {
     await mount(tester);
     var done = false;
-    show(StartupIntroStyle.gallery, () => done = true);
+    show(StartupIntroStyle.aurora, () => done = true);
     await tester.pump();
-    expect(find.byType(StartupCurtain), findsOneWidget);
+    expect(find.byType(classic.StartupCurtain), findsOneWidget);
     await playOut(tester);
-    expect(find.byType(StartupCurtain), findsNothing);
+    expect(find.byType(classic.StartupCurtain), findsNothing);
     expect(done, isTrue);
     expect(find.text('dessous'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -65,18 +73,19 @@ void main() {
 
   testWidgets('a second call while playing does nothing', (tester) async {
     await mount(tester);
-    show(StartupIntroStyle.gallery, () {});
-    show(StartupIntroStyle.gallery, () {});
+    show(StartupIntroStyle.aurora, () {});
+    show(StartupIntroStyle.aurora, () {});
     await tester.pump();
-    expect(find.byType(StartupCurtain), findsOneWidget);
+    expect(find.byType(classic.StartupCurtain), findsOneWidget);
     await playOut(tester);
-    expect(find.byType(StartupCurtain), findsNothing);
+    expect(find.byType(classic.StartupCurtain), findsNothing);
   });
 
   testWidgets('keys and clicks never reach the page below', (tester) async {
     var escapes = 0, clicks = 0;
-    await tester.pumpWidget(MaterialApp(
-        home: CallbackShortcuts(
+    await tester.pumpWidget(ProviderScope(
+        child: MaterialApp(
+            home: CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () => escapes++
       },
@@ -88,9 +97,9 @@ void main() {
                 onPressed: () => clicks++,
                 child: const Text('dessous')));
       }),
-    )));
+    ))));
     await tester.pump();
-    show(StartupIntroStyle.gallery, () {});
+    show(StartupIntroStyle.aurora, () {});
     await tester.pump();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -102,13 +111,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('aurora uses the classic curtain', (tester) async {
+  testWidgets('the 1.0 style plays its short version', (tester) async {
+    UpdateIntro.frameCap = null;
+    addTearDown(() => UpdateIntro.frameCap = AppUpdateIntro.frameCap);
     await mount(tester);
-    show(StartupIntroStyle.aurora, () {});
+    var done = false;
+    show(StartupIntroStyle.films, () => done = true);
     await tester.pump();
-    expect(find.byType(classic.StartupCurtain), findsOneWidget);
-    await playOut(tester);
-    expect(find.byType(classic.StartupCurtain), findsNothing);
+    expect(find.byType(UpdateIntro), findsOneWidget);
+    for (var i = 0; i < 150 && !done; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(done, isTrue);
+    expect(find.byType(UpdateIntro), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

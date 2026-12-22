@@ -240,6 +240,8 @@ flutter:
   # Le fond liquide de l'intro (lib/screens/shared/startup_aurora.dart).
   shaders:
     - shaders/startup_liquid.frag
+    - shaders/intro_light.frag
+    - shaders/intro_word.frag
 
   assets:
     - icons/

@@ -9,16 +9,21 @@ elle contient des affiches).
 1. **Galaxie**, comme d'habitude, jusqu'à KINOS. Sa lame traverse l'écran, mais
    découvre du noir au lieu de l'accueil.
 2. La lame **entièrement sortie**, une seule ligne de lumière monte en biais :
-   le premier film du journal, son titre, sa date.
+   le premier film du journal. Elle s'ouvre sur son image, le titre et la date à
+   côté.
 3. Les lignes suivantes arrivent une à une, puis par dizaines : **un film, une
    ligne**, dans la couleur de son affiche. Jusqu'à huit films notés 5/5
-   s'ouvrent dans la lumière, entre deux arêtes, puis se referment.
+   s'ouvrent chacun depuis sa ligne, avec leur titre, puis se referment. La
+   caméra avance ; les lignes trop proches sont floues et légères.
 4. Toutes **se rejoignent** en un faisceau blanc. Il s'affine : presque le
    silence.
-5. **L'impact** : le faisceau éclaire « KINOS 1.0 », puis se dédouble et ouvre
+5. **L'impact** : le faisceau éclaire « KINOS », puis se dédouble et ouvre
    l'accueil, déjà prêt derrière.
-   Les lettres sont polies : presque blanches en haut, de la couleur du film du
-   bandeau en bas, et un reflet penché comme le faisceau les traverse une fois.
+   Les lettres sont en verre (`shaders/intro_word.frag`) : bords taillés pris par
+   la lumière du faisceau, quelques teintes des films ouverts, et un reflet
+   penché qui les traverse une fois. Le faisceau (`intro_light.frag`) : un cœur
+   blanc et des brins fins. Sur une machine trop lente, les lettres polies et le
+   faisceau simple d'avant.
 
 Environ 15 secondes après Galaxie.
 
@@ -33,10 +38,27 @@ Environ 15 secondes après Galaxie.
   gardée (`updateIntro:1.0`) avant que ce lancement ne laisse la sienne.
 - Notée comme jouée **au moment où elle part** : si quoi que ce soit échoue, elle
   ne se rejoue pas en boucle.
-- Pas de « revoir » dans les réglages (choix utilisateur). Pour la mise au
-  point : `KINOS_UPDATE_INTRO=1`, qui ne note rien.
-- Le style choisi (Galerie, Aurore) ne compte pas ce jour-là. Si la vidéo ne
+- Pour la mise au point : `KINOS_UPDATE_INTRO=1`, qui ne note rien.
+- Le style choisi ne compte pas ce jour-là. Si la vidéo ne
   peut pas se lire, l'intro calculée la remplace, et les lignes suivent.
+
+## La version courte : le style « 1.0 »
+
+Demandée le 22 décembre 2026, à la place de la galerie de verre dans les réglages
+et le tutoriel : 1.0, Galaxie ou Aurore. Qui avait choisi la galerie passe à
+« 1.0 ». Galaxie reste le style par défaut sous Linux et macOS, « 1.0 » ailleurs.
+
+- Environ huit secondes, sans Galaxie devant. L'écran se remplit de lignes de
+  toutes les couleurs dès le début (`fullCrowd`, 360 au moins), même si les films
+  manquent ou arrivent trop tard.
+- Le dernier film découvert s'ouvre le premier, puis trois autres tirés au sort
+  parmi les mieux notés. Si l'image du premier n'est pas arrivée, un autre prend
+  sa place, sans être dit le dernier découvert.
+- Elle se joue pendant que l'accueil charge. Pas prêt à la fin, elle reste sur le
+  mot, trente secondes au plus. Passée d'un clic trop tôt, elle va au mot et
+  s'ouvre dès que possible.
+- Sans compte : Galaxie. Profil verrouillé : la galerie, ses films ne se montrent
+  pas. Lancement rapide : la galerie courte, comme avant.
 
 ## Ce qui ne doit jamais arriver
 
@@ -58,7 +80,7 @@ Environ 15 secondes après Galaxie.
 | Moins de huit films | Ses films, puis ses séries |
 | Journal vide | Les films de la bibliothèque, « Dans votre bibliothèque » |
 | Rien du tout, ou profil verrouillé | Huit lignes neutres, sans titre |
-| Animations réduites | « KINOS 1.0 » en fondu, puis l'accueil |
+| Animations réduites | « KINOS » en fondu, puis l'accueil |
 | Son coupé | La même intro, muette |
 
 ## Les couleurs

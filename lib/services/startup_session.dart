@@ -26,6 +26,10 @@ enum StartupIntro {
   /// précalculée dans Blender (`tools/blender/intro_concepts.py`), jouée
   /// en vidéo et teintée de la dominante du film.
   video,
+
+  /// Le style « 1.0 » : les films du profil, en version courte. Elle se joue
+  /// pendant que l'accueil se prépare.
+  films,
 }
 
 /// Réglage « Animation de démarrage ».
@@ -66,8 +70,9 @@ enum StartupIntroStyle {
   /// lumière, de grandes taches floues dans la teinte du film au clap.
   aurora,
 
-  /// La galerie de verre, calculée en direct.
-  gallery,
+  /// « 1.0 » : les films du profil, une ligne de lumière chacun, calculés en
+  /// direct (`lib/update_intro/`). A pris la place de la galerie de verre.
+  films,
 
   /// La galaxie (par défaut sous Linux et macOS, cf.
   /// [defaultStartupIntroStyle]) :
@@ -78,20 +83,23 @@ enum StartupIntroStyle {
 
 const startupIntroStyleKey = 'startupIntroStyle';
 
-StartupIntroStyle startupIntroStyle(SharedPreferences preferences) =>
-    StartupIntroStyle.values
-        .asNameMap()[preferences.getString(startupIntroStyleKey)] ??
-    defaultStartupIntroStyle();
+StartupIntroStyle startupIntroStyle(SharedPreferences preferences) {
+  final name = preferences.getString(startupIntroStyleKey);
+  // La galerie n'est plus au choix : qui l'avait prend sa remplaçante.
+  if (name == 'gallery') return StartupIntroStyle.films;
+  return StartupIntroStyle.values.asNameMap()[name] ??
+      defaultStartupIntroStyle();
+}
 
 /// Le style par défaut : la galaxie sous Linux et macOS, où l'intro vidéo
-/// est éprouvée ; ailleurs la galerie (Windows n'est pas encore testé). La
+/// est éprouvée ; ailleurs « 1.0 », sans vidéo (Windows n'est pas encore testé). La
 /// machine virtuelle macOS de la CI, sans lecture vidéo accélérée, se lance
 /// avec `KINOS_STARTUP_INTRO=long`. La galaxie reste au choix partout.
 StartupIntroStyle defaultStartupIntroStyle() => !kIsWeb &&
         (defaultTargetPlatform == TargetPlatform.linux ||
             defaultTargetPlatform == TargetPlatform.macOS)
     ? StartupIntroStyle.galaxy
-    : StartupIntroStyle.gallery;
+    : StartupIntroStyle.films;
 
 /// Le réglage, pour l'écran des réglages.
 final startupIntroStyleProvider = StateProvider<StartupIntroStyle>(
@@ -116,7 +124,8 @@ const startupLastLaunchKey = 'startupLastLaunch';
 /// version courte : mieux vaut la rater que la rejouer à chaque fois.
 ///
 /// `KINOS_STARTUP_INTRO=long`, `short` ou `legacy` force l'une ou l'autre
-/// (mise au point), avant le réglage ; `video`, l'intro vidéo. Le style
+/// (mise au point), avant le réglage ; `video`, l'intro vidéo ; `films`, celle
+/// du style « 1.0 ». Le style
 /// galaxie ([StartupIntroStyle]) remplace la version longue par la vidéo.
 /// Le lancement est noté dans tous les cas : revenu en automatique, le
 /// choix repart d'une base juste.
@@ -135,17 +144,21 @@ StartupIntro resolveStartupIntro(
   if (forced == 'short') return StartupIntro.short;
   if (forced == 'legacy') return StartupIntro.legacy;
   if (forced == 'video') return StartupIntro.video;
+  if (forced == 'films') return StartupIntro.films;
   final length = switch (startupIntroMode(preferences)) {
     StartupIntroMode.full => StartupIntro.long,
     StartupIntroMode.quick => StartupIntro.short,
     StartupIntroMode.legacy => StartupIntro.legacy,
     StartupIntroMode.auto => _automatic(last, bootTime),
   };
-  // La galaxie n'existe qu'en version complète.
-  return length == StartupIntro.long &&
-          startupIntroStyle(preferences) == StartupIntroStyle.galaxy
-      ? StartupIntro.video
-      : length;
+  // Ces styles n'existent qu'en version complète ; les lancements rapides
+  // gardent la galerie.
+  if (length != StartupIntro.long) return length;
+  return switch (startupIntroStyle(preferences)) {
+    StartupIntroStyle.galaxy => StartupIntro.video,
+    StartupIntroStyle.films => StartupIntro.films,
+    StartupIntroStyle.aurora => length,
+  };
 }
 
 StartupIntro _automatic(int? last, DateTime? bootTime) {

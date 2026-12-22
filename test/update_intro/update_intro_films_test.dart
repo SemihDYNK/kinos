@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +34,9 @@ Map<String, dynamic> _item(int tmdb, {String? hash, bool wide = true}) => {
         },
       if (wide) 'BackdropImageTags': ['b'],
     };
+
+/// Le premier film, puis ceux d'après les lignes nommées.
+const _eight = [0, 4, 5, 6, 7, 8, 9, 10];
 
 void main() {
   test('reads the average colour of a blurhash', () {
@@ -111,10 +116,18 @@ void main() {
     expect(plan.films.last.color, isNull);
     expect(plan.picks, hasLength(AppUpdateIntro.maxFilms));
     final ids = [
-      for (final p in plan.picks) int.parse('${p['Id']}'.split('-').last)
+      for (final p in plan.picks) int.parse('${p.item['Id']}'.split('-').last)
     ];
     expect(ids, everyElement(lessThanOrEqualTo(20)));
     expect(ids, [...ids]..sort());
+    // Chaque film ouvert sort de sa propre ligne, le premier de la première.
+    expect(plan.picks.first.line, 0);
+    for (final (i, p) in plan.picks.indexed) {
+      expect(plan.films[p.line].title, 'Film ${ids[i]}');
+    }
+    // Les films nommés à côté de leur ligne ne sont pas ceux qui s'ouvrent.
+    expect(plan.picks.skip(1).map((p) => p.line),
+        everyElement(greaterThanOrEqualTo(plan.named)));
   });
 
   test('prefers the title of the library to the one of the journal', () {
@@ -169,16 +182,117 @@ void main() {
     expect(busiestColumn(rgba, width, height, 12), closeTo(37 / 48, .05));
   });
 
+  test('the short version opens on the latest discovery, then on others', () {
+    final seen = firstViewings([
+      for (var i = 1; i <= 60; i++)
+        _film(i, DateTime(2020).add(Duration(days: i)))
+    ], {
+      for (var i = 1; i <= 20; i++) 'tmdb:movie:$i': 10
+    }, '');
+    final index = jsonEncode([for (var i = 1; i <= 50; i++) _item(i)]);
+    List<String> opened(int seed) => [
+          for (final p
+              in planIntro(seen, index, const {}, brief: true, seed: seed)
+                  .picks)
+            '${p.item['Id']}'
+        ];
+    expect(opened(1), hasLength(AppUpdateIntro.briefFilms));
+    // Le dernier film vu qui ait une image.
+    expect(opened(1).first, 'item-50');
+    expect(opened(1), opened(1));
+    expect(
+        {for (var s = 0; s < 8; s++) opened(s).join()}.length, greaterThan(1),
+        reason: 'pas les mêmes à chaque démarrage');
+    expect(planIntro(seen, index, const {}, brief: true).named, 1);
+  });
+
+  test('a first film without its image gives way to one that has it', () async {
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder).drawPaint(ui.Paint());
+    final image = await recorder.endRecording().toImage(2, 2);
+    final films = [for (var i = 0; i < 4; i++) IntroFilm('Film $i')];
+    final late = UpdateIntroFilms(films: films, images: [
+      IntroImage(image, .3, line: 2),
+      IntroImage(image, .6, line: 3),
+    ]).openingFirst();
+    expect([for (final f in late.films) f.title],
+        ['Film 2', 'Film 1', 'Film 0', 'Film 3']);
+    expect([for (final i in late.images) i.line], [0, 3]);
+    expect(late.images.first.focus, .3);
+    expect(late.latest, isFalse);
+    final there = UpdateIntroFilms(
+        films: films, images: [IntroImage(image, .3, line: 0)]);
+    expect(there.openingFirst(), same(there));
+    expect(UpdateIntroFilms.none.openingFirst().films, isEmpty);
+  });
+
+  test('the short version fills the screen with colours from the start', () {
+    for (final films in [
+      const <IntroFilm>[],
+      const [IntroFilm('Seul'), IntroFilm('Rouge', color: Color(0xFFFF0000))],
+      [for (var i = 0; i < 500; i++) IntroFilm('Film $i')],
+    ]) {
+      final crowd = fullCrowd(films);
+      expect(crowd.length, math.max(films.length, AppUpdateIntro.briefLines));
+      expect(crowd.every((f) => f.color != null), isTrue);
+      expect(crowd.map((f) => f.color).toSet().length, greaterThan(8));
+      expect([for (final f in crowd.take(films.length)) f.title],
+          [for (final f in films) f.title]);
+      final line = UpdateIntroTimeline(films: crowd.length, brief: true);
+      expect(line.lines.where((l) => l.start < .6).length, greaterThan(100));
+    }
+    expect(
+        fullCrowd(const [IntroFilm('Rouge', color: Color(0xFFFF0000))])
+            .first
+            .color,
+        const Color(0xFFFF0000));
+  });
+
+  test('the short version keeps the hue of a film, only bolder', () {
+    const brown = Color(0xFF6B5647), grey = Color(0xFF808182);
+    final crowd = fullCrowd(const [
+      IntroFilm('Brun', color: brown),
+      IntroFilm('Gris', color: grey)
+    ]);
+    final shown = HSLColor.fromColor(crowd[0].color!);
+    expect(shown.hue, closeTo(HSLColor.fromColor(brown).hue, 1.5));
+    expect(shown.saturation, greaterThan(.6));
+    expect(AppUpdateIntro.briefColours, contains(crowd[1].color));
+  });
+
+  test('named films come from different years, never twice the same saga', () {
+    SeenTitle seen(String title, DateTime at) => firstViewings([
+          ViewingEvent(
+              identity: 'tmdb:movie:${title.hashCode}',
+              kind: 'movie',
+              title: title,
+              at: at)
+        ], const {}, '')
+            .single;
+    final named = milestones(
+        seen('Akira', DateTime(2020)),
+        [
+          seen('Batman Begins', DateTime(2020, 5)),
+          seen('Batman Forever', DateTime(2021)),
+          seen('Batman Returns', DateTime(2022)),
+          seen('Lightyear', DateTime(2022, 6)),
+          seen('Dune', DateTime(2023)),
+        ],
+        3);
+    expect([for (final n in named) n.title],
+        ['Batman Forever', 'Lightyear', 'Dune']);
+  });
+
   test('every moment comes in order, whatever the journal', () {
     for (final (films, windows) in [
-      (1, 0),
-      (1, 1),
-      (3, 3),
-      (9, 4),
-      (39, 8),
-      (40, 8),
-      (519, 8),
-      (800, 0)
+      (1, <int>[]),
+      (1, [0]),
+      (3, [0, 1, 2]),
+      (9, [4, 5, 6, 7]),
+      (39, _eight),
+      (40, _eight),
+      (519, _eight),
+      (800, <int>[])
     ]) {
       final line = UpdateIntroTimeline(films: films, windows: windows);
       expect(line.lines, hasLength(films));
@@ -189,11 +303,25 @@ void main() {
       }
       for (final w in line.windows) {
         expect(w.start + w.length, lessThan(line.gathered));
+        if (w.line != 0) {
+          expect(line.lines[w.line].start, lessThan(w.start));
+          expect(line.lines[w.line].offset, w.offset);
+        }
       }
       expect(line.gathered, lessThan(line.impact));
       expect(line.impact, lessThan(line.opening));
       expect(line.end, lessThan(40));
     }
-    expect(UpdateIntroTimeline(films: 519, windows: 8).end, lessThan(18));
+    expect(UpdateIntroTimeline(films: 519, windows: _eight).end, lessThan(18));
+    for (final films in [1, 3, 519]) {
+      final line = UpdateIntroTimeline(
+          films: films,
+          windows: [for (var i = 0; i < math.min(4, films); i++) i],
+          brief: true);
+      expect(line.end, lessThan(9));
+      expect(line.lines.every((l) => l.start < line.gather), isTrue);
+      expect(line.windows.last.start + line.windows.last.length,
+          lessThan(line.gathered));
+    }
   });
 }

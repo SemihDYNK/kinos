@@ -329,16 +329,27 @@ d'ambiance). Les images et titres partagés volent par-dessus
 tel quel. Menus : déroulés depuis leur bouton, lignes en cascade, fermés
 en 90 ms.
 
-### Intro de la mise à jour 1.0
+### Intro « 1.0 »
 
-Validée le 22 décembre 2026 (`lib/update_intro/`, conception
-`docs/superpowers/specs/2026-12-22-intro-1-0-design.md`) : une seule fois, au
-premier démarrage avec un compte (rejouée une fois pour tous en v1.0.1) ; jamais
-de « revoir ».
-Après Galaxie, la lame découvre du noir ; une fois sortie, chaque film vu est
-une ligne de lumière, les 5/5 s'ouvrent, tout se rejoint, « KINOS 1.0 »
-s'allume et le faisceau ouvre l'accueil. `KINOS_UPDATE_INTRO=1` la force sans
-rien noter.
+Validée le 22 décembre 2026, refaite le même jour (`lib/update_intro/`,
+conception `docs/superpowers/specs/2026-12-22-intro-1-0-design.md`). Deux
+durées, une seule intro ; le mot est « KINOS », « 1.0 » n'est que son nom.
+
+- **Longue**, une seule fois, après Galaxie, au premier démarrage avec un compte
+  (rejouée une fois pour tous en v1.0.1). Le premier film s'ouvre sur sa ligne,
+  chaque film vu est une ligne de lumière, les 5/5 s'ouvrent avec leur titre,
+  tout se rejoint dans le faisceau, « KINOS » en verre s'allume et l'accueil
+  s'ouvre. `KINOS_UPDATE_INTRO=1` la force sans rien noter.
+- **Courte** (`brief`), à chaque démarrage complet pour qui choisit « 1.0 » dans
+  « Style de l'intro », à la place de la galerie : 1.0, Galaxie ou Aurore. Le
+  dernier film découvert, puis trois autres, tirés au sort. L'écran est plein de
+  lignes de toutes les couleurs dès le début, même sans film connu
+  (`fullCrowd`). Elle se joue pendant que l'accueil charge et reste sur le mot
+  s'il n'est pas prêt. `KINOS_STARTUP_INTRO=films` la force.
+
+La galerie ne reste que pour les lancements rapides et en secours. Jamais
+d'arc-en-ciel dans le faisceau, la brume ou les lettres : quelques teintes, celles
+des films ouverts.
 
 ### Texte sur image
 

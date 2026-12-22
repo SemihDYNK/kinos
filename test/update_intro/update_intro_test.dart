@@ -209,6 +209,74 @@ void main() {
     expect(cues.calls, ['note 0', 'hush', 'impact']);
   });
 
+  group('the short one, at each start', () {
+    late StateSetter set;
+    var ready = false, shown = true;
+
+    Future<void> start(WidgetTester tester, {_Cues? cues}) async {
+      opened = done = 0;
+      ready = false;
+      shown = true;
+      await tester
+          .pumpWidget(MaterialApp(home: StatefulBuilder(builder: (context, s) {
+        set = s;
+        return Stack(children: [
+          const Text('accueil'),
+          if (shown)
+            Positioned.fill(
+                child: UpdateIntro(
+              brief: true,
+              ready: ready,
+              films: Future.value(many),
+              tint: null,
+              cues: () => cues,
+              onOpening: () => opened++,
+              onDone: () {
+                done++;
+                set(() => shown = false);
+              },
+            )),
+        ]);
+      })));
+      await tester.pump();
+    }
+
+    testWidgets('stays on the word until the home is there', (tester) async {
+      final cues = _Cues();
+      await start(tester, cues: cues);
+      await run(tester, 12);
+      expect((opened, done), (0, 0));
+      expect(cues.calls.where((c) => !c.startsWith('note')),
+          ['rise', 'hush', 'impact']);
+      set(() => ready = true);
+      await run(tester, 3);
+      expect((opened, done), (1, 1));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a home that never comes does not trap anyone', (tester) async {
+      await start(tester);
+      await run(tester, AppDurations.startupLoadTimeout.inSeconds * 2 + 15);
+      expect((opened, done), (1, 1));
+    });
+
+    testWidgets('skipped too early, it opens as soon as it can',
+        (tester) async {
+      final cues = _Cues();
+      await start(tester, cues: cues);
+      await run(tester, 2);
+      await tester.tapAt(const Offset(200, 200));
+      await run(tester, 3);
+      expect((opened, done), (0, 0));
+      expect(cues.calls.last, 'skip');
+      set(() => ready = true);
+      await run(tester, 2);
+      expect((opened, done), (1, 1));
+      expect(cues.calls.where((c) => c == 'skip'), hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('one hiccup changes nothing', (tester) async {
     UpdateIntro.frameCap = AppUpdateIntro.frameCap;
     await mount(tester, Future.value(many));

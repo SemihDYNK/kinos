@@ -66,8 +66,8 @@ List<SettingsSection> appearanceSections(BuildContext context, WidgetRef ref) {
         words: 'animation ${l10n.settingsStartupStyleDesc}',
         child: ImageChoices([
           for (final (value, image) in const [
+            (StartupIntroStyle.films, 'films'),
             (StartupIntroStyle.galaxy, 'galaxy'),
-            (StartupIntroStyle.gallery, 'gallery'),
             (StartupIntroStyle.aurora, 'aurora'),
           ])
             ImageChoice(
@@ -176,7 +176,8 @@ String startupIntroModeLabel(BuildContext context, StartupIntroMode mode) =>
 String startupIntroStyleLabel(BuildContext context, StartupIntroStyle style) =>
     switch (style) {
       StartupIntroStyle.aurora => context.localized.startupStyleAurora,
-      StartupIntroStyle.gallery => context.localized.startupStyleGallery,
+      // Son nom, le même dans toutes les langues.
+      StartupIntroStyle.films => '1.0',
       StartupIntroStyle.galaxy => context.localized.startupStyleGalaxy,
     };
 

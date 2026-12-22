@@ -31,6 +31,9 @@ void main() {
         container.read(sharedPreferencesProvider).getBool(detailTintVividKey),
         isTrue);
 
+    expect(find.text('Galerie de verre'), findsNothing);
+    await tapOn(tester, find.text('1.0'));
+    expect(container.read(startupIntroStyleProvider), StartupIntroStyle.films);
     await tapOn(tester, find.text('Aurore'));
     expect(container.read(startupIntroStyleProvider), StartupIntroStyle.aurora);
 

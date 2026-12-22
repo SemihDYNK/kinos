@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +12,7 @@ import 'package:kinos/stats/viewing_log.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/update_intro/update_intro_films.dart';
 import 'package:kinos/update_intro/update_intro_painter.dart';
+import 'package:kinos/update_intro/update_intro_shaders.dart';
 import 'package:kinos/update_intro/update_intro_timeline.dart';
 
 /// Les moments de l'intro qui ont un son.
@@ -30,7 +33,9 @@ abstract interface class UpdateIntroCues {
   void skip();
 }
 
-/// L'intro de la mise à jour 1.0, posée par-dessus l'accueil déjà construit.
+/// L'intro « 1.0 », posée par-dessus l'accueil : longue, une fois, après
+/// Galaxie ; courte ([brief]), à chaque démarrage pour qui l'a choisie, pendant
+/// que l'accueil se prépare.
 ///
 /// [curtain] est l'ouverture habituelle (la lame de Galaxie) : elle découvre
 /// le noir de cette intro au lieu de l'accueil. La lame sortie, les lignes
@@ -38,7 +43,9 @@ abstract interface class UpdateIntroCues {
 /// tout, à n'importe quel moment.
 class UpdateIntro extends StatefulWidget {
   const UpdateIntro(
-      {required this.curtain,
+      {this.curtain,
+      this.brief = false,
+      this.ready = true,
       required this.films,
       required this.onOpening,
       required this.onDone,
@@ -48,7 +55,14 @@ class UpdateIntro extends StatefulWidget {
       super.key});
 
   /// Construit l'ouverture habituelle ; elle appelle `gone` une fois sortie.
-  final Widget Function(BuildContext context, VoidCallback gone) curtain;
+  /// Null : l'intro part seule, tout de suite.
+  final Widget Function(BuildContext context, VoidCallback gone)? curtain;
+
+  /// La version courte, celle du style « 1.0 ».
+  final bool brief;
+
+  /// L'accueil peut se découvrir. Sinon, l'intro reste sur le mot.
+  final bool ready;
   final Future<UpdateIntroFilms> films;
   final Color? tint;
 
@@ -87,12 +101,23 @@ class _UpdateIntroState extends State<UpdateIntro>
   bool _curtainGone = false, _still = false;
   bool _opened = false, _skipped = false, _done = false;
 
+  /// Passée avant que l'accueil ne soit prêt : elle s'ouvrira dès qu'il l'est.
+  bool _hurried = false;
+
+  /// Un accueil qui ne vient jamais n'enferme personne derrière le mot.
+  bool get _ready =>
+      widget.ready ||
+      (_scene?.waited.value ?? 0) > AppDurations.startupLoadTimeout.inSeconds;
+
   @override
   void initState() {
     super.initState();
+    unawaited(UpdateIntroShaders.load());
     _focusBefore = FocusManager.instance.primaryFocus;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focus.requestFocus();
+      if (!mounted) return;
+      _focus.requestFocus();
+      if (widget.curtain == null) _gone();
     });
   }
 
@@ -106,6 +131,18 @@ class _UpdateIntroState extends State<UpdateIntro>
   @override
   void didUpdateWidget(UpdateIntro oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.ready && !oldWidget.ready) {
+      // Hors de la construction en cours : l'accueil change d'état.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        // L'accueil vient d'arriver dessous et a pu prendre le clavier.
+        if (!_focus.hasFocus && !_done) {
+          _focusBefore = FocusManager.instance.primaryFocus;
+          _focus.requestFocus();
+        }
+        if (_hurried) _skip();
+      });
+    }
     final scene = _scene;
     if (widget.tint == oldWidget.tint || scene == null) return;
     // Jamais un changement de couleur une fois le mot allumé.
@@ -136,7 +173,10 @@ class _UpdateIntroState extends State<UpdateIntro>
     final films = await widget.films.then((films) {
       if (late || !mounted) films.dispose();
       return films;
-    }).timeout(AppUpdateIntro.filmsBudget, onTimeout: () {
+    }).timeout(
+        widget.brief
+            ? AppUpdateIntro.briefFilmsBudget
+            : AppUpdateIntro.filmsBudget, onTimeout: () {
       late = true;
       return UpdateIntroFilms.none;
     }).catchError((_) => UpdateIntroFilms.none);
@@ -145,7 +185,10 @@ class _UpdateIntroState extends State<UpdateIntro>
       return;
     }
     _films = films;
-    _scene = _build(films);
+    final scene = _build(films);
+    if (!_still) await _warm(scene);
+    if (!mounted || _skipped) return scene.dispose();
+    _scene = scene;
     setState(() {});
     StartupFrameLog.phase(StartupPhase.lines);
     // Juste avant zéro : la première ligne sonne comme les autres, une fois.
@@ -153,53 +196,113 @@ class _UpdateIntroState extends State<UpdateIntro>
     _ticker.start();
   }
 
+  /// Dessine une fois, hors de l'écran, ce qui coûte à la première image : les
+  /// shaders de la lumière et des lettres, et l'envoi des films à la carte.
+  Future<void> _warm(UpdateIntroScene scene) async {
+    final line = scene.timeline;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    const size = Size(480, 270);
+    for (final at in [
+      for (final window in line.windows) window.start + window.length / 2,
+      line.gather + .8,
+      line.impact + .5,
+    ]) {
+      final time = ValueNotifier(at);
+      UpdateIntroPainter(scene: scene, images: _films.images, time: time)
+          .paint(canvas, size);
+      time.dispose();
+    }
+    final picture = recorder.endRecording();
+    try {
+      final image = await picture
+          .toImage(size.width.toInt(), size.height.toInt())
+          .timeout(AppUpdateIntro.warmBudget);
+      image.dispose();
+    } catch (_) {
+      // Tant pis : la première image coûtera un peu plus.
+    } finally {
+      picture.dispose();
+    }
+  }
+
   UpdateIntroScene _build(UpdateIntroFilms films) {
-    final shown = films.films.isEmpty
-        ? List<IntroFilm?>.filled(AppUpdateIntro.nearOffsets.length, null)
-        : films.films;
-    final timeline =
-        UpdateIntroTimeline(films: shown.length, windows: films.images.length);
-    final named = films.films
-        .take(AppUpdateIntro.titleHeights.length)
-        .where((film) => film.title.isNotEmpty);
+    final shown = widget.brief
+        ? fullCrowd(films.films)
+        : films.films.isEmpty
+            ? List<IntroFilm?>.filled(AppUpdateIntro.nearOffsets.length, null)
+            : films.films;
+    final timeline = UpdateIntroTimeline(
+        films: shown.length,
+        windows: [for (final image in films.images) image.line],
+        brief: widget.brief);
     return UpdateIntroScene(
       films: shown,
       timeline: timeline,
       tint: widget.tint,
       titles: [
-        for (final (i, film) in named.indexed)
-          (
-            title: _text(
-                film.title,
-                AppTypography.display.copyWith(
-                    fontSize: i == 0
-                        ? AppUpdateIntro.firstTitle
-                        : AppUpdateIntro.title,
-                    color: AppColors.textPrimary)),
-            date: switch (_when(film, first: i == 0, library: films.library)) {
-              final seen? => _text(
-                  seen,
-                  AppTypography.body.copyWith(
-                      fontSize: i == 0
-                          ? AppTypography.sectionTitleSmall.fontSize
-                          : null,
-                      color: AppColors.textPrimary.withValues(alpha: .8))),
-              null => null,
-            },
-          ),
+        for (final (i, film) in films.films.take(films.named).indexed)
+          _caption(film,
+              first: i == 0,
+              brief: widget.brief,
+              latest: films.latest,
+              library: films.library,
+              lines: i == 0 ? 2 : 1,
+              size: i == 0 ? AppUpdateIntro.firstTitle : AppUpdateIntro.title,
+              width: AppUpdateIntro.referenceWidth * .5),
+      ],
+      filmTitles: [
+        for (final (i, image) in films.images.indexed)
+          _caption(films.films[image.line],
+              library: films.library,
+              size: AppUpdateIntro.filmTitle,
+              lines: 2,
+              width: timeline.windows[i].width - AppUpdateIntro.filmTitleInset),
       ],
     );
   }
 
-  static TextPainter _text(String text, TextStyle style) => TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-      ellipsis: '…')
-    ..layout(maxWidth: AppUpdateIntro.referenceWidth * .55);
+  static IntroText _caption(IntroFilm film,
+          {bool first = false,
+          bool brief = false,
+          bool latest = true,
+          required bool library,
+          required double size,
+          required double width,
+          int lines = 1}) =>
+      (
+        title: _text(
+            film.title,
+            AppTypography.display
+                .copyWith(fontSize: size, color: AppColors.textPrimary),
+            width: width,
+            lines: lines),
+        date: switch (_when(film,
+            first: first && (latest || !brief),
+            brief: brief,
+            library: library)) {
+          final seen? => _text(
+              seen,
+              AppTypography.body.copyWith(
+                  fontSize:
+                      first ? AppTypography.sectionTitleSmall.fontSize : null,
+                  color: AppColors.textPrimary.withValues(alpha: .8)),
+              width: width),
+          null => null,
+        },
+      );
+
+  static TextPainter _text(String text, TextStyle style,
+          {required double width, int lines = 1}) =>
+      TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: TextDirection.ltr,
+          maxLines: lines,
+          ellipsis: '…')
+        ..layout(maxWidth: width);
 
   static String? _when(IntroFilm film,
-      {required bool first, required bool library}) {
+      {required bool first, required bool brief, required bool library}) {
     if (library) return 'Dans votre bibliothèque';
     final at = film.at;
     if (at == null) return null;
@@ -211,7 +314,10 @@ class _UpdateIntroState extends State<UpdateIntro>
             },
             'fr')
         .format(at);
-    return first ? '$date · votre premier film' : date;
+    if (!first) return date;
+    return brief
+        ? '$date · votre dernière découverte'
+        : '$date · votre premier film';
   }
 
   Duration? _last;
@@ -227,8 +333,9 @@ class _UpdateIntroState extends State<UpdateIntro>
     var now = before + step.inMicroseconds / Duration.microsecondsPerSecond;
     final line = scene.timeline;
     if (_still) {
-      _time.value = now;
       const out = AppUpdateIntro.stillFade + AppUpdateIntro.stillHold;
+      if (!_ready && now > out) now = out - .001;
+      _time.value = now;
       if (now >= out) _open();
       if (now >= out + AppUpdateIntro.stillFade) _finish();
       return;
@@ -238,10 +345,17 @@ class _UpdateIntroState extends State<UpdateIntro>
       startupFrameLogger
           .warning('Intro 1.0 : rendu trop lent, passage à l\'impact.');
       // Rien de ce qui est sauté ne sonne.
+      scene.plain = true;
       before = now = line.gathered;
       widget.cues?.call()?.hush();
     }
-    final cues = _skipped ? null : widget.cues?.call();
+    // Passée avant l'heure : le mot attend l'accueil.
+    if (_hurried && now < line.impact) before = now = line.impact;
+    if (!_ready && now >= line.opening) {
+      scene.waited.value += now - before;
+      now = math.max(before, line.opening - .001);
+    }
+    final cues = _skipped || _hurried ? null : widget.cues?.call();
     bool crossed(double at) => before < at && now >= at;
     if (cues != null) {
       for (final (i, at) in line.notes.indexed) {
@@ -306,8 +420,12 @@ class _UpdateIntroState extends State<UpdateIntro>
   /// Passe tout, en un fondu. Pendant l'ouverture, elle finit d'elle-même.
   void _skip() {
     if (_skipped || _done || _opened) return;
+    if (!_hurried) widget.cues?.call()?.skip();
+    if (!_ready) {
+      _hurried = true;
+      return;
+    }
     _skipped = true;
-    widget.cues?.call()?.skip();
     _open();
     _fade.forward().whenComplete(() {
       if (mounted) _finish();
@@ -347,7 +465,8 @@ class _UpdateIntroState extends State<UpdateIntro>
                   )
                 else
                   const ColoredBox(color: AppColors.scrim),
-                if (!_curtainGone) widget.curtain(context, _gone),
+                if (widget.curtain case final curtain? when !_curtainGone)
+                  curtain(context, _gone),
               ]),
             ),
           ),
@@ -355,7 +474,7 @@ class _UpdateIntroState extends State<UpdateIntro>
       );
 }
 
-/// Animations réduites : « KINOS 1.0 » apparaît, reste, et laisse la place.
+/// Animations réduites : « KINOS » apparaît, reste, et laisse la place.
 class _StillPainter extends CustomPainter {
   _StillPainter(this.scene, this.time, this.pixelRatio) : super(repaint: time);
   final UpdateIntroScene scene;

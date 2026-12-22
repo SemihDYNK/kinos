@@ -2070,10 +2070,10 @@ abstract final class AppOnboardingLayout {
     Color(0xFF6D4BD1),
     Color(0xFF050509),
   ];
-  static const introGallery = [
-    Color(0xFF10151C),
-    Color(0xFF5D7F93),
-    Color(0xFF8D6A58),
+  static const introFilms = [
+    Color(0xFF0A0806),
+    Color(0xFFB98A52),
+    Color(0xFFF6EADB),
   ];
   static const introAurora = [
     Color(0xFF1F8F6F),
@@ -3477,13 +3477,27 @@ abstract final class AppUpdateIntro {
 
   /// Assez de films pour une foule ; en dessous, chacun a son moment.
   static const crowd = 40;
-  static const crowdStarts = [0.0, 2.6, 3.35, 3.95];
-  static const crowdFrom = 4.3;
-  static const crowdTime = 4.9;
-  static const crowdRush = 2.7;
+  static const crowdStarts = [0.0, 2.6, 3.2, 3.75];
+  static const crowdFrom = 4.1;
+  static const crowdTime = 5.1;
+  static const crowdRush = 2.1;
+
+  /// Le premier film s'ouvre sur sa ligne : tout ce qui suit attend un peu,
+  /// et la foule arrive plus vite.
+  static const openingFrom = .75;
+  static const openingLength = 2.75;
+  static const openingWidth = 560.0;
+  static const openingDelay = .5;
+
+  /// Une ligne monte, puis son film s'ouvre.
+  static const lineLead = .32;
   static const fewFrom = 2.2;
   static const fewStep = .75;
-  static const crowdDim = .5;
+  static const crowdDim = 1.0;
+
+  /// L'avancée de la caméra dans les lignes, et le flou des plus proches.
+  static const cameraPush = .42;
+  static const nearBlur = 15.0;
   static const curveSteps = 18;
 
   // Les films qui s'ouvrent dans la lumière.
@@ -3508,7 +3522,6 @@ abstract final class AppUpdateIntro {
     400.0,
     520.0
   ];
-  static const filmOpacity = .93;
   static const filmImageHeight = 1080;
 
   // La réunion, le silence, l'impact, l'ouverture.
@@ -3522,17 +3535,73 @@ abstract final class AppUpdateIntro {
   static const beamWidthImpact = 34.0;
   static const meetingGlow = 330.0;
 
-  // « KINOS 1.0 ».
-  static const wordHeight = 200.0;
+  /// La brume : sous la première ligne, puis à l'impact.
+  static const airFirst = .16;
+  static const airImpact = .34;
+
+  /// La lumière d'un film ouvert sur ses voisines : portée et force.
+  static const spillReach = 300.0;
+  static const spill = .30;
+
+  /// Le titre d'un film ouvert, et ses marges dans l'image.
+  static const filmTitle = 30.0;
+  static const filmTitleInset = 30.0;
+  static const filmTitleBottom = 92.0;
+
+  // « KINOS ».
+  static const wordHeight = 256.0;
   static const wordFromAxis = 126.0;
   static const wordMargin = 110.0;
-  static const wordGap = 96.0;
 
   /// Le reflet qui traverse les lettres : son départ après l'impact, sa durée,
   /// et sa demi-largeur, en hauteurs de lettre.
   static const shineFrom = .7;
   static const shineTime = 1.2;
   static const shineWidth = 1.1;
+
+  // La version courte, au choix pour chaque démarrage : le dernier film
+  // découvert, trois autres, la foule, le mot.
+  static const briefFilms = 4;
+  static const briefOpeningFrom = .3;
+  static const briefOpeningLength = 1.75;
+  static const briefFilmsFrom = 1.9;
+  static const briefFilmsStep = .62;
+  static const briefFilmLength = 1.45;
+  // Les lignes montent par dizaines dès le début, et l'écran en est plein.
+  static const briefCrowdFrom = .04;
+  static const briefCrowdTime = 2.6;
+  static const briefCrowdRush = 1.7;
+  static const briefLines = 360;
+  static const briefGrey = .1;
+  static const briefSaturation = .68;
+
+  /// Les couleurs des lignes sans film connu, ou quand il y en a trop peu.
+  static const briefColours = [
+    Color(0xFFD9483B),
+    Color(0xFFE8893A),
+    Color(0xFFE9C04E),
+    Color(0xFF7FB45A),
+    Color(0xFF2FA58A),
+    Color(0xFF3FA7C9),
+    Color(0xFF4A72D4),
+    Color(0xFF7E5BD0),
+    Color(0xFFB756B8),
+    Color(0xFFDB5C8A),
+    Color(0xFFB98A62),
+    Color(0xFFD8CDBB),
+  ];
+  static const briefGather = 4.3;
+  static const briefGatherTime = 1.6;
+  static const briefHush = .35;
+  static const briefHold = 1.25;
+  static const briefOpen = 1.1;
+  static const briefShineFrom = .35;
+  static const briefShineTime = .85;
+
+  /// Elle part sans Galaxie pour lire le journal : une attente un peu plus
+  /// longue, et moins pour les images.
+  static const briefFilmsBudget = Duration(milliseconds: 2500);
+  static const briefImageBudget = Duration(milliseconds: 900);
 
   // Titres des premiers films.
   static const firstTitle = 66.0;
@@ -3551,6 +3620,9 @@ abstract final class AppUpdateIntro {
 
   /// Attente maximale du journal une fois Galaxie finie.
   static const filmsBudget = Duration(milliseconds: 600);
+
+  /// Le premier dessin, hors de l'écran.
+  static const warmBudget = Duration(milliseconds: 250);
 
   /// Avance de l'animation par image affichée, au plus.
   static const frameCap = Duration(milliseconds: 50);

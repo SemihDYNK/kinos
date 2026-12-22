@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter/painting.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,15 +42,25 @@ class IntroFilm {
 /// L'image d'un film qui s'ouvre, et l'abscisse (0 à 1) de ce qu'elle a
 /// d'intéressant.
 class IntroImage {
-  const IntroImage(this.image, this.focus);
+  const IntroImage(this.image, this.focus, {this.line = 0});
   final ui.Image image;
   final double focus;
+
+  /// Sa place parmi les films : la ligne dont elle sort.
+  final int line;
 }
 
 class UpdateIntroFilms {
   const UpdateIntroFilms(
-      {this.films = const [], this.images = const [], this.library = false});
+      {this.films = const [],
+      this.images = const [],
+      this.named = 4,
+      this.library = false,
+      this.latest = true});
   final List<IntroFilm> films;
+
+  /// Combien des premiers ont leur titre à côté de leur ligne.
+  final int named;
 
   /// Les images arrivées à temps.
   final List<IntroImage> images;
@@ -57,7 +68,25 @@ class UpdateIntroFilms {
   /// Rien dans le journal : ce sont les films de la bibliothèque.
   final bool library;
 
+  /// Version courte : le premier film est bien le dernier découvert.
+  final bool latest;
+
   static const none = UpdateIntroFilms();
+
+  /// Le film de la première ligne s'ouvre toujours : si son image n'est pas
+  /// arrivée, un autre prend sa place, sans être dit le dernier découvert.
+  UpdateIntroFilms openingFirst() {
+    if (images.isEmpty || images.first.line == 0) return this;
+    final IntroImage(:image, :focus, :line) = images.first;
+    return UpdateIntroFilms(
+        films: [...films]
+          ..[0] = films[line]
+          ..[line] = films[0],
+        images: [IntroImage(image, focus, line: 0), ...images.skip(1)],
+        named: named,
+        library: library,
+        latest: false);
+  }
 
   void dispose() {
     for (final image in images) {
@@ -90,6 +119,7 @@ typedef SeenTitle = ({
   String? localId,
   bool movie,
   int rating,
+  List<String> colorKeys,
 });
 
 /// Les titres du journal, chacun une fois, du premier vu au dernier : les
@@ -130,6 +160,15 @@ List<SeenTitle> firstViewings(
             : null,
         movie: event.isMovie,
         rating: ratings[event.identity] ?? 0,
+        // Les noms sous lesquels son ticket a pu garder sa couleur.
+        colorKeys: [
+          if (event.jellyfinId case final id?)
+            event.jellyfinServer.isEmpty
+                ? 'seance:$id'
+                : 'seance:${event.jellyfinServer}:$id',
+          if (event.tmdbId case final id?) 'seance:$id',
+          'seance:${event.identity}',
+        ],
       ),
   ];
 }
@@ -147,15 +186,25 @@ List<T> sampled<T>(List<T> items, int max) {
 
 typedef IntroPlan = ({
   List<IntroFilm> films,
-  List<LibraryJson> picks,
+
+  /// Les fiches de ceux qui s'ouvrent, et leur place dans [films].
+  List<({LibraryJson item, int line})> picks,
+
+  /// Combien des premiers ont leur titre à côté de leur ligne.
+  int named,
   bool library
 });
 
 /// Croise les titres vus avec l'index de la bibliothèque ([index], le texte
 /// gardé sur le disque) : la couleur de chacun, et les fiches de ceux dont
 /// l'image s'ouvrira. [palettes] : couleurs déjà extraites, par identifiant.
+///
+/// [brief] : la version courte, qui s'ouvre sur le dernier film découvert puis
+/// sur des films tirés avec [seed], différents à chaque démarrage.
 IntroPlan planIntro(
-    List<SeenTitle> seen, String? index, Map<String, int> palettes) {
+    List<SeenTitle> seen, String? index, Map<String, int> palettes,
+    {bool brief = false, int seed = 0}) {
+  final maxFilms = brief ? AppUpdateIntro.briefFilms : AppUpdateIntro.maxFilms;
   var items = const <LibraryJson>[];
   try {
     if (index != null) items = decodeLibraryIndex(index);
@@ -205,51 +254,126 @@ IntroPlan planIntro(
         for (final item in shown)
           IntroFilm('${item['Name'] ?? ''}', color: colorOf(item))
       ],
-      picks: spread(shown.where(wide).toList(), AppUpdateIntro.maxFilms ~/ 2),
+      picks: spread([
+        for (final (line, item) in shown.indexed)
+          if (wide(item)) (item: item, line: line)
+      ], math.min(maxFilms, AppUpdateIntro.maxFilms ~/ 2)),
+      named: brief ? 1 : AppUpdateIntro.titleHeights.length,
       library: shown.isNotEmpty,
     );
   }
 
-  final kept = sampled(seen, AppUpdateIntro.maxLines);
   LibraryJson? find(SeenTitle title) =>
       byTmdb[(title.movie, title.tmdb ?? -1)] ?? byId[title.localId];
-  final open = <({LibraryJson item, int rating, int order})>[];
-  for (final (order, title) in seen.indexed) {
-    final item = find(title);
-    if (item != null && wide(item)) {
-      open.add((item: item, rating: title.rating, order: order));
-    }
-  }
-  // Les 5/5 d'abord, bien répartis dans le temps ; les autres complètent.
-  final best = [
-    for (final film in open)
-      if (film.rating == 10) film
+  final open = <SeenTitle>[
+    for (final title in seen)
+      if (find(title) case final item? when wide(item)) title
   ];
-  final others = [
-    for (final film in open)
-      if (film.rating < 10) film
-  ]..sort((a, b) => b.rating != a.rating
-      ? b.rating.compareTo(a.rating)
-      : b.order.compareTo(a.order));
+  final first = brief
+      ? open.lastWhere((title) => title.at != null, orElse: () => seen.last)
+      : seen.first;
+  final others = open.where((title) => title != first).toList();
+  if (brief) others.shuffle(math.Random(seed));
+  // Les 5/5 d'abord, bien répartis dans le temps ; les autres complètent.
+  final opensFirst = open.contains(first);
+  final room = maxFilms - (opensFirst ? 1 : 0);
+  final order = {for (final (i, title) in seen.indexed) title: i};
   final picks = [
-    ...spread(best, AppUpdateIntro.maxFilms),
-    ...others,
-  ].take(AppUpdateIntro.maxFilms).toList()
-    ..sort((a, b) => a.order.compareTo(b.order));
+    ...spread(others.where((title) => title.rating == 10).toList(), room),
+    ...others.where((title) => title.rating < 10).toList()
+      ..sort((a, b) => b.rating != a.rating
+          ? b.rating.compareTo(a.rating)
+          : brief
+              ? 0
+              : order[b]!.compareTo(order[a]!)),
+  ].take(room).toList()
+    ..sort((a, b) => order[a]!.compareTo(order[b]!));
+
+  // Le premier film, ceux qui portent un titre, ceux qui s'ouvrent, les autres.
+  final chosen = {first, ...picks};
+  final named = milestones(
+      first,
+      [
+        for (final title in seen)
+          if (!chosen.contains(title)) title
+      ],
+      brief ? 0 : AppUpdateIntro.titleHeights.length - 1);
+  chosen.addAll(named);
+  final shown = [
+    first,
+    ...named,
+    ...picks,
+    ...sampled([
+      for (final title in seen)
+        if (!chosen.contains(title)) title
+    ], AppUpdateIntro.maxLines - chosen.length),
+  ];
+  Color? color(SeenTitle title) {
+    if (colorOf(find(title)) case final known?) return known;
+    for (final key in title.colorKeys) {
+      if (palettes[key] case final argb?) return Color(argb);
+    }
+    return null;
+  }
+
   return (
     films: [
-      for (final title in kept)
+      for (final title in shown)
         // Le titre de la bibliothèque : celui de Letterboxd est en anglais.
         IntroFilm('${find(title)?['Name'] ?? title.title}',
             at: title.at == null
                 ? null
                 : DateTime.fromMillisecondsSinceEpoch(title.at!),
             precision: title.precision,
-            color: colorOf(find(title))),
+            color: color(title)),
     ],
-    picks: [for (final film in picks) film.item],
+    picks: [
+      if (opensFirst) (item: find(first)!, line: 0),
+      for (final (i, title) in picks.indexed)
+        (item: find(title)!, line: 1 + named.length + i),
+    ],
+    named: 1 + named.length,
     library: false,
   );
+}
+
+/// [count] films qui font passer le temps après [first] : d'une année à
+/// l'autre quand c'est possible, jamais deux du même jour ni deux d'une même
+/// saga (même premier mot) à la suite.
+List<SeenTitle> milestones(SeenTitle first, List<SeenTitle> titles, int count) {
+  final dated = [
+    for (final title in titles)
+      if (title.at != null) title
+  ];
+  String word(SeenTitle title) => title.title
+      .toLowerCase()
+      .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+      .firstWhere((w) => w.length > 3, orElse: () => title.title);
+  DateTime at(SeenTitle title) =>
+      DateTime.fromMillisecondsSinceEpoch(title.at!);
+  final kept = <SeenTitle>[];
+  bool fits(SeenTitle title, {required bool years}) {
+    final before = [first, ...kept];
+    if (before.any((other) => word(other) == word(title))) return false;
+    return before.where((other) => other.at != null).every((other) => years
+        ? at(other).year != at(title).year
+        : !DateUtils.isSameDay(at(other), at(title)));
+  }
+
+  for (final years in [true, false]) {
+    for (final title in dated) {
+      if (kept.length >= count) break;
+      if (!kept.contains(title) && fits(title, years: years)) kept.add(title);
+    }
+  }
+  for (final title in titles) {
+    if (kept.length >= count) break;
+    if (!kept.contains(title)) kept.add(title);
+  }
+  return kept
+    ..sort((a, b) => a.at == null || b.at == null
+        ? (a.at == null ? 1 : 0) - (b.at == null ? 1 : 0)
+        : a.at!.compareTo(b.at!));
 }
 
 /// [count] éléments pris à intervalles réguliers.
@@ -262,8 +386,9 @@ List<T> spread<T>(List<T> items, int count) => items.length <= count
 
 /// Ce que l'intro montrera du profil ouvert. Tout vient du disque, sauf les
 /// images des films qui s'ouvrent. N'échoue jamais : sans rien, des lignes
-/// neutres.
-final updateIntroFilmsProvider = FutureProvider<UpdateIntroFilms>((ref) async {
+/// neutres. Vrai : pour la version courte.
+final updateIntroFilmsProvider =
+    FutureProvider.family<UpdateIntroFilms, bool>((ref, brief) async {
   try {
     final user = ref.read(userProvider);
     if (user == null) return UpdateIntroFilms.none;
@@ -285,14 +410,18 @@ final updateIntroFilmsProvider = FutureProvider<UpdateIntroFilms>((ref) async {
         {for (final e in ratings.entries) e.key: e.value.value},
         ref.read(activeServerKeyProvider));
     final payload = index?.payload;
-    final plan = await _plan(seen, payload, palettes);
+    final plan = await _plan(seen, payload, palettes, brief);
     final images = await Future.wait([
-      for (final json in plan.picks) _image(ref, json),
+      for (final pick in plan.picks)
+        _image(ref, pick.item, pick.line,
+            brief ? AppUpdateIntro.briefImageBudget : _imageBudget),
     ]);
-    return UpdateIntroFilms(
+    final shown = UpdateIntroFilms(
         films: plan.films,
         images: images.nonNulls.toList(),
+        named: plan.named,
         library: plan.library);
+    return brief ? shown.openingFirst() : shown;
   } catch (error, stack) {
     _log.warning('Films de l\'intro 1.0 indisponibles', error, stack);
     return UpdateIntroFilms.none;
@@ -300,13 +429,17 @@ final updateIntroFilmsProvider = FutureProvider<UpdateIntroFilms>((ref) async {
 });
 
 // À part : la fermeture envoyée à l'isolate ne capture que ces données.
-Future<IntroPlan> _plan(
-        List<SeenTitle> seen, String? index, Map<String, int> palettes) =>
-    Isolate.run(() => planIntro(seen, index, palettes));
+Future<IntroPlan> _plan(List<SeenTitle> seen, String? index,
+    Map<String, int> palettes, bool brief) {
+  final seed = DateTime.now().millisecondsSinceEpoch;
+  return Isolate.run(
+      () => planIntro(seen, index, palettes, brief: brief, seed: seed));
+}
 
 const _imageBudget = Duration(seconds: 5);
 
-Future<IntroImage?> _image(Ref ref, LibraryJson json) async {
+Future<IntroImage?> _image(
+    Ref ref, LibraryJson json, int line, Duration budget) async {
   try {
     final item = ItemBaseModel.fromBaseDto(
         BaseItemDto.fromJson(jsonDecode(jsonEncode(json)) as LibraryJson), ref);
@@ -315,8 +448,8 @@ Future<IntroImage?> _image(Ref ref, LibraryJson json) async {
     final image = await _resolve(ResizeImage(backdrop.imageProvider,
             height: AppUpdateIntro.filmImageHeight,
             policy: ResizeImagePolicy.fit))
-        .timeout(_imageBudget);
-    return IntroImage(image, await _focus(image));
+        .timeout(budget);
+    return IntroImage(image, await _focus(image), line: line);
   } catch (_) {
     // Une image qui manque laisse la place aux lignes.
     return null;
@@ -360,32 +493,89 @@ Future<double> _focus(ui.Image image) async {
       : busiestColumn(data.buffer.asUint8List(), _focusWidth, _focusHeight, 12);
 }
 
-/// Le centre (0 à 1) de la fenêtre de [window] colonnes au plus fort
-/// contraste, dans une image RGBA.
+/// Le centre (0 à 1) de la fenêtre de [window] colonnes qui en dit le plus,
+/// dans une image RGBA : le détail, les teintes de peau (un visage), et le
+/// milieu de l'image plutôt que ses bords.
 double busiestColumn(List<int> rgba, int width, int height, int window) {
   double light(int x, int y) {
     final i = (y * width + x) * 4;
     return .3 * rgba[i] + .59 * rgba[i + 1] + .11 * rgba[i + 2];
   }
 
-  final columns = List.filled(width, 0.0);
+  bool skin(int x, int y) {
+    final i = (y * width + x) * 4;
+    final r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+    final l = light(x, y);
+    final blue = 128 + (b - l) * .564, red = 128 + (r - l) * .713;
+    return l > 45 &&
+        r > g &&
+        g > b &&
+        blue > 82 &&
+        blue < 124 &&
+        red > 136 &&
+        red < 168;
+  }
+
+  final detail = List.filled(width, 0.0), faces = List.filled(width, 0.0);
   for (var x = 1; x < width; x++) {
     for (var y = 1; y < height; y++) {
-      columns[x] += (light(x, y) - light(x - 1, y)).abs() +
-          (light(x, y) - light(x, y - 1)).abs();
+      // Un visage est rarement tout en bas.
+      final weight = y < height * .62 ? 1.0 : .3;
+      detail[x] += weight *
+          ((light(x, y) - light(x - 1, y)).abs() +
+              (light(x, y) - light(x, y - 1)).abs());
+      if (skin(x, y)) faces[x] += weight;
     }
   }
+  double sum(List<double> values) => values.fold(0.0, (a, b) => a + b);
+  final details = sum(detail), skins = sum(faces);
+  // Une image entière dans ces teintes (un désert) n'est pas un visage.
+  final share = skins / (width * height);
+  final trust = share > .015 && share < .4 ? 1.4 : 0.0;
   var best = -1.0, at = width / 2;
   for (var x = 0; x + window <= width; x++) {
-    var sum = 0.0;
+    var score = 0.0;
     for (var k = 0; k < window; k++) {
       // Le milieu de la fenêtre compte plus que ses bords.
-      sum += columns[x + k] * math.sin(math.pi * (k + .5) / window);
+      score += ((details == 0 ? 0 : detail[x + k] / details) +
+              (trust == 0 ? 0 : trust * faces[x + k] / skins)) *
+          math.sin(math.pi * (k + .5) / window);
     }
-    if (sum > best) {
-      best = sum;
+    final centre = (x + window / 2) / width;
+    score *= 1 - .5 * (centre - .5).abs();
+    if (score > best) {
+      best = score;
       at = x + window / 2;
     }
   }
   return at / width;
+}
+
+/// Les lignes de la version courte : l'écran en est plein dès le début, de
+/// toutes les couleurs. Celles des films d'abord ; s'il en manque, ou s'ils
+/// n'arrivent pas à temps, d'autres complètent.
+List<IntroFilm> fullCrowd(List<IntroFilm> films) {
+  const colours = AppUpdateIntro.briefColours;
+  final random = math.Random(11);
+  Color colour() => colours[random.nextInt(colours.length)];
+  // Une affiche moyenne tire sur le brun : sa teinte reste, plus franche. Une
+  // affiche grise n'en a pas.
+  Color vivid(Color? color) {
+    if (color == null) return colour();
+    final hsl = HSLColor.fromColor(color);
+    return hsl.saturation < AppUpdateIntro.briefGrey
+        ? colour()
+        : hsl
+            .withSaturation(
+                math.max(hsl.saturation, AppUpdateIntro.briefSaturation))
+            .toColor();
+  }
+
+  return [
+    for (final film in films)
+      IntroFilm(film.title,
+          at: film.at, precision: film.precision, color: vivid(film.color)),
+    for (var i = films.length; i < AppUpdateIntro.briefLines; i++)
+      IntroFilm('', color: colour()),
+  ];
 }

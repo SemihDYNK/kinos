@@ -2,13 +2,18 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:kinos/screens/shared/classic/startup_curtain.dart' as classic;
 import 'package:kinos/screens/shared/startup_aurora.dart';
 import 'package:kinos/screens/shared/startup_curtain.dart';
 import 'package:kinos/screens/shared/startup_video.dart';
 import 'package:kinos/services/startup_session.dart';
 import 'package:kinos/services/startup_sounds.dart';
+import 'package:kinos/services/update_intro_sounds.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/update_intro/update_intro.dart';
+import 'package:kinos/update_intro/update_intro_films.dart';
 
 bool _playing = false;
 
@@ -46,7 +51,7 @@ Future<void> showIntroPreview(BuildContext context,
   return done.future;
 }
 
-class _IntroPreview extends StatefulWidget {
+class _IntroPreview extends ConsumerStatefulWidget {
   const _IntroPreview(
       {required this.style,
       required this.sound,
@@ -61,10 +66,14 @@ class _IntroPreview extends StatefulWidget {
   final VoidCallback onGone;
 
   @override
-  State<_IntroPreview> createState() => _IntroPreviewState();
+  ConsumerState<_IntroPreview> createState() => _IntroPreviewState();
 }
 
-class _IntroPreviewState extends State<_IntroPreview> {
+class _IntroPreviewState extends ConsumerState<_IntroPreview> {
+  late final _films = widget.style == StartupIntroStyle.films;
+  UpdateIntroSounds? _filmSounds;
+  late final Future<UpdateIntroFilms> _shown;
+
   late final _galaxy = widget.style == StartupIntroStyle.galaxy;
   late final _classic = widget.style == StartupIntroStyle.aurora;
 
@@ -84,6 +93,22 @@ class _IntroPreviewState extends State<_IntroPreview> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focus.requestFocus();
     });
+    if (_films) {
+      // D'autres films à chaque aperçu, comme à chaque démarrage.
+      _shown = (ProviderScope.containerOf(context, listen: false)
+            ..invalidate(updateIntroFilmsProvider(true)))
+          .read(updateIntroFilmsProvider(true).future);
+      if (widget.sound) {
+        unawaited(UpdateIntroSounds.prepare().then((sounds) {
+          if (mounted) {
+            _filmSounds = sounds;
+          } else {
+            unawaited(sounds?.dispose());
+          }
+        }));
+      }
+      return;
+    }
     if (!_classic) unawaited(StartupAurora.loadLiquid());
     if (_galaxy) {
       unawaited(StartupVideo.fresh().then((video) {
@@ -116,6 +141,7 @@ class _IntroPreviewState extends State<_IntroPreview> {
     // d'une vidéo encore à l'écran fait tomber Kinos (cf. release).
     _video?.release();
     _sounds?.release();
+    _filmSounds?.release();
     _focus.dispose();
     widget.onGone();
     super.dispose();
@@ -131,7 +157,15 @@ class _IntroPreviewState extends State<_IntroPreview> {
         // Aucun clic non plus ne traverse, même pendant l'ouverture.
         child: Listener(
           behavior: HitTestBehavior.opaque,
-          child: _ready
+          child: _films
+              ? UpdateIntro(
+                  brief: true,
+                  films: _shown,
+                  tint: widget.tint,
+                  cues: () => _filmSounds,
+                  onOpening: () {},
+                  onDone: widget.onDone)
+              : _ready
               ? _curtain()
               : const ColoredBox(color: AppColors.background),
         ),

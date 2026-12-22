@@ -31,6 +31,7 @@ import 'package:kinos/providers/theme/app_theme_provider.dart';
 import 'package:kinos/update_intro/update_intro.dart';
 import 'package:kinos/update_intro/update_intro_films.dart';
 import 'package:kinos/update_intro/update_intro_session.dart';
+import 'package:kinos/update_intro/update_intro_shaders.dart';
 import 'package:kinos/util/application_info.dart';
 
 @RoutePage()
@@ -56,11 +57,23 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             hasAccount: hasSavedAccounts(preferences));
     final choice = resolveStartupIntro(preferences);
     // L'intro de la 1.0 suit toujours Galaxie, quel que soit le réglage.
-    return _update ? StartupIntro.video : choice;
+    if (_update) return StartupIntro.video;
+    // Sans compte, aucun film à montrer : Galaxie.
+    return choice == StartupIntro.films && !hasSavedAccounts(preferences)
+        ? StartupIntro.video
+        : choice;
   }();
 
   /// L'intro de la mise à jour 1.0, une seule fois (cf. [UpdateIntro]).
   bool _update = false;
+
+  /// Le style « 1.0 » : il se joue pendant que l'accueil se prépare, dans un
+  /// calque qui survit à cet écran. Faux si le profil est verrouillé.
+  late bool _films = _choice == StartupIntro.films &&
+      ref.read(argumentsStateProvider).newWindow != true;
+
+  /// Son calque est posé, et l'accueil est la page du dessous.
+  final _homeShown = ValueNotifier(false);
 
   /// Passée d'un clic pendant Galaxie : l'accueil s'ouvre directement.
   bool _skipped = false;
@@ -73,8 +86,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       _choice != StartupIntro.legacy;
 
   /// Le mot « KINOS » après le clap : la version complète.
-  late final bool _word =
-      _intro && (_choice == StartupIntro.long || _choice == StartupIntro.video);
+  late final bool _word = _intro && _choice != StartupIntro.short;
 
   /// L'intro vidéo à l'essai (cf. [StartupVideo]) : en préparation tant
   /// que [_videoReady] n'est pas vrai ; `null` une fois prête si elle ne
@@ -118,6 +130,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         MediaQuery.accessibleNavigationOf(context)) {
       return;
     }
+    if (_films) {
+      unawaited(_prepareFilmSounds());
+      return;
+    }
     unawaited(StartupSounds.prepare().then((sounds) {
       // Prêts après coup : le clap déjà passé ne joue pas en retard.
       _sounds = sounds;
@@ -125,10 +141,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       sounds?.start();
     }).then((_) async {
       if (!_update || _revealed) return;
-      final sounds = _updateSounds = await UpdateIntroSounds.prepare();
-      // Tout a été passé pendant qu'ils se préparaient.
-      if (_revealed) unawaited(sounds?.dispose());
+      await _prepareFilmSounds();
     }));
+  }
+
+  Future<void> _prepareFilmSounds() async {
+    final sounds = _updateSounds = await UpdateIntroSounds.prepare();
+    // Tout a été passé pendant qu'ils se préparaient.
+    if (_revealed) unawaited(sounds?.dispose());
   }
 
   @override
@@ -136,6 +156,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     super.initState();
     // Le fond liquide du clap : prêt bien avant lui (repli sur l'aurore).
     if (_intro && !_classic) unawaited(StartupAurora.loadLiquid());
+    if (_update || _films) unawaited(UpdateIntroShaders.load());
     if (_wantsVideo) {
       // Le lecteur est partagé par les écrans de démarrage du lancement :
       // celui-ci ne le libère pas en disparaissant (l'ouverture le libère
@@ -165,7 +186,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       StartupFrameLog.start();
     }
     WidgetsBinding.instance.addPostFrameCallback((value) async {
-      _prepareSounds();
+      if (!_films) _prepareSounds();
       final AccountModel? lastUsedAccount =
           await ref.read(sharedUtilityProvider).getActiveAccount();
       if (!mounted) return;
@@ -175,7 +196,17 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       if (_choice == StartupIntro.video &&
           _update &&
           lastUsedAccount?.authMethod == Authentication.autoLogin) {
-        ref.read(updateIntroFilmsProvider);
+        ref.read(updateIntroFilmsProvider(false));
+      }
+      if (_films) {
+        if (lastUsedAccount?.authMethod == Authentication.autoLogin) {
+          _markLogoReady();
+          _cover(true);
+        } else {
+          // Verrouillé : ses films ne se montrent pas, l'intro sans eux.
+          setState(() => _films = false);
+        }
+        _prepareSounds();
       }
 
       if (context.mounted) {
@@ -217,7 +248,29 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     // Home preparation and the signature assembly run concurrently.
     await _logoReady.future
         .timeout(AppDurations.startupLoadTimeout, onTimeout: () {});
-    if (!mounted) return;
+    if (!mounted) {
+      // Remplacé entre-temps : l'intro ne doit pas attendre pour rien.
+      _homeShown.value = true;
+      return;
+    }
+    if (!_films) _cover(loggedIn);
+    if (widget.loggedIn == null) {
+      if (loggedIn) {
+        context.router.replace(const DashboardRoute());
+      } else {
+        context.router.replace(LoginRoute());
+      }
+    } else {
+      widget.loggedIn?.call(loggedIn);
+      context.router.maybePop(loggedIn);
+    }
+    // Une image plus tard : l'accueil dit lui-même quand il est peint.
+    _homeShown.value = true;
+  }
+
+  /// Pose l'ouverture par-dessus tout : elle reste pendant que l'accueil
+  /// prend la place de cet écran.
+  void _cover(bool loggedIn) {
     ref.read(startupPageReadyProvider.notifier).state = false;
     ref.read(startupCurtainPhaseProvider.notifier).state =
         StartupCurtainPhase.covering;
@@ -228,9 +281,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     if (_update) {
       unawaited(markUpdateIntroPlayed(ref.read(sharedPreferencesProvider)));
     }
-    final films = update && loggedIn
-        ? ref.read(updateIntroFilmsProvider.future)
-        : Future.value(UpdateIntroFilms.none);
+    final films = _films
+        ? ref.read(updateIntroFilmsProvider(true).future)
+        : update && loggedIn
+            ? ref.read(updateIntroFilmsProvider(false).future)
+            : Future.value(UpdateIntroFilms.none);
     curtain = OverlayEntry(
       builder: (_) => Positioned.fill(
         child: Consumer(builder: (context, overlayRef, _) {
@@ -248,7 +303,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             _updateSounds?.release();
             _video?.release();
             StartupFrameLog.stop();
-            if (update) overlayRef.invalidate(updateIntroFilmsProvider);
+            if (update || _films) {
+              overlayRef.invalidate(updateIntroFilmsProvider);
+            }
             overlayRef.read(startupCurtainPhaseProvider.notifier).state =
                 StartupCurtainPhase.none;
             curtain.remove();
@@ -263,6 +320,21 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 ready: ready,
                 onOpening: opening,
                 onRevealed: revealed);
+          }
+          if (_films) {
+            final banner = overlayRef.watch(heroPaletteProvider);
+            return ValueListenableBuilder(
+              valueListenable: _homeShown,
+              builder: (context, shown, _) => UpdateIntro(
+                brief: true,
+                ready: shown && ready,
+                tint: banner.isFallback ? tint : banner.tint,
+                films: films,
+                cues: () => _updateSounds,
+                onOpening: opening,
+                onDone: revealed,
+              ),
+            );
           }
           if (update) {
             // L'accueil est déjà là, dessous : la teinte même de son bandeau.
@@ -296,16 +368,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     );
     if (_video != null) setState(() => _handedOff = true);
     overlay.insert(curtain);
-    if (widget.loggedIn == null) {
-      if (loggedIn) {
-        context.router.replace(const DashboardRoute());
-      } else {
-        context.router.replace(LoginRoute());
-      }
-    } else {
-      widget.loggedIn?.call(loggedIn);
-      context.router.maybePop(loggedIn);
-    }
   }
 
   Future<void> _prepareHome() async {
@@ -372,7 +434,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Widget build(BuildContext context) {
     // L'intro vidéo se prépare (une seconde au plus, d'habitude bien
     // moins) : le noir, d'où elle part.
-    if ((_wantsVideo && !_videoReady) || _handedOff) {
+    if ((_wantsVideo && !_videoReady) || _handedOff || _films) {
       return const ColoredBox(color: AppColors.background);
     }
     return RouteWrapper(

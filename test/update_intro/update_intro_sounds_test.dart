@@ -23,8 +23,16 @@ void main() {
   });
 
   test('a note never cuts one that has just started', () {
-    for (final (films, windows) in [(400, 8), (40, 3), (12, 6), (3, 3)]) {
-      final notes = UpdateIntroTimeline(films: films, windows: windows).notes;
+    for (final (films, windows, brief) in [
+      (400, [0, 4, 5, 6, 7, 8, 9, 10], false),
+      (40, [0, 4, 5], false),
+      (12, [0, 4, 5, 6, 7, 8], false),
+      (3, [0, 1, 2], false),
+      (400, [0, 1, 2, 3], true),
+    ]) {
+      final notes =
+          UpdateIntroTimeline(films: films, windows: windows, brief: brief)
+              .notes;
       final last = <int, double>{};
       for (final (i, at) in notes.indexed) {
         final pitch = UpdateIntroSounds.pitchOf(i);
