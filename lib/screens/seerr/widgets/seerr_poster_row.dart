@@ -1,3 +1,4 @@
+import 'package:kinos/widgets/shared/poster_halo.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/text_metrics.dart';
 import 'package:kinos/util/localization_helper.dart';
@@ -193,91 +194,92 @@ class _DiscoverPosterRailState extends State<_DiscoverPosterRail> {
               measuredLineHeight(
                   context, Theme.of(context).textTheme.titleSmall) +
               AppSpacing.xs;
-          return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Expanded(
-                      child: Text(widget.row.label,
-                          style: Theme.of(context).textTheme.headlineMedium)),
-                  if (widget.row.onLabelClick != null)
+          return HaloLayer(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(
+                    child: Text(widget.row.label,
+                        style: Theme.of(context).textTheme.headlineMedium)),
+                if (widget.row.onLabelClick != null)
+                  FocusRing(
+                      onActivate: widget.row.onLabelClick,
+                      borderRadius: AppMaterial.pill,
+                      child: ExcludeFocus(
+                          child: TextButton(
+                              onPressed: widget.row.onLabelClick,
+                              child: Text(context.localized.showMore)))),
+                if (widget.row.posters.length > columns)
+                  for (final direction in [-1, 1])
                     FocusRing(
-                        onActivate: widget.row.onLabelClick,
-                        borderRadius: AppMaterial.pill,
+                        onActivate: () =>
+                            _move(direction * constraints.maxWidth),
                         child: ExcludeFocus(
-                            child: TextButton(
-                                onPressed: widget.row.onLabelClick,
-                                child: Text(context.localized.showMore)))),
-                  if (widget.row.posters.length > columns)
-                    for (final direction in [-1, 1])
-                      FocusRing(
-                          onActivate: () =>
+                            child: IconButton(
+                          onPressed: () =>
                               _move(direction * constraints.maxWidth),
-                          child: ExcludeFocus(
-                              child: IconButton(
-                            onPressed: () =>
-                                _move(direction * constraints.maxWidth),
-                            tooltip: direction < 0
-                                ? context.localized.discoveryScrollPrevious
-                                : context.localized.discoveryScrollNext,
-                            icon: Icon(direction < 0
-                                ? Icons.chevron_left
-                                : Icons.chevron_right),
-                          ))),
-                ]),
-                const SizedBox(height: AppSpacing.sm),
-                ScrollConfiguration(
-                  behavior: ScrollConfiguration.of(context)
-                      .copyWith(scrollbars: false),
-                  child: Focus(
-                    focusNode: _railFocus,
-                    onKeyEvent: (_, event) =>
-                        _onKey(event, width + AppSpacing.gridGap),
-                    child: PosterLiftRoom(
-                      height: height,
-                      builder: (context, room) => ListView.builder(
-                        controller: _scroll,
-                        padding: room,
-                        scrollDirection: Axis.horizontal,
-                        physics: const NeverScrollableScrollPhysics(),
-                        scrollCacheExtent: ScrollCacheExtent.pixels(width),
-                        itemExtent: width + AppSpacing.gridGap,
-                        itemCount: widget.row.posters.length,
-                        itemBuilder: (context, index) {
-                          final poster = widget.row.posters[index];
-                          return Padding(
-                              padding: const EdgeInsetsDirectional.only(
-                                  end: AppSpacing.gridGap),
-                              child: SizedBox(
-                                width: width,
-                                height: height,
-                                child: Builder(
-                                    builder: (context) => SeerrPosterCard(
-                                          key: ValueKey(poster.id),
-                                          poster: poster,
-                                          focusNode: _nodeFor(index),
-                                          showStatus: true,
-                                          imageAspectRatio:
-                                              AppMedia.posterAspectRatio,
-                                          onFocusChanged: (focused) {
-                                            if (!focused) return;
-                                            Scrollable.ensureVisible(context,
-                                                alignmentPolicy:
-                                                    ScrollPositionAlignmentPolicy
-                                                        .keepVisibleAtEnd,
-                                                duration:
-                                                    AppMotion.enabled(context)
-                                                        ? AppDurations.selection
-                                                        : Duration.zero);
-                                          },
-                                        )),
-                              ));
-                        },
-                      ),
+                          tooltip: direction < 0
+                              ? context.localized.discoveryScrollPrevious
+                              : context.localized.discoveryScrollNext,
+                          icon: Icon(direction < 0
+                              ? Icons.chevron_left
+                              : Icons.chevron_right),
+                        ))),
+              ]),
+              const SizedBox(height: AppSpacing.sm),
+              ScrollConfiguration(
+                behavior:
+                    ScrollConfiguration.of(context).copyWith(scrollbars: false),
+                child: Focus(
+                  focusNode: _railFocus,
+                  onKeyEvent: (_, event) =>
+                      _onKey(event, width + AppSpacing.gridGap),
+                  child: PosterLiftRoom(
+                    height: height,
+                    builder: (context, room) => ListView.builder(
+                      controller: _scroll,
+                      padding: room,
+                      scrollDirection: Axis.horizontal,
+                      physics: const NeverScrollableScrollPhysics(),
+                      scrollCacheExtent: ScrollCacheExtent.pixels(width),
+                      itemExtent: width + AppSpacing.gridGap,
+                      itemCount: widget.row.posters.length,
+                      itemBuilder: (context, index) {
+                        final poster = widget.row.posters[index];
+                        return Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                                end: AppSpacing.gridGap),
+                            child: SizedBox(
+                              width: width,
+                              height: height,
+                              child: Builder(
+                                  builder: (context) => SeerrPosterCard(
+                                        key: ValueKey(poster.id),
+                                        poster: poster,
+                                        focusNode: _nodeFor(index),
+                                        showStatus: true,
+                                        imageAspectRatio:
+                                            AppMedia.posterAspectRatio,
+                                        onFocusChanged: (focused) {
+                                          if (!focused) return;
+                                          Scrollable.ensureVisible(context,
+                                              alignmentPolicy:
+                                                  ScrollPositionAlignmentPolicy
+                                                      .keepVisibleAtEnd,
+                                              duration:
+                                                  AppMotion.enabled(context)
+                                                      ? AppDurations.selection
+                                                      : Duration.zero);
+                                        },
+                                      )),
+                            ));
+                      },
                     ),
                   ),
                 ),
-              ]);
+              ),
+            ]),
+          );
         }),
       );
 }

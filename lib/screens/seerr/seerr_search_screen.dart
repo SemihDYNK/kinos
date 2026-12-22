@@ -1,3 +1,4 @@
+import 'package:kinos/widgets/shared/poster_halo.dart';
 import 'package:kinos/screens/seerr/seerr_discover_screen.dart';
 import 'package:kinos/widgets/shared/cross_axis_sliver_builder.dart';
 import 'package:flutter/material.dart';
@@ -287,7 +288,8 @@ class _SeerrSearchScreenState extends ConsumerState<SeerrSearchScreen> {
                                     Theme.of(context).textTheme.titleMedium) +
                                 measuredLineHeight(context,
                                     Theme.of(context).textTheme.titleSmall);
-                        return GridFocusTraveler(
+                        return HaloLayer.sliver(
+                            sliver: GridFocusTraveler(
                           itemCount: searchResults.length,
                           crossAxisCount: crossAxisCount,
                           gridDelegate:
@@ -310,6 +312,7 @@ class _SeerrSearchScreenState extends ConsumerState<SeerrSearchScreen> {
                               },
                             );
                           },
+                        ),
                         );
                       },
                     ),

@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kinos/widgets/shared/poster_halo.dart';
 import 'package:kinos/providers/dashboard/catalog_navigation_provider.dart';
 import 'package:kinos/providers/dashboard/genre_browse_provider.dart';
 import 'package:kinos/screens/dashboard/genre_hero.dart';
@@ -87,7 +88,8 @@ class _GenreRowState extends State<_GenreRow> {
                   visible;
           final inset = FocusRing.boxInset(context);
           final height = (width - inset) / AppMedia.resumeAspectRatio + inset;
-          return Column(
+          return HaloLayer(
+              child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
@@ -146,6 +148,7 @@ class _GenreRowState extends State<_GenreRow> {
                 ),
               ),
             ],
+          ),
           );
         },
       );
@@ -193,7 +196,12 @@ class _GenreTileState extends State<_GenreTile> {
           child: FocusRing(
             onActivate: widget.onOpen,
             pressMotion: true,
-            child: ClipRRect(
+            hoverOutline: false,
+            child: PosterActive(
+                active: active,
+                child: PosterHalo(
+                    poster: genre.image?.imageProvider,
+                    child: ClipRRect(
               borderRadius: AppRadii.cardBorder,
               // Survol ou focus : l'image s'avance dans le cadre, la tuile
               // ne bouge pas (elle vit dans une rangée défilante qui la
@@ -234,6 +242,8 @@ class _GenreTileState extends State<_GenreTile> {
                   ),
                 ),
               ),
+            ),
+                ),
             ),
           ),
         ),

@@ -1,6 +1,7 @@
 import 'package:kinos/util/motion_input.dart';
 import 'package:kinos/widgets/shared/glass_button.dart';
 import 'package:kinos/widgets/shared/page_motion.dart';
+import 'package:kinos/widgets/shared/poster_halo.dart';
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
@@ -32,7 +33,6 @@ abstract final class AppColors {
 
   static const border = Color(0xFF1F1F1F);
   static const borderStrong = Color(0xFF3A3A3A);
-  static const posterHoverBorder = Color(0xCC646464);
 
   /// Anneau de focus. Constant, jamais teinté par la palette dynamique.
   /// C'est le repère du mode salon : il doit être identique partout.
@@ -86,7 +86,7 @@ abstract final class AppSpacing {
   static const screenPadding = 32.0;
 
   /// Écart entre cartes d'une grille.
-  static const gridGap = 12.0;
+  static const gridGap = 24.0;
 }
 
 abstract final class AppMedia {
@@ -463,6 +463,35 @@ abstract final class AppPill {
 
   /// Le libellé d'un choix non actif.
   static const idleLabel = .78;
+}
+
+/// La lumière qu'une affiche survolée ou focalisée diffuse autour d'elle
+/// (cf. `PosterHalo`).
+abstract final class AppHalo {
+  /// Elle dépasse l'affiche de tant, puis s'éteint sur trois écarts types.
+  static const outset = 14.0;
+  static const sigma = 24.0;
+  static const reach = outset + 3 * sigma;
+
+  static const saturation = 1.5;
+  static const gain = 1.15;
+  static const opacity = .95;
+
+  /// La part de la couleur dominante, pour qu'une affiche presque noire
+  /// éclaire aussi ; et sa clarté minimale.
+  static const dominantShare = .38;
+  static const minLightness = .35;
+
+  /// En dessous (écart moyen entre canaux, sur 255), l'affiche est en noir et
+  /// blanc : pas de dominante.
+  static const minChroma = 4;
+
+  /// Comme le soulèvement de la tuile, que la lumière suit.
+  static const fadeIn = AppDurations.posterHover;
+
+  /// Largeur de l'affiche dans l'image floutée d'avance, et combien en garder.
+  static const bakeWidth = 48.0;
+  static const cached = 64;
 }
 
 abstract final class AppPlayerStyle {
@@ -2145,7 +2174,10 @@ abstract final class AppMotion {
   // Marge qu'un conteneur qui découpe (défilement horizontal) doit laisser
   // autour des jaquettes : le soulèvement plus la moitié du grossissement
   // d'une carte de ~300 px.
-  static const posterLiftRoom = AppSpacing.xs;
+  static const posterLiftRoom = AppSpacing.gridGap;
+
+  /// Flou de la brillance du focus : elle s'éteint dans cette marge.
+  static const posterFocusGlow = 16.0;
   // Tuile paysage (genres) : l'image s'avance dans son cadre au survol et
   // au focus.
   static const tileImageZoom = .06;
@@ -2684,6 +2716,14 @@ ThemeData buildAppTheme({
   );
 }
 
+/// La brillance blanche autour d'une affiche focalisée.
+List<BoxShadow> posterFocusGlow(bool focused) => [
+      BoxShadow(
+          color: AppColors.focus.withValues(alpha: focused ? .65 : 0),
+          blurRadius: AppMotion.posterFocusGlow,
+          blurStyle: BlurStyle.outer),
+    ];
+
 // ---------------------------------------------------------------------------
 // Anneau de focus
 // ---------------------------------------------------------------------------
@@ -2943,6 +2983,9 @@ class _FocusRingState extends State<FocusRing> {
           color: _focused ? AppColors.focus : Colors.transparent,
           width: density.focusWidth,
         ),
+        // Une affiche focalisée brille : on ne la confond jamais avec une
+        // affiche survolée, qui n'a que son halo.
+        boxShadow: posterFocusGlow(_focused && _pressMotion),
       ),
       // Ce padding retire bien de l'espace à l'enfant (il ne se
       // dessine pas "en dehors" du contenu) — cf. [contentInset], à
@@ -2950,7 +2993,9 @@ class _FocusRingState extends State<FocusRing> {
       padding: EdgeInsets.all(density.focusWidth),
       child: _RingFocus(
           focused: _focused && widget.borderRadius == AppMaterial.pill,
-          child: widget.posterMotion ? widget.child : _hoverVeil(context)),
+          child: widget.posterMotion
+              ? PosterActive(active: _hovered || _focused, child: widget.child)
+              : _hoverVeil(context)),
     );
   }
 

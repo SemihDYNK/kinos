@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:kinos/widgets/shared/poster_halo.dart';
 import 'package:kinos/widgets/shared/cross_axis_sliver_builder.dart';
 import 'package:flutter/material.dart';
 
@@ -154,7 +155,8 @@ class LibraryViews extends ConsumerWidget {
             final tileHeight = cinema
                 ? tileWidth / AppMedia.posterAspectRatio + labelHeight
                 : tileWidth / items.getMostCommonType.aspectRatio;
-            return GridFocusTraveler(
+            return HaloLayer.sliver(
+                sliver: GridFocusTraveler(
               itemCount: items.length,
               crossAxisCount: crossAxisCount,
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -189,6 +191,7 @@ class LibraryViews extends ConsumerWidget {
                   },
                 );
               },
+            ),
             );
           });
         }

@@ -7,6 +7,7 @@ import 'package:kinos/screens/shared/flat_button.dart';
 import 'package:kinos/theme.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/navigation_scaffold/components/navigation_body.dart';
+import 'package:kinos/widgets/shared/poster_halo.dart';
 
 final acceptKeys = {
   LogicalKeyboardKey.enter,
@@ -247,6 +248,9 @@ class FocusButtonState extends State<FocusButton> {
       clipBehavior: Clip.hardEdge,
       decoration: BoxDecoration(
         borderRadius: widget.borderRadius ?? KinosTheme.smallShape.borderRadius,
+        boxShadow: posterFocusGlow(widget.posterMotion &&
+            widget.visualizeFocus &&
+            (widget.forceFocusOutline || focusNode.hasFocus)),
       ),
       foregroundDecoration: BoxDecoration(
         borderRadius: widget.borderRadius ?? KinosTheme.smallShape.borderRadius,
@@ -267,9 +271,7 @@ class FocusButtonState extends State<FocusButton> {
                 color: widget.posterMotion
                     ? (widget.forceFocusOutline || focusNode.hasFocus)
                         ? AppColors.focus
-                        : hasFocus
-                            ? AppColors.posterHoverBorder
-                            : Colors.transparent
+                        : Colors.transparent
                     : Theme.of(context)
                         .colorScheme
                         .primary
@@ -282,7 +284,10 @@ class FocusButtonState extends State<FocusButton> {
         onTap: widget.onTap == null ? null : _tap,
         onSecondaryTapDown: widget.onSecondaryTapDown,
         onLongPress: widget.onLongPress,
-        child: widget.child,
+        child: widget.posterMotion
+            ? PosterActive(
+                active: hasFocus, child: widget.child ?? const SizedBox())
+            : widget.child,
         overlays: [
           if (widget.overlays.isNotEmpty) ...widget.overlays,
           if (widget.focusedOverlays.isNotEmpty)

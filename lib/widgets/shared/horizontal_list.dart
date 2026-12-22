@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 
+import 'package:kinos/widgets/shared/poster_halo.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/screens/shared/media/poster_widget.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
@@ -292,7 +293,8 @@ class _HorizontalListState extends ConsumerState<HorizontalList> with TickerProv
     );
     final hasLabel = widget.label != null || widget.titleActions.isNotEmpty;
     return RepaintBoundary(
-      child: Column(
+      child: HaloLayer(
+          child: Column(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -388,6 +390,7 @@ class _HorizontalListState extends ConsumerState<HorizontalList> with TickerProv
           ),
           if (hasLabel && widget.titleActionsPosition == VerticalDirection.down) titleBarWidget,
         ],
+      ),
       ),
     );
   }

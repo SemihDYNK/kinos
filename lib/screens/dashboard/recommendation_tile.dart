@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinos/widgets/shared/poster_halo.dart';
 import 'package:kinos/screens/shared/media/item_context_menu.dart';
 import 'package:kinos/widgets/shared/cross_axis_sliver_builder.dart';
 import 'package:kinos/arr/providers/arr_jellyfin_link_provider.dart';
@@ -439,7 +440,8 @@ class RecommendationRowGrid extends StatelessWidget {
       final tileWidth =
           (width - (columns - 1) * AppSpacing.gridGap) / columns;
 
-      return SliverMainAxisGroup(
+      return HaloLayer.sliver(
+          sliver: SliverMainAxisGroup(
         slivers: [
         SliverPadding(
           padding: contentPadding,
@@ -481,6 +483,7 @@ class RecommendationRowGrid extends StatelessWidget {
           ),
         ),
       ],
+      ),
       );
     });
   }
@@ -509,7 +512,8 @@ class RecommendationTileGrid extends StatelessWidget {
       final columns = context.tokens.density.columnsFor(width);
       final tileWidth =
           (width - (columns - 1) * AppSpacing.gridGap) / columns;
-      return SliverPadding(
+      return HaloLayer.sliver(
+          sliver: SliverPadding(
         padding: contentPadding,
         sliver: GridFocusTraveler(
           itemCount: maxRows == null
@@ -525,6 +529,7 @@ class RecommendationTileGrid extends StatelessWidget {
           itemBuilder: (context, selectedIndex, index) =>
               _RecommendationTileWidget(tile: tiles[index]),
         ),
+      ),
       );
     });
   }
@@ -590,7 +595,9 @@ class _RecommendationTileWidgetState extends State<_RecommendationTileWidget> {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AspectRatio(
+                    PosterHalo(
+                        poster: tile.previewImage?.imageProvider,
+                        child: AspectRatio(
                       aspectRatio: AppMedia.posterAspectRatio,
                       child: ClipRRect(
                         borderRadius: AppRadii.cardBorder,
@@ -612,6 +619,7 @@ class _RecommendationTileWidgetState extends State<_RecommendationTileWidget> {
                           ]),
                         ),
                       ),
+                    ),
                     ),
                     PosterCaption(title: tile.title, subtitle: tile.subtitle),
                   ]),

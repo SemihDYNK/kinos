@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:kinos/widgets/shared/poster_halo.dart';
 import 'package:kinos/screens/dashboard/recommendation_tile.dart' show RequestLabel;
 import 'package:kinos/theme/app_icons.dart';
 import 'package:kinos/screens/shared/media_navigation.dart';
@@ -107,7 +108,9 @@ class SeerrPosterCard extends ConsumerWidget {
       focusNode: MediaNavigationScope.focusOf(context),
       onTap: handleTapAction,
       onFocusChanged: onFocusChanged,
-      child: Container(
+      child: PosterHalo(
+          poster: image?.imageProvider,
+          child: Container(
         decoration: BoxDecoration(
           borderRadius: radius,
           color: Theme.of(context).colorScheme.surfaceContainer,
@@ -122,6 +125,7 @@ class SeerrPosterCard extends ConsumerWidget {
           image: image,
           placeHolder: _SeerrPosterFallback(poster: poster),
         )),
+      ),
       ),
       onSecondaryTapDown: (details) =>
           _showContextMenu(context, itemActions, ref, details.globalPosition),

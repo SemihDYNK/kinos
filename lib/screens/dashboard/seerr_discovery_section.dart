@@ -1,3 +1,4 @@
+import 'package:kinos/widgets/shared/poster_halo.dart';
 import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/models/seerr/seerr_dashboard_model.dart';
 import 'package:kinos/screens/shared/media_navigation.dart';
@@ -280,13 +281,16 @@ class _DiscoveryCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Expanded(
-                                child: ClipRRect(
+                                child: PosterHalo(
+                                    poster: image?.imageProvider,
+                                    child: ClipRRect(
                                     borderRadius: AppRadii.cardBorder,
                                     child: ColoredBox(
                                       color: AppColors.surface,
                                       child: MediaArtwork(
                                           child: RequestPoster(image: image)),
                                     )),
+                                ),
                               ),
                               PosterCaption(
                                   title: item.title,

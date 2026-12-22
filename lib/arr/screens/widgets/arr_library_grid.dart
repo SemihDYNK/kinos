@@ -1,3 +1,4 @@
+import 'package:kinos/widgets/shared/poster_halo.dart';
 import 'package:kinos/util/text_metrics.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
@@ -48,7 +49,7 @@ class ArrLibraryGrid extends StatefulWidget {
 }
 
 class _ArrLibraryGridState extends State<ArrLibraryGrid> {
-  static const _gap = AppSpacing.sm;
+  static const _gap = AppSpacing.gridGap;
   static const _aspectRatio = AppMedia.posterAspectRatio;
 
   final _focusNode = FocusNode(debugLabel: 'ArrLibraryGrid');
@@ -264,38 +265,40 @@ class _ArrLibraryGridState extends State<ArrLibraryGrid> {
                   ? const SliverToBoxAdapter(
                       child:
                           Text('Bibliothèque vide.', style: AppTypography.meta))
-                  : SliverGrid.builder(
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: crossAxisCount,
-                        mainAxisSpacing: _gap,
-                        crossAxisSpacing: _gap,
-                        mainAxisExtent: _tileHeight(tileWidth),
+                  : HaloLayer.sliver(
+                      sliver: SliverGrid.builder(
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: crossAxisCount,
+                          mainAxisSpacing: _gap,
+                          crossAxisSpacing: _gap,
+                          mainAxisExtent: _tileHeight(tileWidth),
+                        ),
+                        itemCount: widget.entries.length,
+                        itemBuilder: (context, index) {
+                          final entry = widget.entries[index];
+                          return _ArrLibraryTile(
+                            key: ValueKey(entry.id),
+                            entry: entry,
+                            focused:
+                                _focusNode.hasFocus && index == _focusedIndex,
+                            tileWidth: tileWidth,
+                            cacheWidth: (tileWidth * dpr).round(),
+                            baseUrl: widget.baseUrl,
+                            apiKey: widget.apiKey,
+                            onTap: () {
+                              setState(() => _focusedIndex = index);
+                              _focusNode.requestFocus();
+                              widget.onOpenDetail(entry);
+                            },
+                            onSecondaryTapUp: (details) {
+                              setState(() => _focusedIndex = index);
+                              _focusNode.requestFocus();
+                              _showContextMenu(
+                                  context, details.globalPosition, entry);
+                            },
+                          );
+                        },
                       ),
-                      itemCount: widget.entries.length,
-                      itemBuilder: (context, index) {
-                        final entry = widget.entries[index];
-                        return _ArrLibraryTile(
-                          key: ValueKey(entry.id),
-                          entry: entry,
-                          focused:
-                              _focusNode.hasFocus && index == _focusedIndex,
-                          tileWidth: tileWidth,
-                          cacheWidth: (tileWidth * dpr).round(),
-                          baseUrl: widget.baseUrl,
-                          apiKey: widget.apiKey,
-                          onTap: () {
-                            setState(() => _focusedIndex = index);
-                            _focusNode.requestFocus();
-                            widget.onOpenDetail(entry);
-                          },
-                          onSecondaryTapUp: (details) {
-                            setState(() => _focusedIndex = index);
-                            _focusNode.requestFocus();
-                            _showContextMenu(
-                                context, details.globalPosition, entry);
-                          },
-                        );
-                      },
                     ),
             ),
           ],
@@ -357,7 +360,8 @@ class _ArrLibraryTileState extends State<_ArrLibraryTile> {
     final entry = widget.entry;
     final posterUrl = arrNativePosterUrl(entry.id, baseUrl: widget.baseUrl);
 
-    Widget poster = Image.network(
+    final halo = NetworkImage(posterUrl, headers: {'X-Api-Key': widget.apiKey});
+    final poster = Image.network(
       posterUrl,
       headers: {'X-Api-Key': widget.apiKey},
       cacheWidth: widget.cacheWidth,
@@ -373,60 +377,66 @@ class _ArrLibraryTileState extends State<_ArrLibraryTile> {
           progress == null ? child : const ColoredBox(color: AppColors.surface),
     );
 
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: widget.onTap,
-        onSecondaryTapUp: widget.onSecondaryTapUp,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-              child: PosterHoverMotion(
-                  active: _hovered,
-                  builder: (context, _) => AnimatedContainer(
-                        duration: AppDurations.focusRing,
-                        decoration: BoxDecoration(
-                            borderRadius: AppRadii.cardBorder,
-                            border: Border.all(
-                                color: widget.focused
-                                    ? AppColors.focus
-                                    : _hovered
-                                        ? AppColors.posterHoverBorder
+    return PosterActive(
+        active: _hovered || widget.focused,
+        child: MouseRegion(
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: widget.onTap,
+            onSecondaryTapUp: widget.onSecondaryTapUp,
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                  child: PosterHoverMotion(
+                      active: _hovered,
+                      builder: (context, _) => AnimatedContainer(
+                            duration: AppDurations.focusRing,
+                            decoration: BoxDecoration(
+                                borderRadius: AppRadii.cardBorder,
+                                border: Border.all(
+                                    color: widget.focused
+                                        ? AppColors.focus
                                         : Colors.transparent,
-                                width: context.tokens.density.focusWidth)),
-                        child: ClipRRect(
-                            borderRadius: AppRadii.cardBorder, child: poster),
-                      ))),
-          const SizedBox(height: AppSpacing.xs),
-          Text(entry.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.cardTitle),
-          Text(entry.year?.toString() ?? '', style: AppTypography.meta),
-          Row(children: [
-            Icon(
-                !entry.monitored
-                    ? Icons.visibility_off_outlined
-                    : entry.hasContent
-                        ? Icons.check_circle_outline
-                        : Icons.error_outline,
-                size: AppTypography.meta.fontSize,
-                color: !entry.monitored
-                    ? AppColors.textSecondary
-                    : entry.hasContent
-                        ? AppColors.success
-                        : AppColors.warning),
-            const SizedBox(width: AppSpacing.xxs),
-            Expanded(
-                child: Text(
-                    !entry.monitored ? 'Non surveillé' : entry.statusLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.meta)),
-          ]),
-        ]),
-      ),
-    );
+                                    width: context.tokens.density.focusWidth),
+                                boxShadow: posterFocusGlow(widget.focused)),
+                            child: PosterHalo(
+                              poster: halo,
+                              child: ClipRRect(
+                                  borderRadius: AppRadii.cardBorder,
+                                  child: poster),
+                            ),
+                          ))),
+              const SizedBox(height: AppSpacing.xs),
+              Text(entry.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.cardTitle),
+              Text(entry.year?.toString() ?? '', style: AppTypography.meta),
+              Row(children: [
+                Icon(
+                    !entry.monitored
+                        ? Icons.visibility_off_outlined
+                        : entry.hasContent
+                            ? Icons.check_circle_outline
+                            : Icons.error_outline,
+                    size: AppTypography.meta.fontSize,
+                    color: !entry.monitored
+                        ? AppColors.textSecondary
+                        : entry.hasContent
+                            ? AppColors.success
+                            : AppColors.warning),
+                const SizedBox(width: AppSpacing.xxs),
+                Expanded(
+                    child: Text(
+                        !entry.monitored ? 'Non surveillé' : entry.statusLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.meta)),
+              ]),
+            ]),
+          ),
+        ));
   }
 }

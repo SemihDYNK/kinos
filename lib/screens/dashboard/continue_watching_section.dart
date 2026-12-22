@@ -1,3 +1,4 @@
+import 'package:kinos/widgets/shared/poster_halo.dart';
 import 'package:kinos/screens/shared/media/item_context_menu.dart';
 import 'package:kinos/screens/shared/media_navigation.dart';
 import 'package:kinos/widgets/shared/cross_axis_sliver_builder.dart';
@@ -123,7 +124,8 @@ class _ContinueWatchingSectionState extends State<ContinueWatchingSection> {
           lineHeight(theme.titleMedium) +
           lineHeight(theme.bodySmall) +
           FocusRing.contentInset(context);
-      return SliverMainAxisGroup(slivers: [
+      return HaloLayer.sliver(
+          sliver: SliverMainAxisGroup(slivers: [
         SliverPadding(
             padding: widget.contentPadding,
             sliver: SliverToBoxAdapter(
@@ -182,7 +184,8 @@ class _ContinueWatchingSectionState extends State<ContinueWatchingSection> {
                     ))),
               ),
             ))),
-      ]);
+      ]),
+      );
     });
   }
 }
@@ -243,7 +246,9 @@ class _ContinueWatchingCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AspectRatio(
+                  PosterHalo(
+                      poster: (_thumbnail ?? item.getPosters?.primary)?.imageProvider,
+                      child: AspectRatio(
                     aspectRatio: AppMedia.resumeAspectRatio,
                     child: ClipRRect(
                       borderRadius: AppRadii.cardBorder,
@@ -258,6 +263,7 @@ class _ContinueWatchingCard extends ConsumerWidget {
                         ],
                       ),
                     ),
+                  ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(

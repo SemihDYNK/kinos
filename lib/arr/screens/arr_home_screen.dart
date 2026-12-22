@@ -198,30 +198,26 @@ class _ArrTabStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.border))),
-      child: Wrap(
-        spacing: AppSpacing.xxs,
-        runSpacing: AppSpacing.xxs,
-        children: [
-          _ArrTabButton(
-            label: 'Bibliothèque',
-            selected: tab == _ArrTab.library,
-            onTap: () => onSelectTab(_ArrTab.library),
-          ),
-          _ArrTabButton(
-            label: 'File d\'attente',
-            selected: tab == _ArrTab.queue,
-            onTap: () => onSelectTab(_ArrTab.queue),
-          ),
-          _ArrTabButton(
-            label: 'Calendrier',
-            selected: tab == _ArrTab.calendar,
-            onTap: () => onSelectTab(_ArrTab.calendar),
-          ),
-        ],
-      ),
+    return Wrap(
+      spacing: AppSpacing.xxs,
+      runSpacing: AppSpacing.xxs,
+      children: [
+        _ArrTabButton(
+          label: 'Bibliothèque',
+          selected: tab == _ArrTab.library,
+          onTap: () => onSelectTab(_ArrTab.library),
+        ),
+        _ArrTabButton(
+          label: 'File d\'attente',
+          selected: tab == _ArrTab.queue,
+          onTap: () => onSelectTab(_ArrTab.queue),
+        ),
+        _ArrTabButton(
+          label: 'Calendrier',
+          selected: tab == _ArrTab.calendar,
+          onTap: () => onSelectTab(_ArrTab.calendar),
+        ),
+      ],
     );
   }
 }
@@ -238,37 +234,8 @@ class _ArrTabButton extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final color = selected ? AppColors.textPrimary : AppColors.textSecondary;
-    return FocusRing(
-      borderRadius: AppRadii.controlBorder,
-      onActivate: onTap,
-      child: ExcludeFocus(
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: AppRadii.controlBorder,
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm, vertical: AppSpacing.sm),
-            decoration: BoxDecoration(
-              border: Border(
-                  bottom: BorderSide(
-                      color:
-                          selected ? AppColors.textPrimary : Colors.transparent,
-                      width: AppTopNavigation.indicatorHeight)),
-            ),
-            child: Text(
-              label,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: color, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => FilterButton(
+      choice: true, isSelected: selected, label: Text(label), onPressed: onTap);
 }
 
 class _ArrInvite extends StatelessWidget {

@@ -1,3 +1,4 @@
+import 'package:kinos/widgets/shared/poster_halo.dart';
 import 'package:kinos/screens/shared/media/item_context_menu.dart';
 import 'package:kinos/screens/shared/media_navigation.dart';
 import 'package:kinos/widgets/shared/cross_axis_sliver_builder.dart';
@@ -64,7 +65,8 @@ class SingleRowSection extends StatelessWidget {
           AppSpacing.xs +
           labelsHeight;
 
-      return SliverMainAxisGroup(
+      return HaloLayer.sliver(
+          sliver: SliverMainAxisGroup(
         slivers: [
           SliverPadding(
             padding: contentPadding,
@@ -120,6 +122,7 @@ class SingleRowSection extends StatelessWidget {
             ),
           ),
         ],
+      ),
       );
     });
   }
@@ -153,7 +156,9 @@ class _Tile extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AspectRatio(
+                    PosterHalo(
+                        poster: (image ?? fallback)?.imageProvider,
+                        child: AspectRatio(
                         aspectRatio: AppMedia.posterAspectRatio,
                         child: ClipRRect(
                           borderRadius: AppRadii.cardBorder,
@@ -167,6 +172,7 @@ class _Tile extends StatelessWidget {
                             )),
                           ),
                         )),
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(item.title,
                         maxLines: 1,

@@ -1,3 +1,4 @@
+import 'package:kinos/widgets/shared/poster_halo.dart';
 import 'package:kinos/screens/shared/media_navigation.dart';
 import 'package:kinos/theme/app_icons.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
@@ -116,21 +117,24 @@ class PosterImage extends ConsumerWidget {
               onLongPress: () => _showBottomSheet(context, ref),
               onSecondaryTapDown: (details) =>
                   _showContextMenu(context, ref, details.globalPosition),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: radius,
-                  color: backgroundColor,
+              child: PosterHalo(
+                poster: _resolveImage()?.imageProvider,
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    color: backgroundColor,
+                  ),
+                  foregroundDecoration: BoxDecoration(
+                    borderRadius: radius,
+                    border:
+                        Border.all(width: 1, color: Colors.white.withAlpha(45)),
+                  ),
+                  child: MediaArtwork(
+                      child: KinosImage(
+                    image: _resolveImage(),
+                    placeHolder: PosterPlaceholder(item: poster),
+                  )),
                 ),
-                foregroundDecoration: BoxDecoration(
-                  borderRadius: radius,
-                  border:
-                      Border.all(width: 1, color: Colors.white.withAlpha(45)),
-                ),
-                child: MediaArtwork(
-                    child: KinosImage(
-                  image: _resolveImage(),
-                  placeHolder: PosterPlaceholder(item: poster),
-                )),
               ),
               overlays: [
                 if (showSyncStatus)

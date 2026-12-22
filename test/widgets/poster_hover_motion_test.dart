@@ -100,7 +100,7 @@ void main() {
               matching: find.byType(AnimatedContainer))
           .first);
       expect((surface.foregroundDecoration as BoxDecoration).border!.top.color,
-          AppColors.posterHoverBorder);
+          Colors.transparent);
       final beforeExit = scale();
       await mouse.moveTo(Offset.zero);
       await tester.pump();
