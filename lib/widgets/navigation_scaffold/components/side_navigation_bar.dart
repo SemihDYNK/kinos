@@ -3,7 +3,6 @@ import 'package:kinos/arr/arr_strings.dart';
 import 'package:kinos/upcoming/upcoming_providers.dart';
 import 'package:kinos/upcoming/upcoming_strings.dart';
 import 'package:kinos/screens/shared/kinos_icon.dart';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:kinos/arr/models/arr_service.dart';
@@ -25,7 +24,7 @@ import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/routes/auto_router.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/theme/app_theme.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/scroll_glass.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/widgets/navigation_scaffold/components/navigation_body.dart';
@@ -35,6 +34,10 @@ import 'package:kinos/widgets/navigation_scaffold/components/navigation_body.dar
 /// gauche depuis le bord d'une grille ou d'une rangée). Rattachée ici à
 /// l'item actif de la barre — cf. [SideNavigationRail._railItems].
 final navBarNode = FocusNode();
+
+/// Le verre de la barre, pour les tests.
+@visibleForTesting
+const railGlassKey = ValueKey('rail-glass');
 
 /// Repli forcé de la barre pendant la lecture, indépendant du réglage
 /// persisté ([ClientSettingsModel.expandSideBar]).
@@ -71,8 +74,8 @@ class _RailDestination {
 ///
 /// Ce n'est pas une colonne séparée : le contenu est peint plein cadre en
 /// dessous ([AdaptiveLayout] y reporte la largeur courante via
-/// `sideBarWidth` réserve l'espace des commandes du contenu). La capsule
-/// graphite flotte sur le fond plein cadre, sans colonne opaque derrière.
+/// `sideBarWidth` réserve l'espace des commandes du contenu). Repliée, elle
+/// n'a aucun fond ; le verre se pose à mesure qu'elle se déplie.
 class SideNavigationRail extends ConsumerWidget {
   final Widget child;
   const SideNavigationRail({required this.child, super.key});
@@ -151,6 +154,20 @@ class SideNavigationRail extends ConsumerWidget {
               data: layout.copyWith(sideBarWidth: animatedWidth),
               child: content!,
             ),
+            // Repliée, la barre n'a pas de fond : ce voile la garde lisible.
+            PositionedDirectional(
+              top: 0,
+              bottom: 0,
+              start: 0,
+              width: AppNavigation.sideVeilExtent + startInset,
+              child: Opacity(
+                opacity:
+                    fullScreenChildRoute ? 0 : (1 - progress).clamp(0.0, 1.0),
+                child: const NavigationVeil(
+                    from: AlignmentDirectional.centerStart,
+                    strength: AppNavigation.sideVeil),
+              ),
+            ),
             Positioned.fill(
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
@@ -173,175 +190,124 @@ class SideNavigationRail extends ConsumerWidget {
                             bottom:
                                 directionalPadding.bottom + AppNavigation.inset,
                           ),
-                          child: CustomPaint(
-                              painter: MediaQuery.highContrastOf(context)
-                                  ? null
-                                  : const MaterialShadow(AppNavigation.border),
-                              child: ClipRRect(
-                                borderRadius: AppNavigation.border,
-                                child: BackdropFilter(
-                                  enabled: !MediaQuery.highContrastOf(context),
-                                  filter: ui.ImageFilter.blur(
-                                      sigmaX: AppNavigation.blurSigma,
-                                      sigmaY: AppNavigation.blurSigma),
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: MediaQuery.highContrastOf(context)
-                                          ? AppColors.surface
-                                          : AppNavigation.surface,
-                                      borderRadius: AppNavigation.border,
-                                      border: Border.all(
-                                          color: AppMaterial.edge,
-                                          width: AppNavigation.borderWidth),
+                          child: BareGlass(
+                              key: railGlassKey,
+                              amount: progress,
+                              borderRadius: AppNavigation.border,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    vertical: AppSpacing.xs),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: AppSpacing.xs,
+                                          vertical: AppSpacing.xs),
+                                      // Le K règle la largeur de la
+                                      // barre : l'accueil a son
+                                      // propre bouton.
+                                      child: RailHint(
+                                          message: [
+                                            expanded
+                                                ? 'Replier la barre'
+                                                : 'Déplier la barre',
+                                            if (toggle.isNotEmpty) toggle
+                                          ].join(' · '),
+                                          child: FocusRing(
+                                            borderRadius:
+                                                AppNavigation.railPill,
+                                            hoverOutline: false,
+                                            onActivate: () => ref
+                                                .read(clientSettingsProvider
+                                                    .notifier)
+                                                .toggleSideBar(),
+                                            child: _HoverVeil(
+                                                child: SizedBox(
+                                              height:
+                                                  AppNavigation.railRowHeight,
+                                              child: Center(
+                                                  child: _BrandSwap(
+                                                      progress: progress)),
+                                            )),
+                                          )),
                                     ),
-                                    child: CustomPaint(
-                                        painter: const MaterialLight(
-                                            AppNavigation.border),
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                              vertical: AppSpacing.xs),
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.stretch,
-                                            children: [
-                                              Padding(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal:
-                                                            AppSpacing.xs,
-                                                        vertical:
-                                                            AppSpacing.xs),
-                                                // Le K règle la largeur de la
-                                                // barre : l'accueil a son
-                                                // propre bouton.
-                                                child: RailHint(
-                                                    message: [
-                                                      expanded
-                                                          ? 'Replier la barre'
-                                                          : 'Déplier la barre',
-                                                      if (toggle.isNotEmpty)
-                                                        toggle
-                                                    ].join(' · '),
-                                                    child: FocusRing(
-                                                      borderRadius:
-                                                          AppNavigation
-                                                              .railPill,
-                                                      hoverOutline: false,
-                                                      onActivate: () => ref
-                                                          .read(
-                                                              clientSettingsProvider
-                                                                  .notifier)
-                                                          .toggleSideBar(),
-                                                      child: _HoverVeil(
-                                                          child: SizedBox(
-                                                        height: AppNavigation
-                                                            .railRowHeight,
-                                                        child: Center(
-                                                            child: _BrandSwap(
-                                                                progress:
-                                                                    progress)),
-                                                      )),
-                                                    )),
-                                              ),
-                                              const _RailDivider(),
-                                              Flexible(
-                                                  child: SingleChildScrollView(
-                                                      child: Column(
-                                                mainAxisSize: MainAxisSize.min,
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.stretch,
-                                                children: [
-                                                  for (var i = 0;
-                                                      i < destinations.length;
-                                                      i++)
-                                                    Padding(
-                                                      padding: const EdgeInsets
-                                                          .symmetric(
-                                                          horizontal:
-                                                              AppSpacing.xs,
-                                                          vertical: 2),
-                                                      child: RailHint(
-                                                        message: destinations[i]
-                                                            .label,
-                                                        child: Semantics(
-                                                          label: destinations[i]
-                                                              .label,
-                                                          selected:
-                                                              destinations[i]
-                                                                  .selected,
-                                                          button: true,
-                                                          child: FocusRing(
-                                                            borderRadius:
-                                                                AppNavigation
-                                                                    .selection,
-                                                            hoverOutline: false,
-                                                            focusNode: i ==
-                                                                    navBarNodeIndex
-                                                                ? navBarNode
-                                                                : null,
-                                                            onActivate:
-                                                                destinations[i]
-                                                                    .onTap,
-                                                            child: _RailRow(
-                                                              icon: destinations[
-                                                                          i]
-                                                                      .selected
-                                                                  ? destinations[
-                                                                          i]
-                                                                      .selectedIcon
-                                                                  : destinations[
-                                                                          i]
-                                                                      .icon,
-                                                              label:
-                                                                  destinations[
-                                                                          i]
-                                                                      .label,
-                                                              selected:
-                                                                  destinations[
-                                                                          i]
-                                                                      .selected,
-                                                              expansion:
-                                                                  progress,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                ],
-                                              ))),
-                                              const _RailDivider(),
-                                              Padding(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal:
-                                                            AppSpacing.xs,
-                                                        vertical: 2),
-                                                child: RailHint(
-                                                  message: context
-                                                      .localized.settings,
-                                                  child: FocusRing(
-                                                    borderRadius:
-                                                        AppNavigation.railPill,
-                                                    hoverOutline: false,
-                                                    onActivate: () =>
-                                                        _openSettings(context),
-                                                    child: _RailRow(
-                                                      icon: AppIcons.settings,
-                                                      label: context
-                                                          .localized.settings,
-                                                      selected: context
-                                                          .router.current.name
-                                                          .contains('Settings'),
-                                                      expansion: progress,
-                                                    ),
+                                    const _RailDivider(),
+                                    Flexible(
+                                        child: SingleChildScrollView(
+                                            child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        for (var i = 0;
+                                            i < destinations.length;
+                                            i++)
+                                          Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: AppSpacing.xs,
+                                                vertical: 2),
+                                            child: RailHint(
+                                              message: destinations[i].label,
+                                              child: Semantics(
+                                                label: destinations[i].label,
+                                                selected:
+                                                    destinations[i].selected,
+                                                button: true,
+                                                child: FocusRing(
+                                                  borderRadius:
+                                                      AppNavigation.selection,
+                                                  hoverOutline: false,
+                                                  focusNode:
+                                                      i == navBarNodeIndex
+                                                          ? navBarNode
+                                                          : null,
+                                                  onActivate:
+                                                      destinations[i].onTap,
+                                                  child: _RailRow(
+                                                    icon: destinations[i]
+                                                            .selected
+                                                        ? destinations[i]
+                                                            .selectedIcon
+                                                        : destinations[i].icon,
+                                                    label:
+                                                        destinations[i].label,
+                                                    selected: destinations[i]
+                                                        .selected,
+                                                    expansion: progress,
                                                   ),
                                                 ),
                                               ),
-                                            ],
+                                            ),
                                           ),
-                                        )),
-                                  ),
+                                      ],
+                                    ))),
+                                    const _RailDivider(),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: AppSpacing.xs,
+                                          vertical: 2),
+                                      child: RailHint(
+                                        message: context.localized.settings,
+                                        child: FocusRing(
+                                          borderRadius: AppNavigation.railPill,
+                                          hoverOutline: false,
+                                          onActivate: () =>
+                                              _openSettings(context),
+                                          child: _RailRow(
+                                            icon: AppIcons.settings,
+                                            label: context.localized.settings,
+                                            selected: context
+                                                .router.current.name
+                                                .contains('Settings'),
+                                            expansion: progress,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               )),
                         ),
@@ -494,9 +460,8 @@ class _RailHintState extends State<RailHint> {
 }
 
 /// Icône (+ libellé en mode déplié) d'un item de la barre. L'indicateur
-/// d'item actif — fond `surfaceHigh` et icône `textPrimary` — reste le même
-/// dans les deux états ; le liseré vertical, lui, n'a de sens qu'avec un
-/// libellé à côté, donc seulement en mode déplié.
+/// d'item actif ([LitPill] et icône `textPrimary`) reste le même dans les deux
+/// états.
 class _RailRow extends StatefulWidget {
   final IconData icon;
   final String label;
@@ -522,7 +487,11 @@ class _RailRowState extends State<_RailRow> {
     final label = widget.label;
     final expansion = widget.expansion;
     final foreground =
-        selected || _hovered ? AppColors.textPrimary : AppColors.textSecondary;
+        // Sans fond, l'icône se pose sur l'image : jamais le gris des textes
+        // secondaires, qui suppose un fond plat.
+        selected || _hovered
+            ? AppColors.textPrimary
+            : AppColors.textPrimary.withValues(alpha: .88);
     final duration = AppMotion.enabled(context)
         ? AppDurations.navigationSelection
         : Duration.zero;
@@ -551,12 +520,14 @@ class _RailRowState extends State<_RailRow> {
               ),
             ),
             Positioned.fill(
-              child: AnimatedOpacity(
-                opacity: selected ? 1 : 0,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: selected ? 1 : 0),
                 duration: duration,
                 curve: AppMotion.navigationReveal,
-                child:
-                    const ActiveMaterial(borderRadius: AppNavigation.railPill),
+                builder: (_, amount, __) => amount <= 0
+                    ? const SizedBox.shrink()
+                    : LitPill(
+                        amount: amount, borderRadius: AppNavigation.railPill),
               ),
             ),
             Padding(

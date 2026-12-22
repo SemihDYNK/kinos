@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/scroll_glass.dart';
 
 /// Des onglets dans une capsule de verre (la barre du haut, les saisons
 /// d'une série) : l'onglet actif porte une pastille éclairée qui glisse,
@@ -11,8 +12,13 @@ class GlassTabs extends StatefulWidget {
     required this.activeIndex,
     required this.children,
     this.borderRadius = AppTopNavigation.tabBorder,
+    this.lit = false,
     super.key,
   });
+
+  /// La barre du haut : la pastille éclaire la page qui passe dessous
+  /// ([LitPill]) au lieu d'être remplie.
+  final bool lit;
 
   /// L'onglet actif ; null : aucun (pas de pastille).
   final int? activeIndex;
@@ -72,9 +78,12 @@ class _GlassTabsState extends State<GlassTabs> {
                 width: rect.width,
                 top: 0,
                 bottom: 0,
-                child: ActiveMaterial(
-                    key: const ValueKey('glass-tabs-indicator'),
-                    borderRadius: widget.borderRadius),
+                child: KeyedSubtree(
+                  key: const ValueKey('glass-tabs-indicator'),
+                  child: widget.lit
+                      ? LitPill(borderRadius: widget.borderRadius)
+                      : ActiveMaterial(borderRadius: widget.borderRadius),
+                ),
               ),
             ]),
           )),

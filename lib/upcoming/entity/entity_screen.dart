@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kinos/screens/shared/chips/filter_button.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/screens/dashboard/recommendation_tile.dart';
@@ -705,28 +706,11 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         selected: selected,
         button: true,
-        child: FocusRing(
-          borderRadius: AppRadii.controlBorder,
-          onActivate: onTap,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: selected ? AppColors.textPrimary : Colors.transparent,
-              border: Border.all(
-                  color: selected
-                      ? AppColors.textPrimary
-                      : AppColors.borderStrong),
-              borderRadius: AppRadii.controlBorder,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
-              child: Text(label,
-                  style: AppTypography.meta.copyWith(
-                      color: selected
-                          ? AppColors.background
-                          : AppColors.textPrimary)),
-            ),
-          ),
-        ),
+        child: FilterButton(
+            choice: true,
+            dense: true,
+            isSelected: selected,
+            label: Text(label),
+            onPressed: onTap),
       );
 }

@@ -9,13 +9,16 @@ import 'package:kinos/screens/shared/user_icon.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/navigation_scaffold/components/profile_menu.dart';
 import 'package:kinos/widgets/navigation_scaffold/components/side_navigation_bar.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/scroll_glass.dart';
 
 /// Le profil, en haut à droite, dans sa bulle de verre : la hauteur de la
 /// capsule du haut, et la photo presque au bord. Son menu réunit les
 /// serveurs et le changement de profil.
 class ProfileBubble extends ConsumerWidget {
-  const ProfileBubble({super.key});
+  const ProfileBubble({this.glass = true, super.key});
+
+  /// La page a défilé : la bulle se pose sur du verre, comme la barre du haut.
+  final bool glass;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,7 +36,8 @@ class ProfileBubble extends ConsumerWidget {
       ].join(' · '),
       child: SizedBox.square(
         dimension: size,
-        child: FrostedSurface(
+        child: ScrollGlass(
+          visible: glass,
           borderRadius: round,
           child: Builder(
             builder: (context) => FocusRing(

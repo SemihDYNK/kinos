@@ -313,64 +313,6 @@ class MaterialLight extends m.CustomPainter {
       oldDelegate.shine != shine;
 }
 
-/// La monture du bouton principal, peinte hors de lui seulement : une
-/// bande de verre bordée d'un trait fin et, avec [halo], un halo de sa
-/// couleur.
-class PrimaryMount extends m.CustomPainter {
-  const PrimaryMount(this.borderRadius, this.color,
-      {this.halo = 0, this.haloColor});
-  final m.BorderRadius borderRadius;
-  final m.Color color;
-
-  /// La couleur du halo ; [color] par défaut.
-  final m.Color? haloColor;
-
-  /// La force du halo ; 0 pour aucun.
-  final double halo;
-
-  @override
-  void paint(m.Canvas canvas, m.Size size) {
-    if (size.isEmpty) return;
-    final rrect = borderRadius.toRRect(m.Offset.zero & size);
-    const width = AppMaterial.primaryMountWidth;
-    canvas.save();
-    canvas.clipPath(m.Path()
-      ..fillType = m.PathFillType.evenOdd
-      ..addRect((m.Offset.zero & size).inflate(AppMaterial.primaryHaloBlur * 2))
-      ..addRRect(rrect));
-    if (halo > 0) {
-      canvas.drawRRect(
-          rrect,
-          m.Paint()
-            ..color = (haloColor ?? color).withValues(alpha: halo)
-            ..maskFilter = m.MaskFilter.blur(
-                m.BlurStyle.normal,
-                m.Shadow.convertRadiusToSigma(
-                    AppMaterial.primaryHaloBlur / 2)));
-    }
-    canvas.drawRRect(
-        rrect.inflate(width / 2),
-        m.Paint()
-          ..style = m.PaintingStyle.stroke
-          ..strokeWidth = width
-          ..color = color.withValues(alpha: AppMaterial.primaryMount));
-    canvas.drawRRect(
-        rrect.inflate(width + .5),
-        m.Paint()
-          ..style = m.PaintingStyle.stroke
-          ..strokeWidth = 1
-          ..color = color.withValues(alpha: AppMaterial.primaryMountEdge));
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(PrimaryMount oldDelegate) =>
-      oldDelegate.borderRadius != borderRadius ||
-      oldDelegate.color != color ||
-      oldDelegate.haloColor != haloColor ||
-      oldDelegate.halo != halo;
-}
-
 /// Ombre portée d'un panneau translucide, peinte seulement hors de sa
 /// forme : sous le verre, elle assombrirait ce qu'on voit à travers.
 class MaterialShadow extends m.CustomPainter {

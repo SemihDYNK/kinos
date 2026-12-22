@@ -1,4 +1,5 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:kinos/screens/shared/chips/filter_button.dart';
 import 'package:kinos/screens/seerr/widgets/seerr_request_popup.dart'
     show openSeerrRequestPopup;
 import 'upcoming_follow_dialog.dart' show showUpcomingFollowDialog;
@@ -530,29 +531,12 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         selected: selected,
         button: true,
-        child: FocusRing(
-          borderRadius: AppRadii.controlBorder,
-          onActivate: onTap,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: selected ? AppColors.textPrimary : Colors.transparent,
-              border: Border.all(
-                  color: selected
-                      ? AppColors.textPrimary
-                      : AppColors.borderStrong),
-              borderRadius: AppRadii.controlBorder,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
-              child: Text(label,
-                  style: AppTypography.meta.copyWith(
-                      color: selected
-                          ? AppColors.background
-                          : AppColors.textPrimary)),
-            ),
-          ),
-        ),
+        child: FilterButton(
+            choice: true,
+            dense: true,
+            isSelected: selected,
+            label: Text(label),
+            onPressed: onTap),
       );
 }
 

@@ -171,9 +171,18 @@ abstract final class AppBrand {
 }
 
 abstract final class AppNavigation {
-  static const surface = Color(0x4D141414);
   static const glassBorder = Color(0x33FFFFFF);
-  static const blurSigma = 18.0;
+
+  /// Au-delà de ce défilement, les commandes du haut se posent sur du verre.
+  static const scrollThreshold = 50.0;
+
+  /// Les voiles qui gardent la navigation lisible sans verre, sur une image
+  /// claire : force au bord de la fenêtre, et distance où ils s'éteignent.
+  /// De la couleur du fond des pages : invisibles hors d'une image.
+  static const topVeil = .8;
+  static const topVeilExtent = 200.0;
+  static const sideVeil = .45;
+  static const sideVeilExtent = 180.0;
   static const inset = 12.0;
   static const collapsedWidth = 68.0;
   static const expandedWidth = 240.0;
@@ -332,23 +341,10 @@ abstract final class AppMaterial {
   static const lowlight = Color(0x12FFFFFF);
   static const lowlightDepth = 8.0;
 
-  /// Bouton de verre sur une fiche : la part de teinte claire dans son
-  /// remplissage (au repos, puis survolé) et dans la lueur du bas.
-  static const tintFill = .10;
-
-  /// Sur une fiche, la part du graphite gardée sous un panneau de verre
-  /// (capsule, sélecteurs, menus) : assez peu pour que le voile de la
-  /// teinte s'y voie comme sur les boutons, sans quoi le gris l'éteint.
-  static const tintBaseShare = .35;
-  static const tintFillActive = .16;
-  static const tintGlow = .14;
-
   /// Réactions des boutons de verre : grossissement au survol (le bouton
   /// principal un peu moins), enfoncement à l'appui, contour avivé.
-  static const hoverScale = 1.04;
   static const primaryHoverScale = 1.03;
   static const pressScale = .97;
-  static const hoverEdge = Color(0x38FFFFFF);
 
   /// Lueur qui monte du bas : part de la hauteur, bornée.
   static const glow = Color(0x0DFFFFFF);
@@ -430,14 +426,6 @@ abstract final class AppMaterial {
   /// une fiche un halo de la teinte, avivé au survol.
   static const primaryHighlight = Color(0x73FFFFFF);
   static const primaryLowlight = Color(0x29FFFFFF);
-  static const primaryMountWidth = 2.0;
-  static const primaryMount = .38;
-  static const primaryMountEdge = .26;
-  static const primaryHalo = .45;
-  static const primaryHaloActive = .6;
-  static const primaryHaloBlur = 34.0;
-  static const primaryHaloSaturation = .8;
-  static const primaryHaloLightness = .6;
 
   /// Formes rondes : boutons, puces, onglets, segments.
   static const pill = BorderRadius.all(Radius.circular(999));
@@ -452,7 +440,7 @@ abstract final class AppPill {
   static const selectedTint = .27;
   static const selectedNeutral = Color(0x38FFFFFF);
 
-  /// Le halo autour d'une commande survolée, choisie ou principale.
+  /// Le halo autour de l'action principale.
   static const glow = .35;
   static const glowBlur = 18.0;
 
@@ -1799,6 +1787,9 @@ abstract final class AppDurations {
   /// Glissement d’une rangée de jaquettes à l’appui sur un chevron.
   static const rowScroll = Duration(milliseconds: 360);
   static const posterHover = Duration(milliseconds: 260);
+
+  /// Le verre de la navigation se pose, ou se retire.
+  static const scrollGlass = Duration(milliseconds: 240);
   static const navigationExpand = Duration(milliseconds: 320);
   static const navigationCollapse = Duration(milliseconds: 220);
   static const navigationSelection = Duration(milliseconds: 240);
@@ -2663,9 +2654,7 @@ ThemeData buildAppTheme({
       color: AppColors.surfaceHigh,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: RoundedRectangleBorder(
-          borderRadius: AppRadii.sheetBorder,
-          side: BorderSide(color: AppMaterial.edge)),
+      shape: RoundedRectangleBorder(borderRadius: AppRadii.sheetBorder),
     ),
     dialogTheme: const DialogThemeData(
       titleTextStyle: AppTypography.sectionTitle,
@@ -2686,21 +2675,18 @@ ThemeData buildAppTheme({
       shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(borderRadius: AppRadii.sheetBorder)),
     )),
-    // Notifications : flottantes, arrondies, avec le contour de la matière.
+    // Notifications : flottantes, arrondies.
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.surfaceHigh,
       contentTextStyle: AppTypography.body,
       elevation: 0,
-      shape: RoundedRectangleBorder(
-          borderRadius: AppRadii.sheetBorder,
-          side: BorderSide(color: AppMaterial.idleEdge)),
+      shape: RoundedRectangleBorder(borderRadius: AppRadii.sheetBorder),
     ),
     tooltipTheme: const TooltipThemeData(
       decoration: BoxDecoration(
         color: AppColors.surfaceHigh,
         borderRadius: AppMaterial.pill,
-        border: Border.fromBorderSide(BorderSide(color: AppMaterial.edge)),
       ),
       textStyle: AppTypography.meta,
       waitDuration: Duration(milliseconds: 500),

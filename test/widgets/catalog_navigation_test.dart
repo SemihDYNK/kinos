@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,7 @@ import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/widgets/navigation_scaffold/components/catalog_navigation_bar.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/scroll_glass.dart';
 import 'package:kinos/util/motion_input.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/screens/shared/global_hotkeys.dart';
@@ -81,7 +83,8 @@ void main() {
       double sidebarWidth = 0,
       PageRouteInfo route = const DashboardRoute(),
       bool withResults = false,
-      bool reducedMotion = false}) async {
+      bool reducedMotion = false,
+      Widget page = const SizedBox.expand()}) async {
     tester.view.physicalSize = Size(width, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -139,15 +142,16 @@ void main() {
                                   child: AdaptiveLayout(
                                       data: AdaptiveLayout.of(context)
                                           .copyWith(sideBarWidth: sidebarWidth),
-                                      child: const MotionInputBoundary(
+                                      child: MotionInputBoundary(
                                           child: GlobalHotkeys(
-                                              enabledHotkeys: {
+                                              enabledHotkeys: const {
                                             GlobalHotKeys.search
                                           },
                                               child: CatalogNavigationBar(
-                                                  child: SizedBox.expand(
-                                                      key: ValueKey(
-                                                          'catalog-content')))))),
+                                                  child: KeyedSubtree(
+                                                      key: const ValueKey(
+                                                          'catalog-content'),
+                                                      child: page))))),
                                 )))),
                 textScale: scale))));
     await tester.pumpAndSettle();
@@ -268,7 +272,7 @@ void main() {
     final message = tester.getRect(find.text('Aucun résultat'));
     expect(message.top, greaterThan(field.bottom));
     final capsule = tester.getRect(find
-        .ancestor(of: find.text('Films'), matching: find.byType(FrostedSurface))
+        .ancestor(of: find.text('Films'), matching: find.byType(ScrollGlass))
         .first);
     final popover = tester.getRect(find
         .ancestor(
@@ -472,4 +476,97 @@ void main() {
       await tester.pump();
     }
   });
+
+  bool glassOn(WidgetTester tester) =>
+      tester.widget<BackdropFilter>(capsuleGlass).enabled;
+  // Une page qui défile, avec une rangée horizontale.
+  Widget scrollable([Color color = Colors.black]) => ColoredBox(
+      color: color,
+      child: ListView(key: const ValueKey('page'), children: [
+        SizedBox(
+            height: 300,
+            child: ListView(
+                key: const ValueKey('row'),
+                scrollDirection: Axis.horizontal,
+                children: const [SizedBox(width: 4000)])),
+        const SizedBox(height: 3000),
+      ]));
+  final page = find.byKey(const ValueKey('page'));
+
+  testWidgets('en haut de page, la barre n’a pas de verre ; défilée, si',
+      (tester) async {
+    await mount(tester, page: scrollable());
+    expect(glassOn(tester), isFalse);
+    await tester.drag(
+        find.byKey(const ValueKey('row')), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    expect(glassOn(tester), isFalse, reason: 'une rangée ne compte pas');
+    await tester.drag(page, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(glassOn(tester), isTrue);
+    expect(find.ancestor(of: searchButton, matching: find.byType(BackdropFilter)),
+        findsOneWidget, reason: 'un seul verre, recherche comprise');
+    await tester.drag(page, const Offset(0, 400));
+    await tester.pumpAndSettle();
+    expect(glassOn(tester), isFalse);
+  });
+
+  testWidgets('chaque onglet retient s’il était défilé', (tester) async {
+    final container = await mount(tester, page: scrollable());
+    await tester.drag(page, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    final scope = container.read(catalogScopeProvider.notifier);
+    scope.state = (kind: BaseItemKind.movie, libraryId: null);
+    await tester.pumpAndSettle();
+    expect(glassOn(tester), isFalse);
+    scope.state = allCatalog;
+    await tester.pumpAndSettle();
+    expect(glassOn(tester), isTrue);
+  });
+
+  testWidgets('recherche ouverte en haut de page : verre présent',
+      (tester) async {
+    await mount(tester, page: scrollable());
+    await tester.tap(searchButton);
+    await tester.pumpAndSettle();
+    expect(glassOn(tester), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(glassOn(tester), isFalse);
+  });
+
+  for (final scrolled in [false, true]) {
+    testWidgets(
+        'onglets lisibles sur une page blanche, ${scrolled ? 'défilée' : 'en haut'}',
+        (tester) async {
+      await mount(tester, page: scrollable(Colors.white));
+      if (scrolled) {
+        await tester.drag(page, const Offset(0, -300));
+        await tester.pumpAndSettle();
+      }
+      final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+      final data = (await tester.runAsync(() async {
+        final image = await layer.toImage(const Rect.fromLTWH(0, 0, 1400, 200));
+        final bytes = await image.toByteData();
+        image.dispose();
+        return bytes!;
+      }))!;
+      Color at(Offset p) {
+        final i = (p.dy.round() * 1400 + p.dx.round()) * 4;
+        return Color.fromARGB(
+            255, data.getUint8(i), data.getUint8(i + 1), data.getUint8(i + 2));
+      }
+
+      for (final (label, alpha) in [('À la une', 1.0), ('Séries', .75)]) {
+        final text = tester.getRect(find.text(label));
+        // Juste avant la première lettre, au bas du mot : le cas le plus clair.
+        final under = at(text.bottomLeft + const Offset(-3, -2));
+        final ink =
+            Color.alphaBlend(Colors.white.withValues(alpha: alpha), under);
+        final contrast = (ink.computeLuminance() + .05) /
+            (under.computeLuminance() + .05);
+        expect(contrast, greaterThanOrEqualTo(4.5), reason: '$label $under');
+      }
+    });
+  }
 }

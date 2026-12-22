@@ -40,10 +40,11 @@ ImageFilter _blur(double sigma) =>
 
 /// Le choix actif de la navigation : ce qui passe dessous, à peine éclairci.
 /// Jamais un gris posé par-dessus, qui éteindrait la couleur.
-ImageFilter litFilter() => ImageFilter.compose(
-      outer: ColorFilter.matrix(
-          _saturation(AppGlass.litSaturation, gain: AppGlass.litGain)),
-      inner: _blur(AppGlass.litBlur),
+ImageFilter litFilter({double amount = 1}) => ImageFilter.compose(
+      outer: ColorFilter.matrix(_saturation(
+          lerpDouble(1, AppGlass.litSaturation, amount)!,
+          gain: lerpDouble(1, AppGlass.litGain, amount)!)),
+      inner: _blur(AppGlass.litBlur * amount),
     );
 
 /// Le poids de chaque couleur dans la clarté.

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import 'package:kinos/screens/shared/chips/filter_button.dart';
 import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
     show
         DiaryRefresh,
@@ -1073,7 +1074,6 @@ class _FlipButtonState extends State<_FlipButton> {
       );
 }
 
-/// Une puce de filtre.
 /// « Relire Letterboxd » : seulement le flux de son journal, pas les amis.
 class _RefreshChip extends StatelessWidget {
   const _RefreshChip(
@@ -1137,39 +1137,28 @@ class _RefreshChip extends StatelessWidget {
         enabled: !busy,
         child: Tooltip(
           message: 'Lire tout de suite les films notés sur Letterboxd',
-          child: FocusRing(
-            borderRadius: AppRadii.controlBorder,
-            onActivate: busy ? null : onTap,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border.all(color: AppColors.borderStrong),
-                borderRadius: AppRadii.controlBorder,
+          child: FilterButton(
+            dense: true,
+            isSelected: false,
+            onPressed: busy ? null : onTap,
+            label: Row(mainAxisSize: MainAxisSize.min, children: [
+              SizedBox.square(
+                dimension: AppHistoryLayout.refreshIcon,
+                child: busy
+                    ? const CircularProgressIndicator(
+                        strokeWidth: 1.5, color: AppColors.textPrimary)
+                    : const Icon(Icons.refresh_rounded,
+                        size: AppHistoryLayout.refreshIcon),
               ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  SizedBox.square(
-                    dimension: AppHistoryLayout.refreshIcon,
-                    child: busy
-                        ? const CircularProgressIndicator(
-                            strokeWidth: 1.5, color: AppColors.textPrimary)
-                        : const Icon(Icons.refresh_rounded,
-                            size: AppHistoryLayout.refreshIcon,
-                            color: AppColors.textPrimary),
-                  ),
-                  const SizedBox(width: AppSpacing.xxs),
-                  Text(busy ? 'Lecture de Letterboxd…' : 'Relire Letterboxd',
-                      style: AppTypography.meta
-                          .copyWith(color: AppColors.textPrimary)),
-                ]),
-              ),
-            ),
+              const SizedBox(width: AppSpacing.xxs),
+              Text(busy ? 'Lecture de Letterboxd…' : 'Relire Letterboxd'),
+            ]),
           ),
         ),
       );
 }
 
+/// Une puce de filtre.
 class HistoryFilterChip extends StatelessWidget {
   const HistoryFilterChip(this.label,
       {required this.selected, required this.onTap, super.key});
@@ -1181,29 +1170,12 @@ class HistoryFilterChip extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         selected: selected,
         button: true,
-        child: FocusRing(
-          borderRadius: AppRadii.controlBorder,
-          onActivate: onTap,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: selected ? AppColors.textPrimary : Colors.transparent,
-              border: Border.all(
-                  color: selected
-                      ? AppColors.textPrimary
-                      : AppColors.borderStrong),
-              borderRadius: AppRadii.controlBorder,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
-              child: Text(label,
-                  style: AppTypography.meta.copyWith(
-                      color: selected
-                          ? AppColors.background
-                          : AppColors.textPrimary)),
-            ),
-          ),
-        ),
+        child: FilterButton(
+            choice: true,
+            dense: true,
+            isSelected: selected,
+            label: Text(label),
+            onPressed: onTap),
       );
 }
 

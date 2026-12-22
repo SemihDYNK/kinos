@@ -21,15 +21,48 @@ import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/kinos_image.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/scroll_glass.dart';
 
 final _capsuleKey = GlobalKey(debugLabel: 'CatalogCapsule');
 
-class CatalogNavigationBar extends ConsumerWidget {
+class CatalogNavigationBar extends ConsumerStatefulWidget {
   const CatalogNavigationBar({required this.child, super.key});
   final Widget child;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CatalogNavigationBar> createState() =>
+      _CatalogNavigationBarState();
+}
+
+class _CatalogNavigationBarState extends ConsumerState<CatalogNavigationBar> {
+  /// Les pages défilées, par route et par onglet : en y revenant, la barre
+  /// retrouve tout de suite son verre.
+  final _scrolled = <(String, CatalogScope)>{};
+
+  /// La page ouverte ; null sur une fiche, qui n'a pas de barre.
+  (String, CatalogScope)? _page;
+  bool _searching = false;
+
+  bool _onMetrics(ScrollMetrics metrics, int depth) {
+    final page = _page;
+    if (page == null || depth != 0 || metrics.axis != Axis.vertical) {
+      return false;
+    }
+    final scrolled = metrics.pixels > AppNavigation.scrollThreshold;
+    if (scrolled != _scrolled.contains(page)) {
+      setState(() => scrolled ? _scrolled.add(page) : _scrolled.remove(page));
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final child = NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => _onMetrics(n.metrics, n.depth),
+      child: NotificationListener<ScrollNotification>(
+          onNotification: (n) => _onMetrics(n.metrics, n.depth),
+          child: widget.child),
+    );
     final route = context.router.current.name;
     final visible = !{
       DetailsRoute.name,
@@ -42,11 +75,16 @@ class CatalogNavigationBar extends ConsumerWidget {
     // La même place dans l'arbre avec ou sans capsule : un passage d'un
     // serveur à l'autre continue quand la page change.
     if (!visible) {
+      _page = null;
       return Stack(
           fit: StackFit.passthrough,
           children: [ServerPassageView(child: child)]);
     }
     final scope = ref.watch(catalogScopeProvider);
+    _page = (route, scope);
+    // En haut de page, ni verre ni fond : la barre se lit sur la page même.
+    final scrolled = _scrolled.contains(_page);
+    final glass = scrolled || _searching;
     final configured = ref.watch(userProvider
         .select((user) => user?.seerrCredentials?.isConfigured ?? false));
     void select(CatalogScope value) {
@@ -105,18 +143,31 @@ class CatalogNavigationBar extends ConsumerWidget {
         AppSpacing.sm;
     return Stack(fit: StackFit.passthrough, children: [
       ServerPassageView(child: page),
+      Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: AppNavigation.topVeilExtent,
+          child: AnimatedOpacity(
+              opacity: scrolled ? 0 : 1,
+              duration: AppMotion.enabled(context)
+                  ? AppDurations.scrollGlass
+                  : Duration.zero,
+              child: const NavigationVeil(
+                  from: Alignment.topCenter, strength: AppNavigation.topVeil))),
       PositionedDirectional(
           end: AppSpacing.screenPadding,
           top: top,
-          child: const ProfileBubble()),
+          child: ProfileBubble(glass: glass)),
       PositionedDirectional(
         start: side,
         end: side,
         top: top,
         child: Align(
             alignment: Alignment.topCenter,
-            child: FrostedSurface(
+            child: ScrollGlass(
                 key: _capsuleKey,
+                visible: glass,
                 borderRadius: AppTopNavigation.capsuleBorder,
                 // Même retrait partout : la pastille de l'onglet actif suit
                 // la courbe de la capsule.
@@ -127,6 +178,7 @@ class CatalogNavigationBar extends ConsumerWidget {
                           child: SingleChildScrollView(
                               scrollDirection: Axis.horizontal,
                               child: GlassTabs(
+                                  lit: true,
                                   activeIndex: route == DashboardRoute.name
                                       ? scope == allCatalog
                                           ? 0
@@ -178,7 +230,10 @@ class CatalogNavigationBar extends ConsumerWidget {
                                   ]))),
                       const SizedBox(width: AppSpacing.xs),
                       _CatalogSearchButton(
-                          pageContext: context, anchorKey: _capsuleKey),
+                          pageContext: context,
+                          anchorKey: _capsuleKey,
+                          onActiveChanged: (active) =>
+                              setState(() => _searching = active)),
                     ])))),
       ),
     ]);
@@ -217,8 +272,11 @@ void showCatalogSearch(BuildContext context) {
 /// le champ de saisie, et les résultats pendent dessous dans un voile ancré.
 class _CatalogSearchButton extends StatefulWidget {
   const _CatalogSearchButton(
-      {required this.pageContext, required this.anchorKey});
+      {required this.pageContext,
+      required this.anchorKey,
+      required this.onActiveChanged});
   final BuildContext pageContext;
+  final ValueChanged<bool> onActiveChanged;
 
   /// La capsule entière : les résultats pendent sous son bord, alignés à
   /// droite, plutôt que sous le seul champ.
@@ -265,6 +323,7 @@ class _CatalogSearchButtonState extends State<_CatalogSearchButton> {
       return;
     }
     setState(() => _active = true);
+    widget.onActiveChanged(true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _active) _fieldFocus.requestFocus();
     });
@@ -282,6 +341,7 @@ class _CatalogSearchButtonState extends State<_CatalogSearchButton> {
       _typing = false;
       _query = '';
     });
+    widget.onActiveChanged(false);
     if (restoreFocus) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _buttonFocus.canRequestFocus) {

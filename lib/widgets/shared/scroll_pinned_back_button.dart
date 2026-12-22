@@ -2,7 +2,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 
 import 'package:kinos/theme/app_theme.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/scroll_glass.dart';
 
 /// Place du bouton retour dans l'en-tête d'une page (icône, marges et anneau
 /// de focus compris).
@@ -26,8 +26,7 @@ class ScrollPinnedBackButton extends StatefulWidget {
 
   /// Fond dépoli dès le repos, quand le bouton est posé sur une image
   /// (fiche d'un film) plutôt que sur le fond uni de la page : le même
-  /// verre que lorsqu'il est épinglé, pour qu'il ne change pas de
-  /// transparence en se déplaçant.
+  /// verre que lorsqu'il est épinglé.
   final bool frostedAtRest;
 
   /// Action de retour ; par défaut, `maybePop` du routeur.
@@ -39,12 +38,11 @@ class ScrollPinnedBackButton extends StatefulWidget {
 }
 
 class _ScrollPinnedBackButtonState extends State<ScrollPinnedBackButton> {
-  static const _threshold = 48.0;
   bool _scrolled = false;
 
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
-    final scrolled = n.metrics.pixels > _threshold;
+    final scrolled = n.metrics.pixels > AppNavigation.scrollThreshold;
     if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
     return false;
   }
@@ -83,9 +81,10 @@ class _ScrollPinnedBackButtonState extends State<ScrollPinnedBackButton> {
                 AppSpacing.sm +
                 (AppTopNavigation.capsuleHeight - backButtonSlot) / 2
             : widget.restTop,
-        child: _scrolled || widget.frostedAtRest
-            ? FrostedSurface(borderRadius: AppMaterial.pill, child: button)
-            : button,
+        child: ScrollGlass(
+            visible: _scrolled || widget.frostedAtRest,
+            borderRadius: AppMaterial.pill,
+            child: button),
       ),
     ]);
   }

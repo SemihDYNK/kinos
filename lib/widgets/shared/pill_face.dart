@@ -57,10 +57,11 @@ class PillFace extends StatelessWidget {
                     : idleFill
                         ? AppPill.idle
                         : AppPill.idle.withValues(alpha: 0);
-    // Un halo court, dehors seulement : sous un voile, il l'éclaircirait.
+    // Un halo court, dehors seulement : sous un voile, il l'éclaircirait. Pour
+    // Lire et le focus seuls : autour de chaque choix, il brouillait la page.
     final glow = focused
         ? AppPill.focusGlow
-        : primary && (tinted || lifted) || selected || hovered
+        : primary && (tinted || lifted)
             ? AppPill.glow
             : 0.0;
     final duration =

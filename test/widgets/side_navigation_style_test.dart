@@ -25,7 +25,7 @@ import 'package:kinos/providers/views_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'catalog_navigation_test.dart' show Views, CatalogRouter;
 import 'package:kinos/screens/shared/user_icon.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart' show ActiveMaterial;
+import 'package:kinos/widgets/shared/scroll_glass.dart';
 import 'package:kinos/widgets/navigation_scaffold/components/side_navigation_bar.dart';
 import 'seerr_discovery_section_test.dart'
     show shell, TestUser, PendingDetailsRouter;
@@ -97,12 +97,12 @@ void main() {
       await tester.pump();
     }
 
-    final collapsedBounds = tester.getRect(find.byType(BackdropFilter));
+    final collapsedBounds = tester.getRect(find.byKey(railGlassKey));
     final settings = container.read(clientSettingsProvider.notifier);
     settings.toggleSideBar();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 80));
-    final openingBounds = tester.getRect(find.byType(BackdropFilter));
+    final openingBounds = tester.getRect(find.byKey(railGlassKey));
     expect(openingBounds.width, greaterThan(collapsedBounds.width));
     expect(openingBounds.width, lessThan(240));
     expect(
@@ -114,7 +114,7 @@ void main() {
     expect(tester.widget<Opacity>(labelOpacity).opacity, lessThan(1));
     settings.toggleSideBar();
     await tester.pump();
-    expect(tester.getRect(find.byType(BackdropFilter)).width,
+    expect(tester.getRect(find.byKey(railGlassKey)).width,
         closeTo(openingBounds.width, .01));
     await tester.pump(const Duration(milliseconds: 40));
     await tester.pumpAndSettle();
@@ -172,7 +172,7 @@ void main() {
       container.read(clientSettingsProvider.notifier).toggleSideBar();
       await tester.pump();
       await tester.pump();
-      expect(tester.getSize(find.byType(BackdropFilter)).width,
+      expect(tester.getSize(find.byKey(railGlassKey)).width,
           AppNavigation.expandedWidth);
       final labelOpacity = find.ancestor(
           of: find.text('Accueil'), matching: find.byType(Opacity));
@@ -217,12 +217,12 @@ void main() {
     expect((router.current.args as LibrarySearchRouteArgs).parentId,
         ['animation']);
     // La pastille active est une gélule couchée, jamais un ovale debout.
-    for (final pill in find.byType(ActiveMaterial).evaluate()) {
+    for (final pill in find.byType(LitPill).evaluate()) {
       final size = (pill.renderObject! as RenderBox).size;
       expect(size.width, greaterThanOrEqualTo(size.height));
     }
     // Et chaque icône est au centre de sa pastille.
-    for (final pill in find.byType(ActiveMaterial).evaluate()) {
+    for (final pill in find.byType(LitPill).evaluate()) {
       final box = pill.renderObject! as RenderBox;
       final center = box.localToGlobal(box.size.center(Offset.zero));
       Element? stack;
@@ -325,7 +325,7 @@ void main() {
         settings.evaluate().any((element) =>
             (element.widget as Focus).focusNode?.hasFocus ?? false),
         isTrue);
-    final capsule = tester.getRect(find.byType(BackdropFilter));
+    final capsule = tester.getRect(find.byKey(railGlassKey));
     expect(capsule.contains(tester.getRect(find.byIcon(AppIcons.settings)).bottomRight),
         isTrue);
     expect(tester.takeException(), isNull);
@@ -333,7 +333,7 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('floating capsule diffuses the image behind its glass',
+  testWidgets('collapsed rail has no background, expanded rail is glass',
       (tester) async {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
@@ -341,6 +341,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final router = PendingDetailsRouter();
     addTearDown(router.dispose);
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
     final key = GlobalKey();
     const content = SliverToBoxAdapter(
         child: SizedBox(
@@ -352,34 +354,41 @@ void main() {
         key: key,
         child: ProviderScope(
             overrides: [
+              sharedUtilityProvider.overrideWith((ref) =>
+                  SharedUtility(ref: ref, sharedPreferences: preferences)),
               userProvider.overrideWith(TestUser.new),
               sideBarForceCollapsedProvider.overrideWith((ref) => false)
             ],
             child: StackRouterScope(
                 controller: router, stateHash: 0, child: shell(content)))));
     await tester.pumpAndSettle();
-    final boundary =
-        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final bytes = await tester.runAsync(() async {
-      final image = await boundary.toImage();
-      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-      image.dispose();
-      return data!;
-    });
-    final sampleY =
-        tester.getRect(find.byType(BackdropFilter)).top.round() + 22;
-    final samples = [
-      for (var x = 30; x < 46; x++) bytes!.getUint8((sampleY * 1400 + x) * 4)
-    ];
-    final mean = samples.reduce((a, b) => a + b) / samples.length;
-    expect(mean, greaterThan(40),
-        reason: 'The backdrop must remain perceptible through the graphite');
-    expect(
-        samples.reduce((a, b) => a > b ? a : b) -
-            samples.reduce((a, b) => a < b ? a : b),
-        lessThan(8),
-        reason: 'Sharp backdrop stripes must be diffused by the frosted glass');
+    Future<int> spread() async {
+      final boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final bytes = await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        image.dispose();
+        return data!;
+      });
+      final y = tester.getRect(find.byKey(railGlassKey)).top.round() + 14;
+      final samples = [
+        for (var x = 30; x < 46; x++) bytes!.getUint8((y * 1400 + x) * 4)
+      ];
+      return samples.reduce((a, b) => a > b ? a : b) -
+          samples.reduce((a, b) => a < b ? a : b);
+    }
+
+    expect(await spread(), greaterThan(80),
+        reason: 'repliée : les rayures restent nettes, aucun verre');
+    ProviderScope.containerOf(tester.element(find.byType(SideNavigationRail)))
+        .read(clientSettingsProvider.notifier)
+        .toggleSideBar();
+    await tester.pumpAndSettle();
+    expect(await spread(), lessThan(8),
+        reason: 'dépliée : le verre diffuse les rayures');
     expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
@@ -408,7 +417,7 @@ void main() {
     // Le profil a sa bulle, en haut à droite.
     expect(find.byType(UserIcon), findsNothing);
     final settings = tester.getRect(find.byIcon(AppIcons.settings));
-    final capsule = tester.getRect(find.byType(BackdropFilter));
+    final capsule = tester.getRect(find.byKey(railGlassKey));
     expect(capsule.center.dy,
         closeTo(tester.getRect(find.byType(SideNavigationRail)).center.dy, .5),
         reason: 'The compact capsule must be vertically centered');

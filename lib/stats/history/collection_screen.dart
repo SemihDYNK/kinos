@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kinos/screens/shared/chips/filter_button.dart';
 import 'package:kinos/profiles/servers/server_item_resolver.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -857,34 +858,16 @@ class _MenuChip<T extends Object> extends StatelessWidget {
     return Semantics(
       button: true,
       label: '$title : $label',
-      child: FocusRing(
-        borderRadius: AppRadii.controlBorder,
-        onActivate: () => _open(context),
-        child: InkWell(
-          borderRadius: AppRadii.controlBorder,
-          onTap: () => _open(context),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border.all(color: AppColors.borderStrong),
-              borderRadius: AppRadii.controlBorder,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text('$title · ',
-                    style: AppTypography.meta
-                        .copyWith(color: AppColors.textSecondary)),
-                Text(label,
-                    style: AppTypography.meta
-                        .copyWith(color: AppColors.textPrimary)),
-                const SizedBox(width: AppSpacing.xxs),
-                const Icon(Icons.expand_more_rounded,
-                    size: AppSpacing.md, color: AppColors.textSecondary),
-              ]),
-            ),
-          ),
-        ),
+      child: FilterButton(
+        dense: true,
+        isSelected: false,
+        onPressed: () => _open(context),
+        label: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text('$title · '),
+          Text(label),
+          const SizedBox(width: AppSpacing.xxs),
+          const Icon(Icons.expand_more_rounded, size: AppSpacing.md),
+        ]),
       ),
     );
   }

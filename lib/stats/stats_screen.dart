@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import 'package:kinos/screens/shared/chips/filter_button.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/letterboxd/letterboxd_import_dialog.dart';
 import 'package:kinos/models/item_base_model.dart';
@@ -1438,29 +1439,12 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         selected: selected,
         button: true,
-        child: FocusRing(
-          borderRadius: AppRadii.controlBorder,
-          onActivate: onTap,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: selected ? AppColors.textPrimary : Colors.transparent,
-              border: Border.all(
-                  color: selected
-                      ? AppColors.textPrimary
-                      : AppColors.borderStrong),
-              borderRadius: AppRadii.controlBorder,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
-              child: Text(label,
-                  style: AppTypography.meta.copyWith(
-                      color: selected
-                          ? AppColors.background
-                          : AppColors.textPrimary)),
-            ),
-          ),
-        ),
+        child: FilterButton(
+            choice: true,
+            dense: true,
+            isSelected: selected,
+            label: Text(label),
+            onPressed: onTap),
       );
 }
 

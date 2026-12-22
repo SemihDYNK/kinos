@@ -12,6 +12,9 @@ import 'package:kinos/widgets/shared/pill_face.dart';
 class FilterButton extends StatefulWidget {
   final bool isSelected;
   final bool choice;
+
+  /// Plus petite : les filtres des pages denses (Statistiques, Collection).
+  final bool dense;
   final Widget label;
   final IconData? icon;
   final VoidCallback? onPressed;
@@ -20,6 +23,7 @@ class FilterButton extends StatefulWidget {
   const FilterButton({
     required this.isSelected,
     this.choice = false,
+    this.dense = false,
     required this.label,
     this.icon,
     required this.onPressed,
@@ -56,8 +60,11 @@ class _FilterButtonState extends State<FilterButton> {
               selected: widget.isSelected,
               idleFill: !widget.choice,
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+                padding: widget.dense
+                    ? const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm, vertical: AppSpacing.xxs)
+                    : const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md, vertical: AppSpacing.xs),
                 child: Builder(builder: _content),
               ),
             ),
@@ -79,7 +86,10 @@ class _FilterButtonState extends State<FilterButton> {
           const SizedBox(width: AppSpacing.xxs),
         ],
         DefaultTextStyle(
-          style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: color),
+          style: (widget.dense
+                  ? AppTypography.meta
+                  : Theme.of(context).textTheme.bodyMedium!)
+              .copyWith(color: color),
           child: IconTheme.merge(
             // Une icône dans `label` (ex. la flèche de CategoryChip) suit la
             // même couleur d'état sans que chaque appelant n'ait à la teinter.
