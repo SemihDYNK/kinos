@@ -306,7 +306,9 @@ final libraryIndexProvider =
     }
     if (!active) return;
 
-    final raw = encodeLibraryIndex(fresh);
+    final raw = await encodeLibraryIndex(fresh);
+    // Serveur changé ou index effacé pendant l'encodage : ne rien réécrire.
+    if (!active) return;
     if (raw == savedRaw) {
       memory.syncedAt = started;
       await cache?.touch(libraryIndexKey);

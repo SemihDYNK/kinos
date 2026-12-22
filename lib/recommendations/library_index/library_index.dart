@@ -40,7 +40,26 @@ LibraryJson compactLibraryItem(LibraryJson item) => {
               : value
     };
 
-String encodeLibraryIndex(List<LibraryJson> items) => jsonEncode(items);
+/// Titres encodés d'une traite : un à trois millièmes de seconde.
+const libraryEncodeSlice = 25;
+
+/// Le même texte que `jsonEncode(items)`, par tranches : encoder toute une
+/// bibliothèque d'un coup figeait plusieurs images. Pas d'isolate ici : la
+/// copie de la liste vers lui bloquerait presque aussi longtemps.
+Future<String> encodeLibraryIndex(List<LibraryJson> items) async {
+  final out = StringBuffer('[');
+  for (var i = 0; i < items.length; i++) {
+    if (i > 0) {
+      if (i % libraryEncodeSlice == 0) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      out.write(',');
+    }
+    out.write(jsonEncode(items[i]));
+  }
+  out.write(']');
+  return out.toString();
+}
 
 /// Lève une [FormatException] si [raw] n'est pas un index utilisable.
 List<LibraryJson> decodeLibraryIndex(String raw) {

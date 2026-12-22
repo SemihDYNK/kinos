@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:chopper/chopper.dart';
 import 'package:drift/native.dart';
 // ignore: depend_on_referenced_packages
@@ -77,6 +80,23 @@ class Api extends JellyApi {
 }
 
 void main() {
+  test('encodé par tranches : le même texte que jsonEncode', () async {
+    for (final count in [
+      0,
+      1,
+      libraryEncodeSlice,
+      libraryEncodeSlice * 2 + 1
+    ]) {
+      final items = [
+        for (var i = 0; i < count; i++)
+          compactLibraryItem(film('é"$i\n', genres: ['Comédie', '科幻']).toJson())
+      ];
+      final raw = await encodeLibraryIndex(items);
+      expect(raw, jsonEncode(items), reason: '$count titres');
+      expect(decodeLibraryIndex(raw), hasLength(count));
+    }
+  });
+
   group('syncLibraryIndex', () {
     Future<List<LibraryJson>> sync(
         List<LibraryJson> previous, Map<String, List<LibraryJson>> server) {
@@ -392,6 +412,27 @@ void main() {
       await clearLibraryIndex(container.read);
       await settle(1);
       expect(library.calls, ['complet']);
+    });
+
+    test('index effacé pendant l\'encodage : pas réécrit', () async {
+      await settle(1);
+      library.films = [
+        for (var i = 0; i < libraryEncodeSlice * 6; i++) film('$i')
+      ];
+      // L'aperçu de ce chargement paraît juste avant l'encodage.
+      final encoding = Completer<void>();
+      container.listen(unwatchedLibraryFirstPageProvider, (_, next) {
+        if (next?.length == library.films.length && !encoding.isCompleted) {
+          encoding.complete();
+        }
+      });
+      await clearLibraryIndex(container.read);
+      await encoding.future.timeout(const Duration(seconds: 5));
+      library.fail = true;
+      await clearLibraryIndex(container.read);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      final db = container.read(appDatabaseProvider);
+      expect(await db.select(db.discoveryCacheEntries).get(), isEmpty);
     });
 
     test('serveur injoignable : l\'index du disque reste', () async {
