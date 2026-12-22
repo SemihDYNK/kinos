@@ -572,7 +572,21 @@ class _EntityBanner extends StatelessWidget {
                         ]))
                       : const SizedBox.shrink(),
         ),
-        if (!logo) fade(Alignment.bottomCenter, Alignment.topCenter),
+        if (logo)
+          // La teinte monte du coin où se lit le nom, sans bord ni
+          // croisement avec le fondu du bas : lisible sur une image claire.
+          DecoratedBox(
+              decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                      center: Alignment.bottomLeft,
+                      radius: AppUpcomingLayout.studioVeilRadius,
+                      stops: AppUpcomingLayout.studioVeilStops,
+                      colors: [
+                for (final alpha in AppUpcomingLayout.studioVeil)
+                  ground.withValues(alpha: alpha)
+              ])))
+        else
+          fade(Alignment.bottomCenter, Alignment.topCenter),
         if (kind == UpcomingFollowKind.person)
           Align(
             alignment: Alignment.centerLeft,
@@ -706,36 +720,20 @@ class _FollowButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-        toggled: followed,
-        child: FocusRing(
-          autofocus: true,
-          borderRadius: AppRadii.controlBorder,
-          onActivate: onTap,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-                color: followed ? Colors.transparent : AppColors.textPrimary,
-                border: Border.all(color: AppColors.textPrimary),
-                borderRadius: AppRadii.controlBorder),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md, vertical: AppSpacing.xs),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(followed ? Icons.check_rounded : Icons.add_rounded,
-                    color: followed
-                        ? AppColors.textPrimary
-                        : AppColors.background),
-                const SizedBox(width: AppSpacing.xxs),
-                Text(label,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: followed
-                            ? AppColors.textPrimary
-                            : AppColors.background)),
-              ]),
-            ),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final icon = Icon(followed ? Icons.check_rounded : Icons.add_rounded);
+    return Semantics(
+      toggled: followed,
+      child: followed
+          ? OutlinedButton.icon(
+              autofocus: true, onPressed: onTap, icon: icon, label: Text(label))
+          : FilledButton.icon(
+              autofocus: true,
+              onPressed: onTap,
+              icon: icon,
+              label: Text(label)),
+    );
+  }
 }
 
 class _Chip extends StatelessWidget {

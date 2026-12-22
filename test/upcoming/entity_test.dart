@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
 import 'package:kinos/recommendations/seerr/discovery_client.dart';
+import 'package:kinos/upcoming/entity/entity_search.dart';
 import 'package:kinos/upcoming/entity/studio_links.dart';
 import 'package:kinos/upcoming/upcoming_models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -127,5 +128,14 @@ void main() {
         (kind: UpcomingFollowKind.company, id: 41077));
     expect(studioIn(details, 'Inconnu'), isNull);
     expect(studioIn(const {}, 'A24'), isNull);
+  });
+
+  test('a studio with a logo comes before its namesakes', () {
+    final ranked = rankCompanies([
+      {'id': 293354, 'name': 'A24', 'logo_path': null},
+      {'id': 41077, 'name': 'A24', 'logo_path': '/a24.png'},
+      {'name': 'sans identifiant', 'logo_path': '/x.png'},
+    ]);
+    expect(ranked.map((c) => c['id']), [41077, 293354]);
   });
 }

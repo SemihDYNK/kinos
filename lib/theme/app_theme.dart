@@ -1713,6 +1713,11 @@ abstract final class AppUpcomingLayout {
   static const studioLogoHeight = 84.0;
   static const studioLogoWidth = 380.0;
 
+  /// Teinte sous le nom d'un studio, du coin bas gauche vers l'image.
+  static const studioVeilRadius = 1.5;
+  static const studioVeilStops = [0.0, .3, .55, .8, 1.0];
+  static const studioVeil = [.95, .85, .5, .14, .0];
+
   /// Pastilles « Vos suivis ».
   static const followAvatar = 56.0;
   static const followWidth = 88.0;

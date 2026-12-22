@@ -30,6 +30,15 @@ class EntityResult {
 const _people = 4;
 const _companies = 2;
 
+/// Un studio connu a un logo ; ses homonymes, presque jamais (« A24 »). TMDB
+/// ne les classe pas : ceux qui en ont un passent devant.
+List<Map<String, dynamic>> rankCompanies(List<Map<String, dynamic>> found) {
+  bool logo(Map<String, dynamic> c) =>
+      tmdbPath(c['logo_path'] ?? c['logoPath']) != null;
+  final known = found.where((c) => c['id'] is int);
+  return [...known.where(logo), ...known.where((c) => !logo(c))];
+}
+
 /// Personnes et studios de TMDB (par Seerr) pour la recherche de la
 /// capsule. Vide sans Seerr ; une erreur ne prive jamais des autres
 /// résultats.
@@ -80,9 +89,8 @@ final entitySearchProvider = FutureProvider.autoDispose
                   if ((k['title'] ?? k['name']) case final String t) t
               ].join(', '),
             ].where((s) => s.isNotEmpty).join(' · ')),
-      for (final c in list(companies['results'])
-          .where((r) => r['id'] is int)
-          .take(_companies))
+      for (final c
+          in rankCompanies(list(companies['results'])).take(_companies))
         EntityResult(
             kind: UpcomingFollowKind.company,
             id: c['id'] as int,
