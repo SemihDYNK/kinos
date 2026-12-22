@@ -25,14 +25,15 @@ import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/recommendations/adapters/arr_candidate_adapter.dart';
 import 'package:kinos/recommendations/adapters/jellyfin_candidate_adapter.dart';
 import 'package:kinos/recommendations/adapters/jellyfin_trait_extraction.dart';
-import 'package:kinos/recommendations/adapters/jellyfin_watch_event_adapter.dart';
 import 'package:kinos/recommendations/adapters/recommendation_cache_adapter.dart';
+import 'package:kinos/recommendations/adapters/taste_calculation.dart';
 import 'package:kinos/recommendations/engine/arr_added_date_ranking.dart';
 import 'package:kinos/recommendations/engine/arr_jellyfin_dedup.dart';
 import 'package:kinos/recommendations/engine/paginated_fetch.dart';
 import 'package:kinos/recommendations/library_index/library_index_provider.dart';
 import 'package:kinos/recommendations/engine/recommendation_scorer.dart';
-import 'package:kinos/recommendations/engine/taste_profile_builder.dart';
+import 'package:kinos/recommendations/models/candidate_item.dart';
+import 'package:kinos/recommendations/models/library_trait_stats.dart';
 import 'package:kinos/recommendations/models/scored_candidate.dart';
 import 'package:kinos/stats/seen_elsewhere.dart';
 
@@ -215,6 +216,44 @@ Future<List<ItemBaseModel>> _unwatchedLibrary(Ref ref) async {
   return result.items;
 }
 
+/// Laisse l'affichage passer entre deux étapes d'un calcul sur [library]. Un
+/// isolate ne ferait pas mieux : y copier la bibliothèque bloquerait autant
+/// que chaque étape.
+Future<void> letFramePass(List<Object?> library) async {
+  if (library.length > 100) await Future<void>.delayed(Duration.zero);
+}
+
+/// La bibliothèque prête pour les recommandations : candidats et fréquence
+/// des traits, calculés une fois pour « Pour vous », les rangées par thème et
+/// l'inventaire.
+///
+/// Rien d'autre ici : ni journal, ni notes, ni Arr. Leurs changements
+/// relanceraient toutes les rangées.
+final libraryTraitsProvider = FutureProvider.autoDispose<
+    ({
+      List<ItemBaseModel> played,
+      List<ItemBaseModel> unwatched,
+      List<CandidateItem> candidates,
+      LibraryTraitStats stats,
+    })>((ref) async {
+  final playedFuture = ref.watch(playedItemsProvider.future);
+  final unwatchedFuture = ref.watch(unwatchedLibraryProvider.future);
+  final played = await playedFuture;
+  final unwatched = await unwatchedFuture;
+  await letFramePass(unwatched);
+  final candidates = buildJellyfinCandidates(unwatched);
+  await letFramePass(unwatched);
+  // `played` ∪ `unwatched` couvre toute la bibliothèque (cf.
+  // `buildLibraryTraitStats`) — jamais de requête séparée pour ça.
+  final stats = buildLibraryTraitStats([...played, ...unwatched]);
+  return (
+    played: played,
+    unwatched: unwatched,
+    candidates: candidates,
+    stats: stats
+  );
+});
+
 /// Bibliothèque Radarr/Sonarr, toutes instances configurées — source des
 /// candidats "intention pure" (cf. spec).
 ///
@@ -330,51 +369,39 @@ final recommendationResultProvider =
   final seed = ref.watch(homeRowRandomSeedProvider);
   final now = DateTime.now();
 
-  final playedFuture = ref.watch(playedItemsProvider.future);
+  final libraryFuture = ref.watch(libraryTraitsProvider.future);
   final resumableFuture = ref.watch(resumableItemsProvider.future);
-  final unwatchedFuture = ref.watch(unwatchedLibraryProvider.future);
   final arrFuture = ref.watch(_arrLibraryEntriesProvider.future);
+  final ratingsFuture = readKinosRatings(ref);
 
-  final played = await playedFuture;
+  final (
+    :played,
+    :unwatched,
+    candidates: jellyfinCandidates,
+    stats: libraryStats
+  ) = await libraryFuture;
   final resumable = await resumableFuture;
-  final unwatched = await unwatchedFuture;
   final arrEntries = await arrFuture;
   // Vus sur un autre serveur du profil : ils comptent dans les goûts, mais ne
   // sont plus à recommander.
   final seenElsewhere = await readSeenElsewhere(ref, unwatched);
-
-  // Les notes Kinos (données sur les fiches, ou reprises de Letterboxd)
-  // fixent le poids d'un visionnage dans le profil de goût.
+  final ratings = await ratingsFuture;
   final serverKey = ref.read(activeServerKeyProvider);
-  final identities = {
-    for (final item in [...played, ...resumable, ...unwatched])
-      item.id: ratingIdentity(
-          movie: item.type == KinosItemType.movie,
-          tmdbId: item.overview.tmdbId,
-          jellyfinId: item.id,
-          serverKey: serverKey)
-  };
-  final events = applyKinosRatings(
-      mergeLetterboxdEvents([
-        ...buildJellyfinWatchEvents(played, now: now),
-        ...buildJellyfinWatchEvents(resumable, now: now),
-        ...buildJellyfinWatchEvents(seenElsewhere.asPlayed(unwatched), now: now),
-      ], imported.records,
-          letterboxdLibraryWorks([...played, ...resumable, ...unwatched],
-              serverKey: serverKey)),
-      ref.read(kinosRatingsProvider),
-      (id) => identities[id]);
-  final jellyfinCandidates = buildJellyfinCandidates(unwatched);
-  final arrCandidatesRaw = buildArrCandidates(arrEntries);
-  // `played` ∪ `unwatched` couvre toute la bibliothèque (cf.
-  // `buildLibraryTraitStats`) — jamais de requête séparée pour ça.
-  final libraryStats = buildLibraryTraitStats([...played, ...unwatched]);
 
-  // Réglages par défaut de TasteProfileBuilder (saturation sqrt, genres
-  // sous-pondérés) — cf. `defaultTraitKindWeights`/
-  // `AccumulationSaturation` pour comparer d'autres réglages.
-  const builder = TasteProfileBuilder();
-  final profile = builder.build(events, libraryStats: libraryStats);
+  await letFramePass(unwatched);
+  final (events: _, :profile) = calculateTaste(
+    played: played,
+    resumable: resumable,
+    unwatched: unwatched,
+    seenElsewhere: seenElsewhere,
+    letterboxd: imported.records,
+    ratings: ratings,
+    libraryStats: libraryStats,
+    serverKey: serverKey,
+    now: now,
+  );
+  final arrCandidatesRaw = buildArrCandidates(arrEntries);
+  await letFramePass(unwatched);
 
   // "Vu, en cours, ou déjà présent dans la file d'attente de lecture" —
   // vu et bibliothèque non vue sont déjà séparés côté requête
@@ -406,6 +433,8 @@ final recommendationResultProvider =
   final arrCandidates =
       excludeArrCandidatesKnownToJellyfin(arrCandidatesRaw, knownJellyfinWorks);
 
+  await letFramePass(unwatched);
+
   // `libraryStats` passé au scorer, pas seulement au profil : filtre
   // aussi les mots-clés/studios trop peu crédibles du choix de la
   // justification.
@@ -417,6 +446,7 @@ final recommendationResultProvider =
     excludedIds: excludedIds,
     seed: seed,
   );
+  await letFramePass(unwatched);
   // Tri par date d'ajout puis, au-delà de `stableOrderAge`, ordre
   // aléatoire stabilisé par la même graine de session que les autres
   // rangées "aléatoires" — cf. `arr_added_date_ranking.dart`.
@@ -432,7 +462,7 @@ final recommendationResultProvider =
   // existe déjà dans Jellyfin doit ouvrir sa fiche Jellyfin, pas sa
   // fiche Arr — depuis l'accueil on veut lire, pas gérer. Même règle de
   // correspondance que le dédoublonnage ci-dessus
-  // (`findKnownJellyfinMatch`, cf. `arr_jellyfin_dedup.dart`), mais sur
+  // (`KnownJellyfinIndex`, cf. `arr_jellyfin_dedup.dart`), mais sur
   // un catalogue plus large (`unwatched` brut, pas `jellyfinCandidates`
   // filtré aux candidats *avec traits*) : un filet de sécurité contre
   // les cas que le dédoublonnage de la rangée laisse passer.
@@ -446,30 +476,31 @@ final recommendationResultProvider =
   final arrEntriesById = {
     for (final entry in arrEntries) arrCandidateId(entry): entry
   };
-  final allKnownJellyfinItems = [...unwatched, ...played, ...resumable];
+  await letFramePass(unwatched);
+  final known = KnownJellyfinIndex<ItemBaseModel>(
+    [...unwatched, ...played, ...resumable],
+    titleOf: (item) => item.name,
+    // `yearAired`, pas `productionYear` — même raison que
+    // `knownJellyfinWorks` ci-dessus.
+    yearOf: (item) => item.overview.yearAired,
+    originalTitleOf: (item) =>
+        item.originalTitle?.isNotEmpty == true ? item.originalTitle : null,
+    externalIdsOf: (item) => (
+      tmdbId: item.overview.tmdbId,
+      imdbId: item.overview.imdbId,
+      tvdbId: item.overview.tvdbId,
+    ),
+  );
   final arrJellyfinMatchesById = <String, ItemBaseModel>{
     for (final scored in scoredArr)
       if (arrEntriesById[scored.item.id] case final entry?)
-        if (findKnownJellyfinMatch(
+        if (known.find(
           entry.title,
           entry.year,
-          allKnownJellyfinItems,
-          titleOf: (item) => item.name,
-          // `yearAired`, pas `productionYear` — même raison que
-          // `knownJellyfinWorks` ci-dessus.
-          yearOf: (item) => item.overview.yearAired,
-          originalTitleOf: (item) => item.originalTitle?.isNotEmpty == true
-              ? item.originalTitle
-              : null,
           externalIds: (
             tmdbId: entry.tmdbId,
             imdbId: entry.imdbId,
             tvdbId: entry.tvdbId,
-          ),
-          externalIdsOf: (item) => (
-            tmdbId: item.overview.tmdbId,
-            imdbId: item.overview.imdbId,
-            tvdbId: item.overview.tvdbId,
           ),
         )
             case final match?)

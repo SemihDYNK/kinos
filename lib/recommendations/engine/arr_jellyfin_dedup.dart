@@ -193,11 +193,6 @@ bool _isKnownWork(String title, int? year, Map<String, List<int?>> index) {
       (known) => known == null || year == null || (year - known).abs() <= 1);
 }
 
-bool _sameExternalId(ExternalIds a, ExternalIds b) =>
-    (a.tmdbId != null && a.tmdbId == b.tmdbId) ||
-    (a.imdbId != null && a.imdbId == b.imdbId) ||
-    (a.tvdbId != null && a.tvdbId == b.tvdbId);
-
 /// Retrouve l'objet Jellyfin correspondant à un candidat Arr donné —
 /// pour la destination du clic d'une entrée "Vous l'aviez mis de côté"
 /// (lot B, `recommendation_row_section.dart`) : une entrée qui existe
@@ -237,28 +232,79 @@ T? findKnownJellyfinMatch<T>(
   String? Function(T item)? originalTitleOf,
   ExternalIds externalIds = _noExternalIds,
   ExternalIds Function(T item)? externalIdsOf,
-}) {
-  if (externalIdsOf != null &&
-      (externalIds.tmdbId != null ||
-          externalIds.imdbId != null ||
-          externalIds.tvdbId != null)) {
-    for (final item in catalog) {
-      if (_sameExternalId(externalIds, externalIdsOf(item))) return item;
+}) =>
+    KnownJellyfinIndex<T>(
+      catalog,
+      titleOf: titleOf,
+      yearOf: yearOf,
+      originalTitleOf: originalTitleOf,
+      externalIdsOf: externalIdsOf,
+    ).find(title, year, externalIds: externalIds);
+
+/// La recherche de [findKnownJellyfinMatch], pour plusieurs titres : le
+/// catalogue n'est lu et normalisé qu'une fois. Refaite pour chaque titre,
+/// elle figeait l'affichage (près de 10 ms par titre sans correspondance).
+class KnownJellyfinIndex<T> {
+  KnownJellyfinIndex(
+    Iterable<T> catalog, {
+    required this.titleOf,
+    required this.yearOf,
+    this.originalTitleOf,
+    ExternalIds Function(T item)? externalIdsOf,
+  }) : _items = catalog.toList(growable: false) {
+    for (var i = 0; i < _items.length; i++) {
+      final item = _items[i];
+      if (externalIdsOf?.call(item) case final ids?) {
+        if (ids.tmdbId case final id?) _byTmdb.putIfAbsent(id, () => i);
+        if (ids.imdbId case final id?) _byImdb.putIfAbsent(id, () => i);
+        if (ids.tvdbId case final id?) _byTvdb.putIfAbsent(id, () => i);
+      }
     }
   }
 
-  final normalized = normalizeTitleForMatching(title);
-  for (final item in catalog) {
-    final displayMatches = normalizeTitleForMatching(titleOf(item)) == normalized;
-    final original = originalTitleOf?.call(item);
-    final originalMatches =
-        original != null && normalizeTitleForMatching(original) == normalized;
-    if (!displayMatches && !originalMatches) continue;
+  final String Function(T item) titleOf;
+  final int? Function(T item) yearOf;
+  final String? Function(T item)? originalTitleOf;
+  final List<T> _items;
+  // Rangs dans le catalogue : à égalité, le premier l'emporte.
+  final _byTmdb = <String, int>{};
+  final _byImdb = <String, int>{};
+  final _byTvdb = <String, int>{};
+  // Seulement si un titre n'a pas été trouvé par identifiant.
+  late final _byTitle = _indexTitles();
 
-    final itemYear = yearOf(item);
-    if (itemYear == null || year == null || (year - itemYear).abs() <= 1) {
-      return item;
+  Map<String, List<int>> _indexTitles() {
+    final index = <String, List<int>>{};
+    for (var i = 0; i < _items.length; i++) {
+      final original = originalTitleOf?.call(_items[i]);
+      for (final title in {
+        normalizeTitleForMatching(titleOf(_items[i])),
+        if (original != null) normalizeTitleForMatching(original),
+      }) {
+        index.putIfAbsent(title, () => []).add(i);
+      }
     }
+    return index;
   }
-  return null;
+
+  T? find(String title, int? year, {ExternalIds externalIds = _noExternalIds}) {
+    int? first;
+    for (final rank in [
+      _byTmdb[externalIds.tmdbId],
+      _byImdb[externalIds.imdbId],
+      _byTvdb[externalIds.tvdbId],
+    ]) {
+      if (rank != null && (first == null || rank < first)) first = rank;
+    }
+    if (first != null) return _items[first];
+
+    for (final rank
+        in _byTitle[normalizeTitleForMatching(title)] ?? const <int>[]) {
+      final itemYear = yearOf(_items[rank]);
+      if (itemYear == null || year == null || (year - itemYear).abs() <= 1) {
+        return _items[rank];
+      }
+    }
+    return null;
+  }
 }

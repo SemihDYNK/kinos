@@ -4,6 +4,7 @@ import 'package:kinos/letterboxd/letterboxd_matching.dart';
 import 'package:kinos/letterboxd/letterboxd_providers.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/user_provider.dart';
+import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/recommendations/seerr/discovery_providers.dart';
 import 'package:kinos/recommendations/seerr/discovery_registry.dart';
 import 'dart:math';
@@ -18,14 +19,14 @@ import 'package:kinos/providers/dashboard/home_row_random_seed_provider.dart';
 import 'package:kinos/providers/dashboard_provider.dart';
 import 'package:kinos/providers/views_provider.dart';
 import 'package:kinos/recommendations/adapters/catalog_inventory.dart';
-import 'package:kinos/recommendations/adapters/jellyfin_candidate_adapter.dart';
 import 'package:kinos/recommendations/adapters/jellyfin_trait_extraction.dart';
-import 'package:kinos/recommendations/adapters/jellyfin_watch_event_adapter.dart';
 import 'package:kinos/recommendations/adapters/justification_label.dart';
+import 'package:kinos/recommendations/adapters/taste_calculation.dart';
 import 'package:kinos/recommendations/engine/home_registry.dart';
 import 'package:kinos/recommendations/engine/recommendation_scorer.dart';
 import 'package:kinos/recommendations/engine/seed_clustering.dart';
 import 'package:kinos/recommendations/engine/taste_profile_builder.dart';
+import 'package:kinos/recommendations/models/library_trait_stats.dart';
 import 'package:kinos/recommendations/models/scored_candidate.dart';
 import 'package:kinos/recommendations/models/trait.dart';
 import 'package:kinos/recommendations/providers/recommendation_providers.dart';
@@ -174,17 +175,11 @@ Set<String> _knownFromHigherRows({
 /// Rangées par graine, pour la suite de l'accueil après "Ajouts récents"
 /// (cf. spec du lot graines/inventaire).
 ///
-/// Ne dépend que de [playedItemsProvider]/[resumableItemsProvider]/
-/// [unwatchedLibraryProvider] (bibliothèque Jellyfin, déjà chargée par
-/// `recommendationResultProvider` — Riverpod sert la valeur mise en
-/// cache, aucun nouvel aller-retour réseau) : le profil de goût et les
-/// candidats sont reconstruits localement à partir de ces trois
-/// providers, jamais depuis `recommendationResultProvider` lui-même —
-/// le calcul se mesure à quelques dizaines de ms (cf. le calibrage de
-/// performance), le refaire est négligeable face à attendre les 45 s du
-/// calcul complet (scoring, dédoublonnage Arr...) pour une rangée qui
-/// n'en a besoin que pour amorcer son registre d'exclusion (cf.
-/// [_knownFromHigherRows], non bloquant).
+/// Ne dépend que de la bibliothèque Jellyfin ([libraryTraitsProvider],
+/// [resumableItemsProvider]), jamais de `recommendationResultProvider`, qui
+/// attend aussi Radarr et Sonarr : cette rangée n'en a besoin que pour amorcer
+/// son registre d'exclusion (cf. [_knownFromHigherRows], non bloquant). Les
+/// goûts sont ceux de « Pour vous » (cf. [calculateTaste]), notes comprises.
 final homeSeedRowsResultProvider =
     FutureProvider.autoDispose<HomeSeedRowsResult>((ref) async {
   final imported = ref.watch(letterboxdSnapshotProvider
@@ -194,9 +189,9 @@ final homeSeedRowsResultProvider =
   final now = DateTime.now();
 
   // Register every dependency before awaiting; late watches let autoDispose restart them on each rebuild.
-  final playedFuture = ref.watch(playedItemsProvider.future);
+  final libraryFuture = ref.watch(libraryTraitsProvider.future);
   final resumableFuture = ref.watch(resumableItemsProvider.future);
-  final unwatchedFuture = ref.watch(unwatchedLibraryProvider.future);
+  final ratingsFuture = readKinosRatings(ref);
   final seenElsewhere = ref.watch(seenElsewhereProvider);
   final registrySeed =
       ref.watch(recommendationRegistrySeedProvider).valueOrNull;
@@ -204,9 +199,11 @@ final homeSeedRowsResultProvider =
   final recentlyAdded = _recentlyAdded(ref.watch(viewsProvider));
   var active = true;
   ref.onDispose(() => active = false);
-  final played = await playedFuture;
+  final (:played, :unwatched, :candidates, stats: libraryStats) =
+      await libraryFuture;
   final resumable = await resumableFuture;
-  final unwatched = await unwatchedFuture;
+  final ratings = await ratingsFuture;
+  await letFramePass(unwatched);
   if (!active) {
     return (
       seedRows: const <SeedRow>[],
@@ -215,23 +212,23 @@ final homeSeedRowsResultProvider =
   }
 
   final serverKey = ref.read(activeServerKeyProvider);
-  final events = mergeLetterboxdEvents([
-    ...buildJellyfinWatchEvents(played, now: now),
-    ...buildJellyfinWatchEvents(resumable, now: now),
-    ...buildJellyfinWatchEvents(seenElsewhere.asPlayed(unwatched), now: now),
-  ], imported.records,
-      letterboxdLibraryWorks([...played, ...resumable, ...unwatched],
-          serverKey: serverKey));
+  final (:events, :profile) = calculateTaste(
+    played: played,
+    resumable: resumable,
+    unwatched: unwatched,
+    seenElsewhere: seenElsewhere,
+    letterboxd: imported.records,
+    ratings: ratings,
+    libraryStats: libraryStats,
+    serverKey: serverKey,
+    now: now,
+  );
   final watchedIds = letterboxdWatchedLibraryIds(
       imported.records, letterboxdLibraryWorks(unwatched, serverKey: serverKey),
       serverKey: serverKey);
-  final jellyfinCandidates = buildJellyfinCandidates(unwatched)
+  final jellyfinCandidates = candidates
       .where((c) => !watchedIds.contains(c.id) && !seenElsewhere.knows(c.id))
       .toList();
-  final libraryStats = buildLibraryTraitStats([...played, ...unwatched]);
-
-  const builder = TasteProfileBuilder();
-  final profile = builder.build(events, libraryStats: libraryStats);
   final scorer = RecommendationScorer(libraryStats: libraryStats);
 
   final registry = _knownFromHigherRows(
@@ -313,6 +310,7 @@ final homeCatalogInventoryResultProvider =
   final seed = ref.watch(homeRowRandomSeedProvider);
 
   final playedFuture = ref.watch(playedItemsProvider.future);
+  final libraryFuture = ref.watch(libraryTraitsProvider.future);
 
   // Diffusion progressive (cf. calibrage : "rends chaque page
   // exploitable dès son arrivée") — la première page ([firstPage],
@@ -349,12 +347,15 @@ final homeCatalogInventoryResultProvider =
   final played = await playedFuture;
 
   final List<ItemBaseModel> unwatched;
+  final LibraryTraitStats libraryStats;
   final bool isComplete;
   if (unwatchedComplete != null) {
     unwatched = unwatchedComplete;
+    libraryStats = (await libraryFuture).stats;
     isComplete = true;
   } else if (firstPage != null) {
     unwatched = firstPage;
+    libraryStats = buildLibraryTraitStats([...played, ...unwatched]);
     isComplete = false;
   } else {
     // Rien encore disponible, même pas un aperçu — attend la même
@@ -363,6 +364,7 @@ final homeCatalogInventoryResultProvider =
     // régression, simplement rien à montrer avant que la première page
     // ne réponde.
     unwatched = await unwatchedFuture;
+    libraryStats = (await libraryFuture).stats;
     isComplete = true;
   }
 
@@ -376,7 +378,6 @@ final homeCatalogInventoryResultProvider =
       isComplete: false
     );
   }
-  final libraryStats = buildLibraryTraitStats([...played, ...unwatched]);
 
   final registry = _knownFromHigherRows(
     continueWatching: continueWatching,

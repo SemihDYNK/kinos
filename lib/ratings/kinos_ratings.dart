@@ -142,6 +142,12 @@ final kinosRatingStoreProvider = Provider.autoDispose<KinosRatingStore?>((ref) {
           scope.replaceFirst('letterboxd:', 'kinos:'));
 });
 
+/// Les notes du profil actif, lues sur le disque : [kinosRatingsProvider] est
+/// vide tant qu'il ne les a pas chargées, et un calcul de recommandations
+/// lancé au démarrage les ignorait.
+Future<Map<String, KinosRating>> readKinosRatings(Ref ref) async =>
+    await ref.read(kinosRatingStoreProvider)?.all() ?? const {};
+
 /// Les notes du profil actif, identité → note.
 final kinosRatingsProvider = StateNotifierProvider.autoDispose<
     KinosRatingsController, Map<String, KinosRating>>((ref) {

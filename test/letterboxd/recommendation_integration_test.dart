@@ -14,6 +14,8 @@ import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/letterboxd/letterboxd_model.dart';
 import 'package:kinos/letterboxd/letterboxd_providers.dart';
+import 'package:kinos/ratings/kinos_ratings.dart';
+import 'package:kinos/recommendations/providers/home_catalog_providers.dart';
 import 'package:kinos/recommendations/providers/recommendation_providers.dart';
 import '../recommendations/discovery_connection_test.dart' show Profile;
 
@@ -22,20 +24,22 @@ class NoArr extends ArrCredentialsStore {
   Future<ArrCredentials?> read(ArrService service) async => null;
 }
 
-MovieModel movie(String id, String title) => MovieModel(
+MovieModel movie(String id, String title,
+        {String genre = 'Drama', int year = 2000, bool played = false}) =>
+    MovieModel(
     originalTitle: title,
     premiereDate: DateTime(2000),
     sortName: title,
     status: '',
     name: title,
     id: id,
-    overview: const OverviewModel(genres: ['Drama'], yearAired: 2000),
+    overview: OverviewModel(genres: [genre], yearAired: year),
     parentId: null,
     playlistId: null,
     images: null,
     childCount: null,
     primaryRatio: null,
-    userData: const UserData(),
+    userData: UserData(played: played),
     parentImages: null,
     mediaStreams: MediaStreamsModel(versionStreams: []),
     canDownload: null,
@@ -72,6 +76,66 @@ void main() {
       await db.close();
     }
   });
+  // Au démarrage, `kinosRatingsProvider` n'a encore rien chargé : les notes se
+  // lisent sur le disque.
+  for (final rated in [false, true]) {
+    test('theme rows follow the Kinos ratings from the start, rated=$rated',
+        () async {
+      final played = [
+        movie('drame', 'Drame vu', played: true),
+        movie('comedie', 'Comédie vue',
+            genre: 'Comedy', year: 1985, played: true),
+      ];
+      final container = ProviderContainer(overrides: [
+        userProvider.overrideWith(Profile.new),
+        letterboxdScopeProvider.overrideWithValue('letterboxd:account'),
+        appDatabaseProvider
+            .overrideWith((ref) => AppDatabase(ref, NativeDatabase.memory())),
+        arrCredentialsStoreProvider.overrideWithValue(NoArr()),
+        playedItemsProvider.overrideWith((ref) async => played),
+        resumableItemsProvider.overrideWith((ref) async => []),
+        unwatchedLibraryProvider.overrideWith((ref) async => [
+              for (var i = 0; i < 10; i++) ...[
+                movie('d$i', 'Drame $i'),
+                movie('c$i', 'Comédie $i', genre: 'Comedy', year: 1985),
+              ]
+            ]),
+        recommendationRegistrySeedProvider.overrideWith(
+            (ref) async => (forYouIds: <String>[], arrOnlyIds: <String>[])),
+        letterboxdSnapshotProvider
+            .overrideWithValue(const AsyncData(LetterboxdSnapshot())),
+      ]);
+      final db = container.read(appDatabaseProvider);
+      try {
+        if (rated) {
+          await container.read(kinosRatingStoreProvider)!.set(
+              ratingIdentity(movie: true, jellyfinId: 'drame'),
+              KinosRating(1,
+                  at: DateTime.now(), source: RatingSource.kinos));
+        }
+        container.listen(homeSeedRowsResultProvider, (_, __) {});
+        final rows = await container.read(homeSeedRowsResultProvider.future);
+        final dramas = rows.seedRows
+            .where((row) => row.candidates.any((c) => c.item.id == 'd0'));
+        expect(dramas, rated ? isEmpty : isNotEmpty);
+        expect(
+            rows.seedRows
+                .where((row) => row.candidates.any((c) => c.item.id == 'c0')),
+            isNotEmpty);
+
+        // « Pour vous », par les mêmes goûts.
+        container.listen(recommendationResultProvider, (_, __) {});
+        final forYou = await container.read(recommendationResultProvider.future);
+        final drama =
+            forYou.candidates.firstWhere((c) => c.item.id.startsWith('d'));
+        expect(drama.score, rated ? isNegative : isPositive);
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      } finally {
+        container.dispose();
+        await db.close();
+      }
+    });
+  }
   test('cache freshness is isolated by account and invalidated after an import',
       () async {
     final snapshot =

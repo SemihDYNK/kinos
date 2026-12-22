@@ -202,6 +202,31 @@ void main() {
       expect(match, isNotNull);
     });
 
+    test('one index, several titles: the first of the catalogue wins', () {
+      final index = KnownJellyfinIndex(
+        [
+          (title: 'Dune', original: null, year: 1984, tmdb: '1', imdb: null),
+          (title: 'Dune', original: null, year: 2021, tmdb: '2', imdb: 'tt2'),
+          (title: 'La Dune', original: 'Dune', year: null, tmdb: '3', imdb: 'tt3'),
+        ],
+        titleOf: (e) => e.title,
+        yearOf: (e) => e.year,
+        originalTitleOf: (e) => e.original,
+        externalIdsOf: (e) => (tmdbId: e.tmdb, imdbId: e.imdb, tvdbId: null),
+      );
+      String? find(String title, int? year, {String? tmdb, String? imdb}) =>
+          index.find(title, year,
+              externalIds: (tmdbId: tmdb, imdbId: imdb, tvdbId: null))?.tmdb;
+
+      // Identifiants qui se contredisent : l'ordre du catalogue tranche.
+      expect(find('Autre', 1950, tmdb: '3', imdb: 'tt2'), '2');
+      expect(find('Dune', 2020), '2');
+      expect(find('dune', 1985), '1');
+      expect(find('Dune', 2000), '3', reason: 'année inconnue, titre original');
+      expect(find('Dune', null, tmdb: '99'), '1');
+      expect(find('Introuvable', 2020, tmdb: '99'), isNull);
+    });
+
     test('falls back to the original title when the display title differs',
         () {
       final match = findKnownJellyfinMatch(
