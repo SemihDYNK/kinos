@@ -130,7 +130,14 @@ défilement ou d'une section.
 
 ## 2. La navigation
 
-- En haut de page : ni capsule ni fond. Seul l'onglet actif a une forme.
+- Les deux barres sont celles de la direction A (demande de l'utilisateur
+  pendant le lot 2) : onglets alignés sur les titres de la page, K seul dans le
+  coin, pages centrées sur la hauteur de la fenêtre, sans séparateurs. La page
+  ouverte se lit à une lueur diffuse dans la teinte du film, neutre une fois
+  l'image sortie de l'écran.
+- En haut de page : ni capsule ni fond.
+- Dans le coin, un seul voile : celui de gauche s'efface sous celui du haut. Ils
+  ne s'additionnent jamais.
 - Au-delà d'environ 50 pixels, les onglets et la recherche se posent sur un
   seul verre. Même seuil et même transition que le bouton retour.
 - La barre latérale repliée n'a pas de fond. Dépliée, elle se pose sur le verre,

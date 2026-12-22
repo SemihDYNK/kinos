@@ -159,6 +159,15 @@ Matière de la 1.0, validée sur maquette le 22 décembre 2026 (conception
   4,5:1 même sur du blanc. Jamais un gris posé par-dessus. Le flou passe après la couleur, sinon
   Impeller le rend en pavés. Le lecteur garde
   l'ancien verre (`legacy: true`) jusqu'à sa propre maquette.
+- **Un seul panneau** (`showGlassPanel`, `glass_panel.dart`) pour les menus,
+  confirmations, collections et dates : il s'ouvre où l'on a cliqué, sans
+  assombrir la page, et la suite est une page de plus (`PanelPage`,
+  `PanelMenuItem(opensPage: true)`), jamais une fenêtre par-dessus. Une question
+  passe par `confirmInPanel`. Le focus part sur « Annuler », seul ce qui efface
+  est rouge. Gauche revient, Échap ferme tout.
+- **Barres de la direction A** : au repos, ni fond ni forme, la page ouverte se
+  lit à une lueur (`NavGlow`). Dans le coin, les voiles du haut et de gauche n'en
+  font qu'un (`sideVeilShare`).
 - **Une seule forme de commande** : la gélule (`PillFace`), sans contour.
   Repos : voile léger ; choix d'un groupe non choisi : aucune forme ; choisi
   ou survolé : voile plus fort ; clavier : blanc plein, texte noir. Toutes ont
