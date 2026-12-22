@@ -7,7 +7,6 @@ import 'package:kinos/models/items/movie_model.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/server_item_resolver.dart';
 import 'package:kinos/ratings/kinos_ratings.dart';
-import 'package:kinos/stats/seen_elsewhere.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/dashboard/catalog_navigation_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -227,46 +226,21 @@ final ratedTitlesProvider = Provider.autoDispose
             ref.watch(activeServerKeyProvider),
             scope));
 
-/// Ce que la page d'un genre en dit : combien de titres, combien de vus, et
-/// ceux que la personne a notés. Null hors de l'index (une seule
-/// bibliothèque, ou index pas encore lu).
-typedef GenreFacts = ({
-  int count,
-  int seen,
-  List<({ItemBaseModel item, int rating})> rated,
+/// « Vos préférés » : les titres du genre notés au moins 4 sur 5, à partir de
+/// quatre. Vide dans une seule bibliothèque, que l'index ne distingue pas.
+final genreFavouritesProvider = Provider.autoDispose
+    .family<List<ItemBaseModel>, GenrePageKey>((ref, key) {
+  if (key.scope.libraryId != null) return const [];
+  return genreFavourites(
+      ref.watch(ratedTitlesProvider(key.scope)), key.names.split('|'));
 });
 
-final genreFactsProvider =
-    Provider.autoDispose.family<GenreFacts?, GenrePageKey>((ref, key) {
-  final library = ref.watch(openLibraryProvider);
-  if (key.scope.libraryId != null || library.isEmpty) return null;
-  final names = _lower(key.names.split('|'));
-  final elsewhere = ref.watch(seenElsewhereProvider);
-  final titles = [
-    for (final item in library)
-      if ((key.scope.kind == null ||
-              (key.scope.kind == BaseItemKind.movie) == (item is MovieModel)) &&
-          _inGenre(item, names))
-        item
-  ];
-  return (
-    count: titles.length,
-    seen: titles
-        .where((item) =>
-            item.userData.played || elsewhere.films.containsKey(item.id))
-        .length,
-    rated: [
-      for (final r in ref.watch(ratedTitlesProvider(key.scope)))
-        if (_inGenre(r.item, names)) r
-    ],
-  );
-});
-
-/// « Vos préférés » : au moins 4 sur 5, à partir de quatre titres.
-List<ItemBaseModel> genreFavourites(GenreFacts? facts) {
+List<ItemBaseModel> genreFavourites(
+    List<({ItemBaseModel item, int rating})> rated, List<String> names) {
+  final wanted = _lower(names);
   final loved = [
-    for (final r in facts?.rated ?? const <({ItemBaseModel item, int rating})>[])
-      if (r.rating >= 8) r.item
+    for (final r in rated)
+      if (r.rating >= 8 && _inGenre(r.item, wanted)) r.item
   ];
   return loved.length < 4 ? const [] : loved.take(_genreRowLimit).toList();
 }

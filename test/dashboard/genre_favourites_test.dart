@@ -6,7 +6,6 @@ import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/providers/dashboard/catalog_navigation_provider.dart';
 import 'package:kinos/providers/dashboard/genre_browse_provider.dart';
 import 'package:kinos/ratings/kinos_ratings.dart';
-import 'package:kinos/screens/dashboard/genre_page_screen.dart' show genreLine;
 
 import '../stats/seen_elsewhere_test.dart' show title;
 
@@ -49,19 +48,14 @@ void main() {
   });
 
   test('favourites start at four titles rated 4 or more', () {
-    GenreFacts facts(int count) => (
-          count: 12,
-          seen: 1,
-          rated: [
-            for (var i = 0; i < count; i++) (item: film(i, 'Drame'), rating: 8),
-            (item: film(99, 'Drame'), rating: 7)
-          ]
-        );
-    expect(genreFavourites(facts(3)), isEmpty);
-    expect(genreFavourites(facts(4)).length, 4);
-    expect(genreFavourites(null), isEmpty);
-    expect(genreLine(facts(4)),
-        '12 titres · 1 vu · votre mieux noté : Titre f0, 4 sur 5');
-    expect(genreLine((count: 1, seen: 0, rated: const [])), '1 titre · 0 vu');
+    List<ItemBaseModel> loved(int count) => genreFavourites([
+          for (var i = 0; i < count; i++) (item: film(i, 'Drame'), rating: 8),
+          (item: film(98, 'Comédie'), rating: 10),
+          (item: film(99, 'Drame'), rating: 7),
+        ], [
+          'drame'
+        ]);
+    expect(loved(3), isEmpty);
+    expect(loved(4).length, 4);
   });
 }

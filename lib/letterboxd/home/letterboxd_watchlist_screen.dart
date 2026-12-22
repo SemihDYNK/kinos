@@ -58,6 +58,7 @@ class LetterboxdWatchlistScreen extends ConsumerWidget {
           backgroundColor: AppColors.background,
           body: ScrollPinnedBackButton(
               restLeft: padding.left,
+              pinnedTop: 0,
               child: CustomScrollView(slivers: [
             SliverPadding(
               padding: padding.copyWith(top: AppSpacing.xl),

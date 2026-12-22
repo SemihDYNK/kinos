@@ -109,6 +109,15 @@ abstract final class AppMediaIcons {
 }
 
 abstract final class AppBrand {
+  /// La lumière du film derrière le logo ([MarkLight]) : elle s'éteint avant
+  /// le bord de la fenêtre.
+  static const lightReach = 26.0;
+  static const lightSteps = 24;
+  static const lightRay = .11;
+  static const lightRayBlur = .8;
+  static const lightHalo = .55;
+  static const lightHaloBlur = 5.0;
+
   static const markSize = 28.0;
   static const wordmarkWidth = 132.0;
   static const startupMarkSize = 128.0;

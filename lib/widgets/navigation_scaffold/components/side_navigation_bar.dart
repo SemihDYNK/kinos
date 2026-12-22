@@ -5,6 +5,7 @@ import 'package:kinos/arr/arr_strings.dart';
 import 'package:kinos/upcoming/upcoming_providers.dart';
 import 'package:kinos/upcoming/upcoming_strings.dart';
 import 'package:kinos/screens/shared/kinos_icon.dart';
+import 'package:kinos/screens/shared/mark_light.dart';
 import 'package:kinos/screens/shared/startup_aurora.dart';
 
 import 'package:flutter/material.dart';
@@ -807,7 +808,9 @@ bool _isLaidOut(FocusNode node) {
   return ro is RenderBox && ro.hasSize;
 }
 
-typedef BrandColors = ({Color top, Color bottom});
+/// [light] : la lumière derrière le logo, son opacité réduite sur une image
+/// claire.
+typedef BrandColors = ({Color top, Color bottom, Color light});
 
 /// Les couleurs du logo sur l'image d'un film : le dégradé des lettres de
 /// l'intro, éclairci autant qu'il faut pour rester lisible sur l'image.
@@ -832,7 +835,16 @@ BrandColors brandColors(Color tint, EdgeLight? edges) {
   }
 
   final letters = StartupAurora.letterColorsFor(tint);
-  return (top: readable(letters.first), bottom: readable(letters.last));
+  final light = readable(letters.last);
+  return (
+    top: readable(letters.first),
+    bottom: light,
+    light: light.withValues(
+        alpha: glowShare(
+            edges == null ? null : math.max(edges.top, edges.side), light,
+            ground: AppNavigation.sideInkGround,
+            ceiling: AppNavigation.sideGlowCeiling)),
+  );
 }
 
 /// Le logo suit la même progression que la barre : l'icône s'efface pendant
@@ -872,7 +884,7 @@ class _BrandSwap extends StatelessWidget {
           ),
           child: logo,
         );
-    return ClipRect(
+    final logo = ClipRect(
       child: inked(Stack(alignment: Alignment.center, children: [
         if (icon > 0)
           Opacity(
@@ -883,5 +895,36 @@ class _BrandSwap extends StatelessWidget {
               child: Opacity(opacity: wordmark, child: const KinosWordmark())),
       ])),
     );
+    Widget light(Size size, double shown, {required bool word}) => OverflowBox(
+          maxWidth: size.width,
+          child: Opacity(
+            opacity: shown,
+            child: RepaintBoundary(
+              child: TweenAnimationBuilder<Color?>(
+                tween: ColorTween(
+                    end: colors?.light ??
+                        AppColors.textPrimary.withValues(alpha: 0)),
+                duration: duration,
+                curve: AppMotion.easeOut,
+                builder: (_, color, __) => CustomPaint(
+                    size: size, painter: MarkLight(color: color!, word: word)),
+              ),
+            ),
+          ),
+        );
+    return Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          if (icon > 0)
+            light(const Size.square(AppBrand.markSize), icon, word: false),
+          if (wordmark > 0)
+            light(
+                const Size(AppBrand.wordmarkWidth,
+                    AppBrand.wordmarkWidth / AppBrand.wordmarkAspectRatio),
+                wordmark,
+                word: true),
+          logo,
+        ]);
   }
 }

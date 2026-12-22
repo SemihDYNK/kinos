@@ -2,7 +2,6 @@ import 'package:kinos/theme/app_icons.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/motion_input.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
-import 'package:kinos/screens/shared/kinos_icon.dart';
 import 'dart:ui' as ui;
 import 'dart:io';
 import 'package:auto_route/auto_route.dart';
@@ -24,7 +23,9 @@ import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart';
 import 'package:kinos/providers/views_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'catalog_navigation_test.dart' show Views, CatalogRouter;
+import 'package:kinos/screens/shared/kinos_icon.dart';
 import 'package:kinos/screens/shared/user_icon.dart';
+import 'package:kinos/widgets/shared/scroll_pinned_back_button.dart';
 import 'package:kinos/widgets/shared/scroll_glass.dart';
 import 'package:kinos/widgets/navigation_scaffold/components/side_navigation_bar.dart';
 import 'seerr_discovery_section_test.dart'
@@ -50,6 +51,51 @@ void main() {
             const MethodChannel('plugins.flutter.io/path_provider'),
             (_) async => Directory.systemTemp.path);
   });
+  testWidgets('scrolled, the back arrow stands below the K and still answers',
+      (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final router = CatalogRouter();
+    addTearDown(router.dispose);
+    await router.navigate(const DashboardRoute());
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    var backs = 0;
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          sharedUtilityProvider.overrideWith(
+              (ref) => SharedUtility(ref: ref, sharedPreferences: preferences)),
+          userProvider.overrideWith(TestUser.new),
+        ],
+        child: StackRouterScope(
+            controller: router,
+            stateHash: 0,
+            child: shell(SliverToBoxAdapter(
+                child: SizedBox(
+                    height: 800,
+                    child: SideNavigationRail(
+                        child: ScrollPinnedBackButton(
+                            restLeft: 200,
+                            onBack: () => backs++,
+                            child: const SingleChildScrollView(
+                                key: ValueKey('page'),
+                                child: SizedBox(
+                                    height: 3000,
+                                    width: double.infinity))))))))));
+    await tester.pumpAndSettle();
+    await tester.drag(
+        find.byKey(const ValueKey('page')), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    final arrow = tester.getRect(find.byIcon(Icons.arrow_back));
+    final mark = tester.getRect(find.byType(KinosIcon));
+    expect(arrow.top, greaterThan(mark.bottom));
+    expect(arrow.center.dx, closeTo(mark.center.dx, 4));
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    expect(backs, 1);
+  });
+
   testWidgets(
       'home returns to all home and the logo expands the rail',
       (tester) async {

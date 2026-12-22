@@ -11,10 +11,7 @@ import 'package:kinos/providers/dashboard/catalog_navigation_provider.dart';
 import 'package:kinos/providers/dashboard/genre_browse_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/providers/theme/palette_service_provider.dart';
-import 'package:kinos/recommendations/adapters/justification_label.dart'
-    show ratingLabel;
 import 'package:kinos/screens/dashboard/genre_hero.dart';
-import 'package:kinos/widgets/shared/appear_in.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 import 'package:kinos/screens/dashboard/recommendation_tile.dart';
 import 'package:kinos/theme/app_theme.dart';
@@ -28,14 +25,6 @@ final _genreTintProvider = FutureProvider.autoDispose
                 .read(paletteServiceProvider)
                 .forItem(itemId: key.id, image: key.image))
             .tint);
-
-/// « 124 titres · 38 vus · le mieux noté : Collateral, 5 sur 5 ».
-String genreLine(GenreFacts facts) => [
-      '${facts.count} ${facts.count > 1 ? 'titres' : 'titre'}',
-      '${facts.seen} ${facts.seen > 1 ? 'vus' : 'vu'}',
-      if (facts.rated.firstOrNull case final best?)
-        'votre mieux noté : ${best.item.name}, ${ratingLabel(best.rating)} sur 5',
-    ].join(' · ');
 
 /// Ouvre la page du genre [genre] dans la portée [scope]. Une vraie page du
 /// routeur : le logo, la barre du haut et le menu latéral la quittent comme
@@ -81,7 +70,7 @@ class GenrePageScreen extends ConsumerWidget {
     final CatalogScope scope = (kind: kind, libraryId: libraryId);
     final key = genrePageKey(scope, names);
     final page = ref.watch(genrePageProvider(key));
-    final facts = ref.watch(genreFactsProvider(key));
+    final favourites = ref.watch(genreFavouritesProvider(key));
     final tint = switch (image) {
       final image? => ref.watch(_genreTintProvider(
           (id: image.key, image: image.imageProvider))).valueOrNull,
@@ -154,30 +143,11 @@ class GenrePageScreen extends ConsumerWidget {
                     padding: padding.copyWith(bottom: AppSpacing.md),
                     child: Align(
                       alignment: Alignment.bottomLeft,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          genreTitleHero(context,
-                              tag: genreTitleTag(kind, libraryId, label,
-                                  origin: origin),
-                              label: label,
-                              big: true),
-                          if (facts != null)
-                            AppearIn(
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.only(top: AppSpacing.xs),
-                                child: Text(genreLine(facts),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTypography.body.copyWith(
-                                        color: AppColors.textPrimary
-                                            .withValues(alpha: .75))),
-                              ),
-                            ),
-                        ],
-                      ),
+                      child: genreTitleHero(context,
+                          tag: genreTitleTag(kind, libraryId, label,
+                              origin: origin),
+                          label: label,
+                          big: true),
                     ),
                   ),
                 ]),
@@ -206,7 +176,7 @@ class GenrePageScreen extends ConsumerWidget {
               SliverMainAxisGroup(slivers: [
             if (page.valueOrNull case final data?)
               _SliverReveal(sliver: SliverMainAxisGroup(slivers: [
-              row('Vos préférés', genreFavourites(facts)),
+              row('Vos préférés', favourites),
               row('Les mieux notés', data.topRated),
               row('Ajoutés récemment', data.recent),
               row('Pas encore vus', data.unvisited),

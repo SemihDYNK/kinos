@@ -9,13 +9,14 @@ import 'package:kinos/widgets/shared/scroll_glass.dart';
 const backButtonSlot = 48.0;
 
 /// Page avec un bouton « Retour » qui reste visible : à sa place dans
-/// l'en-tête au repos, il glisse dans le coin de la fenêtre, sur un fond
+/// l'en-tête au repos, il glisse sous le K, au bord de la fenêtre, sur un fond
 /// dépoli, dès que la page défile.
 class ScrollPinnedBackButton extends StatefulWidget {
   const ScrollPinnedBackButton(
       {required this.restLeft,
       required this.child,
       this.restTop = AppSpacing.xl,
+      this.pinnedTop = AppTopNavigation.contentInset,
       this.frostedAtRest = false,
       this.onBack,
       super.key});
@@ -23,6 +24,10 @@ class ScrollPinnedBackButton extends StatefulWidget {
   /// Position du bouton au repos, dans l'en-tête.
   final double restLeft;
   final double restTop;
+
+  /// Hauteur du bouton épinglé, sous le K. Zéro pour une page qui commence
+  /// déjà sous la barre du haut.
+  final double pinnedTop;
 
   /// Fond dépoli dès le repos, quand le bouton est posé sur une image
   /// (fiche d'un film) plutôt que sur le fond uni de la page : le même
@@ -75,11 +80,9 @@ class _ScrollPinnedBackButtonState extends State<ScrollPinnedBackButton> {
                 AppNavigation.inset +
                 (AppNavigation.collapsedWidth - backButtonSlot) / 2
             : widget.restLeft,
-        // Centré sur la capsule du haut.
+        // Sous le K, dans la colonne : à sa hauteur, le K le cacherait.
         top: _scrolled
-            ? MediaQuery.paddingOf(context).top +
-                AppSpacing.sm +
-                (AppTopNavigation.capsuleHeight - backButtonSlot) / 2
+            ? MediaQuery.paddingOf(context).top + widget.pinnedTop
             : widget.restTop,
         child: ScrollGlass(
             visible: _scrolled || widget.frostedAtRest,
