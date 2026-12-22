@@ -4,12 +4,22 @@ import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'viewing_backfill.dart';
 import 'viewing_log.dart';
 
-/// Au plus entre deux marquages d'un même lot.
+/// Au plus entre deux marquages d'un même lot, quelle que soit leur durée.
 const _gap = Duration(minutes: 1);
 
-/// Autant de titres terminés d'affilée à moins d'une minute l'un de l'autre :
-/// personne ne les a regardés, on les a marqués « vus ».
+/// Marqués un par un, ils se suivent moins vite, mais toujours en bien moins
+/// de temps qu'il n'en faut pour les voir : moins de cette part de leur durée.
+const _share = 1 / 4;
+
+/// Autant de titres terminés d'affilée aussi vite : personne ne les a
+/// regardés, on les a marqués « vus ».
 const _bulk = 4;
+
+/// Vrai si [next] n'a pas pu être vu depuis [previous].
+bool _tooSoon(ViewingEvent previous, ViewingEvent next) {
+  final gap = next.at.difference(previous.at);
+  return gap <= _gap || gap.inSeconds < (next.runtimeSeconds ?? 0) * _share;
+}
 
 /// [events] où les marquages en masse de Plex ne passent plus pour des
 /// séances : quand on marque une saison ou une bibliothèque, Plex date chaque
@@ -36,8 +46,7 @@ List<ViewingEvent> withoutBulkMarks(
     ..sort((a, b) => a.at.compareTo(b.at));
   final marks = <ViewingEvent>[];
   for (var i = 0, start = 0; i < timed.length; i++) {
-    final ends =
-        i + 1 == timed.length || timed[i + 1].at.difference(timed[i].at) > _gap;
+    final ends = i + 1 == timed.length || !_tooSoon(timed[i], timed[i + 1]);
     if (!ends) continue;
     final batch = timed.sublist(start, i + 1);
     if ({for (final e in batch) e.identity}.length >= _bulk) {

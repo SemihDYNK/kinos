@@ -204,6 +204,11 @@ derniers ajouts, collections, titres proches, bonus.
 - Plus de la moitié des épisodes de l'historique peuvent être sans titre : la
   série, la saison et le numéro suffisent, le ticket dit « Épisode 3 ».
 - Un titre encore là mais démarqué n'a aucune séance, comme sur Jellyfin.
+- Marqués en masse (une saison, une bibliothèque), les titres se suivent plus
+  vite qu'on ne peut les voir : quatre ou plus, à moins d'une minute ou d'un
+  quart de leur durée l'un de l'autre. Ils restent vus, sans date ni heures,
+  et s'effacent devant une vraie séance. Décidé à l'affichage
+  (`lib/stats/bulk_marks.dart`), le journal n'est pas modifié.
 - Plex ne prend pas de date de visionnage : il note l'instant du marquage.
   Kinos retient cet instant à côté de la date choisie, et le journal montre la
   date choisie.
