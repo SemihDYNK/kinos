@@ -1096,27 +1096,31 @@ publication groupée à la fin, sur accord de l'utilisateur.
 - [x] Plusieurs serveurs et Plex : validés en vrai.
 - [x] Collection et tickets : piles par saison (déjà sur `main`).
 - [x] Optimisations : index, goûts, correspondance Arr (22 décembre).
-- [ ] Direction artistique, en cinq lots (matière, panneau unique, accueil,
+- [x] Direction artistique, en cinq lots (matière, panneau unique, accueil,
       pages, fenêtres longues) :
       `docs/superpowers/specs/2026-12-22-direction-artistique-1-0-design.md`.
-      Lot 1 (matière) fait sur la branche `da/1.0`, à
-      valider à l'écran. Fluidité mesurée au défilement de l'accueil, rendu
+      Lot 1 (matière) fait sur la branche `da/1.0`. Fluidité mesurée au défilement de l'accueil, rendu
       p50/p90/p99 en ms : avant 3,3/8,6/13,7, après 2,4/8,2/14,4 (moyennes de
       trois passages). Retour en arrière : étiquette `avant-da-1.0`.
       Lot 2 (panneau unique) et barres de la direction A faits sur la même
       branche. Lot 3 (« Votre fil », « Après X, noté… », images et pages de
-      genre, K aux couleurs du film) fait, à valider à l'écran.
+      genre, K aux couleurs du film) fait.
       « Continuer à regarder » suit aussi ce qui a été vu sur un autre serveur
       du profil (`lib/stats/follow_elsewhere.dart`), sans rien y écrire.
-- [ ] Version d'essai Windows et macOS, dont une personne sur Plex seul :
+      Lots 4 et 5, studios, lecteur, réglages et fiche série faits. Tout est
+      validé à l'écran par l'utilisateur (22 décembre), pas encore fusionné.
+- [ ] Intro de la mise à jour 1.0 : branche `claude/intro-1-0-28dd14`.
+- [ ] Fenêtres encore à l'ancienne forme : filtres des Demandes, modification
+      d'un titre Arr, connexion rapide, administration du serveur.
+- [x] Version d'essai Windows et macOS, dont une personne sur Plex seul :
       branche `essai/1.0` (0.99.0, consignes dans `docs/desktop-testing.md`),
       construite par « Run workflow » et envoyée à la main (une préversion
       GitHub serait proposée à tous). Ne pas la fusionner dans `main`.
-- [ ] Mise à jour d'un vrai profil depuis la v0.25.3, sans perte. Vérifié par
+- [x] Mise à jour d'un vrai profil depuis la v0.25.3, sans perte. Vérifié par
       le code dans les deux sens (comptes, journal, notes, Letterboxd,
       AniList) ; au retour, seule la clé TMDB est à ressaisir.
-- [ ] Premier lancement avec Plex seul.
-- [ ] Plex : suppression d'un titre, refus de lecture à distance.
+- [x] Premier lancement avec Plex seul.
+- [x] Plex : suppression d'un titre, refus de lecture à distance.
 - [ ] `NOTICE`, 9 traductions, README, `localPin` en clair.
 
 ## Reste à faire
