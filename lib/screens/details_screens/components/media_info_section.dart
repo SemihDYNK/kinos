@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/widgets/shared/glass_button.dart';
 
 import 'package:kinos/models/items/item_shared_models.dart';
+import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/screens/details_screens/person_detail_screen.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/kinos_image.dart';
@@ -13,9 +15,16 @@ import 'package:kinos/widgets/shared/modal_bottom_sheet.dart';
 /// Un nom et ce qu'il ouvre.
 typedef _Link = ({String name, Future<void> Function() open});
 
+void _openPerson(BuildContext context, Person person) =>
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (context) => PersonDetailScreen(person: person)));
+
 /// Casting (grille compacte) et informations techniques, en deux colonnes —
 /// 60/40, l'une sous l'autre en dessous de [_narrowBreakpoint].
-class MediaInfoSection extends StatelessWidget {
+///
+/// La page d'une personne vient de Seerr : sans lui, les noms et les photos
+/// ne s'ouvrent pas.
+class MediaInfoSection extends ConsumerWidget {
   final List<Person> people;
   final List<({String label, String value})> info;
   final EdgeInsets contentPadding;
@@ -42,16 +51,18 @@ class MediaInfoSection extends StatelessWidget {
 
   static const _narrowBreakpoint = 720.0;
 
-  Map<String, List<_Link>> _links(BuildContext context) => {
-        for (final MapEntry(:key, :value) in links.entries)
-          key: [
-            for (final person in value)
-              (
-                name: person.name,
-                open: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (context) => PersonDetailScreen(person: person)))
-              )
-          ],
+  Map<String, List<_Link>> _links(BuildContext context,
+          {required bool people}) =>
+      {
+        if (people)
+          for (final MapEntry(:key, :value) in links.entries)
+            key: [
+              for (final person in value)
+                (
+                  name: person.name,
+                  open: () async => _openPerson(context, person)
+                )
+            ],
         if (onStudio case final open?)
           for (final MapEntry(:key, :value) in studios.entries)
             key: [
@@ -61,8 +72,10 @@ class MediaInfoSection extends StatelessWidget {
       };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     if (people.isEmpty && info.isEmpty) return const SizedBox.shrink();
+    final opens = ref.watch(
+        userProvider.select((u) => u?.seerrCredentials?.isConfigured ?? false));
 
     return Padding(
       padding: contentPadding,
@@ -80,10 +93,15 @@ class MediaInfoSection extends StatelessWidget {
               ? constraints.maxWidth
               : constraints.maxWidth - castWidth - AppSpacing.lg;
 
-          final cast =
-              _CastGrid(people: people, width: castWidth, showRoles: cinematic);
+          final cast = _CastGrid(
+              people: people,
+              width: castWidth,
+              showRoles: cinematic,
+              opens: opens);
           final panel = _InfoPanel(
-              info: info, compact: cinematic, links: _links(context));
+              info: info,
+              compact: cinematic,
+              links: _links(context, people: opens));
 
           // Un seul groupe de traversal : l'ordre de lecture (grille de
           // casting puis panneau) reste cohérent que les colonnes soient
@@ -134,8 +152,12 @@ class _CastGrid extends StatelessWidget {
   final double width;
 
   final bool showRoles;
+  final bool opens;
   const _CastGrid(
-      {required this.people, required this.width, this.showRoles = false});
+      {required this.people,
+      required this.width,
+      required this.opens,
+      this.showRoles = false});
 
   static const _tileWidth = 88.0;
   static const _maxRows = 1;
@@ -150,16 +172,12 @@ class _CastGrid extends StatelessWidget {
         itemBuilder: (context, index) {
           final person = people[index];
           return FocusRing(
-            onActivate: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                  builder: (context) => PersonDetailScreen(person: person)),
-            ),
+            // Focalisable même sans page : la liste défile au clavier.
+            onActivate: opens ? () => _openPerson(context, person) : null,
+            hoverOutline: opens,
             child: ExcludeFocus(
               child: ListTile(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                      builder: (context) => PersonDetailScreen(person: person)),
-                ),
+                onTap: opens ? () => _openPerson(context, person) : null,
                 leading: ClipRRect(
                   borderRadius: AppRadii.controlBorder,
                   child: SizedBox.square(
@@ -275,8 +293,8 @@ class _CastGrid extends StatelessWidget {
                 mainAxisSpacing: AppSpacing.sm,
                 mainAxisExtent: tileHeight,
               ),
-              itemBuilder: (context, index) =>
-                  _CastTile(person: visible[index], showRole: showRoles),
+              itemBuilder: (context, index) => _CastTile(
+                  person: visible[index], showRole: showRoles, opens: opens),
             ),
           ),
         ),
@@ -289,60 +307,64 @@ class _CastTile extends StatelessWidget {
   final Person person;
 
   final bool showRole;
-  const _CastTile({required this.person, this.showRole = false});
+  final bool opens;
+  const _CastTile(
+      {required this.person, required this.opens, this.showRole = false});
 
   @override
   Widget build(BuildContext context) {
-    return FocusRing(
-      borderRadius: AppRadii.controlBorder,
-      onActivate: () => Navigator.of(context).push(
-        MaterialPageRoute(
-            builder: (context) => PersonDetailScreen(person: person)),
-      ),
-      child: ExcludeFocus(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: AppRadii.controlBorder,
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: KinosImage(
-                  image: person.image,
-                  fit: BoxFit.cover,
-                  placeHolder: ColoredBox(
-                    color: AppColors.surfaceHigh,
-                    child: Center(
-                      child: Text(
-                        person.name.getInitials(),
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyMedium
-                            ?.copyWith(color: secondaryTextOf(context)),
-                      ),
-                    ),
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: AppRadii.controlBorder,
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: KinosImage(
+              image: person.image,
+              fit: BoxFit.cover,
+              placeHolder: ColoredBox(
+                color: AppColors.surfaceHigh,
+                child: Center(
+                  child: Text(
+                    person.name.getInitials(),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(color: secondaryTextOf(context)),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.xxs),
-            Text(
-              person.name,
-              maxLines: showRole ? 2 : 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: AppColors.textPrimary),
-            ),
-            if (showRole && person.role.isNotEmpty)
-              Text(person.role,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall),
-          ],
+          ),
         ),
-      ),
+        const SizedBox(height: AppSpacing.xxs),
+        Text(
+          person.name,
+          maxLines: showRole ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context)
+              .textTheme
+              .bodySmall
+              ?.copyWith(color: AppColors.textPrimary),
+        ),
+        if (showRole && person.role.isNotEmpty)
+          Text(person.role,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall),
+      ],
+    );
+    // Sans page à ouvrir : la même place, ni focus ni survol.
+    if (!opens) {
+      return Padding(
+          padding: EdgeInsets.all(FocusRing.boxInset(context) / 2),
+          child: content);
+    }
+    return FocusRing(
+      borderRadius: AppRadii.controlBorder,
+      onActivate: () => _openPerson(context, person),
+      child: ExcludeFocus(child: content),
     );
   }
 }
