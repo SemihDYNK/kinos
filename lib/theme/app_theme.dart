@@ -3388,10 +3388,10 @@ abstract final class AppUpdateIntro {
   /// Avance de l'animation par image affichée, au plus.
   static const frameCap = Duration(milliseconds: 50);
 
-  /// Images trop espacées, en moyenne, sur autant d'images d'affilée : on
-  /// passe droit à l'impact.
+  /// La plupart des images plus espacées que [strugglingFrame], pendant
+  /// [strugglingTime] : on passe droit à l'impact, au rythme de l'horloge.
   static const strugglingFrame = Duration(milliseconds: 50);
-  static const strugglingFrames = 45;
+  static const strugglingTime = Duration(seconds: 1);
 
   // Animations réduites : le mot en fondu, puis l'accueil.
   static const stillFade = .5;

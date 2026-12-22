@@ -108,6 +108,8 @@ void main() {
       expect((opened, done), (1, 1));
       expect(find.byType(UpdateIntro), findsNothing);
       expect(cues.calls.first, 'note 0');
+      expect(cues.calls.toSet(), hasLength(cues.calls.length),
+          reason: 'chaque son une seule fois');
       expect(cues.calls.where((c) => !c.startsWith('note')),
           ['rise', 'hush', 'impact']);
       expect(tester.takeException(), isNull);
@@ -188,5 +190,39 @@ void main() {
     await run(tester, 4);
     expect((opened, done), (1, 1));
     expect(cues.calls, isEmpty);
+  });
+
+  testWidgets('a machine that cannot keep up goes straight to the impact',
+      (tester) async {
+    UpdateIntro.frameCap = AppUpdateIntro.frameCap;
+    final cues = _Cues();
+    await mount(tester, Future.value(many), cues: cues);
+    gone();
+    await tester.pump();
+    var spent = 0;
+    while (done == 0 && spent < 60) {
+      await tester.pump(const Duration(milliseconds: 250));
+      spent++;
+    }
+    expect((opened, done), (1, 1));
+    expect(spent * .25, lessThan(7));
+    expect(cues.calls, ['note 0', 'hush', 'impact']);
+  });
+
+  testWidgets('one hiccup changes nothing', (tester) async {
+    UpdateIntro.frameCap = AppUpdateIntro.frameCap;
+    await mount(tester, Future.value(many));
+    gone();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 900));
+    for (var i = 0; i < 400; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(opened, 0);
+    await tester.tapAt(const Offset(200, 200));
+    await tester.pump();
+    await tester.pump(AppUpdateIntro.skipFade * 2);
+    await tester.pump();
+    expect(done, 1);
   });
 }

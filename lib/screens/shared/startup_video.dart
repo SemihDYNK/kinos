@@ -188,6 +188,13 @@ class StartupVideo {
       final track = BladeTrack.parse(await rootBundle.loadString(_trackAsset));
       await controller.waitUntilFirstFrameRendered
           .timeout(AppDurations.startupVideoPrepare);
+      // Une vidéo illisible rend quand même une première image, vide : sans
+      // durée, rien n'avancerait, et l'accueil attendrait pour rien.
+      if (player.state.duration == Duration.zero) {
+        await player.stream.duration
+            .firstWhere((duration) => duration > Duration.zero)
+            .timeout(AppDurations.startupVideoPrepare);
+      }
       return StartupVideo._(player, controller, track);
     } catch (_) {
       if (player != null) unawaited(disposeBackgroundPlayer(player));

@@ -137,7 +137,8 @@ class _UpdateIntroState extends State<UpdateIntro>
     _scene = _build(films);
     setState(() {});
     StartupFrameLog.phase(StartupPhase.lines);
-    _time.value = 0;
+    // Juste avant zéro : la première ligne sonne comme les autres, une fois.
+    _time.value = -.001;
     _ticker.start();
   }
 
@@ -203,8 +204,6 @@ class _UpdateIntroState extends State<UpdateIntro>
   }
 
   Duration? _last;
-  double _slowFor = 0;
-  int _slowFrames = 0;
 
   void _tick(Duration elapsed) {
     final scene = _scene!;
@@ -212,8 +211,8 @@ class _UpdateIntroState extends State<UpdateIntro>
     _last = elapsed;
     _watchPace(step);
     final cap = UpdateIntro.frameCap;
-    if (cap != null && step > cap) step = cap;
-    final before = _time.value;
+    if (cap != null && !_struggling && step > cap) step = cap;
+    var before = _time.value;
     var now = before + step.inMicroseconds / Duration.microsecondsPerSecond;
     final line = scene.timeline;
     if (_still) {
@@ -227,13 +226,12 @@ class _UpdateIntroState extends State<UpdateIntro>
     if (_struggling && now < line.gathered) {
       startupFrameLogger
           .warning('Intro 1.0 : rendu trop lent, passage à l\'impact.');
-      now = line.gathered;
-      _struggling = false;
+      // Rien de ce qui est sauté ne sonne.
+      before = now = line.gathered;
       widget.cues?.call()?.hush();
     }
     final cues = _skipped ? null : widget.cues?.call();
-    bool crossed(double at) =>
-        (before < at || before == 0 && at == 0) && now >= at;
+    bool crossed(double at) => before < at && now >= at;
     if (cues != null) {
       for (final (i, at) in line.notes.indexed) {
         if (crossed(at)) cues.note(i);
@@ -257,15 +255,20 @@ class _UpdateIntroState extends State<UpdateIntro>
       line.gathered - 9 > 1 ? line.gathered - 9 : 1;
 
   bool _struggling = false;
+  Duration _paced = Duration.zero;
+  int _frames = 0, _slow = 0;
 
+  /// Un accroc isolé ne compte pas : il faut que la plupart des images
+  /// d'une fenêtre soient lentes.
   void _watchPace(Duration step) {
-    if (UpdateIntro.frameCap == null) return;
-    _slowFor += step.inMicroseconds;
-    if (++_slowFrames < AppUpdateIntro.strugglingFrames) return;
-    _struggling =
-        _slowFor / _slowFrames > AppUpdateIntro.strugglingFrame.inMicroseconds;
-    _slowFor = 0;
-    _slowFrames = 0;
+    if (UpdateIntro.frameCap == null || step == Duration.zero) return;
+    _paced += step;
+    _frames++;
+    if (step > AppUpdateIntro.strugglingFrame) _slow++;
+    if (_paced < AppUpdateIntro.strugglingTime || _frames < 4) return;
+    if (_slow * 2 > _frames) _struggling = true;
+    _paced = Duration.zero;
+    _frames = _slow = 0;
   }
 
   void _open() {

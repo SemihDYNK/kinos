@@ -18,7 +18,7 @@ elle contient des affiches).
 5. **L'impact** : le faisceau éclaire « KINOS 1.0 », puis se dédouble et ouvre
    l'accueil, déjà prêt derrière.
 
-Environ 18 secondes après Galaxie.
+Environ 15 secondes après Galaxie.
 
 ## Quand
 
@@ -42,7 +42,9 @@ Environ 18 secondes après Galaxie.
 - **Rester bloqué.** Un clic ou une touche passe tout, à n'importe quel moment,
   en un fondu.
 - **Ramer.** Toutes les lignes sont un seul maillage, dessiné d'un coup, sans
-  flou ni calque. Si les images ne suivent pas, on passe droit à l'impact.
+  flou ni calque. Si la plupart des images
+  dépassent 50 ms pendant une seconde, on passe droit à l'impact. Au-delà de
+  800 films, le journal est échantillonné.
 
 ## Les cas
 
@@ -51,7 +53,7 @@ Environ 18 secondes après Galaxie.
 | Journal fourni | Tous ses films |
 | Moins de huit films | Ses films, puis ses séries |
 | Journal vide | Les films de la bibliothèque, « Dans votre bibliothèque » |
-| Rien du tout, ou profil verrouillé | Neuf lignes neutres, sans titre |
+| Rien du tout, ou profil verrouillé | Huit lignes neutres, sans titre |
 | Animations réduites | « KINOS 1.0 » en fondu, puis l'accueil |
 | Son coupé | La même intro, muette |
 
@@ -60,10 +62,14 @@ Environ 18 secondes après Galaxie.
 La couleur moyenne de l'affiche se lit dans le code flou (blurhash) que l'index
 local garde déjà : aucune image à charger. Elle est relevée en clarté pour faire
 une lumière, jamais changée de teinte. Un film sans couleur connue prend celle
-d'un autre film du profil.
+d'un autre film du profil. Le titre est celui de la bibliothèque quand le film
+y est (celui de Letterboxd est en anglais).
 
 ## Les sons
 
 Propres à cette intro, CC0, choisis avec l'utilisateur : une note par ligne, une
 montée qui s'arrête net avant l'impact, un seul coup. Joués au moment où
 l'animation les franchit.
+
+Les moments sont en place (`UpdateIntroCues`) ; les fichiers attendent son
+choix sur la page d'écoute.
