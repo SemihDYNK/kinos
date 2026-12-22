@@ -1397,6 +1397,9 @@ abstract final class AppHistoryLayout {
   static const pilePeek = 10.0;
   static const pileLift = 6.0;
   static const pileTilt = .038;
+
+  /// L'assombrissement de la grille floutée sous une pile dépliée.
+  static const pileScrim = .55;
   static const pileGap = 16.0;
   static const pileCount = 28.0;
   static const thumbHeight = 72.0;

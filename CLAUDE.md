@@ -242,8 +242,9 @@ recherche par titre, tri par date, rareté ou note. Les séances se lisent par
 paquets (`collectionBatch`) pour ne pas interroger Seerr d'un coup.
 Les épisodes d'une saison font une pile (validé le 22 décembre) : devant,
 la fin de saison, sinon le dernier épisode vu avec l'affiche de la saison, et
-« 5 épisodes » dans le coin, saison finie ou non. Elle s'ouvre sur ses
-tickets, Échap la referme. Films et fins de série restent seuls ; les filtres
+« 5 épisodes » dans le coin, saison finie ou non. Au clic, sans autre page,
+ses tickets se soulèvent et se déplient sur la grille floutée, chacun avec
+son numéro d'épisode ; un clic à côté ou Échap les referme. Films et fins de série restent seuls ; les filtres
 portent sur les épisodes.
 
 Sur la fiche d'un film ou d'un épisode déjà vu, « Vos séances » (piste A

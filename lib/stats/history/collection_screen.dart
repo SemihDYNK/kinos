@@ -15,6 +15,7 @@ import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:kinos/widgets/shared/scroll_pinned_back_button.dart';
 
 import '../stats_screen.dart' show statsItemsProvider, viewingEventsProvider;
+import 'collection_pile.dart';
 import 'history_model.dart';
 import 'history_providers.dart';
 import 'history_section.dart';
@@ -107,8 +108,8 @@ List<List<T>> collectionPiles<T>(List<T> sorted, Seance Function(T) seanceOf) {
 
 /// Tous les tickets du journal, pas seulement ceux de la période affichée :
 /// ceux d'un film absent de Jellyfin, trop loin dans l'historique pour la
-/// bande, y sont aussi. Les épisodes d'une saison font une pile, qui s'ouvre
-/// sur ses tickets. Filtres par matière, lieu et année, recherche par
+/// bande, y sont aussi. Les épisodes d'une saison font une pile, qui se déplie
+/// sur place. Filtres par matière, lieu et année, recherche par
 /// titre, tri par date, par rareté ou par note.
 @RoutePage()
 class CollectionScreen extends ConsumerStatefulWidget {
@@ -136,11 +137,16 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
 
   /// La pile ouverte ([collectionPileKey]), sinon la grille entière.
   String? _pile;
-  final _scroll = ScrollController();
-  var _gridOffset = 0.0;
 
-  /// La case qui reprend le focus en ouvrant ou refermant une pile.
+  /// Les cases qui reprennent le focus : la pile refermée dans la grille,
+  /// le premier ticket de la pile ouverte.
   final _landing = FocusNode(canRequestFocus: false, skipTraversal: true);
+  final _pileLanding = FocusNode(canRequestFocus: false, skipTraversal: true);
+
+  /// La case d'où sort la pile ouverte.
+  Rect _origin = Rect.zero;
+  final _page = GlobalKey();
+  final _spread = GlobalKey<PileSpreadState>();
   String? _landingId;
 
   @override
@@ -157,34 +163,41 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
   void dispose() {
     _timer?.cancel();
     _query.dispose();
-    _scroll.dispose();
     _landing.dispose();
+    _pileLanding.dispose();
     super.dispose();
   }
 
-  void _openPile(String key, String firstId) {
-    _gridOffset = _scroll.hasClients ? _scroll.offset : 0;
+  void _openPile(String key, String firstId, BuildContext cell) {
+    final box = cell.findRenderObject() as RenderBox?;
+    final page = _page.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || page == null) return;
     setState(() {
+      _origin = box.localToGlobal(Offset.zero, ancestor: page) & box.size;
       _pile = key;
       _landingId = firstId;
     });
-    _land(0);
+    _focusIn(_pileLanding);
   }
 
+  /// Les tickets reviennent dans leur case, puis la pile se referme.
   void _closePile() {
-    setState(() => _pile = null);
-    _land(_gridOffset);
+    final spread = _spread.currentState;
+    if (spread != null) {
+      spread.close();
+    } else {
+      _closedPile();
+    }
   }
 
-  void _land(double offset) =>
+  void _closedPile() {
+    setState(() => _pile = null);
+    _focusIn(_landing);
+  }
+
+  void _focusIn(FocusNode cell) =>
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        if (_scroll.hasClients) _scroll.jumpTo(offset);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            _landing.traversalDescendants.firstOrNull?.requestFocus();
-          }
-        });
+        if (mounted) cell.traversalDescendants.firstOrNull?.requestFocus();
       });
 
   bool _matchesMaterial(Seance s) => switch (_material) {
@@ -287,25 +300,15 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
           ];
     // Une pile vidée (journal relu) rend la grille.
     final inPile = opened != null && opened.isNotEmpty;
-    final cells = inPile
-        ? [
-            for (final p in opened) [p]
-          ]
-        : collectionPiles(shown, (p) => p.resolved);
-    final tickets = inPile ? opened : shown;
-    final originals = [for (final p in tickets) p.seance];
+    final cells = collectionPiles(shown, (p) => p.resolved);
 
-    void open(String id) => showSeanceShare(context,
-        seances: originals,
-        index: originals.indexWhere((s) => s.id == id),
-        items: byId,
-        serials: serials);
-
-    String title() {
-      if (!inPile) return 'Collection';
-      final event = opened.first.resolved.event;
-      final series = event.seriesTitle ?? event.title;
-      return event.season == null ? series : '$series · Saison ${event.season}';
+    void open(List<({Seance seance, Seance resolved})> tickets, String id) {
+      final originals = [for (final p in tickets) p.seance];
+      showSeanceShare(context,
+          seances: originals,
+          index: originals.indexWhere((s) => s.id == id),
+          items: byId,
+          serials: serials);
     }
 
     Widget ticket(Seance seance,
@@ -328,208 +331,253 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
             selected: selected, onTap: () => setState(onTap));
 
     final meta = AppTypography.meta.copyWith(color: AppColors.textSecondary);
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () => _typing
-            ? FocusManager.instance.primaryFocus?.unfocus()
-            : inPile
-                ? _closePile()
-                : context.router.maybePop(),
-      },
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          backgroundColor: AppColors.background,
-          body: ScrollPinnedBackButton(
-            restLeft: padding.left,
-            restTop: top + AppSpacing.xl,
-            onBack: inPile ? _closePile : null,
-            child: CustomScrollView(controller: _scroll, slivers: [
-              SliverPadding(
-                padding: padding.copyWith(top: top + AppSpacing.xl),
-                sliver: SliverToBoxAdapter(
-                  child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        // La place du bouton retour, posé par ScrollPinnedBackButton.
-                        const SizedBox(width: backButtonSlot),
-                        const SizedBox(width: AppSpacing.sm),
-                        Flexible(
-                          child: Text(title(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.displaySmall),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                          child: Text(
-                              inPile
-                                  ? '${opened.length} '
-                                      '${opened.length > 1 ? 'tickets' : 'ticket'}'
-                                  : upTo < all.length
-                                      ? 'Lecture des séances… $upTo / ${all.length}'
-                                      : '${shown.length} '
-                                          '${shown.length > 1 ? 'tickets' : 'ticket'}'
-                                          '${shown.length == all.length ? '' : ' sur ${all.length}'}',
-                              style: meta),
-                        ),
-                      ]),
+
+    Widget header(String title, String count) => SliverPadding(
+          padding: padding.copyWith(top: top + AppSpacing.xl),
+          sliver: SliverToBoxAdapter(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              // La place du bouton retour, posé par ScrollPinnedBackButton.
+              const SizedBox(width: backButtonSlot),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                child: Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.displaySmall),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                child: Text(count, style: meta),
+              ),
+            ]),
+          ),
+        );
+
+    Widget grid(int count, Widget Function(int) cell) => SliverPadding(
+          padding: padding.copyWith(top: AppSpacing.lg, bottom: AppSpacing.xxl),
+          sliver: SliverGrid.builder(
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: AppHistoryLayout.collectionCell,
+              mainAxisSpacing: AppSpacing.lg,
+              crossAxisSpacing: AppSpacing.md,
+              childAspectRatio:
+                  AppHistoryLayout.ticketWidth / AppHistoryLayout.ticketHeight,
+            ),
+            itemCount: count,
+            itemBuilder: (context, i) => cell(i),
+          ),
+        );
+
+    Widget sized(Widget child) => FittedBox(
+          fit: BoxFit.contain,
+          child: SizedBox(
+            width: AppHistoryLayout.ticketWidth,
+            height: AppHistoryLayout.ticketHeight,
+            child: child,
+          ),
+        );
+
+    Widget page(List<Widget> slivers) => ScrollPinnedBackButton(
+          restLeft: padding.left,
+          restTop: top + AppSpacing.xl,
+          child: CustomScrollView(slivers: slivers),
+        );
+
+    Widget gridCell(int i) {
+      final pile = cells[i];
+      final front = pile.first.seance;
+      if (pile.length == 1) {
+        final cell = sized(ticket(front, onOpen: () => open(shown, front.id)));
+        return front.id == _landingId
+            ? Focus(focusNode: _landing, child: cell)
+            : cell;
+      }
+      final key = collectionPileKey(pile.first.resolved)!;
+      return Builder(builder: (context) {
+        final cell = sized(_PileCell(
+          count: pile.length,
+          behind: [
+            for (final p in pile.skip(1).take(2))
+              ticket(p.seance, cover: true, onOpen: () {}),
+          ],
+          child: ticket(front,
+              cover: true,
+              label: 'Ouvrir la pile',
+              onOpen: () => _openPile(key, front.id, context)),
+        ));
+        return Visibility(
+          visible: !inPile || key != _pile,
+          maintainSize: true,
+          maintainState: true,
+          maintainAnimation: true,
+          child: front.id == _landingId
+              ? Focus(focusNode: _landing, child: cell)
+              : cell,
+        );
+      });
+    }
+
+    // La grille reste en place sous la pile ouverte, floutée.
+    final collection = page([
+      header(
+          'Collection',
+          upTo < all.length
+              ? 'Lecture des séances… $upTo / ${all.length}'
+              : '${shown.length} '
+                  '${shown.length > 1 ? 'tickets' : 'ticket'}'
+                  '${shown.length == all.length ? '' : ' sur ${all.length}'}'),
+      SliverPadding(
+        padding: padding.copyWith(top: AppSpacing.md),
+        sliver: SliverToBoxAdapter(
+          child: Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SizedBox(
+                width: AppHistoryLayout.collectionSearchWidth,
+                child: FocusedOutlinedTextField(
+                  label: 'Rechercher un ticket',
+                  controller: _query,
+                  onChanged: (_) => setState(() {}),
+                  onFocus: (focused) => _typing = focused,
                 ),
               ),
-              if (!inPile)
-                SliverPadding(
-                  padding: padding.copyWith(top: AppSpacing.md),
-                  sliver: SliverToBoxAdapter(
-                    child: Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        SizedBox(
-                          width: AppHistoryLayout.collectionSearchWidth,
-                          child: FocusedOutlinedTextField(
-                            label: 'Rechercher un ticket',
-                            controller: _query,
-                            onChanged: (_) => setState(() {}),
-                            onFocus: (focused) => _typing = focused,
-                          ),
-                        ),
-                        _MenuChip<CollectionSort>(
-                            title: 'Tri',
-                            value: _sort,
-                            options: [
-                              for (final v in CollectionSort.values)
-                                (v.label, v)
-                            ],
-                            onPicked: (v) => setState(() => _sort = v)),
-                        _MenuChip<HistoryFilter>(
-                            title: 'Type',
-                            value: _kind,
-                            options: [
-                              for (final v in HistoryFilter.values)
-                                if (v != HistoryFilter.away) (v.label, v)
-                            ],
-                            onPicked: (v) => setState(() => _kind = v)),
-                        _MenuChip<int>(
-                            title: 'Année',
-                            value: _year,
-                            options: [
-                              ('Toutes', 0),
-                              for (final y in yearList) ('$y', y),
-                            ],
-                            onPicked: (v) => setState(() => _year = v)),
-                        _MenuChip<CollectionWhere>(
-                            title: 'Lieu',
-                            value: _where,
-                            options: [
-                              for (final v in CollectionWhere.values)
-                                (v.label, v)
-                            ],
-                            onPicked: (v) => setState(() => _where = v)),
-                      ],
-                    ),
-                  ),
-                ),
-              if (!inPile)
-                SliverPadding(
-                  padding: padding.copyWith(top: AppSpacing.sm),
-                  sliver: SliverToBoxAdapter(
-                    child: Wrap(
-                      spacing: AppSpacing.xxs,
-                      runSpacing: AppSpacing.xxs,
-                      children: [
-                        chip('Tout', _material == CollectionMaterial.all,
-                            () => _material = CollectionMaterial.all),
-                        for (final special in SeanceSpecial.values)
-                          if ((counts[special] ?? 0) > 0)
-                            chip(
-                                '${special.label} · ${counts[special]}',
-                                _material == CollectionMaterial.special &&
-                                    _special == special, () {
-                              _material = CollectionMaterial.special;
-                              _special = special;
-                            }),
-                        if (fives > 0)
-                          chip(
-                              '5/5 · $fives',
-                              _material == CollectionMaterial.five,
-                              () => _material = CollectionMaterial.five),
-                        if (plain > 0)
-                          chip(
-                              'Sans matière · $plain',
-                              _material == CollectionMaterial.plain,
-                              () => _material = CollectionMaterial.plain),
-                      ],
-                    ),
-                  ),
-                ),
-              if (events == null)
-                const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(child: CircularProgressIndicator()))
-              else if (shown.isEmpty)
-                SliverPadding(
-                  padding: padding.copyWith(top: AppSpacing.xl),
-                  sliver: SliverToBoxAdapter(
-                      child: Text(
-                          all.isEmpty
-                              ? 'Aucune séance dans le journal.'
-                              : upTo < all.length
-                                  ? 'Les séances se lisent encore…'
-                                  : 'Aucun ticket pour ces filtres.',
-                          style: meta)),
-                )
-              else
-                SliverPadding(
-                  padding: padding.copyWith(
-                      top: AppSpacing.lg, bottom: AppSpacing.xxl),
-                  sliver: SliverGrid.builder(
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: AppHistoryLayout.collectionCell,
-                      mainAxisSpacing: AppSpacing.lg,
-                      crossAxisSpacing: AppSpacing.md,
-                      childAspectRatio: AppHistoryLayout.ticketWidth /
-                          AppHistoryLayout.ticketHeight,
-                    ),
-                    itemCount: cells.length,
-                    itemBuilder: (context, i) {
-                      final pile = cells[i];
-                      final front = pile.first.seance;
-                      final Widget cell;
-                      if (pile.length == 1) {
-                        cell = ticket(front,
-                            cover: inPile, onOpen: () => open(front.id));
-                      } else {
-                        final key = collectionPileKey(pile.first.resolved)!;
-                        cell = _PileCell(
-                          count: pile.length,
-                          behind: [
-                            for (final p in pile.skip(1).take(2))
-                              ticket(p.seance, cover: true, onOpen: () {}),
-                          ],
-                          child: ticket(front,
-                              cover: true,
-                              label: 'Ouvrir la pile',
-                              onOpen: () => _openPile(key, front.id)),
-                        );
-                      }
-                      final sized = FittedBox(
-                        fit: BoxFit.contain,
-                        child: SizedBox(
-                          width: AppHistoryLayout.ticketWidth,
-                          height: AppHistoryLayout.ticketHeight,
-                          child: cell,
-                        ),
-                      );
-                      final lands = inPile ? i == 0 : front.id == _landingId;
-                      return lands
-                          ? Focus(focusNode: _landing, child: sized)
-                          : sized;
-                    },
-                  ),
-                ),
+              _MenuChip<CollectionSort>(
+                  title: 'Tri',
+                  value: _sort,
+                  options: [
+                    for (final v in CollectionSort.values) (v.label, v)
+                  ],
+                  onPicked: (v) => setState(() => _sort = v)),
+              _MenuChip<HistoryFilter>(
+                  title: 'Type',
+                  value: _kind,
+                  options: [
+                    for (final v in HistoryFilter.values)
+                      if (v != HistoryFilter.away) (v.label, v)
+                  ],
+                  onPicked: (v) => setState(() => _kind = v)),
+              _MenuChip<int>(
+                  title: 'Année',
+                  value: _year,
+                  options: [
+                    ('Toutes', 0),
+                    for (final y in yearList) ('$y', y),
+                  ],
+                  onPicked: (v) => setState(() => _year = v)),
+              _MenuChip<CollectionWhere>(
+                  title: 'Lieu',
+                  value: _where,
+                  options: [
+                    for (final v in CollectionWhere.values) (v.label, v)
+                  ],
+                  onPicked: (v) => setState(() => _where = v)),
+            ],
+          ),
+        ),
+      ),
+      SliverPadding(
+        padding: padding.copyWith(top: AppSpacing.sm),
+        sliver: SliverToBoxAdapter(
+          child: Wrap(
+            spacing: AppSpacing.xxs,
+            runSpacing: AppSpacing.xxs,
+            children: [
+              chip('Tout', _material == CollectionMaterial.all,
+                  () => _material = CollectionMaterial.all),
+              for (final special in SeanceSpecial.values)
+                if ((counts[special] ?? 0) > 0)
+                  chip(
+                      '${special.label} · ${counts[special]}',
+                      _material == CollectionMaterial.special &&
+                          _special == special, () {
+                    _material = CollectionMaterial.special;
+                    _special = special;
+                  }),
+              if (fives > 0)
+                chip('5/5 · $fives', _material == CollectionMaterial.five,
+                    () => _material = CollectionMaterial.five),
+              if (plain > 0)
+                chip(
+                    'Sans matière · $plain',
+                    _material == CollectionMaterial.plain,
+                    () => _material = CollectionMaterial.plain),
+            ],
+          ),
+        ),
+      ),
+      if (events == null)
+        const SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(child: CircularProgressIndicator()))
+      else if (shown.isEmpty)
+        SliverPadding(
+          padding: padding.copyWith(top: AppSpacing.xl),
+          sliver: SliverToBoxAdapter(
+              child: Text(
+                  all.isEmpty
+                      ? 'Aucune séance dans le journal.'
+                      : upTo < all.length
+                          ? 'Les séances se lisent encore…'
+                          : 'Aucun ticket pour ces filtres.',
+                  style: meta)),
+        )
+      else
+        grid(cells.length, gridCell),
+    ]);
+
+    Widget spread(List<({Seance seance, Seance resolved})> tickets) {
+      final event = tickets.first.resolved.event;
+      final series = event.seriesTitle ?? event.title;
+      return PileSpread(
+        key: _spread,
+        origin: _origin,
+        title:
+            event.season == null ? series : '$series · Saison ${event.season}',
+        count: '${tickets.length} '
+            '${tickets.length > 1 ? 'tickets' : 'ticket'}',
+        padding: padding.copyWith(top: top),
+        itemCount: tickets.length,
+        onClosed: _closedPile,
+        itemBuilder: (context, i) {
+          final seance = tickets[i].seance;
+          final number = seance.event.episode;
+          final cell = sized(Stack(fit: StackFit.expand, children: [
+            ticket(seance, cover: true, onOpen: () => open(tickets, seance.id)),
+            // Même affiche pour toute la saison : le numéro les distingue.
+            if (number != null) _Badge('Épisode $number'),
+          ]));
+          return i == 0 ? Focus(focusNode: _pileLanding, child: cell) : cell;
+        },
+      );
+    }
+
+    return PopScope(
+      // Retour (souris, routeur) : la pile d'abord.
+      canPop: !inPile,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _closePile();
+      },
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): () => _typing
+              ? FocusManager.instance.primaryFocus?.unfocus()
+              : inPile
+                  ? _closePile()
+                  : context.router.maybePop(),
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            backgroundColor: AppColors.background,
+            body: Stack(key: _page, fit: StackFit.expand, children: [
+              HeroMode(
+                enabled: !inPile,
+                child: ExcludeFocus(excluding: inPile, child: collection),
+              ),
+              if (inPile) spread(opened),
             ]),
           ),
         ),
@@ -564,24 +612,33 @@ class _PileCell extends StatelessWidget {
             ),
           ),
         child,
-        Positioned(
-          top: AppSpacing.sm,
-          right: AppSpacing.sm,
-          child: IgnorePointer(
-            child: FrostedSurface(
-              color: AppNavigation.surface,
-              borderRadius: AppMaterial.pill,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
-                child: Text('$count épisodes',
-                    style: AppTypography.meta
-                        .copyWith(color: AppColors.textPrimary)),
-              ),
+        _Badge('$count épisodes'),
+      ]);
+}
+
+/// Un mot dans le coin haut droit d'un ticket.
+class _Badge extends StatelessWidget {
+  const _Badge(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+        top: AppSpacing.sm,
+        right: AppSpacing.sm,
+        child: IgnorePointer(
+          child: FrostedSurface(
+            color: AppNavigation.surface,
+            borderRadius: AppMaterial.pill,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
+              child: Text(label,
+                  style: AppTypography.meta
+                      .copyWith(color: AppColors.textPrimary)),
             ),
           ),
         ),
-      ]);
+      );
 }
 
 /// Un réglage qui s'ouvre en menu : « Tri · Plus récents ».

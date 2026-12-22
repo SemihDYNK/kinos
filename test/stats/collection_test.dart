@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'package:kinos/stats/history/collection_pile.dart';
 import 'package:kinos/stats/history/collection_screen.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout_model.dart';
@@ -185,16 +186,34 @@ void main() {
     final front = tester.widget<SeanceTile>(find.byWidgetPredicate(
         (w) => w is SeanceTile && w.openLabel == 'Ouvrir la pile'));
     front.onOpen();
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
     expect(find.text('Lanterns · Saison 1'), findsOneWidget);
-    expect(find.text('3 épisodes'), findsNothing);
-    expect(find.byType(SeanceTile), findsNWidgets(3));
+    expect(find.text('Épisode 2'), findsOneWidget);
+    // La grille reste derrière, sa case vidée.
+    expect(find.text('Collection'), findsOneWidget);
+    expect(
+        tester
+            .widget<Visibility>(find
+                .ancestor(
+                    of: find.text('3 épisodes'),
+                    matching: find.byType(Visibility))
+                .first)
+            .visible,
+        isFalse);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Collection'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.text('Lanterns · Saison 1'), findsNothing);
     expect(find.text('3 épisodes'), findsOneWidget);
+
+    // Un clic à côté referme aussi.
+    front.onOpen();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.byType(PileSpread), findsOneWidget);
+    await tester.tapAt(const Offset(1550, 960));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.byType(PileSpread), findsNothing);
+    // Le temps de lecture des séances tourne toujours.
+    await tester.pumpWidget(const SizedBox());
   });
 }
