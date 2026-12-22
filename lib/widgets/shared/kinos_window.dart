@@ -272,23 +272,17 @@ class KinosWindowTabs extends StatelessWidget {
             AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
         child: Align(
           alignment: Alignment.centerLeft,
-          child: FrostedSurface(
-            borderRadius: AppTopNavigation.capsuleBorder,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.xxs),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: GlassTabs(activeIndex: active, children: [
-                  for (final (index, label) in labels.indexed)
-                    GlassTab(
-                      compact: true,
-                      label: label,
-                      active: index == active,
-                      onTap: () => onSelected(index),
-                    ),
-                ]),
-              ),
-            ),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: GlassTabs(activeIndex: active, children: [
+              for (final (index, label) in labels.indexed)
+                GlassTab(
+                  compact: true,
+                  label: label,
+                  active: index == active,
+                  onTap: () => onSelected(index),
+                ),
+            ]),
           ),
         ),
       );

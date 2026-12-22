@@ -13,7 +13,6 @@ import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
 import 'package:kinos/widgets/shared/app_page_header.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:kinos/widgets/shared/pull_to_refresh.dart';
 
 enum RequestView { all, pending, processing, available }
@@ -138,27 +137,23 @@ class _SeerrScreenState extends ConsumerState<SeerrScreen> {
                                       crossAxisAlignment:
                                           WrapCrossAlignment.center,
                                       children: [
-                                        FrostedSurface(
-                                            borderRadius:
-                                                AppRadii.controlBorder,
-                                            child: Padding(
-                                                padding: const EdgeInsets.all(
-                                                    AppSpacing.xxs),
-                                                child: Wrap(
-                                                    spacing: AppSpacing.xxs,
-                                                    children: [
-                                                      for (final entry
-                                                          in labels.entries)
-                                                        FilterButton(
-                                                            isSelected: view ==
-                                                                entry.key,
-                                                            label: Text(
-                                                                '${entry.value} ${entry.key == RequestView.all ? typed.length : typed.where((p) => requestViewOf(p) == entry.key).length}'),
-                                                            onPressed: () => ref
-                                                                .read(requestViewProvider
-                                                                    .notifier)
-                                                                .state = entry.key),
-                                                    ]))),
+                                        Wrap(
+                                            spacing: AppSpacing.xxs,
+                                            children: [
+                                              for (final entry
+                                                  in labels.entries)
+                                                FilterButton(
+                                                    choice: true,
+                                                    isSelected:
+                                                        view == entry.key,
+                                                    label: Text(
+                                                        '${entry.value} ${entry.key == RequestView.all ? typed.length : typed.where((p) => requestViewOf(p) == entry.key).length}'),
+                                                    onPressed: () => ref
+                                                        .read(
+                                                            requestViewProvider
+                                                                .notifier)
+                                                        .state = entry.key),
+                                            ]),
                                         SizedBox(
                                             width: constraints.maxWidth.clamp(0,
                                                 AppLibraryLayout.searchWidth),

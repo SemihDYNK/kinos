@@ -41,7 +41,8 @@ void main() {
             .descendant(of: ring, matching: find.byType(AnimatedContainer))
             .first)
         .decoration as BoxDecoration;
-    expect(decoration.border!.top.color, AppColors.posterHoverBorder);
+    // Au survol, le halo de l’affiche remplace le contour.
+    expect(decoration.border!.top.color, Colors.transparent);
     await mouse.removePointer();
     await tester.pumpWidget(const SizedBox.shrink());
     expect(tester.takeException(), isNull);

@@ -444,6 +444,27 @@ abstract final class AppMaterial {
   static const pillShape = StadiumBorder();
 }
 
+/// La face des commandes (cf. `PillFace`) : remplissages, halo court et
+/// anneau de focus.
+abstract final class AppPill {
+  static const idle = Color(0x1CFFFFFF);
+  static const hoverTint = .30;
+  static const selectedTint = .27;
+  static const selectedNeutral = Color(0x38FFFFFF);
+
+  /// Le halo autour d'une commande survolée, choisie ou principale.
+  static const glow = .35;
+  static const glowBlur = 18.0;
+
+  static const focusGap = 3.0;
+  static const focusStroke = 2.0;
+  static const focusGlow = .45;
+  static const focusGlowBlur = 20.0;
+
+  /// Le libellé d'un choix non actif.
+  static const idleLabel = .78;
+}
+
 abstract final class AppPlayerStyle {
   static const segmentBottomInset = 160.0;
   static const staticLoadingProgress = .75;
@@ -2576,21 +2597,20 @@ ThemeData buildAppTheme({
               : AppMaterial.idleEdge),
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
-    // Segments : une pastille de verre, le segment choisi éclairé.
+    // Segments : seul le segment choisi a une forme.
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected)
-                ? AppMaterial.activeFill
+                ? AppPill.selectedNeutral
                 : states.contains(WidgetState.hovered)
-                    ? AppMaterial.hoverFill
-                    : AppMaterial.idleFill),
+                    ? AppPill.idle
+                    : Colors.transparent),
         foregroundColor: WidgetStateProperty.resolveWith((states) =>
             states.contains(WidgetState.selected)
                 ? AppColors.textPrimary
                 : AppColors.textPrimary.withValues(alpha: .75)),
-        side: const WidgetStatePropertyAll(
-            BorderSide(color: AppMaterial.idleEdge)),
+        side: const WidgetStatePropertyAll(BorderSide.none),
         shape: const WidgetStatePropertyAll(AppMaterial.pillShape),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         textStyle: const WidgetStatePropertyAll(AppTypography.button),
@@ -2819,10 +2839,16 @@ class FocusRing extends StatefulWidget {
     this.hoverOutline = true,
   });
 
-  /// Faux : le survol de la souris ne dessine pas de contour (l'élément
+  /// Faux : le survol de la souris n'éclaire pas l'élément (il
   /// montre lui-même son survol, comme la barre latérale) ; le focus
   /// clavier garde le sien.
   final bool hoverOutline;
+
+  /// Vrai sous un anneau en gélule focalisé : la commande qu'il entoure prend
+  /// l'allure du focus (cf. `PillFace`), même si c'est lui qui le porte.
+  static bool focusedOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_RingFocus>()?.focused ??
+      false;
 
   final Widget child;
   final VoidCallback? onActivate;
@@ -2914,13 +2940,7 @@ class _FocusRingState extends State<FocusRing> {
       decoration: BoxDecoration(
         borderRadius: widget.borderRadius,
         border: Border.all(
-          color: _focused
-              ? AppColors.focus
-              : _hovered && widget.hoverOutline
-                  ? widget.posterMotion
-                      ? AppColors.posterHoverBorder
-                      : AppColors.borderStrong
-                  : Colors.transparent,
+          color: _focused ? AppColors.focus : Colors.transparent,
           width: density.focusWidth,
         ),
       ),
@@ -2928,9 +2948,38 @@ class _FocusRingState extends State<FocusRing> {
       // dessine pas "en dehors" du contenu) — cf. [contentInset], à
       // budgéter dans toute cellule de grille à hauteur fixe.
       padding: EdgeInsets.all(density.focusWidth),
-      child: widget.child,
+      child: _RingFocus(
+          focused: _focused && widget.borderRadius == AppMaterial.pill,
+          child: widget.posterMotion ? widget.child : _hoverVeil(context)),
     );
   }
+
+  /// Le survol : un voile clair, sans contour. Devant un élément à image,
+  /// derrière une commande, qui a sa propre face.
+  Widget _hoverVeil(BuildContext context) {
+    final veil = BoxDecoration(
+        borderRadius: widget.borderRadius,
+        color: _hovered && widget.hoverOutline
+            ? AppMaterial.hoverFill
+            : AppMaterial.hoverFill.withValues(alpha: 0));
+    final behind = widget.borderRadius == AppMaterial.pill;
+    return AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppDurations.hover,
+        decoration: behind ? veil : null,
+        foregroundDecoration: behind ? null : veil,
+        child: widget.child);
+  }
+}
+
+/// Le focus d'un [FocusRing] en gélule, pour la commande qu'il entoure.
+class _RingFocus extends InheritedWidget {
+  const _RingFocus({required this.focused, required super.child});
+  final bool focused;
+
+  @override
+  bool updateShouldNotify(_RingFocus oldWidget) => focused != oldWidget.focused;
 }
 
 /// L'intro « aurore » de la v0.18.2 (cf. `lib/screens/shared/classic/`) :

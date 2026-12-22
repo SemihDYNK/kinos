@@ -3,6 +3,7 @@ import 'package:flutter/material.dart' as m;
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/glass_filter.dart';
 import 'package:kinos/widgets/shared/glass_button.dart';
+import 'package:kinos/widgets/shared/pill_face.dart';
 
 /// Le panneau de verre de Kinos : menus, fenêtres, badges. Un verre mat, sans
 /// contour ni reflet ([glassFilter]), un voile sombre et une ombre portée
@@ -401,7 +402,7 @@ class MaterialShadow extends m.CustomPainter {
 }
 
 /// Fond d'un élément sélectionné dans un groupe (onglet de la capsule,
-/// puce de filtre, segment) : une pastille éclairée par en dessous.
+/// ligne d'une fenêtre) : le remplissage d'un choix actif, sans contour.
 class ActiveMaterial extends m.StatelessWidget {
   const ActiveMaterial(
       {this.borderRadius = AppMaterial.pill, this.child, super.key});
@@ -411,11 +412,10 @@ class ActiveMaterial extends m.StatelessWidget {
   @override
   m.Widget build(m.BuildContext context) => m.DecoratedBox(
         decoration: m.BoxDecoration(
-          color: AppMaterial.activeFill,
+          color: activePillFill(context),
           borderRadius: borderRadius,
         ),
-        child: m.CustomPaint(
-            painter: MaterialLight(borderRadius, active: true), child: child),
+        child: child ?? const m.SizedBox.expand(),
       );
 }
 

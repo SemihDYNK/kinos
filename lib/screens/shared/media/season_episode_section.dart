@@ -131,42 +131,36 @@ class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
               Row(children: [
                 if (withEpisodes.length > 1)
                   Flexible(
-                      child: FrostedSurface(
-                    borderRadius: AppTopNavigation.capsuleBorder,
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.xxs),
                       child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: GlassTabs(activeIndex: index, children: [
-                          for (final season in withEpisodes)
-                            // Clic droit : toute la saison au journal.
-                            GestureDetector(
-                              onSecondaryTapDown: (details) {
-                                lastItemMenuAt = details.globalPosition;
-                                showWatchDateDialog(context, ref, season,
-                                    onChanged: (_) {
-                                  if (mounted) context.refreshData();
-                                });
-                              },
-                              child: GlassTab(
-                                compact: true,
-                                label: _seasonLabel(context, season),
-                                active: season.id == selected.id,
-                                onTap: () {
-                                  setState(() {
-                                    _direction =
-                                        withEpisodes.indexOf(season) >= index
-                                            ? 1
-                                            : -1;
-                                    _selectedSeasonId = season.id;
-                                  });
-                                  widget.onSeasonSelected?.call(season.id);
-                                },
-                              ),
-                            ),
-                        ]),
-                      ),
-                    ),
+                    scrollDirection: Axis.horizontal,
+                    child: GlassTabs(activeIndex: index, children: [
+                      for (final season in withEpisodes)
+                        // Clic droit : toute la saison au journal.
+                        GestureDetector(
+                          onSecondaryTapDown: (details) {
+                            lastItemMenuAt = details.globalPosition;
+                            showWatchDateDialog(context, ref, season,
+                                onChanged: (_) {
+                              if (mounted) context.refreshData();
+                            });
+                          },
+                          child: GlassTab(
+                            compact: true,
+                            label: _seasonLabel(context, season),
+                            active: season.id == selected.id,
+                            onTap: () {
+                              setState(() {
+                                _direction =
+                                    withEpisodes.indexOf(season) >= index
+                                        ? 1
+                                        : -1;
+                                _selectedSeasonId = season.id;
+                              });
+                              widget.onSeasonSelected?.call(season.id);
+                            },
+                          ),
+                        ),
+                    ]),
                   ))
                 else
                   Text(_seasonLabel(context, selected),

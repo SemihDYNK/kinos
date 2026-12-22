@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
 import 'package:kinos/widgets/shared/glass_button.dart';
+import 'package:kinos/widgets/shared/pill_face.dart';
 
 import 'kinos_ratings.dart';
 
@@ -48,7 +49,8 @@ class _RatingButtonState extends ConsumerState<KinosRatingButton> {
             ? 'Noter ${widget.title}'
             : 'Votre note : ${formatStars(rating.value)} · modifier',
         child: FocusRing(
-          borderRadius: AppRadii.controlBorder,
+          borderRadius: AppMaterial.pill,
+          hoverOutline: false,
           onActivate: _popover.toggle,
           // Le verre des boutons de la fiche, teinté avec eux.
           child: MouseRegion(
@@ -63,18 +65,24 @@ class _RatingButtonState extends ConsumerState<KinosRatingButton> {
                   child: Padding(
                     padding:
                         const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (rating == null) ...[
-                        // L'étoile dans la teinte de la fiche, le libellé en
-                        // blanc.
-                        const GlassInk(child: Icon(Icons.star_outline_rounded)),
-                        const SizedBox(width: AppSpacing.xxs),
-                        Text('Noter',
-                            style: text.labelLarge
-                                ?.copyWith(color: AppColors.textPrimary)),
-                      ] else
-                        StarRow(value: rating.value),
-                    ]),
+                    child: Builder(builder: (context) {
+                      final ink = PillFace.focusedOf(context)
+                          ? AppColors.background
+                          : AppColors.textPrimary;
+                      return Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (rating == null) ...[
+                          // L'étoile dans la teinte de la fiche, le libellé en
+                          // blanc.
+                          const GlassInk(
+                              child: Icon(Icons.star_outline_rounded)),
+                          const SizedBox(width: AppSpacing.xxs),
+                          Text('Noter',
+                              style: text.labelLarge?.copyWith(color: ink)),
+                        ] else
+                          StarRow(
+                              value: rating.value, colors: List.filled(5, ink)),
+                      ]);
+                    }),
                   ),
                 )),
           ),

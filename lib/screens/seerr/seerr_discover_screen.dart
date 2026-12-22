@@ -145,33 +145,23 @@ class _SeerrDiscoverScreenState extends ConsumerState<SeerrDiscoverScreen> {
           children: [
             Text(context.localized.discover,
                 style: Theme.of(context).textTheme.headlineMedium),
-            FrostedSurface(
-              borderRadius: AppRadii.controlBorder,
-              child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.xxs),
-                  child: Wrap(
-                    spacing: AppSpacing.xxs,
-                    children: [
-                      for (final entry in <(String, SeerrMediaType?)>[
-                        (context.localized.all, null),
-                        (
-                          context.localized.mediaTypeMovie(2),
-                          SeerrMediaType.movie
-                        ),
-                        (
-                          context.localized.mediaTypeSeries(2),
-                          SeerrMediaType.tvshow
-                        ),
-                      ])
-                        FilterButton(
-                          isSelected: type == entry.$2,
-                          label: Text(entry.$1),
-                          onPressed: () => ref
-                              .read(discoverTypeProvider.notifier)
-                              .state = entry.$2,
-                        ),
-                    ],
-                  )),
+            Wrap(
+              spacing: AppSpacing.xxs,
+              children: [
+                for (final entry in <(String, SeerrMediaType?)>[
+                  (context.localized.all, null),
+                  (context.localized.mediaTypeMovie(2), SeerrMediaType.movie),
+                  (context.localized.mediaTypeSeries(2), SeerrMediaType.tvshow),
+                ])
+                  FilterButton(
+                    choice: true,
+                    isSelected: type == entry.$2,
+                    label: Text(entry.$1),
+                    onPressed: () => ref
+                        .read(discoverTypeProvider.notifier)
+                        .state = entry.$2,
+                  ),
+              ],
             ),
             FilterButton(
               isSelected: false,

@@ -273,18 +273,21 @@ class _ArrLibraryScreenState extends ConsumerState<ArrLibraryScreen> {
                       runSpacing: AppSpacing.xxs,
                       children: [
                         FilterButton(
+                          choice: true,
                           isSelected: view.filter == ArrLibraryFilter.all,
                           label: const Text('Tout'),
                           onPressed: () =>
                               viewNotifier.setFilter(ArrLibraryFilter.all),
                         ),
                         FilterButton(
+                          choice: true,
                           isSelected: view.filter == ArrLibraryFilter.monitored,
                           label: const Text('Surveillé'),
                           onPressed: () => viewNotifier
                               .setFilter(ArrLibraryFilter.monitored),
                         ),
                         FilterButton(
+                          choice: true,
                           isSelected:
                               view.filter == ArrLibraryFilter.unmonitored,
                           label: const Text('Non surveillé'),
@@ -292,6 +295,7 @@ class _ArrLibraryScreenState extends ConsumerState<ArrLibraryScreen> {
                               .setFilter(ArrLibraryFilter.unmonitored),
                         ),
                         FilterButton(
+                          choice: true,
                           isSelected: view.filter == ArrLibraryFilter.missing,
                           label: const Text('Manquant'),
                           onPressed: () =>

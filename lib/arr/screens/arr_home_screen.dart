@@ -1,5 +1,4 @@
 import 'package:kinos/arr/arr_strings.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
 
 import 'package:auto_route/auto_route.dart';
@@ -113,17 +112,17 @@ class _ArrHomeContent extends StatelessWidget {
             const Text(arrTitle, style: AppTypography.sectionTitle),
             const SizedBox(width: AppSpacing.lg),
             if (availableServices.length > 1)
-              FrostedSurface(
-                  borderRadius: AppRadii.controlBorder,
-                  child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.xxs),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        for (final service in availableServices)
-                          FilterButton(
-                              isSelected: service == selectedService,
-                              label: Text(service.label),
-                              onPressed: () => onSelectService(service))
-                      ]))),
+              Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.xxs,
+                  children: [
+                    for (final service in availableServices)
+                      FilterButton(
+                          choice: true,
+                          isSelected: service == selectedService,
+                          label: Text(service.label),
+                          onPressed: () => onSelectService(service))
+                  ]),
             const Spacer(),
             FocusRing(
               borderRadius: AppRadii.controlBorder,

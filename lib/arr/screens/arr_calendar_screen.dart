@@ -286,11 +286,13 @@ class _Header extends StatelessWidget {
           spacing: AppSpacing.xxs,
           children: [
             FilterButton(
+              choice: true,
               isSelected: viewMode == _ArrCalendarViewMode.week,
               label: const Text('Semaine'),
               onPressed: () => onSelectViewMode(_ArrCalendarViewMode.week),
             ),
             FilterButton(
+              choice: true,
               isSelected: viewMode == _ArrCalendarViewMode.month,
               label: const Text('Mois'),
               onPressed: () => onSelectViewMode(_ArrCalendarViewMode.month),
