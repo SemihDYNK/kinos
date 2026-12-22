@@ -5,9 +5,8 @@ import 'package:kinos/models/credentials_model.dart';
 import 'package:kinos/plex/plex_auth.dart';
 import 'package:kinos/plex/plex_connection.dart';
 
-/// Montre l'entrée « Plex ». Cachée dans une version publiée tant qu'on ne
-/// peut pas y lire un film (`--dart-define=KINOS_PLEX=true` la montre).
-const plexVisible = bool.fromEnvironment('KINOS_PLEX');
+/// Montre l'entrée « Plex » (`--dart-define=KINOS_PLEX=false` la cache).
+const plexVisible = bool.fromEnvironment('KINOS_PLEX', defaultValue: true);
 
 /// [plexVisible], remplaçable dans les tests.
 final plexVisibleProvider = Provider<bool>((ref) => plexVisible);

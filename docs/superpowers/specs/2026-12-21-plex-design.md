@@ -26,7 +26,7 @@ et sans Plex Pass, le propriétaire en ayant un :
 | Point | Résultat |
 |---|---|
 | Bibliothèques, genres, collections, recherche, « à suivre » | Oui |
-| Lecture du fichier d'origine pendant 30 s, avec ses rapports | Oui |
+| Lecture du fichier d'origine, un film entier de 78 min, avec ses rapports | Oui |
 | Reprise, vu, non vu | Oui, relus exacts |
 | Historique | Oui, seulement les séances du compte |
 | Jeton | Un par serveur, distinct de celui du compte |
