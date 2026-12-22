@@ -3601,7 +3601,7 @@ abstract final class AppUpdateIntro {
 
   /// Elle part sans Galaxie pour lire le journal : une attente un peu plus
   /// longue, et moins pour les images.
-  static const briefFilmsBudget = Duration(milliseconds: 2500);
+  static const briefFilmsBudget = Duration(seconds: 4);
   static const briefImageBudget = Duration(milliseconds: 900);
 
   // Titres des premiers films.
