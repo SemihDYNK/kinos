@@ -20,6 +20,7 @@ import 'package:kinos/util/string_extensions.dart';
 import 'package:kinos/widgets/keyboard/slide_in_keyboard.dart';
 import 'package:kinos/widgets/navigation_scaffold/components/adaptive_fab.dart';
 import 'package:kinos/widgets/navigation_scaffold/components/destination_model.dart';
+import 'package:kinos/widgets/navigation_scaffold/following_router.dart';
 import 'package:kinos/widgets/navigation_scaffold/navigation_scaffold.dart';
 import 'package:kinos/widgets/shared/modal_bottom_sheet.dart';
 
@@ -225,7 +226,7 @@ class HomeScreen extends ConsumerWidget {
         enabledHotkeys: GlobalHotKeys.values.toSet(),
         child: HeroControllerScope(
           controller: HeroController(),
-          child: AutoRouter(
+          child: FollowingRouter(
             builder: (context, child) {
               return CustomKeyboardWrapper(
                 child: NavigationScaffold(
