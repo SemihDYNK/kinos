@@ -19,7 +19,6 @@ import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/widgets/navigation_scaffold/components/catalog_navigation_bar.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
-import 'package:kinos/widgets/shared/scroll_glass.dart';
 import 'package:kinos/util/motion_input.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/screens/shared/global_hotkeys.dart';
@@ -67,8 +66,8 @@ class CatalogRouter extends RootStackRouter {
 final searchButton = find.byIcon(Icons.search);
 
 /// Le verre de la capsule, pas celui de la bulle du profil.
-final capsuleGlass =
-    find.ancestor(of: find.text('Films'), matching: find.byType(BackdropFilter));
+final capsuleGlass = find.descendant(
+    of: find.byKey(topGlassKey), matching: find.byType(BackdropFilter));
 
 void main() {
   setUpAll(() {
@@ -169,12 +168,12 @@ void main() {
         homeTop);
   });
 
-  testWidgets('top capsule stays centered regardless of sidebar width',
+  testWidgets('the first tab lines up with the page titles, whatever the sidebar width',
       (tester) async {
     for (final sidebarWidth in [92.0, 264.0]) {
       await mount(tester, sidebarWidth: sidebarWidth);
-      expect(
-          tester.getCenter(capsuleGlass).dx, closeTo(700, .5));
+      expect(tester.getTopLeft(find.text('À la une')).dx,
+          closeTo(sidebarWidth + AppSpacing.screenPadding, 1));
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
     }
@@ -271,9 +270,7 @@ void main() {
     await tester.pumpAndSettle();
     final message = tester.getRect(find.text('Aucun résultat'));
     expect(message.top, greaterThan(field.bottom));
-    final capsule = tester.getRect(find
-        .ancestor(of: find.text('Films'), matching: find.byType(ScrollGlass))
-        .first);
+    final capsule = tester.getRect(find.byKey(topGlassKey));
     final popover = tester.getRect(find
         .ancestor(
             of: find.text('Aucun résultat'),
@@ -300,7 +297,7 @@ void main() {
     // seule la part révélée grandit, depuis le bord proche de la capsule.
     double revealed() => (find
             .byWidgetPredicate(
-                (w) => w.runtimeType.toString() == '_UnrollReveal')
+                (w) => w.runtimeType.toString() == 'UnrollReveal')
             .evaluate()
             .single
             .widget as dynamic)
@@ -504,8 +501,12 @@ void main() {
     await tester.drag(page, const Offset(0, -300));
     await tester.pumpAndSettle();
     expect(glassOn(tester), isTrue);
-    expect(find.ancestor(of: searchButton, matching: find.byType(BackdropFilter)),
-        findsOneWidget, reason: 'un seul verre, recherche comprise');
+    expect(
+        tester
+            .getRect(capsuleGlass)
+            .contains(tester.getCenter(searchButton)),
+        isTrue,
+        reason: 'un seul verre, recherche comprise');
     await tester.drag(page, const Offset(0, 400));
     await tester.pumpAndSettle();
     expect(glassOn(tester), isFalse);

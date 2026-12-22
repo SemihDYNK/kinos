@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'dart:ui' show SemanticsRole;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -614,7 +616,11 @@ class PanelMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final animation = ModalRoute.of(context)?.animation;
-    return ConstrainedBox(
+    return Semantics(
+      role: SemanticsRole.menu,
+      container: true,
+      explicitChildNodes: true,
+      child: ConstrainedBox(
       constraints: constraints ??
           const BoxConstraints(
               minWidth: AppMenu.minWidth, maxWidth: AppMenu.maxWidth),
@@ -631,7 +637,7 @@ class PanelMenu extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 
   /// Les lignes arrivent en cascade, juste après le panneau.

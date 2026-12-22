@@ -4,19 +4,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/glass_filter.dart';
 
 Widget _bare({double amount = 1}) => BackdropFilter(
     filter: glassFilter(amount: amount), child: const SizedBox.expand());
-
-Widget _lit() => Stack(fit: StackFit.expand, children: [
-      _bare(),
-      ClipRect(
-          child: BackdropFilter(
-              filter: litFilter(),
-              child: const ColoredBox(color: AppGlass.litVeil))),
-    ]);
 
 /// La couleur au centre d'un verre posé sur un fond uni.
 Future<Color> _under(
@@ -60,10 +51,9 @@ double _hueGap(Color a, Color b) {
 void main() {
   test('le flou passe après la couleur : sinon le verre se couvre de pavés',
       () {
-    for (final filter in [glassFilter(), litFilter()]) {
-      expect('$filter'.lastIndexOf('blur('),
-          greaterThan('$filter'.lastIndexOf('ColorFilter')));
-    }
+    final filter = '${glassFilter()}';
+    expect(filter.lastIndexOf('blur('),
+        greaterThan(filter.lastIndexOf('ColorFilter')));
   });
 
   testWidgets('sur tout fond clair, un texte blanc garde 4,5:1',
@@ -79,11 +69,9 @@ void main() {
       Color(0xFF5AFF9A),
       Color(0xFFFF9AD0),
     ]) {
-      for (final glass in [_bare(), _lit()]) {
-        final color = await _under(tester, film, glass);
-        expect(_contrast(Colors.white, color), greaterThanOrEqualTo(4.5),
-            reason: '$film -> $color');
-      }
+      final color = await _under(tester, film, _bare());
+      expect(_contrast(Colors.white, color), greaterThanOrEqualTo(4.5),
+          reason: '$film -> $color');
     }
   });
 
@@ -95,13 +83,10 @@ void main() {
       Color(0xFFE0903C),
     ]) {
       final bar = await _under(tester, film, _bare());
-      final lit = await _under(tester, film, _lit());
       expect(_hueGap(bar, film), lessThan(8));
-      expect(_hueGap(lit, film), lessThan(8));
       if (film.computeLuminance() > .1) continue;
       expect((bar.computeLuminance() - film.computeLuminance()).abs(),
           lessThan(.02));
-      expect(lit.computeLuminance(), greaterThan(bar.computeLuminance()));
     }
   });
 

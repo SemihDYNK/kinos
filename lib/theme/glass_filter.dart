@@ -42,15 +42,6 @@ ImageFilter _tame(double amount) => ImageFilter.compose(
 ImageFilter _blur(double sigma) =>
     ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: TileMode.clamp);
 
-/// Le choix actif de la navigation : ce qui passe dessous, à peine éclairci.
-/// Jamais un gris posé par-dessus, qui éteindrait la couleur.
-ImageFilter litFilter({double amount = 1}) => ImageFilter.compose(
-      outer: _blur(AppGlass.litBlur * amount),
-      inner: ColorFilter.matrix(_saturation(
-          lerpDouble(1, AppGlass.litSaturation, amount)!,
-          gain: lerpDouble(1, AppGlass.litGain, amount)!)),
-    );
-
 /// Le poids de chaque couleur dans la clarté.
 const _r = .2126, _g = .7152, _b = .0722;
 

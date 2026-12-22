@@ -216,13 +216,13 @@ void main() {
     expect(router.current.name, LibrarySearchRoute.name);
     expect((router.current.args as LibrarySearchRouteArgs).parentId,
         ['animation']);
-    // La pastille active est une gélule couchée, jamais un ovale debout.
-    for (final pill in find.byType(LitPill).evaluate()) {
+    // La nappe active reste plus large que haute, jamais un ovale debout.
+    for (final pill in find.byType(NavGlow).evaluate()) {
       final size = (pill.renderObject! as RenderBox).size;
       expect(size.width, greaterThanOrEqualTo(size.height));
     }
     // Et chaque icône est au centre de sa pastille.
-    for (final pill in find.byType(LitPill).evaluate()) {
+    for (final pill in find.byType(NavGlow).evaluate()) {
       final box = pill.renderObject! as RenderBox;
       final center = box.localToGlobal(box.size.center(Offset.zero));
       Element? stack;
@@ -420,18 +420,15 @@ void main() {
     final capsule = tester.getRect(find.byKey(railGlassKey));
     expect(capsule.center.dy,
         closeTo(tester.getRect(find.byType(SideNavigationRail)).center.dy, .5),
-        reason: 'The compact capsule must be vertically centered');
+        reason: 'The pages must be centered on the window');
     expect(capsule.bottom, lessThan(720),
         reason:
             'The capsule must stop after its content rather than fill the viewport');
     expect(capsule.bottom - settings.bottom, lessThan(32));
-    final dividers = find.byType(Divider);
-    expect(dividers, findsNWidgets(2));
-    expect(tester.getRect(dividers.first).top,
-        greaterThan(tester.getRect(find.byType(KinosIcon)).bottom));
-    expect(tester.getRect(dividers.last).top,
-        greaterThan(tester.getRect(find.byIcon(AppIcons.downloads)).bottom));
-    expect(tester.getRect(dividers.last).bottom, lessThan(settings.top));
+    // Le K est seul dans le coin, hors de la barre ; aucun trait.
+    expect(find.byType(Divider), findsNothing);
+    expect(tester.getRect(find.byType(KinosIcon)).bottom,
+        lessThan(capsule.top));
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);

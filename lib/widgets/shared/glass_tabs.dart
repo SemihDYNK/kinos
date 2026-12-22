@@ -12,13 +12,13 @@ class GlassTabs extends StatefulWidget {
     required this.activeIndex,
     required this.children,
     this.borderRadius = AppTopNavigation.tabBorder,
-    this.lit = false,
+    this.glow,
     super.key,
   });
 
-  /// La barre du haut : la pastille éclaire la page qui passe dessous
-  /// ([LitPill]) au lieu d'être remplie.
-  final bool lit;
+  /// La barre du haut : une nappe de lumière de cette couleur ([NavGlow]) au
+  /// lieu d'une pastille.
+  final Color? glow;
 
   /// L'onglet actif ; null : aucun (pas de pastille).
   final int? activeIndex;
@@ -61,7 +61,7 @@ class _GlassTabsState extends State<GlassTabs> {
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
     final indicator = _indicator;
-    return Stack(children: [
+    return Stack(clipBehavior: Clip.none, children: [
       if (indicator != null && widget.activeIndex != null)
         Positioned.fill(
           child: IgnorePointer(
@@ -72,7 +72,7 @@ class _GlassTabsState extends State<GlassTabs> {
                 ? AppDurations.pillSlide
                 : Duration.zero,
             curve: AppMotion.pillSpring,
-            builder: (_, rect, __) => Stack(children: [
+            builder: (_, rect, __) => Stack(clipBehavior: Clip.none, children: [
               Positioned(
                 left: rect!.left,
                 width: rect.width,
@@ -80,8 +80,8 @@ class _GlassTabsState extends State<GlassTabs> {
                 bottom: 0,
                 child: KeyedSubtree(
                   key: const ValueKey('glass-tabs-indicator'),
-                  child: widget.lit
-                      ? LitPill(borderRadius: widget.borderRadius)
+                  child: widget.glow != null
+                      ? NavGlow(color: widget.glow!)
                       : ActiveMaterial(borderRadius: widget.borderRadius),
                 ),
               ),

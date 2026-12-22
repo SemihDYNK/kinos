@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/scroll_glass.dart';
 import 'package:kinos/theme/palette_service.dart';
 
 Uint8List _image(int Function(double x, double y) gray) {
@@ -37,5 +38,26 @@ void main() {
     final left = _top(1) * AppNavigation.topVeilAtInk;
     expect(seen * (1 - left) + AppColors.background.r * left,
         closeTo(AppNavigation.topInkGround, .02));
+  });
+
+  test('dans le coin, les deux voiles n’en font qu’un', () {
+    const height = 1000.0;
+    for (final (top, side) in [(.84, .45), (.45, .45), (.2, .45), (.6, .1)]) {
+      double total(double y) {
+        final above = top *
+            (1 -
+                AppMotion.veil
+                    .transform((y / AppNavigation.topVeilExtent).clamp(0, 1)));
+        final left = side * sideVeilShare(y, height, top: top, side: side);
+        return 1 - (1 - above) * (1 - left);
+      }
+
+      final strongest = top > side ? top : side;
+      for (var y = 0.0; y < height * AppNavigation.sideVeilFade.first; y += 5) {
+        expect(total(y), lessThanOrEqualTo(strongest + .01), reason: '$y');
+        // Et la gauche reste lisible jusqu'en bas des icônes.
+        expect(total(y), greaterThan(side - .06), reason: '$y');
+      }
+    }
   });
 }

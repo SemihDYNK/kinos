@@ -176,6 +176,9 @@ abstract final class AppNavigation {
   /// Au-delà de ce défilement, les commandes du haut se posent sur du verre.
   static const scrollThreshold = 50.0;
 
+  /// Part de la fenêtre défilée où l'image du bandeau n'est plus à l'écran.
+  static const imageGone = .5;
+
   /// Les voiles qui gardent la navigation lisible sans verre, sur une image
   /// claire : force au bord de la fenêtre, et distance où ils s'éteignent.
   /// De la couleur du fond des pages : invisibles hors d'une image. Ces
@@ -184,7 +187,7 @@ abstract final class AppNavigation {
   static const topVeil = .84;
   static const topVeilExtent = 220.0;
   static const sideVeil = .45;
-  static const sideVeilExtent = 180.0;
+  static const sideVeilExtent = 320.0;
   static const sideVeilFade = [.45, .8];
 
   /// Le gris le plus clair sous un onglet, sous une icône ; et ce qui reste
@@ -192,10 +195,16 @@ abstract final class AppNavigation {
   static const topInkGround = .41;
   static const sideInkGround = .52;
   static const topVeilAtInk = .72;
-  static const sideVeilAtInk = .85;
+  static const sideVeilAtInk = .92;
 
   /// Un onglet non actif.
   static const idleTab = .85;
+
+  /// La nappe de lumière de la page ouverte : sa force, celle du survol, et
+  /// jusqu'où elle déborde de sa commande.
+  static const glow = .34;
+  static const glowHover = .6;
+  static const glowReach = 26.0;
   static const inset = 12.0;
   static const collapsedWidth = 68.0;
   static const expandedWidth = 240.0;
@@ -318,12 +327,6 @@ abstract final class AppGlass {
 
   /// Voile sombre d'un panneau, pour le détacher de la page.
   static const panelVeil = Color(0x38141416);
-
-  /// Le choix actif de la navigation (cf. `litFilter`).
-  static const litBlur = 14.0;
-  static const litGain = 1.08;
-  static const litSaturation = 1.1;
-  static const litVeil = Color(0x14FFFFFF);
 
   /// L'ancien verre, gardé par le lecteur seul.
   static const legacyBlur = 20.0;
@@ -1967,6 +1970,9 @@ abstract final class AppDurations {
 abstract final class AppMotion {
   /// La descente d'un voile de navigation : pleine sous l'encre, puis éteinte.
   static const veil = Curves.easeInOutCubic;
+
+  /// Celui de gauche s'étale davantage : plus raide, il dessinait une bande.
+  static const sideVeil = Curves.easeInOutSine;
 
   static const startupMarkCloseup = 7.0;
   static const startupMarkTilt = .65;

@@ -220,7 +220,7 @@ void main() {
     // Le rideau (facteur révélé) enveloppe le cadre : c'est lui, pas une
     // couche intérieure, qui limite ce qu'on voit.
     final reveal = find
-        .byWidgetPredicate((w) => w.runtimeType.toString() == '_UnrollReveal');
+        .byWidgetPredicate((w) => w.runtimeType.toString() == 'UnrollReveal');
     expect(reveal, findsOneWidget);
     expect(find.descendant(of: reveal, matching: find.byType(FrostedSurface)),
         findsOneWidget,
