@@ -990,7 +990,10 @@ Conception : `docs/superpowers/specs/2026-12-21-plex-design.md`.
   baisse la qualité.
 - **Modification** des fiches, images et collections : propriétaire seulement.
 - **Journal** (`plex_history`) : chaque séance de l'historique, titres retirés
-  compris. Un film daté sur Letterboxd ne reçoit aucune séance de Plex.
+  compris. Un film daté sur Letterboxd ne reçoit aucune séance de Plex. Ouvrir
+  les Statistiques relit le serveur ouvert, au plus toutes les 15 minutes.
+- **Seerr** : connexion avec un compte Plex, par un accord réservé à Seerr
+  (pas encore essayée sur un vrai Seerr relié à Plex).
 - **Pas essayé** : la modification et la suppression par le propriétaire n'ont
   été vérifiées que sur un faux serveur ; le vrai refus de Plex à
   distance non plus.

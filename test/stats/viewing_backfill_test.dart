@@ -159,6 +159,20 @@ void main() {
     ]);
   });
 
+  test('ouvrir les Statistiques relit le serveur, une fois par période',
+      () async {
+    final backfill = container.read(viewingBackfillProvider);
+    server.failing = true;
+    expect(await backfill.rebuildIfStale(), isFalse);
+    // En panne, il n'a pas été lu : l'ouverture suivante réessaie.
+    server.failing = false;
+    expect(await backfill.rebuildIfStale(), isTrue);
+    expect(await journal(), {'film1', 'film2', 'ep1', 'ep2'});
+    server.requests.clear();
+    expect(await backfill.rebuildIfStale(), isFalse);
+    expect(server.requests, isEmpty);
+  });
+
   test('un serveur en panne ne vide pas le journal', () async {
     final backfill = container.read(viewingBackfillProvider);
     await backfill.rebuild();

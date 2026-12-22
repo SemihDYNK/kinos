@@ -191,6 +191,23 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   final _focusedDay = ValueNotifier<DateTime?>(null);
 
   @override
+  void initState() {
+    super.initState();
+    _readServer();
+  }
+
+  /// Le journal s'affiche tout de suite, puis le serveur ouvert est relu :
+  /// ce qu'on y a regardé ailleurs (télé, téléphone) arrive ici.
+  Future<void> _readServer() async {
+    final events = await ref.read(viewingEventsProvider.future);
+    // Vide, il est déjà relu (cf. [_autoRebuilt]).
+    if (events.isEmpty || !mounted) return;
+    if (await ref.read(viewingBackfillProvider).rebuildIfStale() && mounted) {
+      ref.invalidate(viewingEventsProvider);
+    }
+  }
+
+  @override
   void dispose() {
     _wrapped?.close();
     _focusedDay.dispose();

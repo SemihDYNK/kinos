@@ -456,6 +456,9 @@ const viewingFields = [
 final viewingBackfillProvider =
     Provider<ViewingBackfill>((ref) => ViewingBackfill(ref));
 
+/// Ouvrir les Statistiques relit le serveur ouvert, au plus à cette fréquence.
+const openServerRefresh = Duration(minutes: 15);
+
 /// Remplit le journal avec le passé : Letterboxd (chaque date du journal)
 /// et Jellyfin (dernière lecture de ce qui est vu).
 class ViewingBackfill {
@@ -466,6 +469,24 @@ class ViewingBackfill {
   /// lira de toute façon l'état le plus récent.
   Future<void> _last = Future.value();
   Future<void>? _waiting;
+
+  /// Quand chaque serveur ouvert (profil, clé) a été relu, depuis le
+  /// lancement de Kinos.
+  final _readAt = <(String, String), DateTime>{};
+
+  /// Relit le serveur ouvert s'il ne l'a pas été depuis [openServerRefresh] :
+  /// ce qu'on a regardé ailleurs (télé, téléphone). Vrai s'il a été relu.
+  Future<bool> rebuildIfStale() async {
+    final scope = ref.read(letterboxdScopeProvider);
+    if (scope == null) return false;
+    final server = (scope, ref.read(activeServerKeyProvider));
+    final last = _readAt[server];
+    if (last != null && DateTime.now().difference(last) < openServerRefresh) {
+      return false;
+    }
+    await rebuild();
+    return _readAt[server] != last;
+  }
 
   Future<void> _next(Future<void> Function() task) {
     final run = _last.then((_) => task());
@@ -688,6 +709,7 @@ class ViewingBackfill {
                 marks: marks, serverKey: serverKey, seriesTmdb: seriesTmdb),
             ...past,
           ]);
+      _readAt[(scope, serverKey)] = DateTime.now();
     } on ServerChangedException {
       rethrow;
     } catch (error) {
