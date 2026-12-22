@@ -233,6 +233,8 @@ class _SeerrSearchScreenState extends ConsumerState<SeerrSearchScreen> {
                       }
                     },
                     decoration: InputDecoration(
+                      // Le fond est celui de la gélule qui le porte.
+                      filled: false,
                       hintText: "${context.localized.search}...",
                       contentPadding:
                           const EdgeInsets.symmetric(vertical: AppSpacing.sm),
