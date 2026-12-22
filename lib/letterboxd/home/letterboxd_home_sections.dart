@@ -17,8 +17,13 @@ import 'letterboxd_home_providers.dart';
 /// du Top 500. Chacune n'apparaît que si elle a du contenu ; les films à
 /// demander supposent un service Seerr sur le profil.
 class LetterboxdHomeSections extends ConsumerStatefulWidget {
-  const LetterboxdHomeSections({required this.contentPadding, super.key});
+  const LetterboxdHomeSections(
+      {required this.contentPadding, this.belowWatchlist, super.key});
   final EdgeInsets contentPadding;
+
+  /// Rangées glissées sous la watchlist. Elles s'affichent aussi sans
+  /// Letterboxd ou hors ligne.
+  final Widget? belowWatchlist;
 
   @override
   ConsumerState<LetterboxdHomeSections> createState() => _SectionsState();
@@ -47,11 +52,9 @@ class _SectionsState extends ConsumerState<LetterboxdHomeSections> {
       }
     });
     ref.watch(letterboxdHeroPreloadProvider);
-    if (ref.watch(offlineStateProvider)) {
-      return const SliverToBoxAdapter(child: SizedBox.shrink());
-    }
-    final rows = ref.watch(letterboxdHomeRowsProvider).valueOrNull;
-    if (rows == null) return const SliverToBoxAdapter(child: SizedBox.shrink());
+    final rows = ref.watch(offlineStateProvider)
+        ? null
+        : ref.watch(letterboxdHomeRowsProvider).valueOrNull;
     final canRequest = ref.watch(
         userProvider.select((u) => u?.seerrCredentials?.isConfigured ?? false));
 
@@ -60,24 +63,31 @@ class _SectionsState extends ConsumerState<LetterboxdHomeSections> {
 
     void seeWatchlist() =>
         context.router.push(const LetterboxdWatchlistRoute());
-    final sections = [
-      ('Vos amis conseillent', tiles(rows.friends), null),
-      ('Votre watchlist', tiles(rows.watchlistLibrary), seeWatchlist),
-      ('Watchlist · à demander', tiles(rows.watchlistRequest), seeWatchlist),
-      ('Les grands films de Letterboxd', tiles(rows.top), null),
-    ];
-    return SliverMainAxisGroup(slivers: [
-      for (final (title, list, onSeeAll) in sections)
+    List<Widget> section(String title, List<LetterboxdHomeEntry>? entries,
+        [VoidCallback? onSeeAll]) {
+      final list = tiles(entries ?? const []);
+      return [
         if (list.isNotEmpty)
           SliverPadding(
+            key: ValueKey(title),
             padding: const EdgeInsets.only(top: AppSpacing.xl),
             sliver: RecommendationRowGrid(
-                key: ValueKey(title),
                 title: title,
                 tiles: list,
                 onSeeAll: onSeeAll,
                 contentPadding: widget.contentPadding),
           ),
+      ];
+    }
+
+    return SliverMainAxisGroup(slivers: [
+      ...section('Vos amis conseillent', rows?.friends),
+      ...section('Votre watchlist', rows?.watchlistLibrary, seeWatchlist),
+      ...section(
+          'Watchlist · à demander', rows?.watchlistRequest, seeWatchlist),
+      if (widget.belowWatchlist case final below?)
+        KeyedSubtree(key: const ValueKey('belowWatchlist'), child: below),
+      ...section('Les grands films de Letterboxd', rows?.top),
     ]);
   }
 }

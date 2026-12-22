@@ -317,6 +317,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     // boucle générique ci-dessous — leur contenu réel (0 à N sous-rangées
     // dynamiques) ne vient jamais de `homeRowItemsProvider`.
     final enabledCatalogTypes = enabledRows.map((r) => r.type).toSet();
+    final showTasteSeeds = enabledCatalogTypes.contains(HomeRowType.tasteSeeds);
     final homeRows = enabledRows
         .where((row) =>
             row.type != HomeRowType.forYou &&
@@ -384,9 +385,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             if (!curtainUp) ...[
               if (enabledCatalogTypes.contains(HomeRowType.thread))
                 ThreadSection(contentPadding: padding),
-              // « Après …, noté 5 sur 5 ».
-              if (enabledCatalogTypes.contains(HomeRowType.tasteSeeds))
-                TasteSeedRowsSection(contentPadding: padding),
               // Une rangée de tuiles, chacune mène à la page de son genre.
               if (enabledCatalogTypes.contains(HomeRowType.catalogNarrowGenres))
                 GenreBrowseSection(scope: allCatalog, contentPadding: padding),
@@ -405,13 +403,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     // Rangées Letterboxd juste après « Pour vous ».
                     HomeRowType.forYou => SliverMainAxisGroup(slivers: [
                         ForYouRowSection(row: row, contentPadding: padding),
-                        LetterboxdHomeSections(contentPadding: padding),
+                        LetterboxdHomeSections(
+                          contentPadding: padding,
+                          // « Après …, noté 5 sur 5 », sous la watchlist.
+                          belowWatchlist: showTasteSeeds
+                              ? TasteSeedRowsSection(contentPadding: padding)
+                              : null,
+                        ),
                       ]),
                     HomeRowType.setAside =>
                       SetAsideRowSection(row: row, contentPadding: padding),
                     _ => const SliverToBoxAdapter(child: SizedBox.shrink()),
                   },
                 ),
+              // Sans « Pour vous », les rangées Letterboxd ne sont pas là.
+              if (showTasteSeeds &&
+                  !enabledCatalogTypes.contains(HomeRowType.forYou))
+                TasteSeedRowsSection(contentPadding: padding),
               for (final row in enabledRows
                   .where((row) => row.type == HomeRowType.seerrDiscovery)
                   .take(1))
