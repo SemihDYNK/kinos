@@ -64,32 +64,38 @@ class TintChoice extends ConsumerWidget {
             selected: selected == vivid,
             width: AppOnboardingLayout.tintCardWidth,
             onTap: () => setDetailTintVivid(ref, vivid),
-            child: _Preview(ref.watch(_tintSampleProvider(vivid)).valueOrNull),
+            child: SizedBox(
+                height: AppOnboardingLayout.tintCardHeight,
+                child: TintPreview(vivid: vivid)),
           ),
       ],
     );
   }
 }
 
-class _Preview extends StatelessWidget {
-  const _Preview(this.sample);
+/// Une fiche en réduction, dans la teinte bridée ou vive.
+class TintPreview extends ConsumerWidget {
+  const TintPreview({required this.vivid, super.key});
 
-  final _Sample? sample;
+  final bool vivid;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sample = ref.watch(_tintSampleProvider(vivid)).valueOrNull;
     final palette = sample?.palette ?? HeroPalette.fallback;
     final image = sample?.image;
-    return SizedBox(
-      height: AppOnboardingLayout.tintCardHeight,
-      child: Stack(fit: StackFit.expand, children: [
+    return LayoutBuilder(builder: (context, constraints) {
+      final art = constraints.maxHeight *
+          AppOnboardingLayout.tintCardArtHeight /
+          AppOnboardingLayout.tintCardHeight;
+      return Stack(fit: StackFit.expand, children: [
         CustomPaint(
           painter: DetailMeshPainter(
               tint: palette.tint,
               deep: Color.lerp(AppColors.background, palette.tint,
                   AppDetailLayout.pageTint)!,
               zones: sample?.zones ?? const [],
-              hold: AppOnboardingLayout.tintCardArtHeight,
+              hold: art,
               t: 1),
         ),
         if (image != null)
@@ -97,7 +103,7 @@ class _Preview extends StatelessWidget {
             left: 0,
             right: 0,
             top: 0,
-            height: AppOnboardingLayout.tintCardArtHeight,
+            height: art,
             // Le bas de l'image se fond dans la teinte, comme sur une fiche.
             child: ShaderMask(
               blendMode: BlendMode.dstIn,
@@ -115,7 +121,7 @@ class _Preview extends StatelessWidget {
           ),
         Positioned(
           left: AppSpacing.sm,
-          top: AppOnboardingLayout.tintCardArtHeight + AppSpacing.xs,
+          top: art + AppSpacing.xs,
           child: Container(
             width: AppOnboardingLayout.tintPillWidth,
             height: AppOnboardingLayout.tintPillHeight,
@@ -123,7 +129,7 @@ class _Preview extends StatelessWidget {
                 color: palette.light, borderRadius: AppMaterial.pill),
           ),
         ),
-      ]),
-    );
+      ]);
+    });
   }
 }

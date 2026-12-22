@@ -10,7 +10,7 @@ import 'package:kinos/onboarding/steps/choice_card.dart';
 import 'package:kinos/onboarding/steps/onboarding_page.dart';
 import 'package:kinos/onboarding/steps/tint_preview.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
-import 'package:kinos/screens/settings/client_sections/client_settings_visual.dart'
+import 'package:kinos/screens/settings/pages/appearance_page.dart'
     show startupIntroModeLabel, startupIntroStyleLabel;
 import 'package:kinos/screens/settings/settings_list_tile.dart';
 import 'package:kinos/services/startup_session.dart';

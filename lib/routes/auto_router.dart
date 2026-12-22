@@ -150,18 +150,47 @@ final List<AutoRoute> _defaultRoutes = [
 ];
 
 final List<AutoRoute> _settingsChildren = [
-  AutoRoute(page: SettingsSelectionRoute.page, path: 'list'),
   AutoRoute(
-      page: ClientSettingsRoute.page, path: 'client', maintainState: false),
-  AutoRoute(page: HomeRowsSettingsRoute.page, path: 'home-rows'),
+      page: AppearanceSettingsRoute.page,
+      path: 'appearance',
+      maintainState: false),
   AutoRoute(
-      page: ServersRoute.page, path: 'servers', maintainState: false),
+      page: ProfileSettingsRoute.page,
+      path: 'security',
+      maintainState: false),
+  AutoRoute(page: ServersRoute.page, path: 'servers', maintainState: false),
   AutoRoute(
-      page: ProfileSettingsRoute.page, path: 'security', maintainState: false),
+      page: ServicesSettingsRoute.page,
+      path: 'services',
+      maintainState: false),
   AutoRoute(
-      page: PlayerSettingsRoute.page, path: 'player', maintainState: false),
-  AutoRoute(page: ArrSettingsRoute.page, path: 'arr', maintainState: false),
-  AutoRoute(page: AboutSettingsRoute.page, path: 'about'),
+      page: HomeSettingsRoute.page,
+      path: 'home',
+      maintainState: false),
+  AutoRoute(
+      page: PlayerSettingsRoute.page,
+      path: 'player',
+      maintainState: false),
+  AutoRoute(
+      page: LanguagesSettingsRoute.page,
+      path: 'languages',
+      maintainState: false),
+  AutoRoute(
+      page: ShortcutsSettingsRoute.page,
+      path: 'shortcuts',
+      maintainState: false),
+  AutoRoute(
+      page: DownloadsSettingsRoute.page,
+      path: 'downloads',
+      maintainState: false),
+  AutoRoute(
+      page: AdvancedSettingsRoute.page,
+      path: 'advanced',
+      maintainState: false),
+  AutoRoute(
+      page: AboutSettingsRoute.page,
+      path: 'about',
+      maintainState: false),
 ];
 
 final List<AutoRoute> _controlPanelRoutes = [

@@ -17,12 +17,12 @@ void main() {
     addTearDown(router.dispose);
 
     final match = router.matcher.matchByRoute(const HomeRoute(children: [
-      SettingsRoute(children: [HomeRowsSettingsRoute()]),
+      SettingsRoute(children: [HomeSettingsRoute()]),
     ]));
 
     expect(match, isNotNull,
         reason: 'The home row settings action must resolve under SettingsRoute');
     expect(match!.children!.single.children!.single.name,
-        HomeRowsSettingsRoute.name);
+        HomeSettingsRoute.name);
   });
 }

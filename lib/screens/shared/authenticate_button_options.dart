@@ -1,79 +1,34 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 
-import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/models/account_model.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/screens/shared/passcode_input.dart';
 import 'package:kinos/util/auth_service.dart';
-import 'package:kinos/util/list_padding.dart';
 import 'package:kinos/util/localization_helper.dart';
 
-Future<void> showAuthOptionsDialogue(
-  BuildContext context,
-  AccountModel currentUser,
-  Function(AccountModel) setMethod,
-) async {
-  final availableOptions = await Authentication.available();
-  showDialog(
-    context: context,
-    builder: (context) => GlassAlertDialog(
-      scrollable: true,
-      icon: const Icon(IconsaxPlusBold.lock_1),
-      title: Text(context.localized.appLockTitle(currentUser.name)),
-      actionsOverflowDirection: VerticalDirection.down,
-      actions: availableOptions
-          .map(
-            (method) => SizedBox(
-              height: 50,
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () async {
-                  switch (method) {
-                    case Authentication.autoLogin:
-                      setMethod.call(currentUser.copyWith(authMethod: method));
-                      break;
-                    case Authentication.biometrics:
-                      final authenticated = await AuthService.authenticateUser(
-                        context,
-                        currentUser,
-                        sensitiveTransaction: true,
-                      );
-                      if (authenticated) {
-                        setMethod.call(currentUser.copyWith(authMethod: method));
-                      } else if (context.mounted) {
-                        KinosSnack.show(context.localized.biometricsFailedCheckAgain, context: context);
-                      }
-                      break;
-                    case Authentication.passcode:
-                      if (context.mounted) {
-                        Navigator.of(context).pop();
-                        Future.microtask(() {
-                          showPassCodeDialog(context, (newPin) {
-                            setMethod.call(currentUser.copyWith(authMethod: method, localPin: newPin));
-                          });
-                        });
-                      }
-                      return;
-                    case Authentication.none:
-                      setMethod.call(currentUser.copyWith(authMethod: method));
-                      break;
-                  }
-                  if (context.mounted) {
-                    Navigator.of(context).pop();
-                  }
-                },
-                icon: Icon(method.icon),
-                label: Text(
-                  method.name(context),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-          )
-          .toList()
-          .addPadding(const EdgeInsets.symmetric(vertical: 8)),
-    ),
-  );
+/// Les verrous possibles sur cet appareil.
+final availableLocksProvider = FutureProvider.autoDispose<Set<Authentication>>(
+    (ref) => Authentication.available());
+
+/// Passe [user] au verrou [method], après la vérification qu'il demande.
+Future<void> applyLock(BuildContext context, AccountModel user,
+    Authentication method, ValueChanged<AccountModel> onChanged) async {
+  switch (method) {
+    case Authentication.autoLogin || Authentication.none:
+      onChanged(user.copyWith(authMethod: method));
+    case Authentication.biometrics:
+      final ok = await AuthService.authenticateUser(context, user,
+          sensitiveTransaction: true);
+      if (ok) {
+        onChanged(user.copyWith(authMethod: method));
+      } else if (context.mounted) {
+        KinosSnack.show(context.localized.biometricsFailedCheckAgain,
+            context: context);
+      }
+    case Authentication.passcode:
+      showPassCodeDialog(context,
+          (pin) => onChanged(user.copyWith(authMethod: method, localPin: pin)));
+  }
 }

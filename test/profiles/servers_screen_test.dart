@@ -14,14 +14,15 @@ import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/profile_tiles.dart';
 import 'package:kinos/profiles/servers/server_linker.dart';
-import 'package:kinos/profiles/servers/servers_screen.dart';
 import 'package:kinos/providers/discovery_provider.dart';
 import 'package:kinos/providers/seerr_user_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
+import 'package:kinos/providers/update_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
-import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/login/login_user_grid.dart';
-import 'package:kinos/screens/settings/search/settings_search_index.dart';
+import 'package:kinos/screens/settings/pages/servers_page.dart';
+import 'package:kinos/screens/settings/rows/settings_page.dart';
+import 'package:kinos/screens/settings/rows/settings_search.dart';
 import 'package:kinos/seerr/seerr_models.dart';
 import 'package:kinos/stats/other_servers_backfill.dart';
 import 'package:kinos/theme/app_icons.dart';
@@ -33,6 +34,7 @@ import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout_model.dart';
 import 'package:kinos/util/poster_defaults.dart';
 
+import '../settings/settings_host.dart' show NoUpdate;
 import 'kinos_profile_test.dart' show TestUser, account;
 
 /// Un dossier où écrire les écrans : `--dart-define=SERVERS_PNG=…` avec
@@ -152,6 +154,7 @@ void main() {
       sharedUtilityProvider.overrideWithValue(_Accounts()),
       userProvider.overrideWith(() => TestUser(home)),
       seerrUserProvider.overrideWith(_SeerrUser.new),
+      updateProvider.overrideWith(NoUpdate.new),
       upcomingProvider.overrideWith((ref) => _Upcoming(ref)),
       serverDiscoveryProvider.overrideWith(_Discovery.new),
       serverLinkerProvider.overrideWith(_Linker.new),
@@ -185,7 +188,7 @@ void main() {
             home: Consumer(builder: (context, ref, _) {
               widgetRef = ref;
               pageContext = context;
-              return child ?? const ServersScreen();
+              return child ?? const ServersSettingsPage();
             }))));
     await tester.pumpAndSettle();
     return container;
@@ -193,11 +196,12 @@ void main() {
 
   testWidgets('one server: nothing to open, name or remove', (tester) async {
     await show(tester, several: false);
-    expect(find.text('Maison'), findsOneWidget);
-    expect(find.text('Compte Camille · Ouvert'), findsOneWidget);
-    // Seerr reste sur la page du profil.
-    expect(find.text('Seerr'), findsNothing);
-    await tester.tap(find.text('Maison'));
+    // Le serveur, puis ses réglages sous son nom.
+    expect(find.text('Maison'), findsNWidgets(2));
+    expect(find.text('Jellyfin, compte Camille'), findsOneWidget);
+    expect(find.text('Ouvert'), findsOneWidget);
+    expect(find.text('Seerr'), findsOneWidget);
+    await tester.tap(find.text('Maison').first);
     await tester.pumpAndSettle();
     expect(find.text('Retirer'), findsNothing);
     expect(find.text('Renommer'), findsNothing);
@@ -207,12 +211,14 @@ void main() {
   testWidgets('two servers: their account, their journal and Seerr',
       (tester) async {
     await show(tester);
-    expect(find.text('Compte Camille · Ouvert · Seerr connecté'), findsOne);
-    expect(find.text('Compte camille-lea · Lu il y a 3 h'), findsOne);
+    expect(
+        find.text('Jellyfin, compte Camille, Seerr connecté'), findsOneWidget);
+    expect(find.text('Jellyfin, compte camille-lea, lu il y a 3 h'),
+        findsOneWidget);
     expect(find.text('Seerr'), findsOneWidget);
     await shot(tester, 'serveurs-deux');
     // Le serveur ouvert ne propose pas de s'ouvrir.
-    await tester.tap(find.text('Maison'));
+    await tester.tap(find.text('Maison').first);
     await tester.pumpAndSettle();
     expect(find.text('Ouvrir ce serveur'), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -278,21 +284,14 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   });
 
-  for (final several in [false, true]) {
-    testWidgets(
-        'settings search finds Serveurs, and Seerr where it is '
-        '(${several ? 'two servers' : 'one'})', (tester) async {
-      await show(tester, several: several);
-      final entries = settingsSearchEntries(pageContext, widgetRef);
-      expect(searchSettings(entries, 'serveurs').first.label, 'Serveurs');
-      expect(
-          searchSettings(entries, 'ajouter un serveur').first.route.routeName,
-          ServersRoute.name);
-      expect(searchSettings(entries, 'overseerr').single.route.routeName,
-          several ? ServersRoute.name : ProfileSettingsRoute.name);
-      await tester.pumpAndSettle();
-    });
-  }
+  testWidgets('settings search finds the servers and Seerr', (tester) async {
+    await show(tester);
+    final all = allSettings(pageContext, widgetRef);
+    expect(searchSettings(all, 'ajouter un serveur').first.page,
+        SettingsPage.servers);
+    expect(searchSettings(all, 'overseerr').single.page, SettingsPage.servers);
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('the menu marks the open server and answers to the keyboard',
       (tester) async {

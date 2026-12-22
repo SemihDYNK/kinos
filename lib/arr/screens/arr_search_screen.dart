@@ -321,13 +321,13 @@ class _ArrSearchScreenState extends ConsumerState<ArrSearchScreen> {
                 child: FocusRing(
                   borderRadius: AppRadii.controlBorder,
                   onActivate: () =>
-                      context.router.push(const ArrSettingsRoute()),
+                      context.router.push(const ServicesSettingsRoute()),
                   child: ExcludeFocus(
                     child: Tooltip(
                       message: 'Réglages Radarr / Sonarr',
                       child: IconButton(
                         onPressed: () =>
-                            context.router.push(const ArrSettingsRoute()),
+                            context.router.push(const ServicesSettingsRoute()),
                         icon: const Icon(Icons.settings_outlined),
                         color: AppColors.textSecondary,
                       ),

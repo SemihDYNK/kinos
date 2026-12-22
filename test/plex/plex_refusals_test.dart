@@ -23,7 +23,7 @@ import 'package:kinos/plex/plex_link_window.dart';
 import 'package:kinos/plex/plex_translator.dart';
 import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
-import 'package:kinos/profiles/servers/servers_screen.dart';
+import 'package:kinos/screens/settings/pages/servers_page.dart';
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/screens/video_player/components/player_motion.dart';
@@ -278,10 +278,10 @@ void main() {
     await start();
     container.read(plexAccessProvider('plex-abc').notifier).state =
         PlexAccess.reconnect;
-    await tester.pumpWidget(host(const ServersScreen()));
+    await tester.pumpWidget(host(const ServersSettingsPage()));
     await settle(tester);
     expect(find.textContaining(PlexAccess.reconnect.message), findsOneWidget);
-    await tester.tap(find.text('Chez Léa'));
+    await tester.tap(find.text('Chez Léa').first);
     await settle(tester);
     // Un autre compte Plex ne prend pas la place du premier.
     world.owner = '7';
@@ -313,9 +313,9 @@ void main() {
     container.read(plexAccessProvider('plex-abc').notifier).state =
         PlexAccess.reconnect;
     world.owner = '7';
-    await tester.pumpWidget(host(const ServersScreen()));
+    await tester.pumpWidget(host(const ServersSettingsPage()));
     await settle(tester);
-    await tester.tap(find.text('Chez Léa'));
+    await tester.tap(find.text('Chez Léa').first);
     await settle(tester);
     expect(find.text('Reconnecter Plex'), findsOneWidget);
   });

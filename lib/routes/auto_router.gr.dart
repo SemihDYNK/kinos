@@ -17,7 +17,6 @@ import 'package:kinos/arr/models/arr_service.dart' as _i38;
 import 'package:kinos/arr/screens/arr_detail_screen.dart' as _i2;
 import 'package:kinos/arr/screens/arr_home_screen.dart' as _i3;
 import 'package:kinos/arr/screens/arr_search_screen.dart' as _i4;
-import 'package:kinos/arr/screens/arr_settings_screen.dart' as _i5;
 import 'package:kinos/arr/screens/arr_title_details_screen.dart' as _i6;
 import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart' as _i45;
 import 'package:kinos/models/item_base_model.dart' as _i41;
@@ -55,13 +54,12 @@ import 'package:kinos/screens/photo_viewer/photo_viewer_screen.dart' as _i27;
 import 'package:kinos/screens/seerr/seerr_details_screen.dart' as _i30;
 import 'package:kinos/screens/seerr/seerr_screen.dart' as _i31;
 import 'package:kinos/screens/seerr/seerr_search_screen.dart' as _i32;
-import 'package:kinos/screens/settings/about_settings_page.dart' as _i1;
-import 'package:kinos/screens/settings/client_settings_page.dart' as _i7;
-import 'package:kinos/screens/settings/home_rows_settings_screen.dart' as _i20;
-import 'package:kinos/screens/settings/player_settings_page.dart' as _i28;
-import 'package:kinos/screens/settings/profile_settings_page.dart' as _i29;
+import 'package:kinos/screens/settings/pages/about_page.dart' as _i1;
+import 'package:kinos/screens/settings/pages/appearance_page.dart' as _i7;
+import 'package:kinos/screens/settings/pages/home_page.dart' as _i20;
+import 'package:kinos/screens/settings/pages/playback_page.dart' as _i28;
+import 'package:kinos/screens/settings/pages/profile_page.dart' as _i29;
 import 'package:kinos/screens/settings/settings_screen.dart' as _i33;
-import 'package:kinos/screens/settings/settings_selection_screen.dart' as _i34;
 import 'package:kinos/screens/splash_screen.dart' as _i35;
 import 'package:kinos/screens/syncing/synced_screen.dart' as _i36;
 import 'package:kinos/seerr/seerr_models.dart' as _i50;
@@ -75,7 +73,12 @@ import 'package:kinos/upcoming/entity/entity_screen.dart' as _i56;
 import 'package:kinos/stats/stats_screen.dart' as _i57;
 import 'package:kinos/stats/wrapped/wrapped_screen.dart' as _i58;
 import 'package:kinos/stats/history/collection_screen.dart' as _i59;
-import 'package:kinos/profiles/servers/servers_screen.dart' as _i60;
+import 'package:kinos/screens/settings/pages/servers_page.dart' as _i60;
+import 'package:kinos/screens/settings/pages/services_page.dart' as _i61;
+import 'package:kinos/screens/settings/pages/languages_page.dart' as _i62;
+import 'package:kinos/screens/settings/pages/shortcuts_page.dart' as _i63;
+import 'package:kinos/screens/settings/pages/downloads_page.dart' as _i64;
+import 'package:kinos/screens/settings/pages/advanced_page.dart' as _i65;
 
 /// generated route for
 /// [_i1.AboutSettingsPage]
@@ -209,22 +212,6 @@ class ArrSearchRoute extends _i37.PageRouteInfo<void> {
 }
 
 /// generated route for
-/// [_i5.ArrSettingsScreen]
-class ArrSettingsRoute extends _i37.PageRouteInfo<void> {
-  const ArrSettingsRoute({List<_i37.PageRouteInfo>? children})
-      : super(ArrSettingsRoute.name, initialChildren: children);
-
-  static const String name = 'ArrSettingsRoute';
-
-  static _i37.PageInfo page = _i37.PageInfo(
-    name,
-    builder: (data) {
-      return const _i5.ArrSettingsScreen();
-    },
-  );
-}
-
-/// generated route for
 /// [_i6.ArrTitleDetailsScreen]
 class ArrTitleDetailsRoute
     extends _i37.PageRouteInfo<ArrTitleDetailsRouteArgs> {
@@ -314,22 +301,6 @@ class ArrTitleDetailsRouteArgs {
       image.hashCode ^
       tag.hashCode ^
       key.hashCode;
-}
-
-/// generated route for
-/// [_i7.ClientSettingsPage]
-class ClientSettingsRoute extends _i37.PageRouteInfo<void> {
-  const ClientSettingsRoute({List<_i37.PageRouteInfo>? children})
-      : super(ClientSettingsRoute.name, initialChildren: children);
-
-  static const String name = 'ClientSettingsRoute';
-
-  static _i37.PageInfo page = _i37.PageInfo(
-    name,
-    builder: (data) {
-      return const _i7.ClientSettingsPage();
-    },
-  );
 }
 
 /// generated route for
@@ -707,22 +678,6 @@ class GenrePageRouteArgs {
       image.hashCode ^
       origin.hashCode ^
       key.hashCode;
-}
-
-/// generated route for
-/// [_i20.HomeRowsSettingsScreen]
-class HomeRowsSettingsRoute extends _i37.PageRouteInfo<void> {
-  const HomeRowsSettingsRoute({List<_i37.PageRouteInfo>? children})
-      : super(HomeRowsSettingsRoute.name, initialChildren: children);
-
-  static const String name = 'HomeRowsSettingsRoute';
-
-  static _i37.PageInfo page = _i37.PageInfo(
-    name,
-    builder: (data) {
-      return const _i20.HomeRowsSettingsScreen();
-    },
-  );
 }
 
 /// generated route for
@@ -1484,22 +1439,6 @@ class SettingsRoute extends _i37.PageRouteInfo<void> {
 }
 
 /// generated route for
-/// [_i34.SettingsSelectionScreen]
-class SettingsSelectionRoute extends _i37.PageRouteInfo<void> {
-  const SettingsSelectionRoute({List<_i37.PageRouteInfo>? children})
-      : super(SettingsSelectionRoute.name, initialChildren: children);
-
-  static const String name = 'SettingsSelectionRoute';
-
-  static _i37.PageInfo page = _i37.PageInfo(
-    name,
-    builder: (data) {
-      return const _i34.SettingsSelectionScreen();
-    },
-  );
-}
-
-/// generated route for
 /// [_i35.SplashScreen]
 class SplashRoute extends _i37.PageRouteInfo<SplashRouteArgs> {
   SplashRoute({
@@ -1606,7 +1545,7 @@ class YearWrappedRouteArgs {
 }
 
 /// generated route for
-/// [_i60.ServersScreen]
+/// [_i60.ServersSettingsPage]
 class ServersRoute extends _i37.PageRouteInfo<void> {
   const ServersRoute({List<_i37.PageRouteInfo>? children})
       : super(ServersRoute.name, initialChildren: children);
@@ -1616,7 +1555,119 @@ class ServersRoute extends _i37.PageRouteInfo<void> {
   static _i37.PageInfo page = _i37.PageInfo(
     name,
     builder: (data) {
-      return const _i60.ServersScreen();
+      return const _i60.ServersSettingsPage();
+    },
+  );
+}
+
+/// generated route for
+/// [_i7.AppearanceSettingsPage]
+class AppearanceSettingsRoute extends _i37.PageRouteInfo<void> {
+  const AppearanceSettingsRoute({List<_i37.PageRouteInfo>? children})
+      : super(AppearanceSettingsRoute.name, initialChildren: children);
+
+  static const String name = 'AppearanceSettingsRoute';
+
+  static _i37.PageInfo page = _i37.PageInfo(
+    name,
+    builder: (data) {
+      return const _i7.AppearanceSettingsPage();
+    },
+  );
+}
+
+/// generated route for
+/// [_i20.HomeSettingsPage]
+class HomeSettingsRoute extends _i37.PageRouteInfo<void> {
+  const HomeSettingsRoute({List<_i37.PageRouteInfo>? children})
+      : super(HomeSettingsRoute.name, initialChildren: children);
+
+  static const String name = 'HomeSettingsRoute';
+
+  static _i37.PageInfo page = _i37.PageInfo(
+    name,
+    builder: (data) {
+      return const _i20.HomeSettingsPage();
+    },
+  );
+}
+
+/// generated route for
+/// [_i61.ServicesSettingsPage]
+class ServicesSettingsRoute extends _i37.PageRouteInfo<void> {
+  const ServicesSettingsRoute({List<_i37.PageRouteInfo>? children})
+      : super(ServicesSettingsRoute.name, initialChildren: children);
+
+  static const String name = 'ServicesSettingsRoute';
+
+  static _i37.PageInfo page = _i37.PageInfo(
+    name,
+    builder: (data) {
+      return const _i61.ServicesSettingsPage();
+    },
+  );
+}
+
+/// generated route for
+/// [_i62.LanguagesSettingsPage]
+class LanguagesSettingsRoute extends _i37.PageRouteInfo<void> {
+  const LanguagesSettingsRoute({List<_i37.PageRouteInfo>? children})
+      : super(LanguagesSettingsRoute.name, initialChildren: children);
+
+  static const String name = 'LanguagesSettingsRoute';
+
+  static _i37.PageInfo page = _i37.PageInfo(
+    name,
+    builder: (data) {
+      return const _i62.LanguagesSettingsPage();
+    },
+  );
+}
+
+/// generated route for
+/// [_i63.ShortcutsSettingsPage]
+class ShortcutsSettingsRoute extends _i37.PageRouteInfo<void> {
+  const ShortcutsSettingsRoute({List<_i37.PageRouteInfo>? children})
+      : super(ShortcutsSettingsRoute.name, initialChildren: children);
+
+  static const String name = 'ShortcutsSettingsRoute';
+
+  static _i37.PageInfo page = _i37.PageInfo(
+    name,
+    builder: (data) {
+      return const _i63.ShortcutsSettingsPage();
+    },
+  );
+}
+
+/// generated route for
+/// [_i64.DownloadsSettingsPage]
+class DownloadsSettingsRoute extends _i37.PageRouteInfo<void> {
+  const DownloadsSettingsRoute({List<_i37.PageRouteInfo>? children})
+      : super(DownloadsSettingsRoute.name, initialChildren: children);
+
+  static const String name = 'DownloadsSettingsRoute';
+
+  static _i37.PageInfo page = _i37.PageInfo(
+    name,
+    builder: (data) {
+      return const _i64.DownloadsSettingsPage();
+    },
+  );
+}
+
+/// generated route for
+/// [_i65.AdvancedSettingsPage]
+class AdvancedSettingsRoute extends _i37.PageRouteInfo<void> {
+  const AdvancedSettingsRoute({List<_i37.PageRouteInfo>? children})
+      : super(AdvancedSettingsRoute.name, initialChildren: children);
+
+  static const String name = 'AdvancedSettingsRoute';
+
+  static _i37.PageInfo page = _i37.PageInfo(
+    name,
+    builder: (data) {
+      return const _i65.AdvancedSettingsPage();
     },
   );
 }

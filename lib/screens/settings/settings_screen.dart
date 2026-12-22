@@ -1,341 +1,283 @@
-import 'package:kinos/widgets/navigation_scaffold/components/profile_menu.dart';
-import 'package:kinos/theme/app_theme.dart';
-import 'package:kinos/theme/app_icons.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:iconsax_plus/iconsax_plus.dart';
 
-import 'package:kinos/providers/arguments_provider.dart';
-import 'package:kinos/profiles/servers/profile_providers.dart';
-import 'package:kinos/profiles/servers/server_linker.dart';
 import 'package:kinos/providers/update_provider.dart';
-import 'package:kinos/providers/user_provider.dart';
-import 'package:kinos/routes/auto_router.gr.dart';
-import 'package:kinos/screens/settings/quick_connect_window.dart';
-import 'package:kinos/screens/settings/search/settings_search_field.dart';
-import 'package:kinos/screens/settings/search/settings_search_index.dart';
-import 'package:kinos/screens/settings/search/settings_search_spot.dart';
-import 'package:kinos/screens/settings/settings_list_tile.dart';
-import 'package:kinos/screens/settings/settings_scaffold.dart';
-import 'package:kinos/screens/shared/default_alert_dialog.dart';
-import 'package:kinos/screens/shared/kinos_icon.dart';
+import 'package:kinos/screens/settings/rows/setting_row.dart';
+import 'package:kinos/screens/settings/rows/settings_body.dart';
+import 'package:kinos/screens/settings/rows/settings_page.dart';
+import 'package:kinos/screens/settings/rows/settings_search.dart';
+import 'package:kinos/screens/settings/rows/settings_target.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/util/window_actions.dart';
-import 'package:kinos/widgets/shared/glass_panel.dart';
+import 'package:kinos/widgets/shared/anchored_popover.dart';
 
+/// Les réglages : la liste des pages à gauche avec sa recherche, la page à
+/// côté. En fenêtre étroite, la liste tient dans un bouton.
 @RoutePage()
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  ConsumerState<ConsumerStatefulWidget> createState() => _SettingsScreenState();
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  final scrollController = ScrollController();
-  final searchController = TextEditingController();
-  bool split(BuildContext context) =>
-      AdaptiveLayout.layoutModeOf(context) == LayoutMode.dual ||
-      (AdaptiveLayout.isDesktop(context) &&
-          MediaQuery.sizeOf(context).width -
-                  AdaptiveLayout.of(context).sideBarWidth >=
-              AppManagementLayout.settingsSplitWidth);
+  final _search = TextEditingController();
 
   @override
   void dispose() {
-    scrollController.dispose();
-    searchController.dispose();
+    _search.dispose();
     super.dispose();
   }
 
-  late LayoutMode lastAdaptiveLayout = AdaptiveLayout.layoutModeOf(context);
+  void _setQuery(String value) =>
+      ref.read(settingsQueryProvider.notifier).state = value;
+
+  void _open(TabsRouter tabs, SettingsPage page) {
+    _search.clear();
+    _setQuery('');
+    tabs.navigate(page.route);
+  }
+
+  void _openHit(TabsRouter tabs, SettingsHit hit) {
+    _open(tabs, hit.page);
+    ref.read(settingsTargetProvider.notifier).state =
+        SettingsTarget(page: hit.page, label: hit.row.label);
+  }
 
   @override
-  Widget build(BuildContext context) {
-    return AutoTabsRouter(
-      builder: (context, content) {
-        checkForNullIndex(context);
-        return PopScope(
-          canPop: context.tabsRouter.activeIndex == 0 || split(context),
-          onPopInvokedWithResult: (didPop, result) {
-            if (!didPop) {
-              context.tabsRouter.setActiveIndex(0);
-            }
-          },
-          child: !split(context)
-              ? ColoredBox(
-                  color: AppColors.background,
-                  child: Stack(
-                    children: [
-                      _leftPane(context),
-                      content,
-                    ],
-                  ),
-                )
-              : Row(
-                  mainAxisSize: MainAxisSize.max,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(
-                        width: AdaptiveLayout.of(context).sideBarWidth +
-                            AppManagementLayout.settingsNavigationWidth +
-                            AppSpacing.lg,
-                        child: _leftPane(context)),
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          left: MediaQuery.paddingOf(context).left,
-                        ),
-                        child: AdaptiveLayout(
-                            data: AdaptiveLayout.of(context)
-                                .copyWith(layoutMode: LayoutMode.dual),
-                            child: content),
-                      ),
-                    ),
-                  ],
-                ),
-        );
-      },
-    );
-  }
-
-  //We have to navigate to the first screen after switching layouts && index == 0 otherwise the dual-layout is empty
-  void checkForNullIndex(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final currentIndex = context.tabsRouter.activeIndex;
-      if (mounted && split(context) && currentIndex == 0) {
-        context.tabsRouter.setActiveIndex(1);
-      }
-    });
-  }
-
-  IconData get deviceIcon {
-    if (AdaptiveLayout.of(context).isDesktop) {
-      return IconsaxPlusLinear.monitor;
-    }
-    switch (AdaptiveLayout.viewSizeOf(context)) {
-      case ViewSize.phone:
-        return IconsaxPlusLinear.mobile;
-      case ViewSize.tablet:
-        return IconsaxPlusLinear.monitor;
-      case ViewSize.desktop:
-        return IconsaxPlusLinear.monitor;
-      case ViewSize.television:
-        return IconsaxPlusLinear.mirroring_screen;
-    }
-  }
-
-  Widget _leftPane(BuildContext context) {
-    void navigateTo(PageRouteInfo route) => context.tabsRouter.navigate(route);
-
-    bool containsRoute(PageRouteInfo route) =>
-        split(context) && context.tabsRouter.current.name == route.routeName;
-
-    final quickConnectAvailable = ref.watch(userProvider.select(
-        (value) => value?.serverConfiguration?.quickConnectAvailable ?? false));
-
-    final newRelease =
-        ref.watch(updateProvider.select((value) => value.latestRelease));
-
-    final hasNewUpdate = ref.watch(hasNewUpdateProvider);
-
-    final isAdmin = ref.watch(userProvider
-        .select((value) => value?.policy?.isAdministrator ?? false));
-
-    final searching = searchController.text.trim().isNotEmpty;
-    final results = searching
-        ? searchSettings(
-            settingsSearchEntries(context, ref), searchController.text)
-        : const <SettingsSearchEntry>[];
-
-    void openResult(SettingsSearchEntry entry) {
-      navigateTo(entry.route);
-      ref.read(settingsSearchTargetProvider.notifier).state =
-          SettingsSearchTarget(page: entry.page, label: entry.label);
-    }
-
-    return Padding(
-      padding: EdgeInsetsDirectional.only(
-          start: AdaptiveLayout.of(context).sideBarWidth),
-      child: Container(
-        color: AppColors.background,
-        child: SettingsScaffold(
-          label: context.localized.settings,
-          scrollController: scrollController,
-          showBackButtonNested:
-              AdaptiveLayout.inputDeviceOf(context) != InputDevice.dPad,
-          showUserIcon: false,
-          navigation: true,
-          items: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-              child: SettingsSearchField(
-                controller: searchController,
-                onChanged: (_) => setState(() {}),
-                onSubmitted: () {
-                  if (results.isNotEmpty) openResult(results.first);
-                },
-              ),
+  Widget build(BuildContext context) => AutoTabsRouter(
+        builder: (context, content) {
+          final tabs = context.tabsRouter;
+          final wide = settingsSplit(context);
+          final query = ref.watch(settingsQueryProvider);
+          final searching = query.trim().isNotEmpty;
+          final hits = searching
+              ? searchSettings(allSettings(context, ref), query)
+              : const <SettingsHit>[];
+          final current = SettingsPage.values
+                  .where((page) => page.route.routeName == tabs.current.name)
+                  .firstOrNull ??
+              SettingsPage.appearance;
+          final field = SettingsSearchField(
+            controller: _search,
+            onChanged: _setQuery,
+            onSubmitted: () {
+              if (hits.isNotEmpty) _openHit(tabs, hits.first);
+            },
+          );
+          final top = MediaQuery.paddingOf(context).top +
+              AdaptiveLayout.of(context).topBarHeight;
+          final page = Stack(fit: StackFit.expand, children: [
+            Offstage(
+              offstage: searching,
+              child: ExcludeFocus(excluding: searching, child: content),
             ),
-            if (searching) ...[
-              if (results.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(AppSpacing.sm),
-                  child:
-                      Text('Aucun réglage trouvé', style: AppTypography.meta),
+            if (searching)
+              SettingsResults(hits, onOpen: (hit) => _openHit(tabs, hit)),
+          ]);
+
+          return ColoredBox(
+            color: AppColors.background,
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(
+                  start: AdaptiveLayout.of(context).sideBarWidth),
+              child: wide
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
+                          width: AppSettings.navigationWidth + AppSpacing.md,
+                          child: _Navigation(
+                            field: field,
+                            current: searching ? null : current,
+                            onOpen: (page) => _open(tabs, page),
+                          ),
+                        ),
+                        Expanded(child: page),
+                      ],
+                    )
+                  : Stack(fit: StackFit.expand, children: [
+                      page,
+                      Positioned(
+                        left: 0,
+                        right: AppSpacing.lg,
+                        top: top,
+                        child: Row(children: [
+                          _Jump(
+                              current: current,
+                              onOpen: (page) => _open(tabs, page)),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                    maxWidth: AppSettings.navigationWidth),
+                                child: field,
+                              ),
+                            ),
+                          ),
+                        ]),
+                      ),
+                    ]),
+            ),
+          );
+        },
+      );
+}
+
+class _Navigation extends ConsumerWidget {
+  const _Navigation(
+      {required this.field, required this.current, required this.onOpen});
+  final Widget field;
+  final SettingsPage? current;
+  final ValueChanged<SettingsPage> onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final release = ref.watch(hasNewUpdateProvider)
+        ? ref.watch(updateProvider.select((value) => value.latestRelease))
+        : null;
+    final pages = SettingsPage.visible(context, ref);
+    final top = MediaQuery.paddingOf(context).top +
+        AdaptiveLayout.of(context).topBarHeight;
+    return FocusTraversalGroup(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+            AppSpacing.xs, top + AppSpacing.lg, AppSpacing.xs, AppSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            field,
+            const SizedBox(height: AppSpacing.sm),
+            if (release != null)
+              SettingRow(
+                label: context.localized.newReleaseFoundTitle(release.version),
+                onTap: () => onOpen(SettingsPage.about),
+              ),
+            for (final (index, page) in pages.indexed) ...[
+              if (index == 0 || pages[index - 1].group != page.group)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      index == 0 ? 0 : AppSpacing.md,
+                      AppSpacing.lg,
+                      AppSpacing.xxs),
+                  child: page.group.isEmpty
+                      ? null
+                      : Text(page.group,
+                          style: AppTypography.meta
+                              .copyWith(color: AppSettings.softer)),
                 ),
-              for (final entry in results)
-                SettingsListTile(
-                  label: Text(entry.label),
-                  subLabel: Text(entry.page),
-                  onTap: () => openResult(entry),
-                ),
-            ] else ...[
-              if (hasNewUpdate && newRelease != null) ...[
-                SettingsListTile(
-                  navigation: true,
-                  selected: true,
-                  label: Text(context.localized
-                      .newReleaseFoundTitle(newRelease.version)),
-                  subLabel: Text(context.localized.newUpdateFoundOnGithub),
-                  icon: IconsaxPlusLinear.information,
-                  onTap: () => navigateTo(const AboutSettingsRoute()),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-              ],
-              SettingsListTile(
-                navigation: true,
-                label: Text(context.localized.managementApplication),
-                subLabel: Text(context.localized.settingsClientDesc),
-                autoFocus: true,
-                selected: containsRoute(const ClientSettingsRoute()),
-                icon: AppIcons.series,
-                onTap: () => navigateTo(const ClientSettingsRoute()),
-              ),
-              if (isAdmin)
-                SettingsListTile(
-                  navigation: true,
-                  label: Text(context.localized.controlPanel),
-                  subLabel: Text(context.localized.controlPanelDesc),
-                  selected: containsRoute(const ControlPanelSelectionRoute()),
-                  icon: AppIcons.activity,
-                  onTap: () =>
-                      const ControlPanelSelectionRoute().navigate(context),
-                ),
-              SettingsListTile(
-                navigation: true,
-                label: Text(context.localized.settingsProfileTitle),
-                subLabel: const Text('Profil Kinos et compte du serveur'),
-                selected: containsRoute(const ProfileSettingsRoute()),
-                icon: IconsaxPlusLinear.security_user,
-                onTap: () => navigateTo(const ProfileSettingsRoute()),
-              ),
-              SettingsListTile(
-                navigation: true,
-                label: Text(context.localized.settingsPlayerTitle),
-                subLabel: Text(context.localized.settingsPlayerDesc),
-                selected: containsRoute(const PlayerSettingsRoute()),
-                icon: AppIcons.play,
-                onTap: () => navigateTo(const PlayerSettingsRoute()),
-              ),
-              SettingsListTile(
-                navigation: true,
-                label: const Text('Radarr et Sonarr'),
-                subLabel: const Text('URL, clé API et test de connexion'),
-                selected: containsRoute(const ArrSettingsRoute()),
-                icon: IconsaxPlusLinear.cloud,
-                onTap: () => navigateTo(const ArrSettingsRoute()),
-              ),
-              SettingsListTile(
-                navigation: true,
-                label: Text(context.localized.about),
-                subLabel: Text("Kinos, ${context.localized.latestReleases}"),
-                selected: containsRoute(const AboutSettingsRoute()),
-                leading: const KinosIconOutlined(
-                  size: AppNavigation.iconSize,
-                  color: AppColors.textPrimary,
-                ),
-                onTap: () => navigateTo(const AboutSettingsRoute()),
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                child: Divider(height: 1, color: AppColors.border),
-              ),
-              if (quickConnectAvailable)
-                SettingsListTile(
-                  navigation: true,
-                  label: Text(context.localized.settingsQuickConnectTitle),
-                  icon: IconsaxPlusLinear.password_check,
-                  onTap: () => openQuickConnectDialog(context),
-                ),
-              if (ref.watch(
-                  argumentsStateProvider.select((value) => value.htpcMode)))
-                SettingsListTile(
-                  navigation: true,
-                  label: Text(context.localized.exitKinosTitle),
-                  icon: IconsaxPlusLinear.close_square,
-                  onTap: () async {
-                    showDefaultAlertDialog(
-                      context,
-                      context.localized.exitKinosTitle,
-                      context.localized.exitKinosDesc,
-                      (context) async {
-                        if (AdaptiveLayout.of(context).isDesktop) {
-                          await quitApplication(context);
-                        } else {
-                          SystemNavigator.pop();
-                        }
-                      },
-                      context.localized.close,
-                      (context) => context.pop(),
-                      context.localized.cancel,
-                    );
-                  },
-                ),
-              SettingsListTile(
-                navigation: true,
-                label: Text(context.localized.switchUser),
-                icon: IconsaxPlusLinear.arrow_swap_horizontal,
-                contentColor: AppColors.textPrimary,
-                onTap: () => switchProfile(context, ref),
-              ),
-              SettingsListTile(
-                navigation: true,
-                label: Text(context.localized.logout),
-                icon: IconsaxPlusLinear.logout,
-                contentColor: AppColors.error,
-                onTap: () async {
-                  final user = ref.read(profileUserProvider);
-                  final servers =
-                      ref.read(currentProfileProvider)?.servers.length ?? 1;
-                  final leave = await confirmInPanel(
-                    context,
-                    title: context.localized
-                        .logoutUserPopupTitle(user?.name ?? ""),
-                    body: servers > 1
-                        ? 'Kinos oublie ce profil et ses $servers '
-                            'serveurs sur cet appareil. Le journal reste '
-                            'et revient à la prochaine connexion.'
-                        : context.localized.logoutUserPopupContent(
-                            user?.name ?? "", user?.credentials.url ?? ""),
-                    accept: context.localized.logout,
-                    danger: true,
-                  );
-                  if (!leave) return;
-                  await ref.read(serverLinkerProvider).signOutProfile();
-                  if (context.mounted) {
-                    context.router.replaceAll([LoginRoute()]);
-                  }
-                },
-              ),
+              _NavigationRow(
+                  page: page,
+                  active: page == current,
+                  onOpen: () => onOpen(page)),
             ],
           ],
         ),
       ),
     );
   }
+}
+
+class _NavigationRow extends StatelessWidget {
+  const _NavigationRow(
+      {required this.page, required this.active, required this.onOpen});
+  final SettingsPage page;
+  final bool active;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        selected: active,
+        button: true,
+        child: FocusRing(
+          borderRadius: AppMaterial.pill,
+          autofocus: active,
+          onActivate: onOpen,
+          child: AnimatedContainer(
+            duration: AppMotion.enabled(context)
+                ? AppDurations.selection
+                : Duration.zero,
+            height: AppSettings.navigationRow,
+            alignment: AlignmentDirectional.centerStart,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            decoration: BoxDecoration(
+              borderRadius: AppMaterial.pill,
+              color: active
+                  ? AppSettings.navActive
+                  : AppSettings.navActive.withValues(alpha: 0),
+            ),
+            child: Text(
+              page.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: active
+                  ? AppSettings.label.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontVariations: const [FontVariation('wght', 600)])
+                  : AppSettings.label.copyWith(color: AppSettings.soft),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Fenêtre étroite : la page ouverte, et les autres dans son menu.
+class _Jump extends ConsumerStatefulWidget {
+  const _Jump({required this.current, required this.onOpen});
+  final SettingsPage current;
+  final ValueChanged<SettingsPage> onOpen;
+
+  @override
+  ConsumerState<_Jump> createState() => _JumpState();
+}
+
+class _JumpState extends ConsumerState<_Jump> {
+  final _menu = AnchoredPopoverController();
+
+  @override
+  Widget build(BuildContext context) => AnchoredPopover(
+        controller: _menu,
+        preferredDirection: AxisDirection.down,
+        gap: AppSpacing.xxs,
+        constraints: const BoxConstraints(
+            minWidth: AppSettings.menuWidth,
+            maxWidth: AppSettings.menuWidth,
+            maxHeight: AppSettings.menuMaxHeight),
+        popoverBuilder: (context, close) => PopoverOptionList(
+          onSelected: close,
+          options: [
+            for (final page in SettingsPage.visible(context, ref))
+              PopoverOption(
+                content: Text(page.title),
+                selected: page == widget.current,
+                onSelect: () => widget.onOpen(page),
+              ),
+          ],
+        ),
+        child: FocusRing(
+          borderRadius: AppMaterial.pill,
+          autofocus: true,
+          onActivate: _menu.toggle,
+          child: Container(
+            height: AppSettings.navigationRow,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            decoration: const BoxDecoration(
+                borderRadius: AppMaterial.pill, color: AppSettings.navActive),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(widget.current.title, style: AppSettings.label),
+              const SizedBox(width: AppSpacing.xs),
+              Icon(Icons.keyboard_arrow_down_rounded,
+                  size: AppDetailLayout.popoverCheckSize,
+                  color: AppSettings.softer),
+            ]),
+          ),
+        ),
+      );
 }

@@ -7,7 +7,7 @@ import 'package:kinos/onboarding/onboarding_steps.dart';
 import 'package:kinos/onboarding/onboarding_strings.dart';
 import 'package:kinos/onboarding/steps/onboarding_page.dart';
 import 'package:kinos/providers/theme/palette_service_provider.dart';
-import 'package:kinos/screens/settings/client_sections/client_settings_visual.dart'
+import 'package:kinos/screens/settings/pages/appearance_page.dart'
     show startupIntroStyleLabel;
 import 'package:kinos/services/startup_session.dart';
 import 'package:kinos/theme/app_theme.dart';

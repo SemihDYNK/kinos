@@ -141,13 +141,14 @@ class _ArrHomeContent extends StatelessWidget {
             ),
             FocusRing(
               borderRadius: AppRadii.controlBorder,
-              onActivate: () => context.router.push(const ArrSettingsRoute()),
+              onActivate: () =>
+                  context.router.push(const ServicesSettingsRoute()),
               child: ExcludeFocus(
                 child: Tooltip(
                   message: 'Réglages Radarr / Sonarr',
                   child: IconButton(
                     onPressed: () =>
-                        context.router.push(const ArrSettingsRoute()),
+                        context.router.push(const ServicesSettingsRoute()),
                     icon: const Icon(Icons.settings_outlined),
                     color: AppColors.textSecondary,
                   ),
@@ -266,10 +267,12 @@ class _ArrInvite extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
           FocusRing(
             borderRadius: AppMaterial.pill,
-            onActivate: () => context.router.push(const ArrSettingsRoute()),
+            onActivate: () =>
+                context.router.push(const ServicesSettingsRoute()),
             child: ExcludeFocus(
               child: FilledButton(
-                onPressed: () => context.router.push(const ArrSettingsRoute()),
+                onPressed: () =>
+                    context.router.push(const ServicesSettingsRoute()),
                 child: const Text('Configurer Radarr / Sonarr'),
               ),
             ),

@@ -250,6 +250,7 @@ flutter:
     - assets/mp-font.ttf
     - assets/sounds/
     - assets/intro/
+    - assets/intro/stills/
     - assets/
 
   fonts:

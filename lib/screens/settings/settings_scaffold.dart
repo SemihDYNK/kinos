@@ -1,12 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/providers/arguments_provider.dart';
-import 'package:kinos/screens/settings/search/settings_search_spot.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/router_extension.dart';
 import 'package:kinos/theme/app_theme.dart';
@@ -38,10 +36,6 @@ class SettingsScaffold extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final padding = MediaQuery.paddingOf(context);
-    // La recherche vise une ligne peut-être hors de la vue, donc pas encore
-    // construite : toute la page l'est, le temps de la montrer.
-    final searched = ref.watch(settingsSearchTargetProvider
-        .select((target) => target != null && target.page == label));
     final singleLayout =
         AdaptiveLayout.layoutModeOf(context) == LayoutMode.single;
     return Scaffold(
@@ -55,8 +49,6 @@ class SettingsScaffold extends ConsumerWidget {
             Flexible(
               child: CustomScrollView(
                 controller: scrollController,
-                scrollCacheExtent:
-                    searched ? const ScrollCacheExtent.pixels(20000) : null,
                 slivers: [
                   SliverToBoxAdapter(
                       child: Padding(

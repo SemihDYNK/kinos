@@ -5,121 +5,89 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/providers/home_preferences_provider.dart';
 import 'package:kinos/providers/views_provider.dart';
-import 'package:kinos/screens/settings/settings_list_tile.dart';
-import 'package:kinos/screens/settings/widgets/settings_label_divider.dart';
-import 'package:kinos/screens/settings/widgets/settings_list_group.dart';
+import 'package:kinos/screens/settings/rows/setting_row.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
-import 'package:kinos/theme.dart';
+import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/widgets/shared/filled_button_await.dart';
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:kinos/widgets/shared/sortable_item_list.dart';
+
+/// L'ordre des bibliothèques, celles des ajouts récents et les dossiers
+/// regroupés. Rien ne change sur le serveur avant « Enregistrer ».
+Future<void> showLibraryOrder(BuildContext context) async {
+  final preferences = ProviderScope.containerOf(context, listen: false)
+      .read(homePreferencesProvider.notifier);
+  await showKinosWindow<void>(context,
+      builder: (_) => const LibraryOrderEditor());
+  if (preferences.mounted && preferences.hasChanges) preferences.revert();
+}
 
 class LibraryOrderEditor extends ConsumerWidget {
   const LibraryOrderEditor({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.localized;
     final preferences = ref.watch(homePreferencesProvider);
+    final notifier = ref.read(homePreferencesProvider.notifier);
     final views = ref.watch(viewsProvider).views;
-    final orderedIds = preferences.orderedLibraryIds;
-    final includedIds = orderedIds.where((id) => !preferences.latestItemsExcludes.contains(id)).toList();
+    final ids = preferences.orderedLibraryIds;
+    final changed = notifier.hasChanges;
 
-    final hasChanges = ref.watch(homePreferencesProvider.notifier).hasChanges;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLowest,
-        borderRadius: KinosTheme.largeShape.borderRadius,
-      ),
+    return KinosWindow(
+      title: l10n.libraryOrderTitle,
+      kind: l10n.libraryOrderDescription,
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButtonAwait(
+          onPressed: changed
+              ? () async {
+                  final navigator = Navigator.of(context);
+                  await KinosSnack.showResponse(notifier.save(),
+                      successTitle: l10n.saved);
+                  if (navigator.mounted && !notifier.hasChanges) {
+                    navigator.pop();
+                  }
+                }
+              : null,
+          child: Text(l10n.save),
+        ),
+      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ...settingsListGroup(
-            context,
-            SettingsLabelDivider(label: context.localized.libraryOrderTitle),
-            [
-              SettingsListTile(
-                label: Text(
-                  context.localized.libraryOrderDescription,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ),
-              SortableItemList<String>(
-                items: orderedIds,
-                included: includedIds,
-                itemBuilder: (id) {
-                  final view = views.firstWhereOrNull((v) => v.id == id);
-                  return Text(view?.name ?? id);
-                },
-                onReorder: (reordered) {
-                  ref.read(homePreferencesProvider.notifier).setOrderedLibraryIds(reordered);
-                },
-                onIncludeChange: (included) {
-                  final excluded = orderedIds.where((id) => !included.contains(id)).toList();
-                  ref.read(homePreferencesProvider.notifier).setLatestItemsExcludes(excluded);
-                },
-              ),
-              SettingsListTileCheckbox(
-                label: Text(context.localized.hidePlayedInLatestTitle),
-                subLabel: Text(context.localized.hidePlayedInLatestDescription),
-                value: preferences.hidePlayedInLatest,
-                onChanged: (value) {
-                  ref.read(homePreferencesProvider.notifier).setHidePlayedInLatest(value ?? false);
-                },
-              ),
-              SettingsLabelDivider(label: context.localized.groupedFoldersTitle),
-              SettingsListTile(
-                label: Text(
-                  context.localized.groupedFoldersDescription,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ),
-              ...preferences.availableFolders.map((folder) {
-                final isGrouped = preferences.groupedFolders.contains(folder.id);
-                return SettingsListTileCheckbox(
-                  label: Text(folder.name),
-                  value: isGrouped,
-                  onChanged: (value) {
-                    final updated = [...preferences.groupedFolders];
-                    if (value == true) {
-                      if (!updated.contains(folder.id)) updated.add(folder.id);
-                    } else {
-                      updated.remove(folder.id);
-                    }
-                    ref.read(homePreferencesProvider.notifier).setGroupedFolders(updated);
-                  },
-                );
-              }),
-              SettingsListTile(
-                label: Row(
-                  spacing: 16,
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    FilledButtonAwait(
-                      onPressed: hasChanges
-                          ? () async {
-                              ref.read(homePreferencesProvider.notifier).revert();
-                            }
-                          : null,
-                      child: Text(context.localized.cancel),
-                    ),
-                    FilledButtonAwait(
-                      onPressed: hasChanges
-                          ? () async {
-                              await KinosSnack.showResponse(
-                                ref.read(homePreferencesProvider.notifier).save(),
-                                successTitle: context.localized.saved,
-                              );
-                            }
-                          : null,
-                      child: Text(context.localized.save),
-                    )
-                  ],
-                ),
-              ),
+          SortableItemList<String>(
+            items: ids,
+            included: [
+              for (final id in ids)
+                if (!preferences.latestItemsExcludes.contains(id)) id
             ],
+            itemBuilder: (id) =>
+                Text(views.firstWhereOrNull((v) => v.id == id)?.name ?? id),
+            onReorder: notifier.setOrderedLibraryIds,
+            onIncludeChange: (included) => notifier.setLatestItemsExcludes([
+              for (final id in ids)
+                if (!included.contains(id)) id
+            ]),
           ),
+          if (preferences.availableFolders.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            WindowLabel(l10n.groupedFoldersDescription),
+            for (final folder in preferences.availableFolders)
+              SettingRow.toggle(
+                label: folder.name,
+                on: preferences.groupedFolders.contains(folder.id),
+                onChanged: (value) => notifier.setGroupedFolders([
+                  for (final id in preferences.groupedFolders)
+                    if (id != folder.id) id,
+                  if (value) folder.id,
+                ]),
+              ),
+          ],
         ],
       ),
     );

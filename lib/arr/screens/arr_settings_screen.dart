@@ -1,6 +1,6 @@
+import 'package:kinos/widgets/shared/kinos_window.dart';
 import 'package:flutter/material.dart';
 
-import 'package:auto_route/auto_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/arr/models/arr_credentials.dart';
@@ -10,72 +10,8 @@ import 'package:kinos/arr/providers/arr_providers.dart';
 import 'package:kinos/arr/providers/qbittorrent_providers.dart';
 import 'package:kinos/arr/services/arr_api_client.dart';
 import 'package:kinos/arr/services/qbittorrent_api_client.dart';
-import 'package:kinos/arr/widgets/arr_desktop_scope.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/theme/app_theme.dart';
-import 'package:kinos/widgets/shared/app_page_header.dart';
-
-/// Réglages Radarr et Sonarr — URL, clé API, test de connexion, pour
-/// chaque service séparément. Route enfant de l'écran Réglages.
-@RoutePage()
-class ArrSettingsScreen extends StatelessWidget {
-  const ArrSettingsScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return ArrDesktopScope(
-      child: ColoredBox(
-        color: AppColors.background,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const AppPageHeader(title: 'Radarr et Sonarr'),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    "URL et clé API de chaque service, pour la recherche interactive. "
-                    "Stockées dans le coffre sécurisé de l'appareil, jamais en clair.",
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(color: AppColors.textSecondary),
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  const ArrServiceSettingsCard(service: ArrService.radarr),
-                  const SizedBox(height: AppSpacing.lg),
-                  const ArrServiceSettingsCard(service: ArrService.sonarr),
-                  const SizedBox(height: AppSpacing.lg),
-                  Text(
-                    'Client de téléchargement',
-                    style: Theme.of(context).textTheme.headlineLarge,
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    "qBittorrent — nécessaire pour mettre en pause ou reprendre "
-                    "un téléchargement depuis la file d'attente : l'API "
-                    "Radarr/Sonarr n'expose pas cette action elle-même. Une "
-                    "seule instance, partagée par Radarr et Sonarr.",
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(color: AppColors.textSecondary),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  const _QBittorrentSettingsCard(),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// La connexion à un service (adresse, clé, test), partagée par la page des
 /// réglages et le tutoriel de premier démarrage.
@@ -163,19 +99,24 @@ class _ArrServiceSettingsCardState
     // taper.
     ref.watch(arrCredentialsProvider(widget.service)).whenData(_seed);
 
+    final inWindow = KinosWindow.holds(context);
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadii.cardBorder,
-        border: Border.all(color: AppColors.border),
-      ),
+      padding: inWindow ? EdgeInsets.zero : const EdgeInsets.all(AppSpacing.lg),
+      decoration: inWindow
+          ? null
+          : BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: AppRadii.cardBorder,
+              border: Border.all(color: AppColors.border),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(widget.service.label,
-              style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: AppSpacing.md),
+          if (!inWindow) ...[
+            Text(widget.service.label,
+                style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: AppSpacing.md),
+          ],
           _ArrField(
             label: 'URL',
             hint: 'https://radarr.example.com',
@@ -233,16 +174,17 @@ class _ArrServiceSettingsCardState
   }
 }
 
-class _QBittorrentSettingsCard extends ConsumerStatefulWidget {
-  const _QBittorrentSettingsCard();
+/// La connexion à qBittorrent, dans sa fenêtre.
+class QBittorrentSettingsCard extends ConsumerStatefulWidget {
+  const QBittorrentSettingsCard({super.key});
 
   @override
-  ConsumerState<_QBittorrentSettingsCard> createState() =>
-      _QBittorrentSettingsCardState();
+  ConsumerState<QBittorrentSettingsCard> createState() =>
+      QBittorrentSettingsCardState();
 }
 
-class _QBittorrentSettingsCardState
-    extends ConsumerState<_QBittorrentSettingsCard> {
+class QBittorrentSettingsCardState
+    extends ConsumerState<QBittorrentSettingsCard> {
   final _urlController = TextEditingController();
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -306,19 +248,24 @@ class _QBittorrentSettingsCardState
   Widget build(BuildContext context) {
     ref.watch(qbittorrentCredentialsProvider).whenData(_seed);
 
+    final inWindow = KinosWindow.holds(context);
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadii.cardBorder,
-        border: Border.all(color: AppColors.border),
-      ),
+      padding: inWindow ? EdgeInsets.zero : const EdgeInsets.all(AppSpacing.lg),
+      decoration: inWindow
+          ? null
+          : BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: AppRadii.cardBorder,
+              border: Border.all(color: AppColors.border),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('qBittorrent',
-              style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: AppSpacing.md),
+          if (!inWindow) ...[
+            Text('qBittorrent',
+                style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: AppSpacing.md),
+          ],
           _ArrField(
             label: 'URL',
             hint: 'http://localhost:8080',
@@ -404,6 +351,17 @@ class _ArrField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (KinosWindow.holds(context)) {
+      return WindowField(
+        label: label,
+        builder: (decoration) => TextField(
+          controller: controller,
+          keyboardType: keyboardType,
+          obscureText: obscure,
+          decoration: decoration.copyWith(hintText: hint.isEmpty ? null : hint),
+        ),
+      );
+    }
     return TextField(
       controller: controller,
       keyboardType: keyboardType,

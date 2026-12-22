@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/models/settings/key_combinations.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
@@ -10,77 +9,65 @@ import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/ensure_visible.dart';
 
 // Only use for actively checking if a shortcut is being changed
 bool changingShortCut = false;
 
+/// La touche d'un raccourci, et sa touche de rechange si elle existe.
 class KeyCombinationWidget extends StatelessWidget {
   final KeyCombination? currentKey;
   final KeyCombination defaultKey;
-  final Function(KeyCombination value) onChanged;
+  final ValueChanged<KeyCombination> onChanged;
+  final GlobalKey<KeyListenerWidgetState>? mainKey;
+  final GlobalKey<KeyListenerWidgetState>? spareKey;
 
   const KeyCombinationWidget({
     required this.currentKey,
     required this.defaultKey,
     required this.onChanged,
+    this.mainKey,
+    this.spareKey,
     super.key,
   });
 
   @override
   Widget build(BuildContext context) {
-    final comboKey = currentKey ?? defaultKey;
+    final combo = currentKey ?? defaultKey;
     return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 50),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            spacing: 6,
-            children: [
-              KeyListenerWidget(
-                currentKey: comboKey,
-                onChanged: (value) => onChanged(comboKey.setKeys(
-                  value?.key,
-                  modifier: value?.modifier,
-                )),
-              ),
-              if (comboKey.key != null) ...[
-                const Opacity(opacity: 0.25, child: Text("alt")),
-                KeyListenerWidget(
-                  currentKey: comboKey.altSet,
-                  onChanged: (value) => onChanged(comboKey.setKeys(
-                    value?.key,
-                    modifier: value?.modifier,
-                    alt: true,
-                  )),
-                ),
-              ],
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: IconButton(
-                  onPressed: currentKey == defaultKey || currentKey == null ? null : () => onChanged(defaultKey),
-                  iconSize: 24,
-                  icon: const Icon(IconsaxPlusBold.broom),
-                ),
-              )
-            ],
-          ),
+        KeyListenerWidget(
+          key: mainKey,
+          currentKey: combo,
+          onChanged: (value) =>
+              onChanged(combo.setKeys(value?.key, modifier: value?.modifier)),
         ),
+        if (combo.key != null)
+          KeyListenerWidget(
+            key: spareKey,
+            currentKey: combo.altSet,
+            hiddenWhenEmpty: true,
+            onChanged: (value) => onChanged(combo.setKeys(value?.key,
+                modifier: value?.modifier, alt: true)),
+          ),
       ],
     );
   }
 }
 
+/// Une touche affichée ; au clic ou par [KeyListenerWidgetState.listen], la
+/// prochaine touche pressée la remplace.
 class KeyListenerWidget extends ConsumerStatefulWidget {
   final KeyCombination? currentKey;
-  final Function(KeyCombination? value) onChanged;
+  final ValueChanged<KeyCombination?> onChanged;
 
-  KeyListenerWidget({
+  /// Sans touche, rien ne s'affiche tant que l'écoute n'est pas demandée.
+  final bool hiddenWhenEmpty;
+
+  const KeyListenerWidget({
     required this.currentKey,
     required this.onChanged,
+    this.hiddenWhenEmpty = false,
     super.key,
   });
 
@@ -89,185 +76,122 @@ class KeyListenerWidget extends ConsumerStatefulWidget {
 }
 
 class KeyListenerWidgetState extends ConsumerState<KeyListenerWidget> {
-  final focusNode = FocusNode();
-  final buttonFocus = FocusNode();
-  bool _isListening = false;
-  bool _showClearButton = false;
-  LogicalKeyboardKey? _pressedKey;
-  LogicalKeyboardKey? _pressedModifier;
-
-  bool _isFocused = false;
-
-  void setIsListening(bool value) {
-    changingShortCut = value;
-    _isListening = value;
-    if (value) {
-      focusNode.requestFocus();
-    }
-  }
+  final _node = FocusNode(skipTraversal: true);
+  FocusNode? _returnTo;
+  bool _listening = false;
+  LogicalKeyboardKey? _modifier;
 
   @override
   void dispose() {
-    changingShortCut = false;
-    _isListening = false;
-    _pressedKey = null;
-    _pressedModifier = null;
+    if (_listening) changingShortCut = false;
+    _node.dispose();
     super.dispose();
   }
 
-  void _startListening() {
+  void listen() {
     if (changingShortCut) return;
+    _returnTo = FocusManager.instance.primaryFocus;
     setState(() {
-      setIsListening(true);
-      _pressedKey = null;
-      _pressedModifier = null;
+      changingShortCut = _listening = true;
+      _modifier = null;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _listening) _node.requestFocus();
     });
   }
 
-  void _stopListening() {
+  void _stop() {
+    if (!_listening) return;
     setState(() {
-      setIsListening(false);
-      if (_pressedKey != null) {
-        final newKeyComb = KeyCombination(
-          key: _pressedKey!,
-          modifier: _pressedModifier,
-        );
-        widget.onChanged(newKeyComb);
-      }
-      _pressedKey = null;
-      _pressedModifier = null;
-      buttonFocus.requestFocus();
+      changingShortCut = _listening = false;
+      _modifier = null;
     });
-  }
-
-  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
-    final videoHotKeys = ref.read(videoPlayerSettingsProvider.select((value) => value.currentShortcuts)).values;
-    final clientHotKeys = ref.read(clientSettingsProvider.select((value) => value.currentShortcuts)).values;
-    final activeHotKeys = [...videoHotKeys, ...clientHotKeys].toList();
-
-    if (_isListening) {
-      node.requestFocus();
-      setState(() {
-        if (event is KeyDownEvent) {
-          if (KeyCombination.modifierKeys.contains(event.logicalKey)) {
-            _pressedModifier = event.logicalKey;
-          } else {
-            final currentHotKey = KeyCombination(key: event.logicalKey, modifier: _pressedModifier);
-            bool isExistingHotkey = activeHotKeys.any((element) {
-              return element.containsSameSet(currentHotKey) && currentHotKey != widget.currentKey;
-            });
-
-            if (!isExistingHotkey) {
-              _pressedKey = event.logicalKey;
-              _stopListening();
-            } else {
-              if (context.mounted) {
-                KinosSnack.show(context.localized.shortCutAlreadyAssigned(currentHotKey.label), context: context);
-              }
-              _stopListening();
-            }
-          }
-        } else if (event is KeyUpEvent) {
-          if (KeyCombination.modifierKeys.contains(event.logicalKey) && _pressedModifier == event.logicalKey) {
-            _pressedModifier = null;
-          } else if (_pressedKey == event.logicalKey) {
-            _pressedKey = null;
-          }
-        }
-      });
-      return KeyEventResult.handled;
-    } else {
-      _pressedKey = null;
-      _pressedModifier = null;
-      return KeyEventResult.ignored;
+    final back = _returnTo;
+    _returnTo = null;
+    if (_node.hasFocus && back != null && back.canRequestFocus) {
+      back.requestFocus();
     }
   }
 
-  void showClearButton(bool value) {
-    setState(() {
-      _showClearButton = value;
-    });
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (!_listening) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final isModifier = KeyCombination.modifierKeys.contains(key);
+    if (event is KeyUpEvent) {
+      if (isModifier && _modifier == key) setState(() => _modifier = null);
+      return KeyEventResult.handled;
+    }
+    if (event is! KeyDownEvent) return KeyEventResult.handled;
+    if (isModifier) {
+      setState(() => _modifier = key);
+      return KeyEventResult.handled;
+    }
+    final pressed = KeyCombination(key: key, modifier: _modifier);
+    final taken = [
+      ...ref.read(videoPlayerSettingsProvider).currentShortcuts.values,
+      ...ref.read(clientSettingsProvider).currentShortcuts.values,
+    ].any((other) =>
+        other.containsSameSet(pressed) && pressed != widget.currentKey);
+    _stop();
+    if (taken) {
+      KinosSnack.show(context.localized.shortCutAlreadyAssigned(pressed.label),
+          context: context);
+    } else {
+      widget.onChanged(pressed);
+    }
+    return KeyEventResult.handled;
   }
 
   @override
   Widget build(BuildContext context) {
-    final currentModifier = _pressedModifier ?? (widget.currentKey?.modifier);
-    final currentKey = _pressedKey ?? widget.currentKey?.key;
-    final currentHotKey = currentKey == null ? null : KeyCombination(key: currentKey, modifier: currentModifier);
+    final combo = widget.currentKey;
+    final empty = combo?.key == null;
+    if (empty && widget.hiddenWhenEmpty && !_listening) {
+      return const SizedBox.shrink();
+    }
+    // Sur une ligne au clavier, blanche, la touche passe en sombre.
+    final ink = IconTheme.of(context).color ?? AppColors.textPrimary;
+    final dark = ink == AppSettings.focusInk;
     return Focus(
-      focusNode: focusNode,
-      onKeyEvent: _handleKeyEvent,
-      onFocusChange: (value) {
-        setState(() {
-          _isFocused = value;
-        });
-        if (value) {
-          context.ensureVisible();
-        }
+      focusNode: _node,
+      onKeyEvent: _onKey,
+      onFocusChange: (focused) {
+        if (!focused) _stop();
       },
       child: MouseRegion(
-        onEnter: (event) => showClearButton(true),
-        onExit: (event) => showClearButton(false),
-        child: ClipRRect(
-          borderRadius: AppRadii.controlBorder,
-          child: InkWell(
-            focusNode: buttonFocus,
-            canRequestFocus: false,
-            onTap: _isListening ? _stopListening : _startListening,
-            onSecondaryTap: () {
-              setState(() {
-                setIsListening(false);
-                widget.onChanged(null);
-              });
-            },
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.surfaceHigh,
-                borderRadius: AppRadii.controlBorder,
-                border: BoxBorder.all(
-                  width: 2.0,
-                  strokeAlign: BorderSide.strokeAlignInside,
-                  color: _isFocused ? AppColors.focus : AppColors.borderStrong,
-                ),
-              ),
-              child: AnimatedSize(
-                duration: const Duration(milliseconds: 125),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      child: Row(
-                        spacing: 8,
-                        children: [
-                          if (_showClearButton && currentHotKey != null)
-                            GestureDetector(
-                              onTap: () {
-                                setIsListening(false);
-                                widget.onChanged(null);
-                              },
-                              child: const Icon(
-                                IconsaxPlusLinear.trash,
-                                size: 17,
-                              ),
-                            ),
-                          Text(
-                            currentHotKey?.label ?? "+",
-                            style: AppTypography.button,
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_isListening)
-                      const Positioned.fill(
-                        child: Opacity(
-                          opacity: 0.25,
-                          child: LinearProgressIndicator(),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: _listening ? _stop : listen,
+          onSecondaryTap: () {
+            _stop();
+            widget.onChanged(null);
+          },
+          child: Container(
+            margin: widget.hiddenWhenEmpty
+                ? const EdgeInsets.only(left: AppSpacing.xs)
+                : null,
+            constraints:
+                const BoxConstraints(minWidth: AppSettings.keyMinWidth),
+            padding: AppSettings.keyPadding,
+            decoration: BoxDecoration(
+              borderRadius: AppMaterial.pill,
+              color: _listening
+                  ? AppColors.focus
+                  : dark
+                      ? AppSettings.keyFillFocused
+                      : AppSettings.keyFill,
+            ),
+            child: Text(
+              _listening
+                  ? (_modifier == null
+                      ? 'Appuyez sur une touche'
+                      : '${KeyCombination(key: _modifier).label} + …')
+                  : empty
+                      ? '—'
+                      : combo!.label,
+              textAlign: TextAlign.center,
+              style: AppTypography.button
+                  .copyWith(color: _listening ? AppSettings.focusInk : ink),
             ),
           ),
         ),

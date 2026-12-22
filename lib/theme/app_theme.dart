@@ -1781,6 +1781,107 @@ abstract final class AppManagementLayout {
   static const statusDotSize = 8.0;
 }
 
+/// Les réglages : la liste des pages à gauche, puis des lignes en gélule sur
+/// deux colonnes.
+abstract final class AppSettings {
+  static const navigationWidth = 256.0;
+  static const navigationRow = 42.0;
+  static const searchHeight = 46.0;
+  static const columnGap = 56.0;
+  static const columnMaxWidth = 780.0;
+  static const sectionGap = 30.0;
+
+  /// Le haut de la page s'éteint sous la barre, jamais coupé net.
+  static const fadeAbove = 46.0;
+
+  static const rowHeight = 52.0;
+  static const rowPadding = EdgeInsets.symmetric(horizontal: 16, vertical: 7);
+  static const rowRadius = BorderRadius.all(Radius.circular(26));
+  static const rowGap = 18.0;
+  static const rowHover = Color(0x12FFFFFF);
+  static const rowOpen = Color(0x1CFFFFFF);
+  static const navActive = Color(0x22FFFFFF);
+  static const field = Color(0x1AFFFFFF);
+  static const fieldFocused = Color(0x26FFFFFF);
+
+  /// Au clavier, la ligne devient blanche et son texte sombre.
+  static const focusInk = Color(0xFF0C0C0C);
+  static const focusSoftInk = Color(0xFF333333);
+  static const focusGlow = [
+    BoxShadow(color: Color(0x60FFFFFF), blurRadius: 20, spreadRadius: 5)
+  ];
+
+  static final soft = AppColors.textPrimary.withValues(alpha: .82);
+  static final softer = AppColors.textPrimary.withValues(alpha: .72);
+  static const danger = Color(0xFFFF8C82);
+  static const connected = Color(0xFF5FCE86);
+  static const disconnected = Color(0x50FFFFFF);
+
+  static const switchSize = Size(42, 24);
+  static const switchInset = 3.0;
+  static const switchOff = Color(0x2EFFFFFF);
+  static const switchKnob = Color(0xC0FFFFFF);
+  static const switchOffFocused = Color(0x33000000);
+  static const switchKnobFocused = Color(0xFF555555);
+
+  static const stepButton = 32.0;
+  static const stepValueWidth = 62.0;
+  static const keyFill = Color(0x1FFFFFFF);
+  static const keyFillFocused = Color(0x1A000000);
+  static const keyMinWidth = 44.0;
+
+  /// Part de la ligne laissée à la valeur, au plus.
+  static const valueShare = .5;
+  static const keyPadding = EdgeInsets.symmetric(horizontal: 13, vertical: 5);
+  static const menuWidth = 290.0;
+  static const menuMaxHeight = 480.0;
+
+  static const title = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontSize: 46,
+    fontWeight: FontWeight.w700,
+    fontVariations: [FontVariation('wght', 700)],
+    letterSpacing: -1.15,
+    height: 1.1,
+    color: AppColors.textPrimary,
+  );
+  static const section = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontSize: 19,
+    fontWeight: FontWeight.w600,
+    fontVariations: [FontVariation('wght', 600)],
+    letterSpacing: -.19,
+    height: 1.3,
+    color: AppColors.textPrimary,
+  );
+  static const label = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontSize: 15,
+    fontWeight: FontWeight.w400,
+    fontVariations: [FontVariation('wght', 400)],
+    height: 1.4,
+    color: AppColors.textPrimary,
+  );
+  static const hint = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    fontVariations: [FontVariation('wght', 400)],
+    height: 1.4,
+  );
+
+  /// Choix sur image et aperçus.
+  static const choiceRadius = BorderRadius.all(Radius.circular(12));
+  static const choiceOuterRadius = BorderRadius.all(Radius.circular(17.5));
+  static const choiceRatio = 16 / 8.4;
+  static const choiceRing = 2.5;
+  static const choiceRingGap = 3.0;
+  static const posterStripHeight = 190.0;
+  static const photoSize = 132.0;
+  static const subtitleWide = 21 / 8;
+  static const subtitleNarrow = 16 / 9;
+}
+
 /// Fenêtres portées par un titre (cadre « bandeau d'image ») : largeurs,
 /// hauteur du bandeau et voile qui garde le titre lisible sur l'image.
 abstract final class AppWindow {
