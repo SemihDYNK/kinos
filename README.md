@@ -4,7 +4,7 @@
   <br>
 </h1>
 
-<h4 align="center">A Jellyfin client for the desktop, built around the artwork of your movies and TV shows.</h4>
+<h4 align="center">A Jellyfin and Plex client for the desktop, built around the artwork of your movies and TV shows.</h4>
 
 <p align="center">
   <a href="#what-makes-it-different">What makes it different</a> •
@@ -15,7 +15,7 @@
 </p>
 
 Kinos plays the library you already have on a [Jellyfin](https://jellyfin.org)
-server, with an interface designed for a big screen, a mouse and a keyboard:
+or [Plex](https://www.plex.tv) server, with an interface designed for a big screen, a mouse and a keyboard:
 large artwork, dense poster grids, right-click menus, and every control
 reachable with the arrow keys.
 
@@ -114,7 +114,11 @@ not published).
   interface layer composes in SDR.
 * **The interface is in French first.** Other languages are inherited from
   upstream and may lag behind.
-* **One server, several user profiles.**
+* **Several profiles, several servers.** A profile can link several Jellyfin
+  and Plex servers, one open at a time. Your diary, ratings and tastes follow
+  the profile, not the server.
+* **Plex** follows Plex's own rules for remote playback. Kinos is not
+  affiliated with Plex or Jellyfin.
 
 ## Building & Running
 

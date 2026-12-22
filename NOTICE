@@ -21,6 +21,9 @@ What changed in this fork, relative to upstream Fladder:
   - Added an integrated Sonarr/Radarr module (library, queue, calendar,
     interactive search) for requesting and managing content directly
     from the client.
+  - Added support for several servers per profile, including Plex servers.
+    Kinos is not affiliated with Plex or Jellyfin.
+  - Interface rewritten for the desktop.
   - Renamed throughout (application identifier, package name, visible
     strings) to Kinos.
 

@@ -1,6 +1,6 @@
 # État des lieux — Kinos
 
-Dernière mise à jour : 2026-12-22 (après v0.25.3). Les
+Dernière mise à jour : 2026-12-22 (v1.0.0). Les
 sections par module datent en partie du 2026-10-08 ; les sections de version
 qui suivent disent ce qui a changé depuis. Ce document est un instantané factuel
 pour reprendre le travail sans repartir de zéro. Il ne répète pas les
@@ -73,7 +73,7 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
   depuis (`1c0d0942` / `35216f93`). `AGENTS.md` est une copie de
   `CLAUDE.md`.
 
-## Pas encore publié : plusieurs serveurs par profil (21 décembre)
+## v1.0.0 : plusieurs serveurs par profil
 
 Un profil Kinos relie plusieurs serveurs Jellyfin, un seul ouvert à la fois.
 Conception et plan : `docs/superpowers/specs/2026-12-21-profil-multi-serveurs-design.md`
@@ -975,7 +975,7 @@ services reprennent les corps des fenêtres de réglage
 `ArrServiceSettingsCard`) : toute évolution d'un formulaire vaut pour les
 deux. Relance : réglages du profil, « Revoir le tutoriel ».
 
-## Serveurs Plex (22 décembre, pas encore publié)
+## Serveurs Plex (v1.0.0)
 
 Conception : `docs/superpowers/specs/2026-12-21-plex-design.md`.
 
@@ -1108,9 +1108,9 @@ publication groupée à la fin, sur accord de l'utilisateur.
       « Continuer à regarder » suit aussi ce qui a été vu sur un autre serveur
       du profil (`lib/stats/follow_elsewhere.dart`), sans rien y écrire.
       Lots 4 et 5, studios, lecteur, réglages et fiche série faits. Tout est
-      validé à l'écran par l'utilisateur (22 décembre), pas encore fusionné.
-- [ ] Intro de la mise à jour 1.0 : branche `claude/intro-1-0-28dd14`.
-- [ ] Fenêtres encore à l'ancienne forme : filtres des Demandes, modification
+      validé à l'écran par l'utilisateur (22 décembre).
+- [x] Intro de la mise à jour 1.0 (`lib/update_intro/`).
+- [x] Dernières fenêtres à l'ancienne forme : filtres des Demandes, modification
       d'un titre Arr, connexion rapide, administration du serveur.
 - [x] Version d'essai Windows et macOS, dont une personne sur Plex seul :
       branche `essai/1.0` (0.99.0, consignes dans `docs/desktop-testing.md`),
@@ -1121,7 +1121,10 @@ publication groupée à la fin, sur accord de l'utilisateur.
       AniList) ; au retour, seule la clé TMDB est à ressaisir.
 - [x] Premier lancement avec Plex seul.
 - [x] Plex : suppression d'un titre, refus de lecture à distance.
-- [ ] `NOTICE`, 9 traductions, README, `localPin` en clair.
+- [x] `NOTICE` et README. Le français et l'anglais sont complets.
+- [ ] Après la 1.0 : `localPin` en clair, captures du README, essai de la
+      nouvelle interface sous Windows et macOS (la version d'essai 0.99.0 date
+      d'avant).
 
 ## Reste à faire
 
@@ -1130,7 +1133,7 @@ Feuille de route. Ordre au 8 décembre 2026 : stabilisation de Kinos normal
 → mode salon → version TV → version distribuable propre, en toute fin.
 **AniList, Letterboxd, tutoriel de premier démarrage et validation de
 Seerr sur le vrai serveur sont faits.** Plex est
-écrit (section « Serveurs Plex »), pas encore publié.
+écrit (section « Serveurs Plex »), livré en v1.0.0.
 
 Ouverts côté code, dans un ordre de priorité suggéré :
 

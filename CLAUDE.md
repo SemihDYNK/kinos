@@ -159,8 +159,7 @@ Matière de la 1.0, validée sur maquette le 22 décembre 2026 (conception
   liseré, ni reflet. Il assombrit d'autant plus que l'image est claire, les
   trois couleurs ensemble : la teinte du film reste, et un texte blanc garde
   4,5:1 même sur du blanc. Jamais un gris posé par-dessus. Le flou passe après la couleur, sinon
-  Impeller le rend en pavés. Le lecteur garde
-  l'ancien verre (`legacy: true`) jusqu'à sa propre maquette.
+  Impeller le rend en pavés. 
 - **Un seul panneau** (`showGlassPanel`, `glass_panel.dart`) pour les menus,
   confirmations, collections et dates : il s'ouvre où l'on a cliqué, sans
   assombrir la page, et la suite est une page de plus (`PanelPage`,
@@ -371,7 +370,7 @@ Films et séries uniquement. Hors périmètre : musique, Live TV, livres,
 photos, SyncPlay, contrôle à distance.
 
 Plusieurs profils, et plusieurs serveurs Jellyfin par profil, un seul ouvert à
-la fois (21 décembre 2026, pas encore publié). Un serveur Plex se relie de la
+la fois (v1.0.0). Un serveur Plex se relie de la
 même façon (`lib/plex/`, 22 décembre).
 
 **Seerr (Overseerr/Jellyseerr)** est dans le périmètre : demander
@@ -455,6 +454,9 @@ v0.25.3 (21 décembre) ajoute le filtre de type de la Collection, le choix
 d'affiche retenu à la sortie du partage (clé TMDB pour tous les profils) et
 répare la bande noire de la Collection, le plantage du partage et les faux
 doublons du journal — détail dans `PROJET.md`.
+v1.0.0 (22 décembre) ajoute la nouvelle direction artistique, plusieurs serveurs
+par profil, Plex, « Votre fil », le lecteur, les réglages et la fiche série
+refaits, et l'intro de la mise à jour — détail dans `PROJET.md`.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 
@@ -468,8 +470,8 @@ Feuille de route, priorité validée le 29 octobre 2026 :
       candidats recommandés
 - [x] Plusieurs serveurs par profil, Jellyfin et Plex : validés par
       l'utilisateur sur ses vrais serveurs (22 décembre 2026), changement
-      pendant un film, retrait et modification des fiches Plex compris. Pas
-      encore publié.
+      pendant un film, retrait et modification des fiches Plex compris
+      (v1.0.0).
       Conception Plex :
       `docs/superpowers/specs/2026-12-21-plex-design.md`
       Conception :
@@ -502,8 +504,9 @@ Feuille de route, priorité validée le 29 octobre 2026 :
 
 En attente pour la version distribuable finale :
 
-- [ ] 9 messages en français non traduits dans les autres langues
-- [ ] Relecture du `NOTICE` avant publication
+- [ ] Traductions : le français et l'anglais sont complets ; les autres langues,
+      héritées d'amont, retombent sur l'anglais (plus de 130 messages chacune)
+- [ ] Captures d'écran du README à refaire avec l'interface de la 1.0
 
 Dette connue :
 
