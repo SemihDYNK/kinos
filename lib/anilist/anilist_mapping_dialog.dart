@@ -98,22 +98,6 @@ class _MappingDialogState extends ConsumerState<_MappingDialog> {
                         controller.remove();
                       },
                 child: Text(l.anilistRemove)),
-          if (state.selectedId case final int id)
-            OutlinedButton(
-                onPressed: state.busy
-                    ? null
-                    : () async {
-                        try {
-                          await external_urls.launchUrl(
-                              context, 'https://anilist.co/anime/$id');
-                        } on Exception {
-                          if (context.mounted) {
-                            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                                SnackBar(content: Text(l.anilistUnavailable)));
-                          }
-                        }
-                      },
-                child: Text(l.anilistOpen)),
           OutlinedButton(
               onPressed: () => Navigator.of(context).pop(),
               child: Text(l.close)),
