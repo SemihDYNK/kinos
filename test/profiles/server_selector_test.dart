@@ -108,11 +108,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('one server: the menu says nothing of servers', (tester) async {
+  testWidgets('one server: it is not listed, but can be managed',
+      (tester) async {
     await show(tester, several: false);
     await openMenu(tester);
     expect(find.text('Serveur a'), findsNothing);
-    expect(find.text('Gérer les serveurs'), findsNothing);
+    expect(find.text('Gérer les serveurs'), findsOneWidget);
     expect(find.text('Changer de profil'), findsOneWidget);
     // La largeur de la barre se règle sur le K.
     expect(find.text('Déplier la barre'), findsNothing);

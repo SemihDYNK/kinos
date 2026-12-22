@@ -82,11 +82,12 @@ Future<void> showProfileMenu(BuildContext context, WidgetRef ref) async {
                   ? const Icon(AppIcons.watched, size: AppSpacing.md)
                   : null),
         const PopupMenuDivider(),
-        line(
-            'Gérer les serveurs',
-            () => context.router
-                .navigate(const SettingsRoute(children: [ServersRoute()]))),
       ],
+      // Même avec un seul serveur : c'est là qu'on en relie un autre.
+      line(
+          'Gérer les serveurs',
+          () => context.router
+              .navigate(const SettingsRoute(children: [ServersRoute()]))),
       line(context.localized.switchUser, () => switchProfile(context, ref)),
     ],
   );
