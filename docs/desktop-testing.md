@@ -10,17 +10,19 @@ loin. Kinos proposera lui-même la 1.0 le jour de sa sortie.
 - **Vos données** : elle reprend le compte, le journal et les réglages de la
   version déjà installée. Il est possible de revenir à la v0.25.3 ensuite : le
   journal reste, seule une clé TMDB serait à ressaisir. Avant ce retour,
-  retirer les serveurs Plex ajoutés (« Gérer les serveurs »).
+  retirer les serveurs Plex ajoutés (réglages, « serveurs »).
 
 ## À essayer, une dizaine de minutes
 
 1. Ouvrir Kinos : le profil, le journal et les tickets sont-ils tous là ?
-2. Relier un serveur : menu de la photo, en haut à droite, puis « Gérer les
-   serveurs ». Avec Plex, l’accord se donne dans le navigateur.
+2. Relier un second serveur, Jellyfin ou Plex : dans les réglages, chercher
+   « serveurs », puis « Ajouter un serveur ». Avec Plex, l’accord se donne dans
+   le navigateur.
    Sans compte Jellyfin, choisir « Se connecter avec Plex » au premier écran.
 3. Lire un film quelques minutes : image, son, sous-titres. L’arrêter, puis
    vérifier qu’il reprend au même endroit.
-4. Changer de serveur, y compris pendant un film.
+4. Changer de serveur par le menu de la photo, en haut à droite, y compris
+   pendant un film.
 5. Ouvrir les Statistiques et la Collection.
 6. Fermer Kinos et le rouvrir : le compte est-il toujours connecté ?
 
