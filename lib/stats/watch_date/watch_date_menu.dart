@@ -10,14 +10,12 @@ import 'package:kinos/models/items/item_shared_models.dart';
 import 'package:kinos/models/items/movie_model.dart';
 import 'package:kinos/models/items/season_model.dart';
 import 'package:kinos/models/items/series_model.dart';
-import 'package:kinos/screens/shared/media/item_context_menu.dart'
-    show lastItemMenuAt;
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 
 import 'watch_date.dart';
 import 'watch_date_service.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 bool _isContainer(ItemBaseModel item) =>
     item is SeriesModel || item is SeasonModel;
@@ -139,28 +137,28 @@ class _OptionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    // Sous le focus, la ligne est blanche.
+    final focused = PanelRow.focusedOf(context);
+    final ink = focused ? AppColors.background : AppColors.textPrimary;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title,
-            style: text.bodyMedium?.copyWith(color: AppColors.textPrimary)),
+        Text(title, style: text.bodyMedium?.copyWith(color: ink)),
         if (detail != null)
           Text(detail!,
-              style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
+              style:
+                  text.bodySmall?.copyWith(color: ink.withValues(alpha: .75))),
       ],
     );
   }
 }
 
-/// Le même menu, en verre, là où le menu du titre s'était ouvert (clic
-/// droit sur une affiche) ; au centre sinon.
+/// Le même menu, dans le panneau de verre : une page de plus depuis le menu
+/// d'un titre, sinon à [at] (à défaut, là où l'on a cliqué).
 Future<void> showWatchDateDialog(
     BuildContext context, WidgetRef ref, ItemBaseModel item,
-    {required ValueChanged<UserData?> onChanged}) async {
-  final size = MediaQuery.sizeOf(context);
-  final at = lastItemMenuAt ?? size.center(Offset.zero);
-  lastItemMenuAt = null;
+    {required ValueChanged<UserData?> onChanged, Offset? at}) async {
   final service = ref.read(watchDateServiceProvider);
   // Le titre relu sur le serveur : une tuile peut prendre une série pour
   // un film.
@@ -180,12 +178,12 @@ Future<void> showWatchDateDialog(
   PopupMenuItem<_Pick> entry(String title, _Pick pick, {String? detail}) =>
       PopupMenuItem<_Pick>(
           value: pick, child: _OptionLabel(title: title, detail: detail));
-  final pick = await showGlassMenu<_Pick>(
-    context: context,
-    position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy),
-    constraints: const BoxConstraints(
-        minWidth: AppMenu.minWidth, maxWidth: AppMenu.maxWidth),
-    items: [
+  WatchDate? other;
+  final pick = await showGlassPanel<_Pick>(
+    context,
+    anchor:
+        at == null ? null : RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy),
+    builder: (_) => PanelMenu(items: [
       PopupMenuItem<_Pick>(
           enabled: false,
           child: Text(
@@ -198,21 +196,34 @@ Future<void> showWatchDateDialog(
                   ?.copyWith(color: AppColors.textSecondary))),
       entry("Aujourd'hui", _Pick.today),
       if (release != null) entry('À la sortie', _Pick.release, detail: release),
-      entry('Autre…', _Pick.other),
+      PanelMenuItem<_Pick>(
+          opensPage: true,
+          onTap: () async {
+            final before = await previous();
+            if (!context.mounted) return;
+            other = await showOtherWatchDate(context,
+                container: _isContainer(item), last: last, previous: before);
+          },
+          child: const _OptionLabel(title: 'Autre…')),
       if (item.userData.played) entry('Marquer comme non vu', _Pick.unmark),
-    ],
+    ]),
   );
+  if (other case final date?) {
+    onChanged(await service.mark(item, date));
+    return;
+  }
   if (pick == null || !context.mounted) return;
   await _run(pick, service, item,
       host: context, last: last, previous: previous, onChanged: onChanged);
 }
 
-/// « Autre… » : la fenêtre des autres dates. Renvoie le choix, ou null si
+/// « Autre… » : la page des autres dates. Renvoie le choix, ou null si
 /// on annule.
 Future<WatchDate?> showOtherWatchDate(BuildContext context,
         {required bool container, WatchDate? last, DateTime? previous}) =>
-    showDialog<WatchDate>(
-      context: context,
+    showGlassPanel<WatchDate>(
+      context,
+      leftIsBack: false,
       builder: (_) =>
           WatchDateDialog(container: container, last: last, previous: previous),
     );
@@ -312,116 +323,85 @@ class _WatchDateDialogState extends State<WatchDateDialog> {
       ],
     ];
 
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      child: SizedBox(
-        width: AppDetailLayout.watchDateWidth,
-        child: FrostedSurface(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Vu quand ?',
-                      style: text.titleMedium
-                          ?.copyWith(color: AppColors.textPrimary)),
-                  const SizedBox(height: AppSpacing.md),
-                  if (shortcuts.isNotEmpty) ...[
+    return PanelPage(
+      title: 'Vu quand ?',
+      width: AppDetailLayout.watchDateWidth,
+      actions: [
+        TextButton(
+            onPressed: () => _done(const WatchUnknown()),
+            child: const Text('Je ne sais plus')),
+        TextButton(onPressed: () => _done(null), child: const Text('Annuler')),
+        FilledButton(
+            onPressed: _choice == null ? null : () => _done(_choice),
+            child: const Text('Valider')),
+      ],
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (shortcuts.isNotEmpty) ...[
+              Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: shortcuts),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            Wrap(spacing: AppSpacing.xs, runSpacing: AppSpacing.xs, children: [
+              for (final (mode, label) in [
+                (_Mode.day, 'Jour'),
+                if (widget.container) (_Mode.period, 'Période'),
+                (_Mode.month, 'Mois'),
+                (_Mode.year, 'Année'),
+              ])
+                _Choice(
+                    label: label,
+                    selected: _mode == mode,
+                    onTap: () => setState(() => _mode = mode)),
+            ]),
+            const SizedBox(height: AppSpacing.md),
+            switch (_mode) {
+              _Mode.day => _calendar(
+                  isSelected: (d) => d == _day,
+                  onPick: (d) => setState(() => _day = d)),
+              _Mode.period => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Wrap(
                         spacing: AppSpacing.xs,
                         runSpacing: AppSpacing.xs,
-                        children: shortcuts),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
-                  Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        for (final (mode, label) in [
-                          (_Mode.day, 'Jour'),
-                          if (widget.container) (_Mode.period, 'Période'),
-                          (_Mode.month, 'Mois'),
-                          (_Mode.year, 'Année'),
-                        ])
-                          _Choice(
-                              label: label,
-                              selected: _mode == mode,
-                              onTap: () => setState(() => _mode = mode)),
-                      ]),
-                  const SizedBox(height: AppSpacing.md),
-                  switch (_mode) {
-                    _Mode.day => _calendar(
-                        isSelected: (d) => d == _day,
-                        onPick: (d) => setState(() => _day = d)),
-                    _Mode.period => Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Wrap(
-                              spacing: AppSpacing.xs,
-                              runSpacing: AppSpacing.xs,
-                              children: [
-                                _Choice(
-                                    label: 'Du ${date.format(_start)}',
-                                    selected: !_editingEnd,
-                                    onTap: () =>
-                                        setState(() => _editingEnd = false)),
-                                _Choice(
-                                    label: 'au ${date.format(_end)}',
-                                    selected: _editingEnd,
-                                    onTap: () =>
-                                        setState(() => _editingEnd = true)),
-                              ]),
-                          const SizedBox(height: AppSpacing.sm),
-                          _calendar(
-                              isSelected: (d) => d == _start || d == _end,
-                              inRange: (d) =>
-                                  d.isAfter(_start) && d.isBefore(_end),
-                              onPick: (d) => setState(() {
-                                    if (_editingEnd) {
-                                      _end = d;
-                                      if (_start.isAfter(d)) _start = d;
-                                    } else {
-                                      _start = d;
-                                      if (_end.isBefore(d)) _end = d;
-                                      // Le début choisi, la fin ensuite.
-                                      _editingEnd = true;
-                                    }
-                                  })),
-                        ],
-                      ),
-                    _Mode.month => _months(text),
-                    _Mode.year => _years(text),
-                  },
-                  const SizedBox(height: AppSpacing.md),
-                  // Trop étroit, « Je ne sais plus » passe au-dessus.
-                  OverflowBar(
-                    alignment: MainAxisAlignment.spaceBetween,
-                    overflowAlignment: OverflowBarAlignment.end,
-                    overflowSpacing: AppSpacing.xs,
-                    children: [
-                      TextButton(
-                          onPressed: () => _done(const WatchUnknown()),
-                          child: const Text('Je ne sais plus')),
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        TextButton(
-                            onPressed: () => _done(null),
-                            child: const Text('Annuler')),
-                        const SizedBox(width: AppSpacing.xs),
-                        FilledButton(
-                            onPressed:
-                                _choice == null ? null : () => _done(_choice),
-                            child: const Text('Valider')),
-                      ]),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
+                          _Choice(
+                              label: 'Du ${date.format(_start)}',
+                              selected: !_editingEnd,
+                              onTap: () => setState(() => _editingEnd = false)),
+                          _Choice(
+                              label: 'au ${date.format(_end)}',
+                              selected: _editingEnd,
+                              onTap: () => setState(() => _editingEnd = true)),
+                        ]),
+                    const SizedBox(height: AppSpacing.sm),
+                    _calendar(
+                        isSelected: (d) => d == _start || d == _end,
+                        inRange: (d) => d.isAfter(_start) && d.isBefore(_end),
+                        onPick: (d) => setState(() {
+                              if (_editingEnd) {
+                                _end = d;
+                                if (_start.isAfter(d)) _start = d;
+                              } else {
+                                _start = d;
+                                if (_end.isBefore(d)) _end = d;
+                                // Le début choisi, la fin ensuite.
+                                _editingEnd = true;
+                              }
+                            })),
+                  ],
+                ),
+              _Mode.month => _months(text),
+              _Mode.year => _years(text),
+            },
+          ],
         ),
       ),
     );

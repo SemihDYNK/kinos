@@ -1,4 +1,3 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -20,6 +19,7 @@ import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/size_formatting.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 List<Widget> buildClientSettingsDownload(BuildContext context, WidgetRef ref, Function setState) {
   final clientSettings = ref.watch(clientSettingsProvider);
@@ -37,26 +37,20 @@ List<Widget> buildClientSettingsDownload(BuildContext context, WidgetRef ref, Fu
               label: Text(context.localized.downloadsPath),
               subLabel: Text(currentFolder ?? "-"),
               onTap: currentFolder != null
-                  ? () async => await showDialog(
-                        context: context,
-                        builder: (context) => GlassAlertDialog(
-                          title: Text(context.localized.pathEditTitle),
-                          content: Text(context.localized.pathEditDesc),
-                          actions: [
-                            ElevatedButton(
-                              onPressed: () async {
-                                String? selectedDirectory = await FilePicker.platform.getDirectoryPath(
-                                    dialogTitle: context.localized.pathEditSelect, initialDirectory: currentFolder);
-                                if (selectedDirectory != null) {
-                                  await ref.read(clientSettingsProvider.notifier).setSyncPath(selectedDirectory);
-                                }
-                                Navigator.of(context).pop();
-                              },
-                              child: Text(context.localized.change),
-                            )
-                          ],
-                        ),
-                      )
+                  ? () async {
+                      final change = await confirmInPanel(
+                        context,
+                        title: context.localized.pathEditTitle,
+                        body: context.localized.pathEditDesc,
+                        accept: context.localized.change,
+                      );
+                      if (!change) return;
+                      final selectedDirectory = await FilePicker.platform.getDirectoryPath(
+                          dialogTitle: context.localized.pathEditSelect, initialDirectory: currentFolder);
+                      if (selectedDirectory != null) {
+                        await ref.read(clientSettingsProvider.notifier).setSyncPath(selectedDirectory);
+                      }
+                    }
                   : () async {
                       String? selectedDirectory = await FilePicker.platform.getDirectoryPath(
                           dialogTitle: context.localized.pathEditSelect, initialDirectory: currentFolder);
@@ -67,22 +61,16 @@ List<Widget> buildClientSettingsDownload(BuildContext context, WidgetRef ref, Fu
               trailing: currentFolder?.isNotEmpty == true
                   ? IconButton(
                       color: AppColors.error,
-                      onPressed: () async => await showDialog(
-                        context: context,
-                        builder: (context) => GlassAlertDialog(
-                          title: Text(context.localized.pathClearTitle),
-                          content: Text(context.localized.pathEditDesc),
-                          actions: [
-                            ElevatedButton(
-                              onPressed: () {
-                                ref.read(clientSettingsProvider.notifier).setSyncPath(null);
-                                Navigator.of(context).pop();
-                              },
-                              child: Text(context.localized.clear),
-                            )
-                          ],
-                        ),
-                      ),
+                      onPressed: () async {
+                        final clear = await confirmInPanel(
+                          context,
+                          title: context.localized.pathClearTitle,
+                          body: context.localized.pathEditDesc,
+                          accept: context.localized.clear,
+                          danger: true,
+                        );
+                        if (clear) ref.read(clientSettingsProvider.notifier).setSyncPath(null);
+                      },
                       icon: const Icon(IconsaxPlusLinear.folder_minus),
                     )
                   : null,

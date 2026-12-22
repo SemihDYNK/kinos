@@ -79,8 +79,7 @@ Future<void> showProfileMenu(BuildContext context, WidgetRef ref) async {
           },
               selected: server == open,
               trailing: server == open
-                  ? const Icon(AppIcons.watched,
-                      size: AppSpacing.md, color: AppColors.textPrimary)
+                  ? const Icon(AppIcons.watched, size: AppSpacing.md)
                   : null),
         const PopupMenuDivider(),
         line(

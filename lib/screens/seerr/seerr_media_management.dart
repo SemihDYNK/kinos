@@ -1,4 +1,3 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +16,7 @@ import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/widgets/shared/item_actions.dart';
 import 'package:kinos/widgets/shared/modal_bottom_sheet.dart';
 import 'package:kinos/widgets/shared/modal_side_sheet.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 Future<void> showMediaManagementSheet({
   required BuildContext context,
@@ -247,29 +247,19 @@ class _MediaManagementActionsState
 
   Future<void> _removeFromService() async {
     final seerrService = ref.read(seerrApiProvider);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => GlassAlertDialog(
-        title: Text(context.localized.delete),
-        content: Text(
-          isTvSeries
-              ? context.localized.removeSeriesFromSonarrConfirm
-              : context.localized.removeMovieFromRadarrConfirm,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(context.localized.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(context.localized.delete),
-          ),
-        ],
-      ),
+    final confirmed = await confirmInPanel(
+      context,
+      title: isTvSeries
+          ? context.localized.removeFromSonarr
+          : context.localized.removeFromRadarr,
+      body: isTvSeries
+          ? context.localized.removeSeriesFromSonarrConfirm
+          : context.localized.removeMovieFromRadarrConfirm,
+      accept: context.localized.delete,
+      danger: true,
     );
 
-    if (confirmed != true) return;
+    if (!confirmed) return;
 
     await _handleAction(
       () async {
@@ -286,29 +276,16 @@ class _MediaManagementActionsState
 
   Future<void> _markAsAvailable() async {
     final seerrService = ref.read(seerrApiProvider);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => GlassAlertDialog(
-        title: Text(context.localized.delete),
-        content: Text(
-          isTvSeries
-              ? context.localized.markAllSeasonsAsAvailableConfirm
-              : context.localized.markAsAvailableConfirm,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(context.localized.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(context.localized.ok),
-          ),
-        ],
-      ),
+    final confirmed = await confirmInPanel(
+      context,
+      title: context.localized.markAsAvailable,
+      body: isTvSeries
+          ? context.localized.markAllSeasonsAsAvailableConfirm
+          : context.localized.markAsAvailableConfirm,
+      accept: context.localized.ok,
     );
 
-    if (confirmed != true) return;
+    if (!confirmed) return;
 
     await _handleAction(
       () async {
@@ -326,31 +303,16 @@ class _MediaManagementActionsState
 
   Future<void> _deleteData() async {
     final seerrService = ref.read(seerrApiProvider);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => GlassAlertDialog(
-        title: Text(context.localized.delete),
-        content: Text(
-          context.localized
-              .deleteSeerrDataConfirm(isTvSeries ? "Sonarr" : "Radarr"),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(context.localized.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(context.localized.delete),
-          ),
-        ],
-      ),
+    final confirmed = await confirmInPanel(
+      context,
+      title: context.localized.deleteData,
+      body: context.localized
+          .deleteSeerrDataConfirm(isTvSeries ? 'Sonarr' : 'Radarr'),
+      accept: context.localized.delete,
+      danger: true,
     );
 
-    if (confirmed != true) return;
+    if (!confirmed) return;
 
     await _handleAction(
       () async {

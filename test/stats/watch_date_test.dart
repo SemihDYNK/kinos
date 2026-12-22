@@ -169,10 +169,7 @@ void main() {
           home: Builder(
               builder: (context) => TextButton(
                   onPressed: () async => results.add(
-                      await showDialog<WatchDate>(
-                          context: context,
-                          builder: (_) =>
-                              WatchDateDialog(container: container))),
+                      await showOtherWatchDate(context, container: container)),
                   child: const Text('ouvrir')))));
       await tester.tap(find.text('ouvrir'));
       await tester.pumpAndSettle();

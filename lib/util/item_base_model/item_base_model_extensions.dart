@@ -302,6 +302,7 @@ extension ItemBaseModelExtensions on ItemBaseModel {
       if (!exclude.contains(ItemActions.addCollection) && isAdmin)
         if (type != KinosItemType.boxset)
           ItemActionButton(
+            opensPage: true,
             icon: const Icon(IconsaxPlusLinear.archive_add),
             action: () async {
               await addItemToCollection(context, [this]);
@@ -314,6 +315,7 @@ extension ItemBaseModelExtensions on ItemBaseModel {
       if (server.playlists && !exclude.contains(ItemActions.addPlaylist))
         if (type != KinosItemType.playlist)
           ItemActionButton(
+            opensPage: true,
             icon: const Icon(IconsaxPlusLinear.task_square),
             action: () async {
               await addItemToPlaylist(context, [this]);
@@ -328,6 +330,7 @@ extension ItemBaseModelExtensions on ItemBaseModel {
       if (showMarkAs) ...[
         if (!exclude.contains(ItemActions.markPlayed) && !userData.played)
           ItemActionButton(
+            opensPage: _datedWatch,
             icon: const Icon(AppIcons.watchedSelected),
             action: () async {
               // Films et séries : on choisit quand on l'a vu.
@@ -349,6 +352,7 @@ extension ItemBaseModelExtensions on ItemBaseModel {
           ),
         if (!exclude.contains(ItemActions.markPlayed) && userData.played && _datedWatch)
           ItemActionButton(
+            opensPage: true,
             icon: const Icon(Icons.event_rounded),
             action: () => showWatchDateDialog(context, ref, this, onChanged: (data) {
               onUserDataChanged?.call(data);
@@ -494,6 +498,7 @@ extension ItemBaseModelExtensions on ItemBaseModel {
       if (deletable) ItemActionDivider(),
       if (deletable)
         ItemActionButton(
+          opensPage: true,
           foregroundColor: AppColors.error,
           icon: const Icon(IconsaxPlusLinear.trash),
           action: () async {

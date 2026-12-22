@@ -717,9 +717,10 @@ abstract final class AppDetailLayout {
 
   /// Tuile d'une critique Letterboxd, née de la photo de l'ami : largeur,
   /// hauteur maximale (part de la fenêtre), texte.
-  static const reviewTileWidth = 460.0;
+  static const reviewTileWidth = 580.0;
+  static const reviewPadding = EdgeInsets.fromLTRB(26, 24, 26, 20);
   static const reviewTileMaxHeightFraction = .6;
-  static const reviewTextSize = 15.0;
+  static const reviewTextSize = 19.0;
   static const reviewTextHeight = 1.55;
 
   /// Note Kinos : bouton de la fiche (hauteur des boutons d'action),
@@ -1731,6 +1732,9 @@ abstract final class AppPanel {
   static const imageRadius = BorderRadius.all(Radius.circular(12));
   static const rowRadius = BorderRadius.all(Radius.circular(22));
   static const rowHover = Color(0x1CFFFFFF);
+
+  /// Au-delà, une liste défile dans le panneau.
+  static const listHeight = 380.0;
 
   /// Glissement d'une page qui entre.
   static const slide = 26.0;

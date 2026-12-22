@@ -97,8 +97,9 @@ class LibrarySavedFiltersDialogue extends ConsumerWidget {
           ),
           ItemActionButton(
             label: Text(context.localized.delete),
-            action: () {
-              showDefaultAlertDialog(
+            opensPage: true,
+            action: () async {
+              await showDefaultAlertDialog(
                 context,
                 context.localized.removeFilterForLibrary(filter.name),
                 context.localized.deleteFilterConfirmation,

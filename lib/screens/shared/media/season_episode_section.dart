@@ -25,8 +25,6 @@ import 'package:kinos/widgets/shared/glass_button.dart'
     show glassIconButtonStyle;
 import 'package:kinos/widgets/shared/glass_tabs.dart';
 import 'package:kinos/screens/shared/media/episode_row.dart';
-import 'package:kinos/screens/shared/media/item_context_menu.dart'
-    show lastItemMenuAt;
 import 'package:kinos/stats/watch_date/watch_date_menu.dart'
     show showWatchDateDialog;
 import 'package:kinos/util/refresh_state.dart';
@@ -78,10 +76,10 @@ class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
   /// une autre date, comme pour un film. Le menu s'ouvre sous le bouton.
   Future<void> _markSeason(BuildContext button, SeasonModel season) async {
     final box = button.findRenderObject() as RenderBox?;
-    if (box != null && box.hasSize) {
-      lastItemMenuAt = box.localToGlobal(box.size.bottomLeft(Offset.zero));
-    }
-    await showWatchDateDialog(context, ref, season, onChanged: (_) {
+    final at = box != null && box.hasSize
+        ? box.localToGlobal(box.size.bottomLeft(Offset.zero))
+        : null;
+    await showWatchDateDialog(context, ref, season, at: at, onChanged: (_) {
       if (mounted) context.refreshData();
     });
   }
@@ -138,9 +136,8 @@ class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
                         // Clic droit : toute la saison au journal.
                         GestureDetector(
                           onSecondaryTapDown: (details) {
-                            lastItemMenuAt = details.globalPosition;
                             showWatchDateDialog(context, ref, season,
-                                onChanged: (_) {
+                                at: details.globalPosition, onChanged: (_) {
                               if (mounted) context.refreshData();
                             });
                           },

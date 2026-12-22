@@ -11,8 +11,7 @@ import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
-import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 /// Ouvre le serveur de [title], puis sa fiche.
 Future<void> openTitleOn(
@@ -44,26 +43,11 @@ Future<void> openTitleOn(
 /// l'accueil et arrête la lecture, donc on demande.
 Future<void> askOpenTitleOn(BuildContext context, WidgetRef ref,
     {required OriginTitle title, required String name}) async {
-  final open = await showDialog<bool>(
-    context: context,
-    builder: (context) => GlassAlertDialog(
-      title: Text(name),
-      content: Text('Ce titre est sur « ${title.server.label} ». '
-          'Kinos ouvrira ce serveur, puis sa fiche.'),
-      actions: [
-        OutlinedButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(context.localized.cancel),
-        ),
-        FilledButton(
-          autofocus: true,
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text('Ouvrir sur ${title.server.label}',
-              maxLines: 1, overflow: TextOverflow.ellipsis),
-        ),
-      ],
-    ),
-  );
-  if (open != true || !context.mounted) return;
+  final open = await confirmInPanel(context,
+      title: name,
+      body: 'Ce titre est sur « ${title.server.label} ». '
+          'Kinos ouvrira ce serveur, puis sa fiche.',
+      accept: 'Ouvrir sur ${title.server.label}');
+  if (!open || !context.mounted) return;
   await openTitleOn(context, ref, title);
 }

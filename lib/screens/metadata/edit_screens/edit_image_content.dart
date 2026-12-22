@@ -1,4 +1,3 @@
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -14,6 +13,7 @@ import 'package:kinos/util/custom_cache_manager.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/focus_provider.dart';
 import 'package:kinos/util/localization_helper.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 class EditImageContent extends ConsumerStatefulWidget {
   final ImageType type;
@@ -93,28 +93,14 @@ class _EditImageContentState extends ConsumerState<EditImageContent> {
           isServerImage ? "Image du serveur" : "${image.providerName} - ${image.language} \n${image.width}x${image.height}";
 
       Future<void> showDeleteDialog() async {
-        await showDialog(
-          context: context,
-          builder: (context) => GlassAlertDialog(
-            title: const Text("Supprimer l'image"),
-            content: const Text("La suppression est définitive. Continuer ?"),
-            actions: [
-              OutlinedButton(
-                  autofocus: true, onPressed: () => Navigator.of(context).pop(), child: Text(context.localized.cancel)),
-              OutlinedButton(
-                style: const ButtonStyle(foregroundColor: WidgetStatePropertyAll(AppColors.error)),
-                onPressed: () async {
-                  // Le navigateur du dialogue, pris avant l'attente : son
-                  // contexte peut ne plus exister après la suppression.
-                  final navigator = Navigator.of(context);
-                  await ref.read(editItemProvider.notifier).deleteImage(widget.type, image);
-                  if (navigator.mounted) navigator.pop();
-                },
-                child: Text(context.localized.delete),
-              )
-            ],
-          ),
+        final delete = await confirmInPanel(
+          context,
+          title: "Supprimer l'image ?",
+          body: 'La suppression est définitive.',
+          accept: context.localized.delete,
+          danger: true,
         );
+        if (delete) await ref.read(editItemProvider.notifier).deleteImage(widget.type, image);
       }
 
       return Tooltip(

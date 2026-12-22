@@ -18,6 +18,7 @@ import 'package:kinos/onboarding/steps/welcome_step.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 /// Ouvre le tutoriel. `true` s'il est terminé ou quitté (à marquer vu),
 /// `false` s'il a été fermé par un changement de profil.
@@ -60,25 +61,13 @@ class _OnboardingDialogState extends ConsumerState<OnboardingDialog> {
   Future<void> _askQuit() async {
     if (_asking) return;
     _asking = true;
-    final leave = await showDialog<bool>(
-      context: context,
-      builder: (context) => GlassAlertDialog(
-        title: const Text(OnboardingStrings.quitTitle),
-        content: const Text(OnboardingStrings.quitBody),
-        actions: [
-          OnboardingButton(
-              label: OnboardingStrings.quitStay,
-              autofocus: true,
-              onPressed: () => Navigator.of(context).pop(false)),
-          OnboardingButton(
-              label: OnboardingStrings.quitLeave,
-              primary: true,
-              onPressed: () => Navigator.of(context).pop(true)),
-        ],
-      ),
-    );
+    final leave = await confirmInPanel(context,
+        title: OnboardingStrings.quitTitle,
+        body: OnboardingStrings.quitBody,
+        cancel: OnboardingStrings.quitStay,
+        accept: OnboardingStrings.quitLeave);
     _asking = false;
-    if (leave == true && mounted) Navigator.of(context).pop(true);
+    if (leave && mounted) Navigator.of(context).pop(true);
   }
 
   /// Autre profil : la fenêtre se ferme (confirmation comprise), sans être

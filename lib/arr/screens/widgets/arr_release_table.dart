@@ -827,7 +827,7 @@ class _MenuLabel extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 18, color: AppColors.textSecondary),
+        Icon(icon, size: 18),
         const SizedBox(width: AppSpacing.xs),
         // Flexible + ellipsis : ce libellé ("Ouvrir la page de l'indexeur")
         // est plus long que les entrées habituelles de ce menu — sans quoi

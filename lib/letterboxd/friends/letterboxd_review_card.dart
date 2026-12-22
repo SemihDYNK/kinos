@@ -39,7 +39,8 @@ Future<void> showLetterboxdReview(BuildContext context,
   return Navigator.of(context).push(RawDialogRoute<void>(
     barrierDismissible: true,
     barrierLabel: 'Fermer la critique',
-    barrierColor: AppColors.scrim.withValues(alpha: .25),
+    // La page derrière garde ses couleurs.
+    barrierColor: Colors.transparent,
     transitionDuration: motion ? AppDurations.heroSlide : Duration.zero,
     // La tuile s'anime elle-même depuis son origine.
     transitionBuilder: (context, animation, secondary, child) => child,
@@ -239,12 +240,14 @@ class _TileLayout extends SingleChildLayoutDelegate {
 
   @override
   Offset getPositionForChild(Size size, Size child) {
-    const inset = AppSpacing.md + AppDetailLayout.friendAvatarSize / 2;
-    final x = (avatar.dx - inset).clamp(
+    final inset = AppDetailLayout.reviewPadding.topLeft +
+        const Offset(AppDetailLayout.friendAvatarSize / 2,
+            AppDetailLayout.friendAvatarSize / 2);
+    final x = (avatar.dx - inset.dx).clamp(
         AppSpacing.md,
         (size.width - child.width - AppSpacing.md)
             .clamp(AppSpacing.md, double.infinity));
-    final y = (avatar.dy - inset).clamp(
+    final y = (avatar.dy - inset.dy).clamp(
         AppSpacing.md,
         (size.height - child.height - AppSpacing.md)
             .clamp(AppSpacing.md, double.infinity));
@@ -284,11 +287,12 @@ class _ReviewPageState extends ConsumerState<_ReviewPage> {
         ? ref.watch(letterboxdReviewTextProvider(review)).valueOrNull ??
             review.excerpt
         : null;
-    final secondary = text.bodySmall?.copyWith(color: AppColors.textSecondary);
+    final secondary = text.bodySmall
+        ?.copyWith(color: AppColors.textPrimary.withValues(alpha: .75));
     final url =
         'https://letterboxd.com${review.path ?? '/${author.username}/film/${review.slug}/'}';
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: AppDetailLayout.reviewPadding,
       child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -310,30 +314,37 @@ class _ReviewPageState extends ConsumerState<_ReviewPage> {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
+              // L'auteur et sa note sur une ligne ; la date suit, discrète.
               Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(widget.entry.mine ? 'Votre critique' : author.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.titleMedium
+                child: Text.rich(
+                  TextSpan(children: [
+                    TextSpan(
+                        text:
+                            widget.entry.mine ? 'Votre critique' : author.name,
+                        style: text.titleMedium
+                            ?.copyWith(color: AppColors.textPrimary)),
+                    if (review.rating != null)
+                      TextSpan(
+                          text: '   ${letterboxdStars(review.rating!)}',
+                          style: text.titleSmall
                               ?.copyWith(color: AppColors.textPrimary)),
-                      Text(
-                          [
-                            if (review.rating != null)
-                              letterboxdStars(review.rating!),
-                            if (review.date != null)
-                              DateFormat('d MMM y', locale)
-                                  .format(review.date!),
-                            if (review.likes > 0) '${review.likes} j\'aime',
-                          ].join('  ·  '),
-                          style: secondary),
-                    ]),
+                    TextSpan(
+                        text: [
+                          '',
+                          if (review.date != null)
+                            DateFormat('d MMM y', locale).format(review.date!),
+                          if (review.likes > 0) '${review.likes} j\'aime',
+                        ].join('   '),
+                        style: secondary),
+                  ]),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
+              const SizedBox(width: AppSpacing.sm),
               Text(widget.position, style: secondary),
             ]),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.md),
             Flexible(
               child: body == null
                   ? _SpoilerVeil(
@@ -346,7 +357,7 @@ class _ReviewPageState extends ConsumerState<_ReviewPage> {
                               height: AppDetailLayout.reviewTextHeight)),
                     ),
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.md),
             Row(children: [
               _CardButton(
                   icon: Icons.chevron_left_rounded,

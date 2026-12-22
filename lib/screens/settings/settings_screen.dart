@@ -1,7 +1,6 @@
 import 'package:kinos/widgets/navigation_scaffold/components/profile_menu.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/app_icons.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -26,6 +25,7 @@ import 'package:kinos/screens/shared/kinos_icon.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/window_actions.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 @RoutePage()
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -308,44 +308,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 label: Text(context.localized.logout),
                 icon: IconsaxPlusLinear.logout,
                 contentColor: AppColors.error,
-                onTap: () {
+                onTap: () async {
                   final user = ref.read(profileUserProvider);
                   final servers =
                       ref.read(currentProfileProvider)?.servers.length ?? 1;
-                  showDialog(
-                    context: context,
-                    builder: (context) => GlassAlertDialog(
-                      title: Text(context.localized
-                          .logoutUserPopupTitle(user?.name ?? "")),
-                      scrollable: true,
-                      content: Text(
-                        servers > 1
-                            ? 'Kinos oublie ce profil et ses $servers '
-                                'serveurs sur cet appareil. Le journal reste '
-                                'et revient à la prochaine connexion.'
-                            : context.localized.logoutUserPopupContent(
-                                user?.name ?? "", user?.credentials.url ?? ""),
-                      ),
-                      actions: [
-                        OutlinedButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: Text(context.localized.cancel),
-                        ),
-                        OutlinedButton(
-                          style: const ButtonStyle(
-                              foregroundColor:
-                                  WidgetStatePropertyAll(AppColors.error)),
-                          onPressed: () async {
-                            await ref.read(serverLinkerProvider).signOutProfile();
-                            if (context.mounted) {
-                              context.router.replaceAll([LoginRoute()]);
-                            }
-                          },
-                          child: Text(context.localized.logout),
-                        ),
-                      ],
-                    ),
+                  final leave = await confirmInPanel(
+                    context,
+                    title: context.localized
+                        .logoutUserPopupTitle(user?.name ?? ""),
+                    body: servers > 1
+                        ? 'Kinos oublie ce profil et ses $servers '
+                            'serveurs sur cet appareil. Le journal reste '
+                            'et revient à la prochaine connexion.'
+                        : context.localized.logoutUserPopupContent(
+                            user?.name ?? "", user?.credentials.url ?? ""),
+                    accept: context.localized.logout,
+                    danger: true,
                   );
+                  if (!leave) return;
+                  await ref.read(serverLinkerProvider).signOutProfile();
+                  if (context.mounted) {
+                    context.router.replaceAll([LoginRoute()]);
+                  }
                 },
               ),
             ],

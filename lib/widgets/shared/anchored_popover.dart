@@ -726,17 +726,13 @@ class _PopoverOptionListState extends State<PopoverOptionList> {
                 AppMotion.enabled(context) ? AppDurations.hover : Duration.zero,
             curve: AppMotion.easeOut,
             decoration: BoxDecoration(
-              borderRadius: AppRadii.controlBorder,
+              borderRadius: AppPanel.rowRadius,
               color: index == _index
                   ? AppDetailLayout.popoverHighlight
                   : Colors.transparent,
-              border: Border.all(
-                  color: index == _index
-                      ? AppColors.borderStrong
-                      : Colors.transparent),
             ),
             child: InkWell(
-              borderRadius: AppRadii.controlBorder,
+              borderRadius: AppPanel.rowRadius,
               // Le focus reste à la liste, qui porte les flèches.
               canRequestFocus: false,
               onTap: option.enabled ? () => _activate(index) : null,

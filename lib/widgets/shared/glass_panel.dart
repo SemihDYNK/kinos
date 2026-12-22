@@ -19,16 +19,19 @@ import 'package:kinos/widgets/shared/frosted_surface.dart';
 ///
 /// Dans une page, `Navigator.pop()` (ou `pop(false)`) revient à la page
 /// d'avant ; une vraie réponse ferme tout le panneau, sauf si la page la rend à
-/// la précédente ([returns]).
+/// la précédente ([returns]). La flèche gauche, sans voisin de ce côté, revient
+/// aussi en arrière ; pas dans une grille ([leftIsBack]).
 Future<T?> showGlassPanel<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   RelativeRect? anchor,
   bool centered = false,
   bool returns = false,
+  bool leftIsBack = true,
   String? semanticLabel,
 }) async {
-  final page = _PanelPage(builder, returns: returns);
+  final page =
+      _PanelPage(builder, returns: returns, leftIsBack: leftIsBack);
   final open = _GlassPanelRoute._open;
   final panel = open != null && open.isCurrent ? open._panel.currentState : null;
   if (panel != null && !panel._finishing) {
@@ -73,10 +76,13 @@ Future<bool> confirmInPanel(
   String? body,
   String? subtitle,
   ImageData? image,
+  String? cancel,
   bool danger = false,
+  bool centered = false,
 }) async =>
     await showGlassPanel<bool>(
       context,
+      centered: centered,
       builder: (context) => PanelPage(
         title: title,
         subtitle: subtitle,
@@ -86,7 +92,8 @@ Future<bool> confirmInPanel(
           OutlinedButton(
             autofocus: danger,
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+            child: Text(cancel ??
+                MaterialLocalizations.of(context).cancelButtonLabel),
           ),
           if (danger)
             OutlinedButton(
@@ -106,9 +113,10 @@ Future<bool> confirmInPanel(
     false;
 
 class _PanelPage {
-  _PanelPage(this.builder, {this.returns = false});
+  _PanelPage(this.builder, {this.returns = false, this.leftIsBack = true});
   final WidgetBuilder builder;
   final bool returns;
+  final bool leftIsBack;
   final key = GlobalKey();
   final answer = Completer<Object?>();
   final scope = FocusScopeNode(debugLabel: 'glass-panel-page');
@@ -326,7 +334,12 @@ class GlassPanelState extends State<GlassPanel>
   void _takeFocus(_PanelPage page, {required bool first}) {
     if (page.scope.hasFocus && page.scope.focusedChild != null) return;
     page.scope.requestFocus();
-    if (first && page.scope.focusedChild == null) _focusFirst(page);
+    if (!first) return;
+    // Un `autofocus` de la page (« Annuler », un champ) ne s'applique qu'à la
+    // prochaine microtâche : il passe avant la première commande.
+    scheduleMicrotask(() {
+      if (mounted && page.scope.focusedChild == null) _focusFirst(page);
+    });
   }
 
   void _focusFirst(_PanelPage page) {
@@ -351,7 +364,7 @@ class GlassPanelState extends State<GlassPanel>
           when focused == null:
         _focusFirst(_shown);
         return KeyEventResult.handled;
-      case LogicalKeyboardKey.arrowLeft when !typing && canGoBack:
+      case LogicalKeyboardKey.arrowLeft when !typing && canGoBack && _shown.leftIsBack:
         final moved = focused != null &&
             focused.context != null &&
             focused.focusInDirection(TraversalDirection.left);

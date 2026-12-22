@@ -27,6 +27,7 @@ import 'package:kinos/theme/app_icons.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 const serversTitle = 'Serveurs';
 
@@ -193,8 +194,7 @@ class ServersScreen extends ConsumerWidget {
 Future<void> showRemoveServer(BuildContext context, ProfileServer server,
     {required bool isOpen}) {
   final router = isOpen ? context.router.root : null;
-  return showDialog<void>(
-      context: context,
+  return showGlassPanel<void>(context,
       builder: (_) => _RemoveServer(
           server: server,
           // Les pages ouvertes montraient les titres de ce serveur.
@@ -256,6 +256,7 @@ class _RemoveServerState extends ConsumerState<_RemoveServer> {
     setState(() => _busy = true);
     final navigator = Navigator.of(context);
     final removed = await ref.read(serverLinkerProvider).unlink(widget.server);
+    if (mounted) GlassPanel.finish(context);
     if (navigator.mounted) navigator.pop();
     if (removed) widget.onRemoved?.call();
     KinosSnack.show(removed
@@ -264,10 +265,10 @@ class _RemoveServerState extends ConsumerState<_RemoveServer> {
   }
 
   @override
-  Widget build(BuildContext context) => GlassAlertDialog(
-        title: Text('Retirer ${widget.server.label} ?'),
-        content: const Text('Kinos oublie ce serveur et son compte Seerr. '
-            'Vos séances restent dans le journal.'),
+  Widget build(BuildContext context) => PanelPage(
+        title: 'Retirer ${widget.server.label} ?',
+        body: 'Kinos oublie ce serveur et son compte Seerr. '
+            'Vos séances restent dans le journal.',
         actions: [
           OutlinedButton(
             autofocus: true,
@@ -275,8 +276,7 @@ class _RemoveServerState extends ConsumerState<_RemoveServer> {
             child: Text(context.localized.cancel),
           ),
           OutlinedButton(
-            style: const ButtonStyle(
-                foregroundColor: WidgetStatePropertyAll(AppColors.error)),
+            style: PanelPage.dangerStyle,
             onPressed: _busy ? null : _remove,
             child: Text(_busy ? 'Retrait…' : 'Retirer'),
           ),

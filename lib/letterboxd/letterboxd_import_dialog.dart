@@ -8,6 +8,7 @@ import 'letterboxd_identify_dialog.dart';
 import 'letterboxd_import_controller.dart';
 import 'letterboxd_model.dart';
 import 'letterboxd_providers.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 Future<void> showLetterboxdImportDialog(BuildContext context) =>
     showDialog<void>(
@@ -50,22 +51,13 @@ class _ImportDialogState extends ConsumerState<LetterboxdImportDialog> {
   /// coup (on peut toujours les démarquer dans Jellyfin).
   Future<void> _setMarkPlayed(bool value, int count) async {
     if (value) {
-      final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (context) => GlassAlertDialog(
-                  title: const Text('Marquer comme vus dans Jellyfin ?'),
-                  content: Text(count > 0
-                      ? '$count films de votre bibliothèque seront marqués vus, à la date de leur dernier visionnage sur Letterboxd. Ceux déjà vus ne changent pas.'
-                      : 'Les films de votre bibliothèque vus sur Letterboxd seront marqués vus, à la date de leur dernier visionnage. Ceux déjà vus ne changent pas.'),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: Text(context.localized.cancel)),
-                    FilledButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: const Text('Marquer')),
-                  ]));
-      if (confirmed != true) return;
+      final confirmed = await confirmInPanel(context,
+          title: 'Marquer comme vus dans Jellyfin ?',
+          body: count > 0
+              ? '$count films de votre bibliothèque seront marqués vus, à la date de leur dernier visionnage sur Letterboxd. Ceux déjà vus ne changent pas.'
+              : 'Les films de votre bibliothèque vus sur Letterboxd seront marqués vus, à la date de leur dernier visionnage. Ceux déjà vus ne changent pas.',
+          accept: 'Marquer');
+      if (!confirmed) return;
     }
     if (mounted) setState(() => _controller.markPlayedInJellyfin = value);
   }
@@ -241,31 +233,13 @@ class _ImportDialogState extends ConsumerState<LetterboxdImportDialog> {
                                   onPressed: busy
                                       ? null
                                       : () async {
-                                          final remove = await showDialog<bool>(
-                                              context: context,
-                                              builder: (context) =>
-                                                  GlassAlertDialog(
-                                                      title: Text(
-                                                          l.letterboxdRemove),
-                                                      content: Text(l
-                                                          .letterboxdRemoveQuestion),
-                                                      actions: [
-                                                        TextButton(
-                                                            onPressed: () =>
-                                                                Navigator.pop(
-                                                                    context,
-                                                                    false),
-                                                            child:
-                                                                Text(l.cancel)),
-                                                        TextButton(
-                                                            onPressed: () =>
-                                                                Navigator.pop(
-                                                                    context,
-                                                                    true),
-                                                            child: Text(l
-                                                                .letterboxdRemove)),
-                                                      ]));
-                                          if (remove == true && mounted) {
+                                          final remove = await confirmInPanel(
+                                              context,
+                                              title: l.letterboxdRemove,
+                                              body: l.letterboxdRemoveQuestion,
+                                              accept: l.letterboxdRemove,
+                                              danger: true);
+                                          if (remove && mounted) {
                                             await ref
                                                 .read(letterboxdImportProvider
                                                     .notifier)

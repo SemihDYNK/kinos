@@ -39,6 +39,7 @@ Future<void> quitApplication(BuildContext context) async {
       context.localized.exit,
       (context) => Navigator.of(context).pop(),
       context.localized.cancel,
+      centered: true,
     );
     return;
   }
