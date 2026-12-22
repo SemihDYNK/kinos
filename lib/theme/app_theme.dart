@@ -3596,6 +3596,7 @@ abstract final class AppUpdateIntro {
   static const briefHold = 1.25;
   static const briefOpen = 1.1;
   static const briefSkipAfter = .35;
+  static const briefNextDelay = Duration(milliseconds: 2500);
   static const briefShineFrom = .35;
   static const briefShineTime = .85;
 

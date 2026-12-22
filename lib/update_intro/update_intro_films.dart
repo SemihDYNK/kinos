@@ -10,6 +10,8 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
@@ -410,7 +412,10 @@ final updateIntroFilmsProvider =
         {for (final e in ratings.entries) e.key: e.value.value},
         ref.read(activeServerKeyProvider));
     final payload = index?.payload;
-    final plan = await _plan(seen, payload, palettes, brief);
+    final preferences = ref.read(sharedPreferencesProvider);
+    Future<IntroPlan> draw(int seed) =>
+        _plan(seen, payload, palettes, brief, seed);
+    final plan = await draw(preferences.getInt(introSeedKey) ?? 0);
     final images = await Future.wait([
       for (final pick in plan.picks)
         _image(ref, pick.item, pick.line,
@@ -421,7 +426,9 @@ final updateIntroFilmsProvider =
         images: images.nonNulls.toList(),
         named: plan.named,
         library: plan.library);
-    return brief ? shown.openingFirst() : shown;
+    if (!brief) return shown;
+    unawaited(_prepareNext(ref, preferences, draw));
+    return shown.openingFirst();
   } catch (error, stack) {
     _log.warning('Films de l\'intro 1.0 indisponibles', error, stack);
     return UpdateIntroFilms.none;
@@ -430,10 +437,34 @@ final updateIntroFilmsProvider =
 
 // À part : la fermeture envoyée à l'isolate ne capture que ces données.
 Future<IntroPlan> _plan(List<SeenTitle> seen, String? index,
-    Map<String, int> palettes, bool brief) {
-  final seed = DateTime.now().millisecondsSinceEpoch;
-  return Isolate.run(
-      () => planIntro(seen, index, palettes, brief: brief, seed: seed));
+        Map<String, int> palettes, bool brief, int seed) =>
+    Isolate.run(
+        () => planIntro(seen, index, palettes, brief: brief, seed: seed));
+
+/// Le tirage du prochain démarrage, choisi d'avance (cf. [_prepareNext]).
+const introSeedKey = 'introFilmsSeed';
+
+/// Garde sur le disque les images du prochain démarrage pendant que l'intro
+/// joue : ses films changent à chaque fois, le serveur les donnerait trop tard.
+Future<void> _prepareNext(Ref ref, SharedPreferences preferences,
+    Future<IntroPlan> Function(int seed) plan) async {
+  try {
+    final seed = DateTime.now().millisecondsSinceEpoch;
+    // L'accueil d'abord.
+    await Future<void>.delayed(AppUpdateIntro.briefNextDelay);
+    final next = await plan(seed);
+    final ready = await Future.wait([
+      for (final pick in next.picks)
+        _image(ref, pick.item, pick.line, _imageBudget),
+    ]);
+    for (final image in ready) {
+      image?.image.dispose();
+    }
+    await preferences.setInt(introSeedKey, seed);
+  } catch (error) {
+    // L'intro a été passée entre-temps : le même tirage resservira.
+    _log.fine('Films du prochain démarrage non préparés : $error');
+  }
 }
 
 const _imageBudget = Duration(seconds: 5);

@@ -53,7 +53,8 @@ et le tutoriel : 1.0, Galaxie ou Aurore. Qui avait choisi la galerie passe à
   manquent ou arrivent trop tard.
 - Le dernier film découvert s'ouvre le premier, puis trois autres tirés au sort
   parmi les mieux notés. Si l'image du premier n'est pas arrivée, un autre prend
-  sa place, sans être dit le dernier découvert.
+  sa place, sans être dit le dernier découvert. Les images du démarrage suivant
+  se préparent pendant que l'intro joue.
 - Elle se joue pendant que l'accueil charge. Pas prêt à la fin, elle reste sur le
   mot, trente secondes au plus. Passée d'un clic trop tôt, elle va au mot et
   s'ouvre dès que possible.
