@@ -8,14 +8,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/profiles/servers/server_item_resolver.dart';
 import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/screens/shared/focused_outlined_text_field.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:kinos/widgets/shared/scroll_pinned_back_button.dart';
 
+import 'package:kinos/ratings/kinos_ratings.dart';
 import '../stats_screen.dart' show statsItemsProvider, viewingEventsProvider;
 import 'collection_pile.dart';
+import 'seance_cache.dart';
 import 'history_model.dart';
 import 'history_providers.dart';
 import 'history_section.dart';
@@ -129,10 +132,23 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
   SeanceSpecial? _special;
   int _year = 0;
 
-  /// Combien de séances sont lues (lieu et matière affinés par la sortie en
-  /// salle) : le nombre grandit par paquets, pour que la page n'interroge
-  /// pas tout le serveur d'un coup.
-  var _read = AppHistoryLayout.collectionBatch;
+  /// Les séances lues depuis l'ouverture ; les autres viennent du disque
+  /// ([seanceCacheProvider]) sans rien demander à personne. Ce qui manque est
+  /// lu par paquets, un seul à la fois, pour ménager le serveur.
+  final _fresh = <String, CachedSeance>{};
+
+  /// Le paquet en cours, ce qui en est arrivé, et depuis combien de tours.
+  var _batch = <String>{};
+  final _got = <String>{};
+  var _ready = <String, CachedSeance>{};
+  var _waited = 0;
+
+  /// Sans réponse : montrées telles quelles, et relues la prochaine fois.
+  final _failed = <String, Seance>{};
+  final _latest = <String, Seance>{};
+
+  /// Les fiches d'épisodes du paquet, demandées ensemble.
+  final _episodes = <String, ItemBaseModel>{};
   Timer? _timer;
 
   /// La pile ouverte ([collectionPileKey]), sinon la grille entière.
@@ -152,9 +168,34 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(AppHistoryLayout.collectionBatchEvery, (_) {
-      if (mounted) {
-        setState(() => _read += AppHistoryLayout.collectionBatch);
+    _timer = Timer.periodic(
+        AppHistoryLayout.collectionBatchEvery, (_) => _collect());
+  }
+
+  /// Range ce qui est arrivé du paquet, et l'écrit ; passe au suivant quand
+  /// tout est là, ou après trop d'attente.
+  void _collect() {
+    if (!mounted || _batch.isEmpty) return;
+    final ready = _ready;
+    _ready = {};
+    _waited++;
+    _got.addAll(ready.keys);
+    final done = _got.containsAll(_batch);
+    final late = _waited >= AppHistoryLayout.collectionBatchPatience;
+    if (ready.isNotEmpty) {
+      ref.read(seanceCacheStoreProvider)?.addAll(ready);
+    }
+    setState(() {
+      _fresh.addAll(ready);
+      if (done || late) {
+        for (final id in _batch) {
+          if (!_got.contains(id)) {
+            if (_latest[id] case final seance?) _failed[id] = seance;
+          }
+        }
+        _batch = {};
+        _got.clear();
+        _waited = 0;
       }
     });
   }
@@ -228,23 +269,111 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
           }.toList()
               ..sort())
             .join(',');
-    final posters =
-        ref.watch(statsItemsProvider(allIds)).valueOrNull ?? const [];
-    final byId = <String, ItemBaseModel>{for (final p in posters) p.id: p};
-    final chosen = ref.watch(seanceVenuesProvider).valueOrNull ?? const {};
+    final posters = ref.watch(statsItemsProvider(allIds));
+    final chosenNow = ref.watch(seanceVenuesProvider);
+    final cache = ref.watch(seanceCacheProvider);
+    final seerr = ref.watch(
+        userProvider.select((u) => u?.seerrCredentials?.isConfigured ?? false));
+    final ratings = ref.watch(kinosRatingsProvider);
+    final byId = <String, ItemBaseModel>{
+      ..._episodes,
+      for (final p in posters.valueOrNull ?? const <ItemBaseModel>[]) p.id: p
+    };
+    final chosen = chosenNow.valueOrNull ?? const {};
     final all = events == null
         ? const <Seance>[]
         : watchSeances(ref, events, items: byId);
     final serials = seanceSerials(all);
-    final upTo = math.min(_read, all.length);
-    final pairs = [
-      for (var i = 0; i < upTo; i++)
-        (
-          seance: all[i],
-          resolved:
-              watchResolvedSeance(ref, all[i], items: byId, chosen: chosen)
-        ),
+    // Avant les lieux, le cache et les films, tout serait à relire.
+    final known = chosenNow.hasValue && cache.hasValue && !posters.isLoading;
+
+    // Ce qui est déjà su, et ce qui reste à lire : l'inconnu d'abord, puis
+    // ce qui a pu changer.
+    final entries = <String, CachedSeance>{};
+    final unread = <Seance>[];
+    final stale = <Seance>[];
+    final now = DateTime.now();
+    if (known) {
+      for (final s in all) {
+        final entry = _fresh[s.id] ?? cache.requireValue[s.id];
+        if (entry != null) entries[s.id] = entry;
+        if (_failed.containsKey(s.id)) continue;
+        if (entry == null ||
+            entry.fingerprint !=
+                seanceFingerprint(s, chosen: chosen[s.id], seerr: seerr)) {
+          unread.add(s);
+        } else if (!_fresh.containsKey(s.id) && entry.expired(now)) {
+          stale.add(s);
+        }
+      }
+    }
+    if (_batch.isEmpty) {
+      _batch = {
+        for (final s
+            in unread.followedBy(stale).take(AppHistoryLayout.collectionBatch))
+          s.id
+      };
+    }
+
+    // Les épisodes du paquet en une seule demande, avant de les lire un à un.
+    final batch = [
+      for (final s in all)
+        if (_batch.contains(s.id)) s
     ];
+    final episodeIds = [
+      for (final s in batch)
+        if (!s.event.isMovie)
+          if (resolver.knownId(s.event) case final id?)
+            if (!byId.containsKey(id)) id
+    ]..sort();
+    for (final s in batch) {
+      _latest[s.id] ??= s;
+    }
+    var fetched = true;
+    if (episodeIds.isNotEmpty) {
+      final answer = ref.watch(statsItemsProvider(episodeIds.join(',')));
+      fetched = answer.hasValue;
+      for (final item in answer.valueOrNull ?? const <ItemBaseModel>[]) {
+        _episodes[item.id] = item;
+        byId[item.id] = item;
+      }
+    }
+    final live = <String, Seance>{};
+    if (fetched) {
+      for (final s in batch) {
+        if (_got.contains(s.id)) continue;
+        final read = watchCollectionSeance(ref, s, items: byId, chosen: chosen);
+        live[s.id] = _latest[s.id] = read.seance;
+        if (read.settled) {
+          _ready[s.id] = CachedSeance(
+            fingerprint:
+                seanceFingerprint(s, chosen: chosen[s.id], seerr: seerr),
+            venue: read.seance.venue,
+            special: read.seance.special,
+            detail: read.seance.specialDetail,
+            release: read.seance.release,
+            runtime: read.seance.runtimeMinutes,
+            ratingIdentity: read.ratingIdentity,
+            open: read.open,
+            readAt: now,
+          );
+        }
+      }
+    }
+    final pairs = [
+      for (final s in all)
+        if (entries[s.id] case final entry?)
+          (
+            seance: s,
+            resolved: entry.apply(s,
+                chosen: chosen[s.id],
+                onPlex: resolver.seenOnPlex(s.event),
+                rating: ratings[entry.ratingIdentity]?.value)
+          )
+        else if (live[s.id] ?? _failed[s.id] case final resolved?)
+          (seance: s, resolved: resolved)
+    ];
+    final upTo = pairs.length;
 
     // Ce qui est là : les matières et les années présentes, avec leur compte.
     final counts = <SeanceSpecial, int>{};
@@ -310,6 +439,30 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
           items: byId,
           serials: serials);
     }
+
+    // Les fiches des épisodes à l'écran (et de la pile ouverte), par paquets :
+    // lus du disque, leurs tickets les demanderaient sinon une par une.
+    String? episodeId(Seance s) =>
+        s.event.isMovie ? null : resolver.knownId(s.event);
+    final wanted = [
+      for (final p in [
+        for (final pile in cells) ...pile.take(3),
+        if (inPile) ...opened.skip(3),
+      ])
+        if (episodeId(p.seance) case final id?)
+          if (!byId.containsKey(id)) id
+    ];
+    final pending = <String>{};
+    for (var i = 0; i < wanted.length; i += 100) {
+      final chunk = wanted.sublist(i, math.min(i + 100, wanted.length));
+      final answer = ref.watch(statsItemsProvider(chunk.join(',')));
+      for (final item in answer.valueOrNull ?? const <ItemBaseModel>[]) {
+        _episodes[item.id] = item;
+        byId[item.id] = item;
+      }
+      if (!answer.hasValue && !answer.hasError) pending.addAll(chunk);
+    }
+    bool waiting(Seance s) => pending.contains(episodeId(s));
 
     Widget ticket(Seance seance,
             {required VoidCallback onOpen,
@@ -387,6 +540,9 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
     Widget gridCell(int i) {
       final pile = cells[i];
       final front = pile.first.seance;
+      if (pile.take(3).any((p) => waiting(p.seance))) {
+        return const SizedBox.shrink();
+      }
       if (pile.length == 1) {
         final cell = sized(ticket(front, onOpen: () => open(shown, front.id)));
         return front.id == _landingId
@@ -543,6 +699,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
         onClosed: _closedPile,
         itemBuilder: (context, i) {
           final seance = tickets[i].seance;
+          if (waiting(seance)) return const SizedBox.shrink();
           final number = seance.event.episode;
           final cell = sized(Stack(fit: StackFit.expand, children: [
             ticket(seance, cover: true, onOpen: () => open(tickets, seance.id)),

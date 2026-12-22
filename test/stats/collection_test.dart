@@ -11,6 +11,7 @@ import 'package:kinos/util/adaptive_layout/adaptive_layout_model.dart';
 import 'package:kinos/util/poster_defaults.dart';
 import 'package:kinos/stats/history/history_model.dart';
 import 'package:kinos/stats/history/history_section.dart' show SeanceTile;
+import 'package:kinos/stats/history/seance_cache.dart';
 import 'package:kinos/stats/stats_screen.dart' show viewingEventsProvider;
 import 'package:kinos/stats/viewing_log.dart';
 
@@ -216,4 +217,67 @@ void main() {
     // Le temps de lecture des séances tourne toujours.
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('lues par paquets, puis rouvertes depuis le disque sans relire',
+      (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = _Store();
+    final events = [
+      for (var i = 0; i < 100; i++)
+        ViewingEvent(
+            identity: 'tmdb:movie:${i + 1}',
+            kind: 'movie',
+            title: 'Film ${i + 1}',
+            at: DateTime(2026, 1, 1).add(Duration(days: i)),
+            tmdbId: i + 1,
+            sources: const {ViewingSource.letterboxd}),
+    ];
+    Widget page() => ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            viewingEventsProvider.overrideWith((ref) async => events),
+            seanceCacheStoreProvider.overrideWithValue(store),
+          ],
+          child: const AdaptiveLayout(
+              data: _layout, child: MaterialApp(home: CollectionScreen())),
+        );
+
+    await tester.pumpWidget(page());
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Lecture des séances… 40 / 100'), findsOneWidget);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 750));
+    }
+    expect(find.text('100 tickets'), findsOneWidget);
+    expect(store.entries.length, 100);
+    expect(store.writes, 3);
+
+    await tester.pumpWidget(page());
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('100 tickets'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 750));
+    expect(store.writes, 3);
+    await tester.pumpWidget(const SizedBox());
+  });
+}
+
+class _Store implements SeanceCacheStore {
+  final entries = <String, CachedSeance>{};
+  var writes = 0;
+
+  @override
+  Future<Map<String, CachedSeance>> all() async => {...entries};
+
+  @override
+  Future<void> addAll(Map<String, CachedSeance> added) async {
+    writes++;
+    entries.addAll(added);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

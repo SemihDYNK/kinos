@@ -114,7 +114,10 @@ List<ImageData> _distinct(Iterable<ImageData?> images) {
 /// teinte, donc assez léger pour toute la collection.
 class _SeanceFacts {
   const _SeanceFacts(
-      {required this.item,
+      {required this.settled,
+      required this.open,
+      required this.ratingIdentity,
+      required this.item,
       required this.film,
       required this.seriesId,
       required this.ends,
@@ -127,6 +130,9 @@ class _SeanceFacts {
   /// Le titre sur le serveur ouvert, ou sur celui où il a été vu.
   final String? localId;
   final OriginTitle? origin;
+  final bool settled;
+  final bool open;
+  final String? ratingIdentity;
   final ItemBaseModel? item;
   final SeanceFilm? film;
   final String? seriesId;
@@ -141,8 +147,17 @@ _SeanceFacts _watchSeanceFacts(WidgetRef ref, Seance seance,
     required Map<String, SeanceVenue> chosen,
     bool allImages = false}) {
   final event = seance.event;
+  // Ce qui n'est pas encore arrivé (ou a échoué) : rien à garder du résultat.
+  var settled = true;
+  T? read<T>(AsyncValue<T> value) {
+    if (!value.hasValue) settled = false;
+    return value.valueOrNull;
+  }
+
   // Vue sur un autre serveur : le titre d'ici, s'il y est.
+  final season = ref.watch(serverItemResolverProvider).season(event);
   final id = watchLocalId(ref, event);
+  if (season != null) read(ref.watch(localEpisodesProvider(season)));
   // Sans identifiant Jellyfin (Letterboxd seul), le film de la
   // bibliothèque, s'il y est, par son identifiant TMDB.
   final item = id == null
@@ -151,7 +166,7 @@ _SeanceFacts _watchSeanceFacts(WidgetRef ref, Seance seance,
           : null)
       : items[id] ??
           ref.watch(serverItemResolverProvider).film(event) ??
-          ref.watch(seanceItemProvider(id)).valueOrNull;
+          read<ItemBaseModel?>(ref.watch(seanceItemProvider(id)));
   // Le titre n'est pas ici : là où il a été vu.
   final origin =
       id == null ? ref.watch(serverItemResolverProvider).originOf(event) : null;
@@ -165,11 +180,11 @@ _SeanceFacts _watchSeanceFacts(WidgetRef ref, Seance seance,
       event.tmdbId != null &&
       event.sources.contains(ViewingSource.letterboxd) &&
       !event.sources.contains(ViewingSource.kinos);
-  final film = event.isMovie &&
-          event.tmdbId != null &&
-          (!home || doubtful || item == null || allImages)
-      ? ref.watch(seanceFilmProvider(event.tmdbId!)).valueOrNull
-      : null;
+  final wantsFilm = event.isMovie &&
+      event.tmdbId != null &&
+      (!home || doubtful || item == null || allImages);
+  final film =
+      wantsFilm ? read(ref.watch(seanceFilmProvider(event.tmdbId!))) : null;
   // À la maison (lue dans Kinos ou Jellyfin, ou choisie) : rien à deviner.
   final venue = !home
       ? venueOf(event, chosen: chosen[event.key], release: film?.release)
@@ -178,9 +193,8 @@ _SeanceFacts _watchSeanceFacts(WidgetRef ref, Seance seance,
           : SeanceVenue.home;
   // La fin d'une saison, ou de la série terminée : son dernier épisode.
   final seriesId = item is EpisodeModel ? item.parentId : null;
-  final ends = seriesId == null
-      ? null
-      : ref.watch(seriesEndsProvider(seriesId)).valueOrNull;
+  final ends =
+      seriesId == null ? null : read(ref.watch(seriesEndsProvider(seriesId)));
   final end = ends?.endOf(event.season, event.episode);
   final isFinale = ends != null && end != null && ends.isFinale(end);
   final isSeasonEnd = ends != null && end != null && !isFinale;
@@ -209,6 +223,11 @@ _SeanceFacts _watchSeanceFacts(WidgetRef ref, Seance seance,
       runtimeMinutes: film?.runtime,
       clearSpecial: special == null);
   return _SeanceFacts(
+      settled: settled,
+      // Une série en cours, une sortie encore inconnue : ça peut changer.
+      open: seriesId != null && ends?.ended != true ||
+          wantsFilm && film?.release == null,
+      ratingIdentity: isFinale ? ends.ratingIdentity : null,
       item: item,
       film: film,
       seriesId: seriesId,
@@ -226,6 +245,21 @@ Seance watchResolvedSeance(WidgetRef ref, Seance seance,
         {required Map<String, ItemBaseModel> items,
         required Map<String, SeanceVenue> chosen}) =>
     _watchSeanceFacts(ref, seance, items: items, chosen: chosen).resolved;
+
+/// [watchResolvedSeance] pour la Collection, qui garde le résultat : dit
+/// aussi si tout est arrivé ([settled]) et si cela peut encore changer.
+({Seance seance, bool settled, bool open, String? ratingIdentity})
+    watchCollectionSeance(WidgetRef ref, Seance seance,
+        {required Map<String, ItemBaseModel> items,
+        required Map<String, SeanceVenue> chosen}) {
+  final facts = _watchSeanceFacts(ref, seance, items: items, chosen: chosen);
+  return (
+    seance: facts.resolved,
+    settled: facts.settled,
+    open: facts.open,
+    ratingIdentity: facts.ratingIdentity
+  );
+}
 
 /// Lit, pour [seance], la fiche Jellyfin ([items], sinon demandée), la
 /// fiche TMDB d'un film vu hors de la maison (sortie en salle, affiche),

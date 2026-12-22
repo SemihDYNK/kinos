@@ -239,8 +239,11 @@ Ces tickets sont réunis sur la page de la série (« Fins de saison »).
 Collection (« Tout voir › » à côté de « Historique », `collection_screen.dart`) :
 tous les tickets du journal, pas seulement ceux de la période, en grille de 6 à
 8 colonnes. Filtres par matière (avec leur compte), 5/5, lieu et année,
-recherche par titre, tri par date, rareté ou note. Les séances se lisent par
-paquets (`collectionBatch`) pour ne pas interroger Seerr d'un coup.
+recherche par titre, tri par date, rareté ou note. Le résultat de chaque
+séance est gardé sur le disque (`seance_cache.dart`) : seules les nouvelles,
+ou celles d'une série en cours après une semaine, sont relues, par paquets
+(`collectionBatch`), un seul à la fois, et les fiches d'épisodes demandées
+ensemble — ménager le serveur Jellyfin.
 Les épisodes d'une saison font une pile (validé le 22 décembre) : devant,
 la fin de saison, sinon le dernier épisode vu avec l'affiche de la saison, et
 « 5 épisodes » dans le coin, saison finie ou non. Au clic, sans autre page,

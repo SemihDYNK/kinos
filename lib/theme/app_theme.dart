@@ -1092,6 +1092,9 @@ abstract final class AppHistoryLayout {
   static const collectionCell = 214.0;
   static const collectionBatch = 40;
   static const collectionBatchEvery = Duration(milliseconds: 700);
+
+  /// Combien de tours attendre un paquet avant de passer au suivant.
+  static const collectionBatchPatience = 20;
   static const collectionSearchWidth = 280.0;
   static const ticketHeight = 512.0;
   static const cut = 330.0;
