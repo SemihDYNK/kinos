@@ -326,7 +326,9 @@ class UpdateIntroPainter extends CustomPainter {
 
   void _lines(Canvas canvas, double t, double width, double axis, double soft) {
     final line = scene.timeline;
-    final bend = smooth(unit(t, line.gather, line.gather + 1));
+    // Finie quand le point de rencontre entre par le haut : avant, les lignes
+    // y arriveraient encore écartées.
+    final bend = smooth(unit(t, line.gather, line.gather + .78));
     final meet = _meeting(unit(t, line.gather + .15, line.gathered));
     final stretch = width / AppUpdateIntro.referenceWidth;
     final drift = 58 - 57.6 * t;
@@ -418,13 +420,22 @@ class UpdateIntroPainter extends CustomPainter {
     }
     final full = (opacity * 255).round() << 24 | rgb;
     var previous = xAt(y0);
-    final step = (y1 - y0) / steps;
+    // Les paliers se resserrent vers la fin, où les lignes se rejoignent :
+    // réguliers, leur pointe finissait coupée à plat.
+    double yAt(double k) {
+      final left = 1 - k / steps;
+      return y1 - (y1 - y0) * (steps == 1 ? left : left * left);
+    }
+
+    var previousY = y0;
     for (var k = 0; k <= steps; k++) {
-      final y = y0 + step * k;
+      final y = yAt(k.toDouble());
       final x = k == 0 ? previous : xAt(y);
       // Couchée, la ligne garde son épaisseur.
-      final slope =
-          k == 0 ? (xAt(y0 + step) - x) / step : (x - previous) / step;
+      final slope = k == 0
+          ? (xAt(yAt(1)) - x) / (yAt(1) - y)
+          : (x - previous) / (y - previousY);
+      previousY = y;
       previous = x;
       final reach = half * math.sqrt(1 + math.min(64, slope * slope));
       final v = scene._vertices;
