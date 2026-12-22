@@ -250,11 +250,12 @@ class EditingImageModel {
         ImageType.backdrop => ref.read(imageUtilityProvider).getBackdropOrigImage(
               itemId,
               info.imageIndex ?? 0,
-              info.hashCode.toString(),
+              info.imageTag ?? info.hashCode.toString(),
             ),
         _ => ref.read(imageUtilityProvider).getItemsOrigImageUrl(
               itemId,
               type: info.imageType ?? ImageType.primary,
+              tag: info.imageTag,
             ),
       },
       index: info.imageIndex,

@@ -278,15 +278,16 @@ class PlexBrowse {
 
   Future<RemoteImageResult> _otherImages(PlexCall call) async {
     final id = call.ids.first;
-    final type = call.one('type')?.toLowerCase();
-    final urls =
-        plexPersonKey(id) != null || type != 'primary' && type != 'backdrop'
-            ? const <String>[]
-            : await plexOtherImages(_plex, id,
-                backdrops: type == 'backdrop', limit: call.number('limit'));
-    return RemoteImageResult(
-        images: [for (final url in urls) RemoteImageInfo(url: url)],
-        totalRecordCount: urls.length);
+    final type = ImageType.values.firstWhere(
+        (type) => type.value?.toLowerCase() == call.one('type')?.toLowerCase(),
+        orElse: () => ImageType.swaggerGeneratedUnknown);
+    final images = plexPersonKey(id) != null
+        ? const <PlexImage>[]
+        : await plexOtherImages(_plex, id, type, limit: call.number('limit'));
+    return RemoteImageResult(images: [
+      for (final (:url, :provider) in images)
+        RemoteImageInfo(url: url, providerName: provider, type: type)
+    ], totalRecordCount: images.length);
   }
 
   /// Les valeurs d'une liste de Plex (`genre`, `studio`…) dans les

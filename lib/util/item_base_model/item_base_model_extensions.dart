@@ -157,7 +157,19 @@ extension ItemBaseModelExtensions on ItemBaseModel {
     Function(ItemBaseModel item)? onDeleteSuccesFully,
   }) {
     final server = ref.read(serverCapabilitiesProvider);
-    final isAdmin = server.editing && (ref.read(userProvider)?.policy?.isAdministrator ?? false);
+    // Plex ne laisse modifier que ses titres et ses collections, à leur propriétaire.
+    final ownPlexItem = server.owner &&
+        const {
+          KinosItemType.movie,
+          KinosItemType.series,
+          KinosItemType.season,
+          KinosItemType.episode,
+          KinosItemType.boxset,
+        }.contains(type);
+    final isAdmin = server.owner
+        ? ownPlexItem
+        : server.editing && (ref.read(userProvider)?.policy?.isAdministrator ?? false);
+    final deletable = canDelete == true || ownPlexItem && server.deletes;
     final downloadEnabled = server.downloads && ref.read(userProvider.select(
           (value) => value?.canDownload ?? false,
         )) &&
@@ -479,8 +491,8 @@ extension ItemBaseModelExtensions on ItemBaseModel {
           label: Text("${type.label(context.localized)} ${context.localized.info}"),
         ),
       // Le seul geste destructif, à part et en dernier.
-      if (canDelete == true) ItemActionDivider(),
-      if (canDelete == true)
+      if (deletable) ItemActionDivider(),
+      if (deletable)
         ItemActionButton(
           foregroundColor: AppColors.error,
           icon: const Icon(IconsaxPlusLinear.trash),

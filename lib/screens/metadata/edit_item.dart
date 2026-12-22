@@ -7,6 +7,7 @@ import 'package:iconsax_plus/iconsax_plus.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/providers/edit_item_provider.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/screens/metadata/edit_screens/edit_fields.dart';
 import 'package:kinos/screens/metadata/edit_screens/edit_image_content.dart';
 import 'package:kinos/screens/shared/adaptive_dialog.dart';
@@ -109,6 +110,8 @@ class _EditDialogSwitcherState extends ConsumerState<EditDialogSwitcher> with Ti
     final generalFields = ref.watch(editItemProvider.notifier).getFields ?? {};
     final advancedFields = ref.watch(editItemProvider.notifier).advancedFields ?? {};
 
+    final plex = ref.watch(serverCapabilitiesProvider).owner;
+
     Map<MetaEditOptions, Widget> widgets = Map.fromEntries(
       {
         MetaEditOptions.general: EditFields(
@@ -127,7 +130,10 @@ class _EditDialogSwitcherState extends ConsumerState<EditDialogSwitcher> with Ti
             key: const ValueKey(MetaEditOptions.advanced),
             fields: advancedFields,
             json: state),
-      }.entries.where((entry) => widget.options.contains(entry.key)),
+      }.entries.where((entry) =>
+          widget.options.contains(entry.key) &&
+          // Plex n'a pas de vignette.
+          !(plex && entry.key == MetaEditOptions.thumb)),
     );
 
     final title = currentItem?.detailedName(context.localized) ??

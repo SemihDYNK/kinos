@@ -6,6 +6,7 @@ import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/providers/items/identify_provider.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/screens/shared/adaptive_dialog.dart';
 import 'package:kinos/screens/shared/animated_fade_size.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
@@ -276,16 +277,17 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
             },
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          child: KinosCheckRow(
-            label: context.localized.replaceAllImages,
-            value: state.replaceAllImages,
-            mark: Switch(value: state.replaceAllImages, onChanged: (_) {}),
-            onTap: () => ref.read(provider.notifier).update((state) =>
-                state.copyWith(replaceAllImages: !state.replaceAllImages)),
+        if (!ref.watch(serverCapabilitiesProvider).owner)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: KinosCheckRow(
+              label: context.localized.replaceAllImages,
+              value: state.replaceAllImages,
+              mark: Switch(value: state.replaceAllImages, onChanged: (_) {}),
+              onTap: () => ref.read(provider.notifier).update((state) =>
+                  state.copyWith(replaceAllImages: !state.replaceAllImages)),
+            ),
           ),
-        ),
       ],
     );
   }

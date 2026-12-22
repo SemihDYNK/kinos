@@ -62,7 +62,7 @@ class _Sync extends StateNotifier<SyncSettingsModel> implements SyncNotifier {
 
 /// Le même compte, administrateur : c'est le serveur qui décide ici, pas les
 /// droits.
-AccountModel account({required bool plex}) => (plex
+AccountModel account({required bool plex, bool owner = false}) => (plex
         ? plexAccount()
         : AccountModel(
             name: 'Léa',
@@ -72,9 +72,11 @@ AccountModel account({required bool plex}) => (plex
             credentials: CredentialsModel.internal(
                 serverId: 'srv', url: 'https://jelly.test')))
     .copyWith(
-        policy: const UserPolicy(
+        policy: UserPolicy(
             isAdministrator: true,
             enableContentDownloading: true,
+            enableCollectionManagement: owner,
+            enableContentDeletion: owner,
             authenticationProviderId: '',
             passwordResetProviderId: ''));
 
@@ -82,7 +84,7 @@ void main() {
   late ProviderContainer container;
 
   Future<void> show(WidgetTester tester, Widget child,
-      {required bool plex, MovieModel? film}) async {
+      {required bool plex, bool owner = false, MovieModel? film}) async {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -92,7 +94,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     container = ProviderContainer(overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
-      userProvider.overrideWith(() => _User(account(plex: plex))),
+      userProvider.overrideWith(() => _User(account(plex: plex, owner: owner))),
       syncProvider.overrideWith((ref) => _Sync()),
       videoPlayerProvider.overrideWith((ref) => VideoPlayerNotifier(ref)),
       if (film != null)
@@ -129,6 +131,37 @@ void main() {
 
     expect(of(true), same(ServerCapabilities.plex));
     expect(of(false), same(ServerCapabilities.jellyfin));
+  });
+
+  testWidgets('le propriétaire d’un Plex modifie ses titres, rien de plus',
+      (tester) async {
+    late List<ItemAction> actions, person;
+    await show(tester, Consumer(builder: (context, ref, _) {
+      actions = film.generateActions(context, ref);
+      person = ItemBaseModel.fromBaseDto(
+              const BaseItemDto(
+                  id: 'person-1', name: 'Jo', type: BaseItemKind.person),
+              null)
+          .generateActions(context, ref);
+      return const SizedBox.shrink();
+    }), plex: true, owner: true);
+    List<String?> labels(List<ItemAction> menu) => [
+          for (final action in menu.whereType<ItemActionButton>())
+            if (action.label case final Text text) text.data
+        ];
+    const editing = [
+      'Ajouter à la collection',
+      'Modifier les métadonnées',
+      'Actualiser les métadonnées',
+      'Identifier',
+      'Supprimer',
+    ];
+    expect(labels(actions), containsAll(editing));
+    expect(labels(actions), isNot(contains('Ajouter aux favoris')));
+    for (final label in editing) {
+      expect(labels(person), isNot(contains(label)));
+    }
+    await close(tester);
   });
 
   for (final plex in [true, false]) {

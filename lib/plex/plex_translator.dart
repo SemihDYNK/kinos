@@ -13,6 +13,7 @@ import 'package:kinos/plex/plex_auth.dart';
 import 'package:kinos/plex/plex_browse.dart';
 import 'package:kinos/plex/plex_call.dart';
 import 'package:kinos/plex/plex_client.dart';
+import 'package:kinos/plex/plex_editing.dart';
 import 'package:kinos/plex/plex_images.dart';
 import 'package:kinos/plex/plex_items.dart';
 import 'package:kinos/plex/plex_query.dart';
@@ -48,6 +49,8 @@ class PlexTranslator extends http.BaseClient {
   late final _library =
       PlexLibrary(plex, plexMachineId(account.credentials.serverId));
 
+  late final _editing = PlexEditing(_library);
+
   late final List<PlexRoute> _routes = [
     PlexRoute('GET', 'system/info/public', _serverInfo),
     PlexRoute('GET', 'users/me', _me),
@@ -67,6 +70,7 @@ class PlexTranslator extends http.BaseClient {
     PlexRoute('GET', 'users/*/items', _library.items,
         known: plexItemsParameters),
     ...PlexBrowse(_library).routes,
+    ..._editing.routes,
     // En dernier : `items/filters2` lui ressemble.
     PlexRoute('GET', 'items/*', (call) => _library.item(call.ids.first),
         known: {'userid'}),
@@ -99,9 +103,19 @@ class PlexTranslator extends http.BaseClient {
       final unknown = parameters.keys.toSet().difference(route.known);
       if (unknown.isNotEmpty) throw _unsupported('$name ($unknown)');
       final text = request is http.Request ? request.body : '';
+      // Jellyfin reçoit une image en base64, pas en JSON.
+      final image =
+          request.headers['content-type']?.startsWith('image/') ?? false;
       try {
-        final result = await route.answer(PlexCall(request.method, ids,
-            parameters, text.isEmpty ? null : jsonDecode(text)));
+        final result = await route.answer(PlexCall(
+            request.method,
+            ids,
+            parameters,
+            text.isEmpty
+                ? null
+                : image
+                    ? text
+                    : jsonDecode(text)));
         return _response(request, result == null ? 204 : 200, result);
       } on PlexUnsupported catch (error) {
         throw _unsupported('$name (${error.request})');
@@ -152,6 +166,7 @@ class PlexTranslator extends http.BaseClient {
   /// écrans sont ceux de Jellyfin.
   Future<Object?> _me(PlexCall call) async {
     final saved = _saved['configuration'];
+    final rights = await _editing.rights();
     return {
       'Name': account.name,
       'Id': account.id,
@@ -161,7 +176,9 @@ class PlexTranslator extends http.BaseClient {
       'Policy': {
         'IsAdministrator': false,
         'EnableContentDownloading': false,
-        'EnableContentDeletion': false,
+        'EnableContentDeletion': rights.deletes,
+        // Le propriétaire modifie les fiches et les collections.
+        'EnableCollectionManagement': rights.edits,
         'EnableMediaPlayback': true,
         'EnableRemoteAccess': true,
         'EnableAllFolders': true,

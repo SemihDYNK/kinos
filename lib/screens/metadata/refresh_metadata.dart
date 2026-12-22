@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/jellyfin/enum_models.dart';
 import 'package:kinos/models/items/images_models.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/theme/app_theme.dart';
@@ -62,6 +63,7 @@ class _RefreshPopupDialogState extends ConsumerState<RefreshPopupDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final plex = ref.watch(serverCapabilitiesProvider).owner;
     return KinosWindow(
       kind: context.localized.refreshMetadata,
       title: widget.name,
@@ -74,6 +76,7 @@ class _RefreshPopupDialogState extends ConsumerState<RefreshPopupDialog> {
           child: Text(context.localized.cancel),
         ),
         FilledButton(
+          autofocus: plex,
           onPressed: _refresh,
           child: Text(context.localized.refresh),
         ),
@@ -85,7 +88,10 @@ class _RefreshPopupDialogState extends ConsumerState<RefreshPopupDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: AppSpacing.sm),
-            for (final mode in MetadataRefresh.values)
+            // Plex n'a qu'une façon d'actualiser.
+            for (final mode in plex
+                ? const <MetadataRefresh>[]
+                : MetadataRefresh.values)
               KinosCheckRow(
                 round: true,
                 autofocus: mode == refreshMode,
@@ -93,7 +99,7 @@ class _RefreshPopupDialogState extends ConsumerState<RefreshPopupDialog> {
                 value: mode == refreshMode,
                 onTap: () => setState(() => refreshMode = mode),
               ),
-            if (refreshMode != MetadataRefresh.defaultRefresh) ...[
+            if (!plex && refreshMode != MetadataRefresh.defaultRefresh) ...[
               const SizedBox(height: AppSpacing.sm),
               _toggle(
                 context.localized.replaceExistingImages,
@@ -108,7 +114,10 @@ class _RefreshPopupDialogState extends ConsumerState<RefreshPopupDialog> {
             ],
             Padding(
               padding: const EdgeInsets.all(AppSpacing.md),
-              child: Text(context.localized.refreshPopupContentMetadata,
+              child: Text(
+                  plex
+                      ? 'Plex relit les informations. Les champs modifiés à la main ne changent pas.'
+                      : context.localized.refreshPopupContentMetadata,
                   style: AppTypography.meta),
             ),
           ],

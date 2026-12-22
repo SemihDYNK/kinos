@@ -11,6 +11,7 @@ import 'package:kinos/models/items/playlist_model.dart';
 import 'package:kinos/models/library_filter_model.dart';
 import 'package:kinos/models/library_filters_model.dart';
 import 'package:kinos/models/view_model.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
@@ -370,11 +371,12 @@ class ViewNavigationItem extends ConsumerWidget {
     final selected = routerUrl.contains("parentId=${view.id}&") && !routerUrl.contains("filter");
 
     final actions = [
-      ItemActionButton(
-        label: Text(context.localized.scanLibrary),
-        icon: const Icon(IconsaxPlusLinear.refresh),
-        action: () => showRefreshPopup(context, view.id, view.name),
-      )
+      if (ref.watch(serverCapabilitiesProvider).editing)
+        ItemActionButton(
+          label: Text(context.localized.scanLibrary),
+          icon: const Icon(IconsaxPlusLinear.refresh),
+          action: () => showRefreshPopup(context, view.id, view.name),
+        )
     ];
     return CustomTooltip(
       tooltipContent: expandedSideBar
@@ -398,20 +400,24 @@ class ViewNavigationItem extends ConsumerWidget {
         true,
         shouldExpand,
         () => view.navigateToView(context),
-        onSecondaryTapDown: (details) => showItemContextMenu(
-          context,
-          ref,
-          details.globalPosition,
-          actions,
-        ),
-        onLongPress: () => showBottomSheetPill(
-          context: context,
-          content: (context, scrollController) => ListView(
-            shrinkWrap: true,
-            controller: scrollController,
-            children: actions.listTileItems(context, useIcons: true),
-          ),
-        ),
+        onSecondaryTapDown: actions.isEmpty
+            ? null
+            : (details) => showItemContextMenu(
+                  context,
+                  ref,
+                  details.globalPosition,
+                  actions,
+                ),
+        onLongPress: actions.isEmpty
+            ? null
+            : () => showBottomSheetPill(
+                  context: context,
+                  content: (context, scrollController) => ListView(
+                    shrinkWrap: true,
+                    controller: scrollController,
+                    children: actions.listTileItems(context, useIcons: true),
+                  ),
+                ),
         customIcon: usePostersForLibrary ? view.createIcon(context, selected: selected) : null,
         trailing: actions,
       ),

@@ -355,7 +355,8 @@ class _VideoOptionsMobileState extends ConsumerState<VideoOptions> {
             },
             title: Text(context.localized.showDetails),
           ),
-          if (currentItem.type != KinosItemType.boxset)
+          if (ref.watch(serverCapabilitiesProvider).editing &&
+              currentItem.type != KinosItemType.boxset)
             ListTile(
               onTap: () async {
                 await addItemToCollection(context, [currentItem]);

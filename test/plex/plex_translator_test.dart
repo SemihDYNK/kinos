@@ -85,7 +85,9 @@ void main() {
     expect(
         (await other.usersMeGet()).body?.configuration?.audioLanguagePreference,
         isNull);
-    expect(sent, isEmpty);
+    // Rien de ces réglages ne va au serveur.
+    expect(sent.map((request) => (request.method, request.url.path)).toSet(),
+        {('GET', '/accounts')});
   });
 
   test('the server says who it is, and its refusals pass through', () async {

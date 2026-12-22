@@ -120,25 +120,36 @@ String plexImageUrl(String address, String itemId,
   }).toString();
 }
 
-/// Les autres affiches ou images de fond du titre [itemId] : de quoi choisir
-/// au partage d'un ticket.
-Future<List<String>> plexOtherImages(PlexClient plex, String itemId,
-    {required bool backdrops, int? limit}) async {
-  final answer = await plex.get(
-      '/library/metadata/$itemId/${backdrops ? 'arts' : 'posters'}',
-      start: 0,
-      size: limit);
+typedef PlexImage = ({String url, String provider});
+
+/// Les autres images du titre [itemId] : de quoi choisir au partage d'un
+/// ticket, ou en modifiant la fiche. Vide si Plex n'a pas ce genre d'image.
+Future<List<PlexImage>> plexOtherImages(
+    PlexClient plex, String itemId, ImageType type,
+    {int? limit}) async {
+  final (list, width, height) = switch (type) {
+    ImageType.primary => ('posters', 780, 1170),
+    ImageType.backdrop => ('arts', 1280, 720),
+    ImageType.logo => ('clearLogos', 800, 310),
+    _ => ('', 0, 0),
+  };
+  if (list.isEmpty) return const [];
+  final answer =
+      await plex.get('/library/metadata/$itemId/$list', start: 0, size: limit);
   final address = plex.server().url;
-  final (width, height) = backdrops ? (1280, 720) : (780, 1170);
   return [
     if (answer['Metadata'] case final List images)
       for (final image in images)
         if (image case {'key': final String key})
           // Une affiche publique garde son adresse : un ticket la retient, et
           // doit la retrouver sans ce serveur.
-          key.startsWith('https://')
-              ? key
-              : plexImageUrl(address, itemId,
-                  tag: ':$key', width: width, height: height)
+          (
+            url: key.startsWith('https://')
+                ? key
+                : plexImageUrl(address, itemId,
+                    type: type, tag: ':$key', width: width, height: height),
+            provider:
+                image['provider'] is String ? image['provider'] as String : ''
+          )
   ];
 }

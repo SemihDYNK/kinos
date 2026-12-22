@@ -7,7 +7,9 @@ import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/api_result.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/item_editing_model.dart';
+import 'package:kinos/plex/plex_editing.dart';
 import 'package:kinos/providers/api_provider.dart';
+import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/screens/metadata/edit_item.dart';
 
 final editItemProvider =
@@ -20,8 +22,13 @@ class EditItemNotifier extends StateNotifier<ItemEditingModel> {
 
   late final api = ref.read(jellyApiProvider);
 
-  Map<String, dynamic>? get getFields => state.editAbleFields();
-  Map<String, dynamic>? get advancedFields => state.editAdvancedAbleFields(ref);
+  Map<String, dynamic>? get getFields => _editable(state.editAbleFields());
+  Map<String, dynamic>? get advancedFields => _editable(state.editAdvancedAbleFields(ref));
+
+  // Plex n'enregistre pas tous les champs de Jellyfin.
+  Map<String, dynamic>? _editable(Map<String, dynamic>? fields) => ref.read(serverCapabilitiesProvider).owner
+      ? (fields?..removeWhere((name, _) => !plexEditableFields.contains(name)))
+      : fields;
 
   Future<void> fetchInformation(String id) async {
     state = ItemEditingModel();

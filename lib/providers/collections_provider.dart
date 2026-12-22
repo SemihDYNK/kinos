@@ -6,9 +6,14 @@ import 'package:kinos/models/boxset_model.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/service_provider.dart';
+import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/util/map_bool_helper.dart';
 
-final collectionStateProvider = StateProvider<List<BoxSetModel>>((ref) => []);
+/// Les collections du serveur ouvert, jamais celles du précédent.
+final collectionStateProvider = StateProvider<List<BoxSetModel>>((ref) {
+  ref.watch(userProvider.select((user) => user?.credentials.serverId));
+  return [];
+});
 
 class _CollectionSetModel {
   final bool isLoading;

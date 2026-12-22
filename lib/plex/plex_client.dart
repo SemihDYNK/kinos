@@ -130,8 +130,10 @@ class PlexClient {
   /// Une action (position, vu) : jamais renvoyée d'elle-même, Plex a pu la
   /// recevoir avant la coupure.
   Future<void> send(String path,
-          {String method = 'GET', Map<String, String> query = const {}}) =>
-      _paced(path, () => _request(method, path, query, const {}),
+          {String method = 'GET',
+          Map<String, String> query = const {},
+          List<int>? body}) =>
+      _paced(path, () => _request(method, path, query, const {}, body),
           repeatable: false);
 
   Future<http.Response> _paced(
@@ -183,12 +185,14 @@ class PlexClient {
   }
 
   Future<http.Response> _request(String method, String path,
-      Map<String, String> query, Map<String, String> headers) async {
+      Map<String, String> query, Map<String, String> headers,
+      [List<int>? body]) async {
     check?.call();
     final request = http.Request(method, uri(path, query))
       ..headers
           .addAll(plexHeaders(deviceId, token: server().token, device: device))
       ..headers.addAll(headers);
+    if (body != null) request.bodyBytes = body;
     try {
       return await http.Response.fromStream(await _client.send(request));
     } on http.ClientException {
