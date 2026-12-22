@@ -67,6 +67,49 @@ abstract final class UpdateWord {
     return image;
   }
 
+  /// Le mot à la taille exacte des pixels de l'écran ([height] pixels),
+  /// lissé : Flutter dessine les tracés sans lissage sous Linux. Tracé plus
+  /// grand, puis réduit de moitié en moitié. Un pixel de marge autour.
+  static ui.Image mask(double height) {
+    final scale = height / 256;
+    final columns = (width * scale).ceil() + 2, rows = height.ceil() + 2;
+    var factor = columns * 4 <= _maxTexture ? 4 : 2;
+    var image = _record(columns * factor, rows * factor, (canvas) {
+      canvas
+        ..scale(factor.toDouble())
+        ..translate(1, 1)
+        ..scale(scale)
+        ..drawPath(path, Paint()..color = AppColors.textPrimary);
+    });
+    for (; factor > 1; factor ~/= 2) {
+      final large = image;
+      final columnsNow = large.width ~/ 2, rowsNow = large.height ~/ 2;
+      image = _record(
+          columnsNow,
+          rowsNow,
+          (canvas) => canvas.drawImageRect(
+              large,
+              Offset.zero &
+                  Size(large.width.toDouble(), large.height.toDouble()),
+              Offset.zero & Size(columnsNow.toDouble(), rowsNow.toDouble()),
+              // Moitié exacte : la moyenne de quatre pixels.
+              Paint()..filterQuality = FilterQuality.low));
+      large.dispose();
+    }
+    return image;
+  }
+
+  static const _maxTexture = 8192;
+
+  static ui.Image _record(int width, int height, void Function(Canvas) draw) {
+    final recorder = ui.PictureRecorder();
+    draw(Canvas(recorder));
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(width, height);
+    picture.dispose();
+    return image;
+  }
+
   static const glowScale = 4.0;
   static const glowWide = 46.0;
   static const glowTight = 14.0;
@@ -98,6 +141,9 @@ class UpdateIntroScene {
     glow = light == null || light.saturation < .07
         ? AppColors.textPrimary
         : HSLColor.fromAHSL(1, light.hue, .62, .74).toColor();
+    rich = light == null || light.saturation < .07
+        ? Color.lerp(AppColors.textPrimary, AppColors.scrim, .3)!
+        : HSLColor.fromAHSL(1, light.hue, .7, .62).toColor();
     for (var i = 0; i < films.length; i++) {
       final color = films[i]?.color ??
           (known.isEmpty ? glow : known[(i * 31) % known.length]);
@@ -125,6 +171,9 @@ class UpdateIntroScene {
   /// La lueur du faisceau et des lettres : blanche, à peine teintée par le
   /// film de l'accueil.
   late final Color glow;
+
+  /// La couleur du film de l'accueil, franche : le fond brillant des lettres.
+  late final Color rich;
   final base = <int>[], hot = <int>[];
 
   late final Float32List _positions;
@@ -148,7 +197,25 @@ class UpdateIntroScene {
     );
   }
 
+  ui.Image? _mask;
+  double _maskHeight = 0;
+
+  /// Pixels de l'écran par unité de la scène.
+  double resolution = 1;
+
+  /// Le mot haut de [height], aux pixels près de l'écran.
+  ui.Image wordMask(double height) {
+    final pixels = height * resolution;
+    if (_maskHeight != pixels) {
+      _mask?.dispose();
+      _mask = null;
+      _maskHeight = pixels;
+    }
+    return _mask ??= UpdateWord.mask(pixels);
+  }
+
   void dispose() {
+    _mask?.dispose();
     _tight?.dispose();
     _wide?.dispose();
     for (final text in titles) {
@@ -162,12 +229,16 @@ class UpdateIntroScene {
 /// [time] : secondes depuis la sortie de la lame.
 class UpdateIntroPainter extends CustomPainter {
   UpdateIntroPainter(
-      {required this.scene, required this.images, required this.time})
+      {required this.scene,
+      required this.images,
+      required this.time,
+      this.pixelRatio = 1})
       : super(repaint: time);
 
   final UpdateIntroScene scene;
   final List<IntroImage> images;
   final ValueListenable<double> time;
+  final double pixelRatio;
 
   static const _h = AppUpdateIntro.height;
   static const _lean = AppUpdateIntro.lean;
@@ -180,6 +251,7 @@ class UpdateIntroPainter extends CustomPainter {
     final axis = width * AppUpdateIntro.axis;
     final t = time.value;
     final line = scene.timeline;
+    scene.resolution = scale * pixelRatio;
     canvas.save();
     canvas.scale(scale);
     canvas.clipRect(Rect.fromLTWH(0, 0, width, _h));
@@ -213,6 +285,13 @@ class UpdateIntroPainter extends CustomPainter {
         _meetingGlow(canvas, axis + _lean * (y - _h / 2), y);
       }
     } else if (t < line.impact) {
+      // Le mot se prépare dans le silence, pas à l'impact.
+      final height = _wordHeight(width, axis);
+      if (height > 0) {
+        scene
+          ..wordMask(height)
+          ..wordGlow(height);
+      }
       final thin = settle(unit(t, line.gathered, line.gathered + .22));
       _beam(
           canvas,
@@ -426,20 +505,9 @@ class UpdateIntroPainter extends CustomPainter {
       canvas.restore();
       final edge = (open * 3).clamp(0.0, 1.0);
       for (final side in [x - half, x + half]) {
-        for (final (stroke, alpha) in const [
-          (9.0, .1),
-          (4.0, .2),
-          (1.7, .95)
-        ]) {
-          canvas.drawLine(
-              Offset(side - _lean * (_h / 2 + 20), -20),
-              Offset(side + _lean * (_h / 2 + 20), _h + 20),
-              Paint()
-                ..blendMode = BlendMode.plus
-                ..strokeWidth = stroke
-                ..color = Color.lerp(AppColors.textPrimary, scene.glow, .2)!
-                    .withValues(alpha: alpha * edge));
-        }
+        final color = Color.lerp(AppColors.textPrimary, scene.glow, .2)!;
+        _ray(canvas, side, 7, color.withValues(alpha: .24 * edge));
+        _ray(canvas, side, 2.2, color.withValues(alpha: .95 * edge));
       }
     }
   }
@@ -481,10 +549,7 @@ class UpdateIntroPainter extends CustomPainter {
       {double bottom = _h + 20}) {
     if (opacity <= 0 || bottom <= -20) return;
     canvas.save();
-    canvas.transform((Matrix4.identity()
-          ..setEntry(0, 1, _lean)
-          ..setEntry(0, 3, -_lean * _h / 2))
-        .storage);
+    canvas.transform(_slant);
     for (final (reach, color, alpha) in [
       (9.0, scene.glow, .2),
       (3.4, Color.lerp(scene.glow, AppColors.textPrimary, .45)!, .36),
@@ -512,6 +577,29 @@ class UpdateIntroPainter extends CustomPainter {
     for (var i = 0; i <= 12; i++)
       math.pow(math.cos((i / 6 - 1) * math.pi) * .5 + .5, 1.6).toDouble()
   ];
+
+  /// Une arête penchée comme le faisceau, éteinte sur ses bords : lisse, ce
+  /// qu'un trait n'est pas sous Linux.
+  void _ray(Canvas canvas, double x, double half, Color color) {
+    if (color.a <= 0) return;
+    canvas.save();
+    canvas.transform(_slant);
+    canvas.drawRect(
+        Rect.fromLTRB(x - half, -20, x + half, _h + 20),
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = ui.Gradient.linear(
+              Offset(x - half, 0),
+              Offset(x + half, 0),
+              [color.withValues(alpha: 0), color, color.withValues(alpha: 0)],
+              const [0, .5, 1]));
+    canvas.restore();
+  }
+
+  static final _slant = (Matrix4.identity()
+        ..setEntry(0, 1, _lean)
+        ..setEntry(0, 3, -_lean * _h / 2))
+      .storage;
 
   void _meetingGlow(Canvas canvas, double x, double y) {
     if (y < -AppUpdateIntro.meetingGlow ||
@@ -549,25 +637,24 @@ class UpdateIntroPainter extends CustomPainter {
             (60 + (i * 173) % 900) * settle((since / 1.1).clamp(0.0, 1.0));
         final rgb = scene.base[(i * 23) % scene.base.length];
         final x = axis + reach * side;
-        canvas.drawLine(
-            Offset(x - _lean * (_h / 2 + 20), -20),
-            Offset(x + _lean * (_h / 2 + 20), _h + 20),
-            Paint()
-              ..blendMode = BlendMode.plus
-              ..strokeWidth = 1.6
-              ..color = Color(0xFF000000 | rgb)
-                  .withValues(alpha: .34 * flash * (.4 + (i * 37) % 10 / 16)));
+        _ray(
+            canvas,
+            x,
+            2,
+            Color(0xFF000000 | rgb)
+                .withValues(alpha: .4 * flash * (.4 + (i * 37) % 10 / 16)));
       }
     }
     final from = axis + AppUpdateIntro.wordFromAxis;
-    final room = width - from - AppUpdateIntro.wordMargin;
-    final height =
-        math.min(AppUpdateIntro.wordHeight, room * 256 / UpdateWord.width);
+    final height = _wordHeight(width, axis);
     if (open < 1 && height > 0) {
       canvas.save();
       if (open > 0) canvas.clipPath(_side(right, width * 2));
       paintWord(canvas, scene, Offset(from, _h / 2), height,
-          lit: unit(since, .02, .8), flash: flash);
+          lit: unit(since, .02, .8),
+          flash: flash,
+          shine: unit(since, AppUpdateIntro.shineFrom,
+              AppUpdateIntro.shineFrom + AppUpdateIntro.shineTime));
       canvas.restore();
     }
     final beam = ui.lerpDouble(15, AppUpdateIntro.beamWidthImpact, flash)! *
@@ -582,17 +669,26 @@ class UpdateIntroPainter extends CustomPainter {
     }
   }
 
+  static double _wordHeight(double width, double axis) => math.min(
+      AppUpdateIntro.wordHeight,
+      (width - axis - AppUpdateIntro.wordFromAxis - AppUpdateIntro.wordMargin) *
+          256 /
+          UpdateWord.width);
+
   /// « KINOS 1.0 », son bord gauche au milieu en [at], éclairé depuis la
-  /// gauche jusqu'à [lit] (0 à 1).
+  /// gauche jusqu'à [lit] (0 à 1). Les lettres sont polies, dans la couleur du
+  /// film de l'accueil ; un reflet, penché comme le faisceau, les traverse
+  /// ([shine], 0 à 1).
   static void paintWord(
       Canvas canvas, UpdateIntroScene scene, Offset at, double height,
-      {required double lit, double flash = 0}) {
+      {required double lit, double flash = 0, double shine = 0}) {
     if (lit <= 0) return;
-    final unitSize = height / 256;
-    final length = UpdateWord.width * unitSize;
+    final length = UpdateWord.width * height / 256;
+    // La lueur se ravive au passage du reflet.
+    final glint = math.sin(shine * math.pi);
     final (tight, wide) = scene.wordGlow(height);
     for (final (image, sigma, alpha) in [
-      (tight, UpdateWord.glowTight, .3 + .25 * flash),
+      (tight, UpdateWord.glowTight, .34 + .25 * flash + .14 * glint),
       (wide, UpdateWord.glowWide, .34 + .3 * flash),
     ]) {
       const scale = UpdateWord.glowScale;
@@ -611,25 +707,85 @@ class UpdateIntroPainter extends CustomPainter {
     final front = lit * 1.45, back = front - .45;
     double shade(double x) => 1 - unit(x, back, front);
     const stops = [0.0, .125, .25, .375, .5, .625, .75, .875, 1.0];
-    canvas.save();
-    canvas.translate(at.dx, at.dy - height / 2);
-    canvas.scale(unitSize);
-    canvas.drawPath(
-        UpdateWord.path,
+    final mask = scene.wordMask(height);
+    final pixel = 1 / scene.resolution;
+    // Calé sur les pixels de l'écran : un pixel de l'image, un des siens.
+    final left = (at.dx / pixel).roundToDouble() * pixel;
+    final top = ((at.dy - height / 2) / pixel).roundToDouble() * pixel;
+    final box = Rect.fromLTWH(
+        left - pixel, top - pixel, mask.width * pixel, mask.height * pixel);
+    canvas.saveLayer(box, Paint());
+    canvas.drawImageRect(
+        mask,
+        Offset.zero & Size(mask.width.toDouble(), mask.height.toDouble()),
+        box,
+        Paint()..filterQuality = FilterQuality.low);
+    canvas.drawRect(
+        box,
         Paint()
-          ..shader = ui.Gradient.linear(
-              Offset.zero,
-              Offset(length / unitSize, 0),
-              [
-                for (final x in stops)
-                  Color.lerp(AppColors.textPrimary, scene.glow, x * .5)!
-                      .withValues(alpha: shade(x))
-              ],
-              stops));
+          ..blendMode = BlendMode.srcIn
+          ..shader =
+              ui.Gradient.linear(Offset(0, top), Offset(0, top + height), [
+            AppColors.textPrimary,
+            Color.lerp(AppColors.textPrimary, scene.glow, .45)!,
+            scene.glow,
+            scene.rich,
+          ], const [
+            .2,
+            .5,
+            .7,
+            .95
+          ]));
+    if (shine > 0 && shine < 1) {
+      final reach = height * AppUpdateIntro.shineWidth;
+      final middle = left - reach + (length + reach * 2) * smooth(shine);
+      final from = Offset(middle - reach, top + height / 2);
+      const across = 1 + _lean * _lean;
+      canvas.drawRect(
+          box,
+          Paint()
+            ..blendMode = BlendMode.srcATop
+            ..shader = ui.Gradient.linear(
+                from,
+                from + Offset(reach * 2 / across, -_lean * reach * 2 / across),
+                [
+                  scene.rich.withValues(alpha: 0),
+                  scene.rich.withValues(alpha: .9),
+                  AppColors.textPrimary,
+                  AppColors.textPrimary,
+                  scene.rich.withValues(alpha: .9),
+                  scene.rich.withValues(alpha: 0),
+                ],
+                const [
+                  0,
+                  .36,
+                  .47,
+                  .53,
+                  .64,
+                  1
+                ]));
+    }
+    if (lit < 1) {
+      canvas.drawRect(
+          box,
+          Paint()
+            ..blendMode = BlendMode.dstIn
+            ..shader = ui.Gradient.linear(
+                Offset(left, 0),
+                Offset(left + length, 0),
+                [
+                  for (final x in stops)
+                    AppColors.textPrimary.withValues(alpha: shade(x))
+                ],
+                stops));
+    }
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(UpdateIntroPainter old) =>
-      old.scene != scene || old.images != images || old.time != time;
+      old.scene != scene ||
+      old.images != images ||
+      old.time != time ||
+      old.pixelRatio != pixelRatio;
 }

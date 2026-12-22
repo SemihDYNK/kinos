@@ -322,9 +322,14 @@ class _UpdateIntroState extends State<UpdateIntro>
                   RepaintBoundary(
                     child: CustomPaint(
                       painter: _still
-                          ? _StillPainter(scene, _time)
+                          ? _StillPainter(scene, _time,
+                              MediaQuery.devicePixelRatioOf(context))
                           : UpdateIntroPainter(
-                              scene: scene, images: _films.images, time: _time),
+                              scene: scene,
+                              images: _films.images,
+                              time: _time,
+                              pixelRatio:
+                                  MediaQuery.devicePixelRatioOf(context)),
                     ),
                   )
                 else
@@ -339,9 +344,10 @@ class _UpdateIntroState extends State<UpdateIntro>
 
 /// Animations réduites : « KINOS 1.0 » apparaît, reste, et laisse la place.
 class _StillPainter extends CustomPainter {
-  _StillPainter(this.scene, this.time) : super(repaint: time);
+  _StillPainter(this.scene, this.time, this.pixelRatio) : super(repaint: time);
   final UpdateIntroScene scene;
   final ValueNotifier<double> time;
+  final double pixelRatio;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -353,6 +359,7 @@ class _StillPainter extends CustomPainter {
             fade * 2 + AppUpdateIntro.stillHold);
     final scale = size.height / AppUpdateIntro.height;
     final width = size.width / scale;
+    scene.resolution = scale * pixelRatio;
     final height = [
       AppUpdateIntro.wordHeight,
       (width - AppUpdateIntro.wordMargin * 2) * 256 / UpdateWord.width
@@ -374,5 +381,6 @@ class _StillPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_StillPainter old) => old.scene != scene;
+  bool shouldRepaint(_StillPainter old) =>
+      old.scene != scene || old.pixelRatio != pixelRatio;
 }

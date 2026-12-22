@@ -17,6 +17,8 @@ elle contient des affiches).
    silence.
 5. **L'impact** : le faisceau éclaire « KINOS 1.0 », puis se dédouble et ouvre
    l'accueil, déjà prêt derrière.
+   Les lettres sont polies : presque blanches en haut, de la couleur du film du
+   bandeau en bas, et un reflet penché comme le faisceau les traverse une fois.
 
 Environ 15 secondes après Galaxie.
 

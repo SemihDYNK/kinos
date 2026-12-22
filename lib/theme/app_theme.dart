@@ -3360,7 +3360,7 @@ abstract final class AppUpdateIntro {
   static const gatherAfter = 9.3;
   static const gatherTime = 2.1;
   static const hush = .5;
-  static const hold = 1.85;
+  static const hold = 2.2;
   static const open = 1.25;
   static const beamWidth = 13.0;
   static const beamWidthThin = 2.2;
@@ -3372,6 +3372,12 @@ abstract final class AppUpdateIntro {
   static const wordFromAxis = 126.0;
   static const wordMargin = 110.0;
   static const wordGap = 96.0;
+
+  /// Le reflet qui traverse les lettres : son départ après l'impact, sa durée,
+  /// et sa demi-largeur, en hauteurs de lettre.
+  static const shineFrom = .7;
+  static const shineTime = 1.2;
+  static const shineWidth = 1.1;
 
   // Titres des premiers films.
   static const firstTitle = 66.0;
