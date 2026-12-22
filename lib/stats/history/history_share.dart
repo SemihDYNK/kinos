@@ -797,6 +797,9 @@ class _SharePageState extends ConsumerState<_SharePage> {
     ]);
   }
 
+  /// La vignette qui était en tête à l'ouverture, par séance et par groupe.
+  final _front = <String, int>{};
+
   /// Les groupes de vignettes dépliés (« Voir plus »).
   final _expanded = <String>{};
 
@@ -814,10 +817,14 @@ class _SharePageState extends ConsumerState<_SharePage> {
       final shown = all ? images.length : math.min(images.length, base);
       // Le choix passe devant : même loin dans la liste, on le retrouve
       // sans déplier.
+      // L'ordre est celui du choix à l'ouverture : cliquer une vignette ne
+      // la déplace pas, on ne perd pas la liste (elle passe devant à la
+      // prochaine ouverture).
+      final front = _front['${_seance.id}:$group'] ??= selected;
       final order = [
-        if (selected >= 0 && selected < images.length) selected,
+        if (front >= 0 && front < images.length) front,
         for (var i = 0; i < images.length; i++)
-          if (i != selected) i,
+          if (i != front) i,
       ];
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(spacing: gap, runSpacing: gap, children: [
