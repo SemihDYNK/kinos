@@ -26,6 +26,7 @@ class StartupCurtain extends StatefulWidget {
       this.tint,
       this.onClap,
       this.video,
+      this.onSkipped,
       super.key});
 
   /// L'intro vidéo à l'essai, prête (cf. [StartupVideo]) : elle remplace
@@ -33,6 +34,9 @@ class StartupCurtain extends StatefulWidget {
   /// sonne à l'image), reste sur le mot posé pendant l'attente, puis passe
   /// sous l'ouverture.
   final StartupVideo? video;
+
+  /// L'assemblage a été passé d'un clic ou d'une touche.
+  final VoidCallback? onSkipped;
 
   /// Le clap de l'intro (pour son son), au moment où l'animation le
   /// franchit.
@@ -326,6 +330,7 @@ class _StartupCurtainState extends State<StartupCurtain>
   /// K assemblé, comme s'il venait de finir.
   bool _skip() {
     if (_exiting || _clock?.isActive != true) return false;
+    widget.onSkipped?.call();
     final video = widget.video;
     if (video != null) unawaited(video.skipToEnd());
     // Termine l'animation sans l'annuler : la suite (onLogoReady) se joue.
