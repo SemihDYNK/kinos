@@ -10,6 +10,8 @@ import 'package:kinos/letterboxd/letterboxd_providers.dart';
 import 'package:kinos/letterboxd/letterboxd_store.dart';
 import 'package:kinos/models/account_model.dart';
 import 'package:kinos/models/syncing/database_item.dart';
+import 'package:kinos/models/syncing/sync_item.dart';
+import 'package:kinos/models/syncing/sync_settings_model.dart';
 import 'package:kinos/plex/plex_client.dart';
 import 'package:kinos/plex/plex_history.dart';
 import 'package:kinos/plex/plex_translator.dart';
@@ -19,6 +21,7 @@ import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/connectivity_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/shared_provider.dart';
+import 'package:kinos/providers/sync_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/recommendations/seerr/discovery_client.dart';
 import 'package:kinos/stats/other_servers_backfill.dart';
@@ -26,6 +29,7 @@ import 'package:kinos/stats/viewing_backfill.dart';
 import 'package:kinos/stats/viewing_log.dart';
 import 'package:kinos/stats/viewing_recorder.dart';
 import 'package:kinos/stats/watch_date/watch_date.dart';
+import 'package:kinos/stats/watch_date/watch_date_service.dart';
 
 import '../profiles/kinos_profile_test.dart' show TestUser, account;
 import 'plex_support.dart';
@@ -35,6 +39,22 @@ class _Online extends ConnectivityStatus {
   ConnectionState build() => ConnectionState.ethernet;
   @override
   Future<void> checkConnectivity({bool immediate = false}) async {}
+}
+
+class _Sync extends StateNotifier<SyncSettingsModel> implements SyncNotifier {
+  _Sync() : super(SyncSettingsModel());
+  @override
+  Future<SyncedItem?> getSyncedItem(String? id) async => null;
+  @override
+  Future<void> updatePlaybackPosition(
+      {String? itemId, required Duration position}) async {}
+  @override
+  Future<void> updatePlayedItem(String? itemId,
+      {DateTime? datePlayed,
+      required bool played,
+      bool responseSuccessful = false}) async {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 final _home = account('a', 'moi', url: 'https://a.test');
@@ -118,6 +138,21 @@ void main() {
     sent = [];
     final answers = <String, Object>{
       '/accounts': 403,
+      '/:/scrobble': (Uri uri) {
+        // Plex note toujours l'instant du marquage.
+        final item = library
+            .firstWhere((i) => i['ratingKey'] == uri.queryParameters['key']);
+        item['viewCount'] = 1;
+        item['lastViewedAt'] = stamp(day(20));
+        history.add({
+          'ratingKey': item['ratingKey']!,
+          'type': 'movie',
+          'title': item['title']!,
+          'viewedAt': stamp(day(20)),
+          'accountID': 42,
+        });
+        return <String, Object>{};
+      },
       '/status/sessions/history/all': (Uri _) => historyFails
           ? 500
           : <String, Object>{
@@ -154,6 +189,7 @@ void main() {
       sharedUtilityProvider.overrideWithValue(_Accounts()),
       userProvider.overrideWith(() => TestUser(plexOpen ? _plex : _home)),
       connectivityStatusProvider.overrideWith(_Online.new),
+      syncProvider.overrideWith((ref) => _Sync()),
       appDatabaseProvider
           .overrideWith((ref) => AppDatabase(ref, NativeDatabase.memory())),
       openPlexApiProvider.overrideWithValue(plexOpen ? api : null),
@@ -262,6 +298,23 @@ void main() {
       await rebuild();
       expect([for (final (_, at) in await journal()) at],
           [DateTime(2020, 4, 1, 12), day(16)]);
+    });
+
+    test('marquer « vu en 2020 » : la séance est en 2020', () async {
+      film('10', 'Le Phare', const [], tmdb: 1);
+      await start();
+      final item = (await container
+              .read(jellyApiProvider)
+              .usersUserIdItemsItemIdGet(itemId: '10'))
+          .body!;
+      final data = await container
+          .read(watchDateServiceProvider)
+          .mark(item, WatchOn(DateTime(2020, 4, 1)));
+      expect(data!.played, isTrue);
+      await container.read(viewingBackfillProvider).refresh(item);
+      expect(await journal(), [('Le Phare', DateTime(2020, 4, 1, 12))]);
+      await rebuild();
+      expect(await journal(), [('Le Phare', DateTime(2020, 4, 1, 12))]);
     });
 
     test('démarqué à la main : plus aucune séance', () async {
