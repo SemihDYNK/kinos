@@ -236,7 +236,8 @@ const ownPosterPrefix = 'file:';
 SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
     {required Map<String, ItemBaseModel> items,
     required Map<String, SeanceVenue> chosen,
-    bool allImages = false}) {
+    bool allImages = false,
+    bool seasonCover = false}) {
   final facts = _watchSeanceFacts(ref, seance,
       items: items, chosen: chosen, allImages: allImages);
   final event = seance.event;
@@ -287,12 +288,16 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
   final own = chosenPoster != null && chosenPoster.startsWith(ownPosterPrefix)
       ? FileImage(File(chosenPoster.substring(ownPosterPrefix.length)))
       : null;
-  final shown = chosenPoster != null && own == null
-      ? ImageData(path: chosenPoster, key: chosenPoster)
-      // Celle du serveur d'origine arrive : pas une autre en attendant.
-      : atOrigin != null && atOrigin.isLoading
-          ? null
-          : posters.firstOrNull;
+  // En tête d'une pile de saison : l'affiche de la saison.
+  final cover =
+      seasonCover && chosenPoster == null ? ends?.posters[event.season] : null;
+  final shown = cover ??
+      (chosenPoster != null && own == null
+          ? ImageData(path: chosenPoster, key: chosenPoster)
+          // Celle du serveur d'origine arrive : pas une autre en attendant.
+          : atOrigin != null && atOrigin.isLoading
+              ? null
+              : posters.firstOrNull);
   final image = own ?? shown?.imageProvider;
   final key = (
     id: 'seance:${switch ((id, event.jellyfinId)) {
@@ -407,6 +412,7 @@ Map<String, String> seanceSerials(List<Seance> seances) {
   final byYear = <int, int>{};
   final serials = <String, String>{};
   for (final s in seances.reversed) {
+    if (!s.event.knowsYear) continue;
     final year = s.event.at.year;
     final n = byYear[year] = (byYear[year] ?? 0) + 1;
     serials[s.id] = 'N° $year-${n.toString().padLeft(4, '0')}';
@@ -721,8 +727,16 @@ class SeanceTile extends ConsumerWidget {
     this.focusedDay,
     this.showFiche = true,
     this.revealOnFocus = true,
+    this.seasonCover = false,
+    this.openLabel = 'Ouvrir et partager le ticket',
     super.key,
   });
+
+  /// L'affiche de la saison plutôt que celle de la série.
+  final bool seasonCover;
+
+  /// Ce que fait [onOpen], tel que le menu le nomme.
+  final String openLabel;
 
   /// Au focus, faire défiler la bande jusqu'au ticket.
   final bool revealOnFocus;
@@ -831,7 +845,7 @@ class SeanceTile extends ConsumerWidget {
       constraints: const BoxConstraints(
           minWidth: AppMenu.minWidth, maxWidth: AppMenu.maxWidth),
       items: [
-        line('Ouvrir et partager le ticket', onOpen, key: 'Entrée'),
+        line(openLabel, onOpen, key: 'Entrée'),
         line(
             flipped ? 'Montrer le recto' : 'Montrer le verso', () => _flip(ref),
             key: 'R'),
@@ -870,7 +884,8 @@ class SeanceTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final visual = watchSeanceVisual(ref, seance, items: items, chosen: chosen);
+    final visual = watchSeanceVisual(ref, seance,
+        items: items, chosen: chosen, seasonCover: seasonCover);
     final s = visual.seance;
     final review = s.review;
     const size =

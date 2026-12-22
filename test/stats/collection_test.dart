@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -73,6 +74,34 @@ void main() {
     expect(CollectionWhere.elsewhere.accepts(cinema), isFalse);
   });
 
+  test('une saison fait une pile, la fin de saison devant', () {
+    Seance episode(int number, {SeanceSpecial? special}) => Seance(
+        event: ViewingEvent(
+            identity: 'jellyfin:e$number',
+            kind: 'episode',
+            title: 'Épisode $number',
+            seriesTitle: 'Lanterns',
+            season: 1,
+            episode: number,
+            at: DateTime(2026, 1, number),
+            sources: const {ViewingSource.jellyfin}),
+        venue: SeanceVenue.home,
+        number: 1,
+        special: special);
+
+    final film = _seance();
+    final cells = collectionPiles([
+      episode(5),
+      film,
+      episode(4, special: SeanceSpecial.seasonFinale),
+      episode(3),
+    ], (s) => s);
+    expect(cells.map((c) => c.length), [3, 1]);
+    expect(cells.first.first.special, SeanceSpecial.seasonFinale);
+    expect(collectionPileKey(episode(1, special: SeanceSpecial.seriesFinale)),
+        isNull);
+  });
+
   testWidgets('la page se monte sans journal', (tester) async {
     tester.view.physicalSize = const Size(1600, 900);
     tester.view.devicePixelRatio = 1;
@@ -121,5 +150,51 @@ void main() {
     expect(lefts.length, inInclusiveRange(6, 8));
     expect(find.text('Plus récents'), findsOneWidget);
     expect(find.text('12 tickets'), findsOneWidget);
+  });
+
+  testWidgets('la pile s\'ouvre sur ses épisodes, Échap la referme',
+      (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final events = [
+      for (var i = 1; i <= 3; i++)
+        ViewingEvent(
+            identity: 'letterboxd:e$i',
+            kind: 'episode',
+            title: 'Épisode $i',
+            seriesTitle: 'Lanterns',
+            season: 1,
+            episode: i,
+            at: DateTime(2026, 1, i),
+            sources: const {ViewingSource.letterboxd}),
+    ];
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        viewingEventsProvider.overrideWith((ref) async => events),
+      ],
+      child: const AdaptiveLayout(
+          data: _layout, child: MaterialApp(home: CollectionScreen())),
+    ));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('3 épisodes'), findsOneWidget);
+    expect(find.text('3 tickets'), findsOneWidget);
+
+    // Le ticket de devant ouvre la pile.
+    final front = tester.widget<SeanceTile>(find.byWidgetPredicate(
+        (w) => w is SeanceTile && w.openLabel == 'Ouvrir la pile'));
+    front.onOpen();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Lanterns · Saison 1'), findsOneWidget);
+    expect(find.text('3 épisodes'), findsNothing);
+    expect(find.byType(SeanceTile), findsNWidgets(3));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Collection'), findsOneWidget);
+    expect(find.text('3 épisodes'), findsOneWidget);
   });
 }

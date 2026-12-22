@@ -237,6 +237,11 @@ tous les tickets du journal, pas seulement ceux de la période, en grille de 6 �
 8 colonnes. Filtres par matière (avec leur compte), 5/5, lieu et année,
 recherche par titre, tri par date, rareté ou note. Les séances se lisent par
 paquets (`collectionBatch`) pour ne pas interroger Seerr d'un coup.
+Les épisodes d'une saison font une pile (validé le 22 décembre) : devant,
+la fin de saison, sinon le dernier épisode vu avec l'affiche de la saison, et
+« 5 épisodes » dans le coin, saison finie ou non. Elle s'ouvre sur ses
+tickets, Échap la referme. Films et fins de série restent seuls ; les filtres
+portent sur les épisodes.
 
 Sur la fiche d'un film ou d'un épisode déjà vu, « Vos séances » (piste A
 de `kinos-fiche-seances-maquette.html`, 18 décembre) : ses tickets sous le
