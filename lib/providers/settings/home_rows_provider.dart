@@ -84,11 +84,13 @@ class HomeRowsNotifier extends StateNotifier<List<HomeRowModel>> {
         await _seedDefaults();
         await _ensureDiscoveryRow();
         await _ensureSeasonalRow();
+        await _ensureThreadRow();
       } else {
         await _ensureRecommendationRows();
         await _ensureCatalogRows();
         await _ensureDiscoveryRow();
         await _ensureSeasonalRow();
+        await _ensureThreadRow();
       }
       return;
     }
@@ -107,6 +109,26 @@ class HomeRowsNotifier extends StateNotifier<List<HomeRowModel>> {
     await _ensureCatalogRows();
     await _ensureDiscoveryRow();
     await _ensureSeasonalRow();
+    await _ensureThreadRow();
+  }
+
+  /// Ajoute « Votre fil » en tête, une seule fois.
+  Future<void> _ensureThreadRow() async {
+    final db = ref.read(appDatabaseProvider);
+    const key = 'home_rows_thread_migration';
+    if (await db.getSetting(key, scope: _homeRowsSettingScope) != null) return;
+    if (state.every((row) => row.type != HomeRowType.thread)) {
+      await _reindexAndPersist([
+        HomeRowModel(
+          id: _uuid.v4(),
+          type: HomeRowType.thread,
+          title: HomeRowType.thread.label,
+          order: 0,
+        ),
+        ...state,
+      ]);
+    }
+    await db.setSetting(key, '1', scope: _homeRowsSettingScope);
   }
 
   /// Ajoute la rangée « Du moment » en tête, une seule fois.

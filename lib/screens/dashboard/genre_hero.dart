@@ -25,10 +25,17 @@ Object genreTitleTag(BaseItemKind? kind, String? libraryId, String label,
 const genreRowOrigin = 'home-row';
 
 /// Fond d'un genre : l'image sous un voile, de la tuile ([mix] 0 : coins
-/// arrondis, voile sombre uniforme) au bandeau ([mix] 1 : coins vifs, voile
+/// arrondis, voile sombre vers le bas) au bandeau ([mix] 1 : coins vifs, voile
 /// qui rejoint le fond de la page, cf. CLAUDE.md § Texte sur image).
 class GenreBackdrop extends StatelessWidget {
-  const GenreBackdrop({required this.image, required this.mix, super.key});
+  const GenreBackdrop(
+      {required this.image,
+      required this.mix,
+      this.ground = AppColors.background,
+      super.key});
+
+  /// La couleur de la page où le bandeau se fond.
+  final Color ground;
   final ImageData? image;
   final double mix;
 
@@ -62,8 +69,9 @@ class GenreBackdrop extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    AppColors.scrim.withValues(alpha: .55),
-                    AppColors.scrim.withValues(alpha: .8),
+                    AppColors.scrim.withValues(alpha: AppGenrePage.tileVeilTop),
+                    AppColors.scrim
+                        .withValues(alpha: AppGenrePage.tileVeilBottom),
                   ],
                 ),
               ),
@@ -77,8 +85,9 @@ class GenreBackdrop extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    AppColors.scrim.withValues(alpha: .55),
-                    AppColors.background,
+                    AppColors.scrim.withValues(alpha: .35),
+                    ground.withValues(alpha: .25),
+                    ground,
                   ],
                 ),
               ),
@@ -105,8 +114,11 @@ Size _sizeOf(BuildContext context) =>
 /// ([mix] 1) et inversement au retour. Sans mouvement (clavier, animations
 /// réduites), le fond seul, sans vol.
 Widget genreBackdropHero(BuildContext context,
-    {required Object tag, required ImageData? image, required double mix}) {
-  final backdrop = GenreBackdrop(image: image, mix: mix);
+    {required Object tag,
+    required ImageData? image,
+    required double mix,
+    Color ground = AppColors.background}) {
+  final backdrop = GenreBackdrop(image: image, mix: mix, ground: ground);
   if (!AppMotion.enabled(context)) return backdrop;
   return Hero(
     tag: tag,
@@ -116,7 +128,9 @@ Widget genreBackdropHero(BuildContext context,
       final from = _sizeOf(fromContext).height, to = _sizeOf(toContext).height;
       return LayoutBuilder(
           builder: (_, constraints) => GenreBackdrop(
-              image: image, mix: _flightMix(constraints.maxHeight, from, to)));
+              image: image,
+              ground: ground,
+              mix: _flightMix(constraints.maxHeight, from, to)));
     },
     child: backdrop,
   );
@@ -141,7 +155,7 @@ Widget genreTitleHero(BuildContext context,
         textAlign: textAlign,
         maxLines: maxLines,
         overflow: TextOverflow.ellipsis,
-        style: style(big ? theme.displayMedium : theme.headlineMedium)),
+        style: style(big ? theme.displayLarge : theme.headlineLarge)),
   );
   if (!AppMotion.enabled(context)) return text;
   return Hero(
@@ -153,8 +167,8 @@ Widget genreTitleHero(BuildContext context,
       return LayoutBuilder(builder: (_, constraints) {
         final mix = _flightMix(constraints.maxWidth, from, to);
         // Le petit style a toujours la plus petite largeur : mix 0 = tuile.
-        final small = style(flightTheme.headlineMedium);
-        final large = style(flightTheme.displayMedium);
+        final small = style(flightTheme.headlineLarge);
+        final large = style(flightTheme.displayLarge);
         return Material(
           type: MaterialType.transparency,
           child: Text(label,

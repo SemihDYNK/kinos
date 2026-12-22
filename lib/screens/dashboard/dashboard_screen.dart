@@ -42,6 +42,7 @@ import 'package:kinos/screens/dashboard/recommendation_row_section.dart';
 import 'package:kinos/screens/dashboard/seed_row_section.dart';
 import 'package:kinos/screens/dashboard/seerr_discovery_section.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
+import 'package:kinos/screens/dashboard/thread_section.dart';
 import 'package:kinos/screens/home_screen.dart';
 import 'package:kinos/screens/shared/nested_scaffold.dart';
 import 'package:kinos/screens/shared/nested_sliver_appbar.dart';
@@ -323,6 +324,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             row.type != HomeRowType.tasteSeeds &&
             row.type != HomeRowType.seerrDiscovery &&
             row.type != HomeRowType.seasonal &&
+            row.type != HomeRowType.thread &&
             row.type != HomeRowType.catalogWellRated &&
             row.type != HomeRowType.catalogNarrowGenres &&
             row.type != HomeRowType.catalogDecades &&
@@ -374,18 +376,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             // Du 24 au 31 décembre, l'annonce du Wrapped de l'année, sous
             // « Continuer à regarder ».
             WrappedHomeCard(contentPadding: padding),
-            // Les genres, tout de suite sous « Continuer à regarder » : un accès
-            // direct qui évite de défiler. Une rangée de tuiles remplace
-            // l'empilement d'une rangée par genre ; chaque tuile mène à la
-            // page du genre.
-            if (enabledCatalogTypes.contains(HomeRowType.catalogNarrowGenres))
-              GenreBrowseSection(scope: allCatalog, contentPadding: padding),
             // Tout ce qui suit est hors de l'écran à l'ouverture. Ces rangées
             // lancent leurs chargements en se construisant : construites sous
             // le rideau, leurs réponses tombaient en pleine ouverture et
             // occupaient le fil principal (le faisceau sautait des images).
             // Elles se construisent une fois le rideau retiré.
             if (!curtainUp) ...[
+              if (enabledCatalogTypes.contains(HomeRowType.thread))
+                ThreadSection(contentPadding: padding),
+              // « Après …, noté 5 sur 5 ».
+              if (enabledCatalogTypes.contains(HomeRowType.tasteSeeds))
+                TasteSeedRowsSection(contentPadding: padding),
+              // Une rangée de tuiles, chacune mène à la page de son genre.
+              if (enabledCatalogTypes.contains(HomeRowType.catalogNarrowGenres))
+                GenreBrowseSection(scope: allCatalog, contentPadding: padding),
               if (enabledCatalogTypes.contains(HomeRowType.seasonal))
                 SeasonalRowSection(contentPadding: padding),
               // Entre "Continuer à regarder" et "Ajouts récents" (cf. spec)
@@ -407,17 +411,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       SetAsideRowSection(row: row, contentPadding: padding),
                     _ => const SliverToBoxAdapter(child: SizedBox.shrink()),
                   },
-                ),
-              // Graines + inventaire du catalogue (cf. spec) : entre les
-              // rangées de recommandation et "Ajouts récents", qui garde sa
-              // position actuelle. Pas de rangée/titre de transition
-              // explicite entre les deux — seule la typographie des titres
-              // d'inventaire change de registre (cf.
-              // `AppTypography.catalogSectionTitle`).
-              if (enabledCatalogTypes.contains(HomeRowType.tasteSeeds))
-                SliverPadding(
-                  padding: const EdgeInsets.only(top: AppSpacing.xl),
-                  sliver: TasteSeedRowsSection(contentPadding: padding),
                 ),
               for (final row in enabledRows
                   .where((row) => row.type == HomeRowType.seerrDiscovery)

@@ -47,7 +47,8 @@ enum HomeRowType {
   catalogDecades,
   catalogLongFilms,
   seerrDiscovery,
-  seasonal;
+  seasonal,
+  thread;
 
   /// Vrai si ce type a besoin d'un paramètre choisi par l'utilisateur
   /// (genre, personne, studio, décennie ou collection).
@@ -70,6 +71,7 @@ enum HomeRowType {
         HomeRowType.catalogDecades ||
         HomeRowType.seerrDiscovery ||
         HomeRowType.seasonal ||
+        HomeRowType.thread ||
         HomeRowType.catalogLongFilms =>
           false,
       };
@@ -94,6 +96,7 @@ enum HomeRowType {
         HomeRowType.catalogLongFilms => 'Plus de 2h30',
         HomeRowType.seerrDiscovery => 'À découvrir',
         HomeRowType.seasonal => 'Du moment',
+        HomeRowType.thread => 'Votre fil',
       };
 
   /// Titre par défaut proposé pour une nouvelle rangée de ce type, en
@@ -118,6 +121,7 @@ enum HomeRowType {
         HomeRowType.catalogLongFilms => 'Plus de 2h30',
         HomeRowType.seerrDiscovery => 'À découvrir',
         HomeRowType.seasonal => 'Du moment',
+        HomeRowType.thread => 'Votre fil',
       };
 }
 

@@ -83,7 +83,16 @@ String? justificationLabel(
 /// ([sourceEventForTrait] dans `taste_profile_builder.dart`), jamais du
 /// nom du trait lui-même ("Car vous avez aimé Skyfall", pas "james
 /// bond").
-String seedRowTitle(String sourceTitle) => 'Car vous avez aimé $sourceTitle';
+///
+/// [rating], sur 10, est la note de la personne : à partir de 4 sur 5, c'est
+/// elle qui le dit.
+String seedRowTitle(String sourceTitle, {int? rating}) => (rating ?? 0) >= 8
+    ? 'Après $sourceTitle, noté ${ratingLabel(rating!)} sur 5'
+    : 'Car vous avez aimé $sourceTitle';
+
+/// « 5 » pour 10, « 4,5 » pour 9.
+String ratingLabel(int value) =>
+    value.isEven ? '${value ~/ 2}' : '${value ~/ 2},5';
 
 String _titleCase(String value) => value
     .split(' ')

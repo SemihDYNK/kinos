@@ -261,16 +261,24 @@ final homeSeedRowsResultProvider =
     ]..sort((a, b) => b.score.compareTo(a.score));
 
     final sourceEvent = sourceEventForTrait(seedTrait, events, now: now);
+    final source = watchedItemsById[sourceEvent?.itemId];
+    final sourceRating = sourceEvent == null
+        ? null
+        : (ratings[sourceEvent.itemId] ??
+                (source == null
+                    ? null
+                    : ratings[itemRatingIdentity(source, serverKey)]))
+            ?.value;
     final sourceTitle = sourceEvent == null
         ? null
-        : watchedItemsById[sourceEvent.itemId]?.name ??
+        : source?.name ??
             imported.records
                 .where((r) => r.work?.identity == sourceEvent.itemId)
                 .firstOrNull
                 ?.film
                 .title;
     final title = sourceTitle != null
-        ? seedRowTitle(sourceTitle)
+        ? seedRowTitle(sourceTitle, rating: sourceRating)
         : justificationLabel(seedTrait);
     if (title == null) continue;
 

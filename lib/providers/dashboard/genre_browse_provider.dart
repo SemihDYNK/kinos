@@ -3,6 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/images_models.dart';
+import 'package:kinos/models/items/movie_model.dart';
+import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/profiles/servers/server_item_resolver.dart';
+import 'package:kinos/ratings/kinos_ratings.dart';
+import 'package:kinos/stats/seen_elsewhere.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/dashboard/catalog_navigation_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -149,6 +154,122 @@ final browseGenresProvider = FutureProvider.autoDispose
   ref.keepAlive();
   return genres;
 });
+
+/// Les titres de [library] dans la portée [scope], avec leur note sur 10, les
+/// mieux notés d'abord ; à note égale, la note la plus récente.
+List<({ItemBaseModel item, int rating})> ratedTitles(
+    List<ItemBaseModel> library,
+    Map<String, KinosRating> ratings,
+    String serverKey,
+    CatalogScope scope) {
+  final rated = [
+    for (final item in library)
+      if (scope.kind == null ||
+          (scope.kind == BaseItemKind.movie) == (item is MovieModel))
+        if (ratings[itemRatingIdentity(item, serverKey)] case final rating?)
+          (item: item, rating: rating)
+  ]..sort((a, b) {
+      final value = b.rating.value.compareTo(a.rating.value);
+      return value != 0 ? value : b.rating.at.compareTo(a.rating.at);
+    });
+  return [for (final r in rated) (item: r.item, rating: r.rating.value)];
+}
+
+Set<String> _lower(List<String> names) =>
+    {for (final name in names) name.toLowerCase()};
+
+bool _inGenre(ItemBaseModel item, Set<String> names) =>
+    item.overview.genres.any((g) => names.contains(g.toLowerCase()));
+
+/// [genres] avec, pour chacun, l'image du titre que la personne y a le mieux
+/// noté : jamais deux fois le même. Un genre sans titre noté garde la sienne.
+List<BrowseGenre> withFavouriteImages(List<BrowseGenre> genres,
+    List<({ItemBaseModel item, int rating})> rated) {
+  final own = <String, List<({ItemBaseModel item, int rating})>>{};
+  for (final genre in genres) {
+    final names = _lower(genre.names);
+    own[genre.label] = [
+      for (final r in rated)
+        if (r.item.images?.backDrop?.firstOrNull != null &&
+            _inGenre(r.item, names))
+          r
+    ];
+  }
+  // Les genres au plus petit choix d'abord : les grands en trouvent toujours
+  // un autre.
+  final order = [...genres]..sort(
+      (a, b) => own[a.label]!.length.compareTo(own[b.label]!.length));
+  final used = <String>{};
+  final images = <String, ImageData>{};
+  for (final genre in order) {
+    final pick =
+        own[genre.label]!.where((r) => !used.contains(r.item.id)).firstOrNull;
+    if (pick == null) continue;
+    used.add(pick.item.id);
+    images[genre.label] = pick.item.images!.backDrop!.first;
+  }
+  return [
+    for (final genre in genres)
+      (
+        label: genre.label,
+        names: genre.names,
+        image: images[genre.label] ?? genre.image
+      )
+  ];
+}
+
+/// Les titres notés du serveur ouvert, dans une portée.
+final ratedTitlesProvider = Provider.autoDispose
+    .family<List<({ItemBaseModel item, int rating})>, CatalogScope>(
+        (ref, scope) => ratedTitles(
+            ref.watch(openLibraryProvider),
+            ref.watch(kinosRatingsProvider),
+            ref.watch(activeServerKeyProvider),
+            scope));
+
+/// Ce que la page d'un genre en dit : combien de titres, combien de vus, et
+/// ceux que la personne a notés. Null hors de l'index (une seule
+/// bibliothèque, ou index pas encore lu).
+typedef GenreFacts = ({
+  int count,
+  int seen,
+  List<({ItemBaseModel item, int rating})> rated,
+});
+
+final genreFactsProvider =
+    Provider.autoDispose.family<GenreFacts?, GenrePageKey>((ref, key) {
+  final library = ref.watch(openLibraryProvider);
+  if (key.scope.libraryId != null || library.isEmpty) return null;
+  final names = _lower(key.names.split('|'));
+  final elsewhere = ref.watch(seenElsewhereProvider);
+  final titles = [
+    for (final item in library)
+      if ((key.scope.kind == null ||
+              (key.scope.kind == BaseItemKind.movie) == (item is MovieModel)) &&
+          _inGenre(item, names))
+        item
+  ];
+  return (
+    count: titles.length,
+    seen: titles
+        .where((item) =>
+            item.userData.played || elsewhere.films.containsKey(item.id))
+        .length,
+    rated: [
+      for (final r in ref.watch(ratedTitlesProvider(key.scope)))
+        if (_inGenre(r.item, names)) r
+    ],
+  );
+});
+
+/// « Vos préférés » : au moins 4 sur 5, à partir de quatre titres.
+List<ItemBaseModel> genreFavourites(GenreFacts? facts) {
+  final loved = [
+    for (final r in facts?.rated ?? const <({ItemBaseModel item, int rating})>[])
+      if (r.rating >= 8) r.item
+  ];
+  return loved.length < 4 ? const [] : loved.take(_genreRowLimit).toList();
+}
 
 /// Clé d'une page de genre : portée et noms bruts du genre.
 typedef GenrePageKey = ({CatalogScope scope, String names});

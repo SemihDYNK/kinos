@@ -11,7 +11,7 @@ import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/poster_lift_room.dart';
 
 /// Rangée « Genres » de l'accueil : tuiles paysage (image d'un titre du
-/// genre sous un voile sombre, nom au centre) qui défilent à la molette
+/// genre que la personne a aimé, nom en grand en bas à gauche) qui défilent à la molette
 /// horizontale, au glisser, aux flèches du titre et au clavier, et ouvrent
 /// la page du genre. Remplace l'empilement d'une rangée par genre.
 class GenreBrowseSection extends ConsumerWidget {
@@ -24,10 +24,12 @@ class GenreBrowseSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final loaded = ref.watch(browseGenresProvider(scope));
     // Pendant la relecture, la valeur est celle du serveur précédent.
-    final genres = loaded.isReloading ? null : loaded.valueOrNull;
-    if (genres == null || genres.isEmpty) {
+    final drawn = loaded.isReloading ? null : loaded.valueOrNull;
+    if (drawn == null || drawn.isEmpty) {
       return const SliverToBoxAdapter(child: SizedBox.shrink());
     }
+    final genres =
+        withFavouriteImages(drawn, ref.watch(ratedTitlesProvider(scope)));
     return SliverPadding(
       padding: const EdgeInsets.only(top: AppSpacing.xl),
       sliver: SliverToBoxAdapter(
@@ -218,7 +220,8 @@ class _GenreTileState extends State<_GenreTile> {
                     fit: StackFit.expand,
                     children: [
                       Transform.scale(
-                        scale: 1 + AppMotion.tileImageZoom * reveal,
+                        scale: AppGenrePage.tileZoom +
+                            AppMotion.tileImageZoom * reveal,
                         // L'image part en bandeau vers la page du genre, et
                         // le nom la rejoint (cf. genre_hero.dart).
                         child: genreBackdropHero(context,
@@ -229,7 +232,8 @@ class _GenreTileState extends State<_GenreTile> {
                       ),
                       child!,
                     ]),
-                child: Center(
+                child: Align(
+                  alignment: AlignmentDirectional.bottomStart,
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpacing.md),
                     child: genreTitleHero(context,
@@ -237,7 +241,6 @@ class _GenreTileState extends State<_GenreTile> {
                             scope.kind, scope.libraryId, genre.label),
                         label: genre.label,
                         big: false,
-                        textAlign: TextAlign.center,
                         maxLines: 2),
                   ),
                 ),

@@ -157,6 +157,12 @@ class UpcomingController extends StateNotifier<UpcomingState> {
 
   bool _cacheRead = false;
 
+  /// Montre la dernière frise calculée, sans rien demander au réseau.
+  Future<void> showCached() async {
+    await _ready;
+    if (!_cacheRead && mounted && state.enabled) await _readCache();
+  }
+
   Future<UpcomingCache?> _readCache() async {
     final cache = await store?.cache();
     if (!_cacheRead && mounted && cache != null && state.entries == null) {

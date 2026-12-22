@@ -197,6 +197,7 @@ final homeRowItemsProvider = FutureProvider.autoDispose
       case HomeRowType.catalogDecades:
       case HomeRowType.seerrDiscovery:
       case HomeRowType.seasonal:
+      case HomeRowType.thread:
       case HomeRowType.catalogLongFilms:
         // Jamais atteint en pratique : leur contenu vient de
         // `recommendationResultProvider`/`homeSeedRowsResultProvider`/

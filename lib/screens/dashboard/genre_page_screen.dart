@@ -10,11 +10,32 @@ import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/providers/dashboard/catalog_navigation_provider.dart';
 import 'package:kinos/providers/dashboard/genre_browse_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
+import 'package:kinos/providers/theme/palette_service_provider.dart';
+import 'package:kinos/recommendations/adapters/justification_label.dart'
+    show ratingLabel;
 import 'package:kinos/screens/dashboard/genre_hero.dart';
+import 'package:kinos/widgets/shared/appear_in.dart';
+import 'package:sliver_tools/sliver_tools.dart';
 import 'package:kinos/screens/dashboard/recommendation_tile.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/widgets/shared/scroll_pinned_back_button.dart';
+
+/// La teinte de la page, prise dans l'image du genre.
+final _genreTintProvider = FutureProvider.autoDispose
+    .family<Color, ({String id, ImageProvider image})>((ref, key) async =>
+        (await ref
+                .read(paletteServiceProvider)
+                .forItem(itemId: key.id, image: key.image))
+            .tint);
+
+/// « 124 titres · 38 vus · le mieux noté : Collateral, 5 sur 5 ».
+String genreLine(GenreFacts facts) => [
+      '${facts.count} ${facts.count > 1 ? 'titres' : 'titre'}',
+      '${facts.seen} ${facts.seen > 1 ? 'vus' : 'vu'}',
+      if (facts.rated.firstOrNull case final best?)
+        'votre mieux noté : ${best.item.name}, ${ratingLabel(best.rating)} sur 5',
+    ].join(' · ');
 
 /// Ouvre la page du genre [genre] dans la portée [scope]. Une vraie page du
 /// routeur : le logo, la barre du haut et le menu latéral la quittent comme
@@ -58,7 +79,14 @@ class GenrePageScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final CatalogScope scope = (kind: kind, libraryId: libraryId);
-    final page = ref.watch(genrePageProvider(genrePageKey(scope, names)));
+    final key = genrePageKey(scope, names);
+    final page = ref.watch(genrePageProvider(key));
+    final facts = ref.watch(genreFactsProvider(key));
+    final tint = switch (image) {
+      final image? => ref.watch(_genreTintProvider(
+          (id: image.key, image: image.imageProvider))).valueOrNull,
+      null => null,
+    };
     final padding = AdaptiveLayout.adaptivePadding(context,
         horizontalPadding: AppSpacing.screenPadding);
     final bannerHeight = (MediaQuery.sizeOf(context).height *
@@ -88,7 +116,14 @@ class GenrePageScreen extends ConsumerWidget {
                 title: title, tiles: tiles(items), contentPadding: padding),
           );
 
-    return CallbackShortcuts(
+    return TweenAnimationBuilder<Color?>(
+        tween: ColorTween(
+            begin: AppColors.background, end: tint ?? AppColors.background),
+        duration: AppMotion.enabled(context)
+            ? AppDurations.heroSlide
+            : Duration.zero,
+        curve: AppMotion.easeOut,
+        builder: (context, ground, _) => CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () =>
             context.router.maybePop(),
@@ -110,23 +145,65 @@ class GenrePageScreen extends ConsumerWidget {
                       tag: genreImageTag(kind, libraryId, label,
                           origin: origin),
                       image: image,
+                      ground: ground!,
                       mix: 1),
                   Padding(
                     padding: padding.copyWith(bottom: AppSpacing.md),
                     child: Align(
                       alignment: Alignment.bottomLeft,
-                      child: genreTitleHero(context,
-                          tag: genreTitleTag(kind, libraryId, label,
-                              origin: origin),
-                          label: label,
-                          big: true),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          genreTitleHero(context,
+                              tag: genreTitleTag(kind, libraryId, label,
+                                  origin: origin),
+                              label: label,
+                              big: true),
+                          if (facts != null)
+                            AppearIn(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.only(top: AppSpacing.xs),
+                                child: Text(genreLine(facts),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.body.copyWith(
+                                        color: AppColors.textPrimary
+                                            .withValues(alpha: .75))),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ]),
               ),
             ),
+            SliverStack(children: [
+              // La teinte descend du bandeau et s'éteint d'elle-même.
+              SliverPositioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: AppGenrePage.tintFade,
+                child: DecoratedBox(
+                    decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: _fadeStops,
+                  colors: [
+                    for (final at in _fadeStops)
+                      Color.lerp(ground, AppColors.background,
+                          Curves.easeInOutSine.transform(at))!
+                  ],
+                ))),
+              ),
+              SliverMainAxisGroup(slivers: [
             if (page.valueOrNull case final data?)
               _SliverReveal(sliver: SliverMainAxisGroup(slivers: [
+              row('Vos préférés', genreFavourites(facts)),
               row('Les mieux notés', data.topRated),
               row('Ajoutés récemment', data.recent),
               row('Pas encore vus', data.unvisited),
@@ -170,12 +247,16 @@ class GenrePageScreen extends ConsumerWidget {
               ),
             const SliverPadding(
                 padding: EdgeInsets.only(bottom: AppSpacing.xxl)),
+              ]),
+            ]),
           ])),
         ),
       ),
-    );
+    ));
   }
 }
+
+const _fadeStops = [0.0, .125, .25, .375, .5, .625, .75, .875, 1.0];
 
 /// Les rangées de la page entrent en fondu une fois le bandeau arrivé (fin
 /// de la transition de route) ou dès qu'elles arrivent du serveur : jamais

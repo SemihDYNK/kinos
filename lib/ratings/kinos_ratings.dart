@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/letterboxd/letterboxd_model.dart';
 import 'package:kinos/letterboxd/letterboxd_providers.dart'
     show letterboxdScopeProvider;
+import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/syncing/database_item.dart';
 import 'package:kinos/profiles/servers/kinos_profile.dart';
 import 'package:kinos/providers/database_provider.dart';
@@ -53,6 +54,14 @@ String ratingIdentity(
     tmdbId != null && tmdbId.isNotEmpty
         ? 'tmdb:${movie ? 'movie' : 'tv'}:$tmdbId'
         : localIdentity(serverKey, jellyfinId);
+
+/// L'identité de la note d'un titre du serveur [serverKey].
+String itemRatingIdentity(ItemBaseModel item, String serverKey) =>
+    ratingIdentity(
+        movie: item.type == KinosItemType.movie,
+        tmdbId: item.overview.tmdbId,
+        jellyfinId: item.id,
+        serverKey: serverKey);
 
 /// Les notes Letterboxd d'un import, à reprendre : identité → (note sur 10,
 /// date).

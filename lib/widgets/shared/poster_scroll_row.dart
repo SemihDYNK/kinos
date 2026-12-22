@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -14,22 +16,32 @@ class PosterScrollRow extends StatefulWidget {
   final String? titleTooltip;
   final int itemCount;
   final Widget Function(int index, FocusNode focusNode) itemBuilder;
+
+  /// Un repère de [markerWidth] placé avant la tuile [markerIndex] : la rangée
+  /// s'ouvre sur lui, avec ce qui précède à gauche.
+  final Widget? marker;
+  final int markerIndex;
+  final double markerWidth;
   const PosterScrollRow(
       {super.key,
       required this.title,
       required this.itemCount,
       required this.itemBuilder,
-      this.titleTooltip});
+      this.titleTooltip,
+      this.marker,
+      this.markerIndex = 0,
+      this.markerWidth = 0});
   @override
   State<PosterScrollRow> createState() => _PosterScrollRowState();
 }
 
 class _PosterScrollRowState extends State<PosterScrollRow> {
-  final _scroll = ScrollController();
+  ScrollController? _controller;
+  ScrollController get _scroll => _controller ??= ScrollController();
   final _nodes = <FocusNode>[];
   @override
   void dispose() {
-    _scroll.dispose();
+    _controller?.dispose();
     for (final node in _nodes) {
       node.dispose();
     }
@@ -73,6 +85,22 @@ class _PosterScrollRowState extends State<PosterScrollRow> {
                 AppMedia.posterHeightRatio +
             posterCaptionHeight(context) +
             FocusRing.contentInset(context);
+        if (widget.marker != null) {
+          // Le repère s'ouvre un peu avant le milieu de la rangée.
+          final before = widget.markerIndex * (width + AppSpacing.gridGap);
+          _controller ??= ScrollController(
+              initialScrollOffset: math.max(
+                  0,
+                  before -
+                      constraints.maxWidth * AppThreadRow.markerAt +
+                      widget.markerWidth / 2));
+        }
+        final marker = widget.marker == null
+            ? null
+            : SizedBox(
+                width: widget.markerWidth,
+                height: height,
+                child: widget.marker);
         return HaloLayer(
           child: FocusTraversalGroup(
               policy: OrderedTraversalPolicy(),
@@ -160,13 +188,17 @@ class _PosterScrollRowState extends State<PosterScrollRow> {
                                           child: Row(children: [
                                             for (var index = 0;
                                                 index < widget.itemCount;
-                                                index++)
+                                                index++) ...[
+                                              if (marker != null &&
+                                                  index == widget.markerIndex)
+                                                marker,
                                               Padding(
                                                   padding: EdgeInsetsDirectional
                                                       .only(
-                                                          end: index ==
-                                                                  widget.itemCount -
-                                                                      1
+                                                          end: marker == null &&
+                                                                  index ==
+                                                                      widget.itemCount -
+                                                                          1
                                                               ? 0
                                                               : AppSpacing
                                                                   .gridGap),
@@ -176,6 +208,11 @@ class _PosterScrollRowState extends State<PosterScrollRow> {
                                                       child: widget.itemBuilder(
                                                           index,
                                                           _nodes[index]))),
+                                            ],
+                                            if (marker != null &&
+                                                widget.markerIndex ==
+                                                    widget.itemCount)
+                                              marker,
                                           ]),
                                         )),
                               )),

@@ -29,12 +29,7 @@ import 'package:kinos/stats/seen_elsewhere.dart';
 }) {
   final library = [...played, ...resumable, ...unwatched];
   final identities = {
-    for (final item in library)
-      item.id: ratingIdentity(
-          movie: item.type == KinosItemType.movie,
-          tmdbId: item.overview.tmdbId,
-          jellyfinId: item.id,
-          serverKey: serverKey)
+    for (final item in library) item.id: itemRatingIdentity(item, serverKey)
   };
   final events = applyKinosRatings(
       mergeLetterboxdEvents([

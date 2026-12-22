@@ -5,6 +5,7 @@ import 'package:kinos/arr/arr_strings.dart';
 import 'package:kinos/upcoming/upcoming_providers.dart';
 import 'package:kinos/upcoming/upcoming_strings.dart';
 import 'package:kinos/screens/shared/kinos_icon.dart';
+import 'package:kinos/screens/shared/startup_aurora.dart';
 
 import 'package:flutter/material.dart';
 import 'package:kinos/arr/models/arr_service.dart';
@@ -146,12 +147,15 @@ class SideNavigationRail extends ConsumerWidget {
         atInk: AppNavigation.sideVeilAtInk,
         max: AppNavigation.sideVeil);
     // La couleur du film, tant que son image est à l'écran.
-    final glow = !ref.watch(pageScrolledProvider) &&
-            const {
-              DashboardRoute.name,
-              DetailsRoute.name,
-              SeerrDetailsRoute.name
-            }.contains(context.router.current.name)
+    final onImage = !ref.watch(pageScrolledProvider) &&
+        const {DashboardRoute.name, DetailsRoute.name, SeerrDetailsRoute.name}
+            .contains(context.router.current.name);
+    // Le K prend les couleurs du film, comme à la fin de l'intro.
+    final brand = onImage
+        ? ref.watch(
+            heroPaletteProvider.select((p) => p.isFallback ? null : p.tint))
+        : null;
+    final glow = onImage
         ? ref.watch(heroPaletteProvider.select((p) => p.light.withValues(
             alpha: glowShare(p.edges?.side, p.light,
                 ground: AppNavigation.sideInkGround,
@@ -265,8 +269,9 @@ class SideNavigationRail extends ConsumerWidget {
                                           child: SizedBox(
                                         height: AppNavigation.railRowHeight,
                                         child: Center(
-                                            child:
-                                                _BrandSwap(progress: progress)),
+                                            child: _BrandSwap(
+                                                progress: progress,
+                                                tint: brand)),
                                       )),
                                     )),
                               ),
@@ -802,19 +807,63 @@ bool _isLaidOut(FocusNode node) {
   return ro is RenderBox && ro.hasSize;
 }
 
+/// Les couleurs du logo sur l'image d'un film : le dégradé des lettres de
+/// l'intro, éclairci autant qu'il faut pour rester lisible sur l'image.
+List<Color> brandColors(Color tint) => [
+      for (final color in StartupAurora.letterColorsFor(tint))
+        () {
+          var shown = color;
+          for (var mix = 0.0;
+              contrastRatio(shown, AppNavigation.brandGround) <
+                      AppNavigation.brandContrast &&
+                  mix <= 1;
+              mix += .05) {
+            shown = Color.lerp(color, AppColors.textPrimary, mix)!;
+          }
+          return shown;
+        }()
+    ];
+
 /// Le logo suit la même progression que la barre : l'icône s'efface pendant
 /// que le mot apparaît au même endroit, sans disparition intermédiaire.
 class _BrandSwap extends StatelessWidget {
-  const _BrandSwap({required this.progress});
+  const _BrandSwap({required this.progress, required this.tint});
   final double progress;
+
+  /// La dominante du film à l'écran ; null : le logo est blanc.
+  final Color? tint;
 
   @override
   Widget build(BuildContext context) {
     final p = progress.clamp(0.0, 1.0);
     final wordmark = Curves.easeIn.transform(p);
     final icon = 1 - Curves.easeOut.transform(p);
+    final colors = tint == null ? null : brandColors(tint!);
+    final duration =
+        AppMotion.enabled(context) ? AppDurations.heroSlide : Duration.zero;
+    Widget inked(Widget logo) => TweenAnimationBuilder<Color?>(
+          tween: ColorTween(end: colors?.first ?? AppColors.textPrimary),
+          duration: duration,
+          curve: AppMotion.easeOut,
+          builder: (context, top, child) => TweenAnimationBuilder<Color?>(
+            tween: ColorTween(end: colors?.last ?? AppColors.textPrimary),
+            duration: duration,
+            curve: AppMotion.easeOut,
+            builder: (context, bottom, child) => ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (bounds) => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [top!, bottom!],
+              ).createShader(bounds),
+              child: child,
+            ),
+            child: child,
+          ),
+          child: logo,
+        );
     return ClipRect(
-      child: Stack(alignment: Alignment.center, children: [
+      child: inked(Stack(alignment: Alignment.center, children: [
         if (icon > 0)
           Opacity(
               opacity: icon, child: const KinosIcon(size: AppBrand.markSize)),
@@ -822,7 +871,7 @@ class _BrandSwap extends StatelessWidget {
           OverflowBox(
               maxWidth: AppBrand.wordmarkWidth,
               child: Opacity(opacity: wordmark, child: const KinosWordmark())),
-      ]),
+      ])),
     );
   }
 }

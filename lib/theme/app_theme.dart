@@ -171,6 +171,11 @@ abstract final class AppBrand {
 }
 
 abstract final class AppNavigation {
+  /// Le logo dans les couleurs du film garde ce contraste sur le plus clair
+  /// des fonds que le voile laisse passer sous la barre latérale.
+  static const brandContrast = 3.0;
+  static const brandGround = Color(0xFF6B6B6B);
+
   static const glassBorder = Color(0x33FFFFFF);
 
   /// Au-delà de ce défilement, l'ombre du haut se renforce, et le bouton
@@ -314,12 +319,32 @@ abstract final class AppServerPassage {
   static const spread = 26.0;
 }
 
+/// « Votre fil » : le repère « Aujourd'hui » et le trou de poinçon des séances.
+abstract final class AppThreadRow {
+  /// Où s'ouvre le repère, en part de la largeur de la rangée.
+  static const markerAt = .4;
+  static const markerWidth = 168.0;
+  static const hole = 20.0;
+  static const holeInset = 10.0;
+  static const holeEdge = .5;
+}
+
 /// Bandeau d'une page de genre : une part de la hauteur de la fenêtre,
 /// bornée.
 abstract final class AppGenrePage {
   static const bannerHeightFraction = .42;
   static const bannerMinHeight = 340.0;
   static const bannerMaxHeight = 480.0;
+
+  /// L'image d'une tuile, un peu avancée dans son cadre même au repos.
+  static const tileZoom = 1.04;
+
+  /// Le voile d'une tuile, du haut vers le bas où le nom se lit.
+  static const tileVeilTop = .1;
+  static const tileVeilBottom = .85;
+
+  /// La hauteur, sous le bandeau, où la teinte revient au noir.
+  static const tintFade = 560.0;
 }
 
 abstract final class AppGlass {
