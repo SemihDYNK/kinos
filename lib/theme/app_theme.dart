@@ -3386,6 +3386,12 @@ abstract final class AppUpdateIntro {
   static const firstTitleGap = 46.0;
   static const titleHeights = [600.0, 430.0, 760.0, 250.0];
 
+  /// Le premier des deux coups de l'impact tombe un peu avant lui.
+  static const impactPickup = .26;
+
+  /// Ce que résonne encore l'impact une fois l'accueil ouvert.
+  static const soundTail = Duration(seconds: 4);
+
   static const skipFade = Duration(milliseconds: 260);
 
   /// Attente maximale du journal une fois Galaxie finie.

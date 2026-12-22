@@ -65,7 +65,16 @@ kept far below.
 assets/sounds/intro_celesta.ogg is made from "Celesta Chime Descending" by
 Qvantor (https://freesound.org/s/879801/): slowed, given a reverb and
 time-stretched (pitch kept) so the cascade lasts until the word settles.
-All four are released under Creative Commons 0 (public domain dedication),
+The sounds of the 1.0 update intro are made from:
+assets/sounds/intro_1_0_note_1.ogg to intro_1_0_note_6.ogg, "Crótalo (F) 1" by
+compoargentino (https://freesound.org/s/714282/), lowered to six pitches;
+assets/sounds/intro_1_0_rise.ogg, "Orchestra Tuning.wav" by lazymonk
+(https://freesound.org/s/648531/);
+assets/sounds/intro_1_0_impact.ogg, "Timpani - E3" by sgossner
+(https://freesound.org/s/373935/), "Choir of Voices - Single Chord" by
+bone666138 (https://freesound.org/s/274121/) and the same crotale, lowered to
+D and mixed.
+All of them are released under Creative Commons 0 (public domain dedication),
 https://creativecommons.org/publicdomain/zero/1.0/; they were trimmed,
 faded and level-adjusted for Kinos.
 

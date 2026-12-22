@@ -22,6 +22,8 @@ abstract interface class UpdateIntroCues {
 
   /// Les lignes ne font plus qu'un faisceau : silence.
   void hush();
+
+  /// L'élan de l'impact, [AppUpdateIntro.impactPickup] avant lui.
   void impact();
 
   /// L'intro est passée : tout se tait.
@@ -252,7 +254,9 @@ class _UpdateIntroState extends State<UpdateIntro>
             Duration(microseconds: ((line.gathered - now) * 1e6).round()));
       }
       if (crossed(line.gathered)) cues.hush();
-      if (crossed(line.impact - lead)) cues.impact();
+      if (crossed(line.impact - AppUpdateIntro.impactPickup - lead)) {
+        cues.impact();
+      }
     }
     _time.value = now;
     if (now >= line.opening) _open();

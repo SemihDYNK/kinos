@@ -26,6 +26,7 @@ import 'package:kinos/screens/shared/route_wrapper.dart';
 import 'package:kinos/services/local_network_permission.dart';
 import 'package:kinos/services/startup_session.dart';
 import 'package:kinos/services/startup_sounds.dart';
+import 'package:kinos/services/update_intro_sounds.dart';
 import 'package:kinos/providers/theme/app_theme_provider.dart';
 import 'package:kinos/update_intro/update_intro.dart';
 import 'package:kinos/update_intro/update_intro_films.dart';
@@ -106,6 +107,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   /// projecteur joue pendant l'ouverture, sur l'accueil.
   StartupSounds? _sounds;
 
+  /// Ceux de l'intro de la 1.0, après Galaxie.
+  UpdateIntroSounds? _updateSounds;
+  bool _revealed = false;
+
   void _prepareSounds() {
     if (!_intro ||
         !startupSoundEnabled(ref.read(sharedPreferencesProvider)) ||
@@ -118,6 +123,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       _sounds = sounds;
       // La nappe monte dès le noir de l'intro.
       sounds?.start();
+    }).then((_) async {
+      if (!_update || _revealed) return;
+      final sounds = _updateSounds = await UpdateIntroSounds.prepare();
+      // Tout a été passé pendant qu'ils se préparaient.
+      if (_revealed) unawaited(sounds?.dispose());
     }));
   }
 
@@ -234,6 +244,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           void revealed() {
             // Les derniers sons finissent leur fondu avant d'être libérés.
             _sounds?.release();
+            _revealed = true;
+            _updateSounds?.release();
             _video?.release();
             StartupFrameLog.stop();
             if (update) overlayRef.invalidate(updateIntroFilmsProvider);
@@ -258,6 +270,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             return UpdateIntro(
               tint: banner.isFallback ? tint : banner.tint,
               films: films,
+              cues: () => _updateSounds,
               onOpening: opening,
               onDone: revealed,
               onCurtainGone: () => _video?.release(),
