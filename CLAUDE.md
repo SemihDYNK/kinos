@@ -165,8 +165,9 @@ Matière de la 1.0, validée sur maquette le 22 décembre 2026 (conception
   `PanelMenuItem(opensPage: true)`), jamais une fenêtre par-dessus. Une question
   passe par `confirmInPanel`. Le focus part sur « Annuler », seul ce qui efface
   est rouge. Gauche revient, Échap ferme tout.
-- **Barres de la direction A** : au repos, ni fond ni forme, la page ouverte se
-  lit à une lueur (`NavGlow`). Dans le coin, les voiles du haut et de gauche n'en
+- **Barres de la direction A** : ni fond ni forme, la page ouverte se lit à une
+  lueur (`NavGlow`). Au défilement, une ombre plus forte en haut
+  (`AppNavigation.topShade`), jamais de verre. Dans le coin, les voiles du haut et de gauche n'en
   font qu'un (`sideVeilShare`).
 - **Une seule forme de commande** : la gélule (`PillFace`), sans contour.
   Repos : voile léger ; choix d'un groupe non choisi : aucune forme ; choisi
@@ -183,7 +184,8 @@ Matière de la 1.0, validée sur maquette le 22 décembre 2026 (conception
 - **Aucune couleur diffuse n'est coupée** par un bord : la couche du halo
   entoure la rangée, jamais dans son défilement. Un voile s'éteint tout seul.
 - **Navigation** : en haut de page, la barre du haut n'a pas de fond ; après
-  50 px de défilement, elle se pose sur le verre (`ScrollGlass`). La page
+  50 px de défilement, cette ombre se renforce ; seul le bouton retour d'une
+  fiche se pose sur le verre (`ScrollGlass`). La page
   ouverte éclaircit ce qui passe dessous (`LitPill`). Un voile couleur du
   fond la garde lisible sur une image claire (`NavigationVeil`), dosé d'après
   la clarté de l'image (`veilStrength`) : nul sur une image sombre. Pas

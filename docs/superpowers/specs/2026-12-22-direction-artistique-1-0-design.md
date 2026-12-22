@@ -56,8 +56,8 @@ rangée « Vos préférés », fenêtres longues centrées.
 
 ### Le verre
 
-Un seul verre pour tout ce qui flotte : barre du haut une fois la page défilée,
-bouton retour, menus, panneaux, critique. Il est flou, sans contour, sans
+Un seul verre pour tout ce qui flotte : bouton retour d'une fiche défilée,
+menus, panneaux, critique. Il est flou, sans contour, sans
 liseré, sans lueur. Il respecte les couleurs sombres et moyennes, et ne calme
 que les zones claires : c'est ce qui garde la teinte tout en rendant le texte
 lisible.
@@ -66,8 +66,7 @@ lisible.
   `ImageFilter.compose` d'un flou et d'un `ColorFilter` en `BlendMode.darken`
   avec un gris fixe. Pas de shader : il faudrait Impeller, absent de certaines
   de nos plateformes.
-- Un panneau ajoute un voile sombre de 22 % et une ombre portée. La barre du
-  haut n'a ni voile ni ombre.
+- Un panneau ajoute un voile sombre de 22 % et une ombre portée.
 - Rayon : 30 pour un panneau, gélule pour une commande.
 - Contraste élevé demandé par le système : fond opaque, comme aujourd'hui.
 
@@ -138,8 +137,10 @@ défilement ou d'une section.
 - En haut de page : ni capsule ni fond.
 - Dans le coin, un seul voile : celui de gauche s'efface sous celui du haut. Ils
   ne s'additionnent jamais.
-- Au-delà d'environ 50 pixels, les onglets et la recherche se posent sur un
-  seul verre. Même seuil et même transition que le bouton retour.
+- Au-delà d'environ 50 pixels, l'ombre du haut se renforce, sur toute la
+  largeur, sans verre ni forme (demande de l'utilisateur, 22 décembre). Pleine
+  jusque sous le texte des onglets : un titre qui passe dessous s'y éteint. Le
+  bouton retour d'une fiche garde son verre.
 - La barre latérale repliée n'a pas de fond. Dépliée, elle se pose sur le verre,
   car ses libellés couvrent le contenu. Son contenu et le rôle du K ne changent
   pas.
