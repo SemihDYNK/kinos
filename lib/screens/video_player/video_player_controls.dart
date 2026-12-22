@@ -797,6 +797,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
     return Consumer(builder: (context, ref, _) {
       final speed = ref.watch(playbackRateProvider);
       return AnchoredPopover(
+        legacyGlass: true,
         controller: _morePopover,
         alignEnd: true,
         onOpenChanged: _onPopoverChanged,
@@ -815,6 +816,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
   }
 
   Widget _desktopSubtitleButton() => AnchoredPopover(
+        legacyGlass: true,
         controller: _subtitlesPopover,
         onOpenChanged: _onPopoverChanged,
         // Les réglages tiennent sans défiler ; le menu, lui, reste étroit.
@@ -853,6 +855,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
     bool active = false,
   }) {
     return AnchoredPopover(
+      legacyGlass: true,
       controller: controller,
       onOpenChanged: _onPopoverChanged,
       popoverBuilder: (context, close) => PopoverOptionList(

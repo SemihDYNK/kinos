@@ -15,7 +15,6 @@ class StatusCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.xxs),
       child: FrostedSurface(
         borderRadius: AppMediaIcons.circle,
-        color: AppMediaIcons.surface,
         depth: false,
         child: ConstrainedBox(
           constraints: const BoxConstraints(

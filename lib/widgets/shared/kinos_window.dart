@@ -273,7 +273,6 @@ class KinosWindowTabs extends StatelessWidget {
         child: Align(
           alignment: Alignment.centerLeft,
           child: FrostedSurface(
-            color: AppNavigation.surface,
             borderRadius: AppTopNavigation.capsuleBorder,
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.xxs),

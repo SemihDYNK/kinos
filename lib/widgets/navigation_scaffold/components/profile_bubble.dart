@@ -34,7 +34,6 @@ class ProfileBubble extends ConsumerWidget {
       child: SizedBox.square(
         dimension: size,
         child: FrostedSurface(
-          color: AppNavigation.surface,
           borderRadius: round,
           child: Builder(
             builder: (context) => FocusRing(

@@ -280,11 +280,32 @@ abstract final class AppGenrePage {
 }
 
 abstract final class AppGlass {
-  static const blur = 20.0;
+  static const blur = 26.0;
 
-  /// Panneaux (menus, fenêtres, feuilles) : plus translucides qu'avant,
-  /// le liseré et l'ombre de [AppMaterial] les détachent de l'image.
-  static const surface = Color(0x73141414);
+  /// La saturation rendue sous le flou.
+  static const saturation = 1.2;
+
+  /// L'atténuation des zones claires (cf. `glassFilter`), calculée pour qu'un
+  /// texte blanc garde 4,5:1 sur douze couleurs vives, choix actif compris,
+  /// sans rendre le blanc plus sombre qu'il ne faut. Le rouge et le vert y
+  /// pèsent chacun leur part : un ciel orange doit s'assombrir aussi.
+  static const toneBase = 1.04;
+  static const toneRed = .20;
+  static const toneGreen = .52;
+  static const toneBlue = .08;
+
+  /// Voile sombre d'un panneau, pour le détacher de la page.
+  static const panelVeil = Color(0x38141416);
+
+  /// Le choix actif de la navigation (cf. `litFilter`).
+  static const litBlur = 14.0;
+  static const litGain = 1.08;
+  static const litSaturation = 1.1;
+  static const litVeil = Color(0x14FFFFFF);
+
+  /// L'ancien verre, gardé par le lecteur seul.
+  static const legacyBlur = 20.0;
+  static const legacySurface = Color(0x73141414);
   static const border = Color(0x33FFFFFF);
   static const episodeTargetWidth = 260.0;
 }
@@ -1709,11 +1730,14 @@ abstract final class AppLoginLayout {
 abstract final class AppRadii {
   static const card = 12.0;
   static const control = 14.0;
-  static const sheet = 20.0;
+  static const sheet = 30.0;
+  static const legacySheet = 20.0;
 
   static const cardBorder = BorderRadius.all(Radius.circular(card));
   static const controlBorder = BorderRadius.all(Radius.circular(control));
   static const sheetBorder = BorderRadius.all(Radius.circular(sheet));
+  static const legacySheetBorder =
+      BorderRadius.all(Radius.circular(legacySheet));
 }
 
 abstract final class AppDurations {

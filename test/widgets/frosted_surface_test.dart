@@ -84,6 +84,30 @@ void main() {
         .decoration as BoxDecoration;
     expect(decoration.color, AppColors.surfaceHigh);
   });
+  testWidgets('le verre n’a ni contour ni reflet ; celui du lecteur les garde',
+      (tester) async {
+    Future<(int, int, int)> marks(FrostedSurface panel) async {
+      await tester.pumpWidget(MaterialApp(home: Center(child: panel)));
+      final paints = tester.widgetList<CustomPaint>(find.descendant(
+          of: find.byWidget(panel), matching: find.byType(CustomPaint)));
+      final borders = tester
+          .widgetList<DecoratedBox>(find.descendant(
+              of: find.byWidget(panel), matching: find.byType(DecoratedBox)))
+          .where((box) => (box.decoration as BoxDecoration).border != null);
+      return (
+        paints.where((paint) => paint.painter is MaterialLight).length,
+        borders.length,
+        paints.where((paint) => paint.painter is MaterialShadow).length,
+      );
+    }
+
+    expect(await marks(const FrostedSurface(child: Text('Menu'))), (0, 0, 1));
+    expect(
+        await marks(const FrostedSurface(depth: false, child: Text('Badge'))),
+        (0, 0, 0));
+    expect(await marks(const FrostedSurface(legacy: true, child: Text('Menu'))),
+        (1, 1, 1));
+  });
   testWidgets('selected context action retains its check beside an icon',
       (tester) async {
     await tester.pumpWidget(MaterialApp(

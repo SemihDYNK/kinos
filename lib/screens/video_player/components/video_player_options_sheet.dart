@@ -770,6 +770,7 @@ class _RemoteSubtitleSearchDialogState
                         trailing: FocusRing(
                           borderRadius: AppRadii.controlBorder,
                           child: FrostedSurface(
+                            legacy: true,
                             borderRadius: AppRadii.controlBorder,
                             child: TextButton(
                               onPressed:

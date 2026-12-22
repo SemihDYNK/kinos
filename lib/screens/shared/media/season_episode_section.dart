@@ -132,7 +132,6 @@ class _SeasonEpisodeSectionState extends ConsumerState<SeasonEpisodeSection> {
                 if (withEpisodes.length > 1)
                   Flexible(
                       child: FrostedSurface(
-                    color: AppNavigation.surface,
                     borderRadius: AppTopNavigation.capsuleBorder,
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.xxs),

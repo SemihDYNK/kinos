@@ -799,7 +799,6 @@ class _Badge extends StatelessWidget {
         right: AppSpacing.sm,
         child: IgnorePointer(
           child: FrostedSurface(
-            color: AppNavigation.surface,
             borderRadius: AppMaterial.pill,
             child: Padding(
               padding: const EdgeInsets.symmetric(

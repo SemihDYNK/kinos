@@ -227,6 +227,7 @@ class NextUpTile extends StatelessWidget {
         constraints:
             const BoxConstraints(maxWidth: AppPlayerLayout.nextTileWidth),
         child: FrostedSurface(
+          legacy: true,
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Column(

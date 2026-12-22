@@ -47,7 +47,6 @@ class MovieHeroContent extends StatelessWidget {
                     child: FrostedSurface(
                         borderRadius: AppRadii.controlBorder,
                         // Même translucidité que la barre latérale.
-                        color: AppNavigation.surface,
                         child: Padding(
                             padding: const EdgeInsets.all(AppSpacing.xs),
                             child: Column(

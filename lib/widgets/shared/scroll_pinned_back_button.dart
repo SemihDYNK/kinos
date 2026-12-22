@@ -84,10 +84,7 @@ class _ScrollPinnedBackButtonState extends State<ScrollPinnedBackButton> {
                 (AppTopNavigation.capsuleHeight - backButtonSlot) / 2
             : widget.restTop,
         child: _scrolled || widget.frostedAtRest
-            ? FrostedSurface(
-                color: AppNavigation.surface,
-                borderRadius: AppMaterial.pill,
-                child: button)
+            ? FrostedSurface(borderRadius: AppMaterial.pill, child: button)
             : button,
       ),
     ]);

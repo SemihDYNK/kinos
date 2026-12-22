@@ -131,6 +131,7 @@ class _SkipSegmentButtonState extends State<SkipSegmentButton> {
                   borderRadius: AppRadii.controlBorder,
                   onActivate: _activate,
                   child: FrostedSurface(
+                    legacy: true,
                     borderRadius: AppRadii.controlBorder,
                     child: Material(
                       color: Colors.transparent,

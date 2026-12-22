@@ -117,7 +117,6 @@ class CatalogNavigationBar extends ConsumerWidget {
             alignment: Alignment.topCenter,
             child: FrostedSurface(
                 key: _capsuleKey,
-                color: AppNavigation.surface,
                 borderRadius: AppTopNavigation.capsuleBorder,
                 // Même retrait partout : la pastille de l'onglet actif suit
                 // la courbe de la capsule.

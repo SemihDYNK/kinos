@@ -67,6 +67,9 @@ class AnchoredPopover extends StatefulWidget {
   /// menus ancrés de l'app.
   final bool unroll;
 
+  /// Le verre du lecteur (cf. [FrostedSurface.legacy]).
+  final bool legacyGlass;
+
   const AnchoredPopover({
     required this.child,
     required this.popoverBuilder,
@@ -79,6 +82,7 @@ class AnchoredPopover extends StatefulWidget {
     this.gap = AppSpacing.md,
     this.anchorKey,
     this.unroll = true,
+    this.legacyGlass = false,
     super.key,
   });
 
@@ -217,6 +221,7 @@ class _AnchoredPopoverState extends State<AnchoredPopover>
                 manageFocus: widget.manageFocus,
                 gap: widget.gap,
                 unroll: widget.unroll,
+                legacyGlass: widget.legacyGlass,
                 scopeNode: _scopeNode,
                 onDismiss: _hide,
                 builder: (context) => widget.popoverBuilder(context, _hide),
@@ -237,6 +242,7 @@ class _PopoverOverlay extends StatelessWidget {
   final bool manageFocus;
   final double gap;
   final bool unroll;
+  final bool legacyGlass;
   final FocusScopeNode scopeNode;
   final VoidCallback onDismiss;
   final WidgetBuilder builder;
@@ -252,6 +258,7 @@ class _PopoverOverlay extends StatelessWidget {
     required this.manageFocus,
     required this.gap,
     required this.unroll,
+    required this.legacyGlass,
     required this.scopeNode,
     required this.onDismiss,
     required this.builder,
@@ -338,7 +345,8 @@ class _PopoverOverlay extends StatelessWidget {
                         opacity: reveal,
                         child: AnimatedBuilder(
                           animation: reveal,
-                          child: FrostedSurface(child: builder(context)),
+                          child: FrostedSurface(
+                              legacy: legacyGlass, child: builder(context)),
                           builder: (context, child) {
                             final panel = panelKey.currentContext
                                 ?.findRenderObject() as RenderBox?;
@@ -398,7 +406,7 @@ extension on _PopoverOverlay {
       // dès la première image et l'animation ne se voit plus.
       child: AnimatedBuilder(
         animation: reveal,
-        child: FrostedSurface(child: content),
+        child: FrostedSurface(legacy: legacyGlass, child: content),
         builder: (context, child) => _UnrollReveal(
             factor: reveal.value.clamp(0.0, 1.0),
             anchorY: anchor.center.dy,
