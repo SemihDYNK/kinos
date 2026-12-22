@@ -121,6 +121,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(at(), closeTo(home, 1));
     }
+    // Un peu plus loin qu'une page : pas d'arrêt juste avant le repère.
+    final scroll = tester
+        .widget<SingleChildScrollView>(find.byType(SingleChildScrollView))
+        .controller!;
+    final middle = scroll.offset;
+    scroll.jumpTo(middle - 1420);
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.chevron_right));
+    await tester.pumpAndSettle();
+    expect(scroll.offset, middle);
     // Deux pages plus loin, le retour s'y arrête encore.
     await tester.tap(find.byIcon(Icons.chevron_left));
     await tester.tap(find.byIcon(Icons.chevron_left));

@@ -63,6 +63,9 @@ class _PosterScrollRowState extends State<PosterScrollRow> {
   /// même si des tuiles arrivent après coup.
   bool _moved = false;
 
+  /// Jusqu'où une page va chercher le repère, en parts d'elle-même.
+  static const _reach = 1.25;
+
   void _keepHome(double home) {
     if (_home == home) return;
     _home = home;
@@ -85,11 +88,12 @@ class _PosterScrollRowState extends State<PosterScrollRow> {
     _moved = true;
     final from = _target ?? _scroll.offset;
     var target = (from + delta).clamp(0.0, _scroll.position.maxScrollExtent);
-    // Une page ne saute jamais par-dessus le repère : elle s'y arrête.
+    // Une page ne saute jamais par-dessus le repère, ni ne s'arrête juste
+    // avant : elle s'y arrête.
     if (_home case final home?
         when (home - from) * delta > 0 &&
             (home - from).abs() > AppSpacing.xxl &&
-            (home - from).abs() < (target - from).abs()) {
+            (home - from).abs() < delta.abs() * _reach) {
       target = home;
     }
     if (_duration == Duration.zero) {
