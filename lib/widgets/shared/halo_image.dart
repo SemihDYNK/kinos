@@ -15,14 +15,17 @@ import 'package:kinos/theme/app_theme.dart';
 ///
 /// null si l'affiche ne se charge pas. L'image rendue est une copie : à
 /// libérer par qui la demande.
-Future<ui.Image?> haloImageOf(ImageProvider poster, Size tile) async {
+///
+/// [spread] : la part de la portée normale que garde cette lumière.
+Future<ui.Image?> haloImageOf(ImageProvider poster, Size tile,
+    {double spread = 1}) async {
   if (tile.isEmpty) return null;
   // Deux tuiles presque de la même taille partagent la même lumière.
   final width = (tile.width / 16).round() * 16.0;
   if (width == 0) return null;
   final size = Size(width, width * tile.height / tile.width);
-  final key = (poster, width, size.height.round());
-  final pending = _cache.remove(key) ?? _bake(poster, size);
+  final key = (poster, width, size.height.round(), spread);
+  final pending = _cache.remove(key) ?? _bake(poster, size, spread);
   _cache[key] = pending;
   while (_cache.length > AppHalo.cached) {
     final oldest = _cache.remove(_cache.keys.first)!;
@@ -38,21 +41,22 @@ Future<ui.Image?> haloImageOf(ImageProvider poster, Size tile) async {
 }
 
 // Le plus ancien d'abord.
-final _cache = LinkedHashMap<(ImageProvider, double, int), Future<ui.Image?>>();
+final _cache =
+    LinkedHashMap<(ImageProvider, double, int, double), Future<ui.Image?>>();
 
-Future<ui.Image?> _bake(ImageProvider poster, Size tile) async {
+Future<ui.Image?> _bake(ImageProvider poster, Size tile, double spread) async {
   final full = await _load(poster);
   if (full == null) return null;
   final source = await _reduced(full);
   try {
     final dominant = await _dominantOf(source);
     final scale = AppHalo.bakeWidth / tile.width;
-    const reach = AppHalo.reach;
+    final reach = AppHalo.reach * spread;
     final canvasSize = Size(
         (tile.width + 2 * reach) * scale, (tile.height + 2 * reach) * scale);
     final lamp = Rect.fromLTWH(reach * scale, reach * scale, tile.width * scale,
             tile.height * scale)
-        .inflate(AppHalo.outset * scale);
+        .inflate(AppHalo.outset * spread * scale);
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)
       ..scale(canvasSize.width.ceil() / canvasSize.width,
@@ -61,8 +65,8 @@ Future<ui.Image?> _bake(ImageProvider poster, Size tile) async {
           Offset.zero & canvasSize,
           Paint()
             ..imageFilter = ui.ImageFilter.blur(
-                sigmaX: AppHalo.sigma * scale,
-                sigmaY: AppHalo.sigma * scale,
+                sigmaX: AppHalo.sigma * spread * scale,
+                sigmaY: AppHalo.sigma * spread * scale,
                 tileMode: TileMode.decal))
       ..drawImageRect(
           source,

@@ -534,6 +534,10 @@ abstract final class AppHalo {
   static const sigma = 24.0;
   static const reach = outset + 3 * sigma;
 
+  /// Un ticket, plus petit qu'une affiche, éclaire de moins loin : sa part de
+  /// ces trois longueurs.
+  static const ticketSpread = .5;
+
   static const saturation = 1.5;
   static const gain = 1.15;
   static const opacity = .95;

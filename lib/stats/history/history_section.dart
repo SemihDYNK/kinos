@@ -1012,6 +1012,7 @@ class SeanceTile extends ConsumerWidget {
                 onActivate: onOpen,
                 child: PosterHalo(
                   poster: halo ? visual.image : null,
+                  spread: AppHalo.ticketSpread,
                   child: Stack(children: [
                     Hero(
                       tag: seanceHeroTag(s),

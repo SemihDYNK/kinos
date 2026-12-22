@@ -91,6 +91,7 @@ class _Lights extends ChangeNotifier {
           // Elle sort de derrière l'affiche en s'allumant.
           rect
               .inflate(AppHalo.reach *
+                  light.widget.spread *
                   ui.lerpDouble(AppHalo.startReach, 1, light.level)!)
               .shift(offset),
           Paint()
@@ -205,8 +206,12 @@ class PosterActive extends InheritedWidget {
 /// ([HaloLayer]). La page, elle, ne change jamais de couleur. Sans couche ou
 /// sans image lisible, rien ne se passe.
 class PosterHalo extends StatefulWidget {
-  const PosterHalo({required this.poster, required this.child, super.key});
+  const PosterHalo(
+      {required this.poster, required this.child, this.spread = 1, super.key});
   final ImageProvider? poster;
+
+  /// La part de la portée normale ([AppHalo.reach]) que garde la lumière.
+  final double spread;
   final Widget child;
 
   @override
@@ -257,7 +262,7 @@ class _PosterHaloState extends State<PosterHalo>
       if (!mounted || !_active || widget.poster != poster) return;
       final box = context.findRenderObject();
       if (box is! RenderBox || !box.hasSize) return;
-      final image = await haloImageOf(poster, box.size);
+      final image = await haloImageOf(poster, box.size, spread: widget.spread);
       // Arrivée trop tard : la souris est déjà ailleurs.
       if (!mounted || !_active || widget.poster != poster || _image != null) {
         image?.dispose();

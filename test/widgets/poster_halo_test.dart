@@ -133,6 +133,41 @@ int _step(List<Color> line) {
 }
 
 void main() {
+  testWidgets('la lumière d’un ticket porte moins loin', (tester) async {
+    Future<double> lit(double spread) async {
+      final poster = _Poster(const Color(0xFFE02020));
+      await _pump(
+          tester,
+          HaloLayer(
+              key: ValueKey(spread),
+              child: Align(
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                      width: _tile.width,
+                      height: _tile.height,
+                      child: PosterActive(
+                          active: true,
+                          child: PosterHalo(
+                              poster: poster,
+                              spread: spread,
+                              child: const SizedBox.expand()))))));
+      await _settle(tester);
+      final rect = tester.getRect(find.byType(PosterHalo));
+      final at = await _pixels(tester);
+      final base = _red(AppColors.background);
+      var far = 0.0;
+      for (var d = 0.0; d < 98; d++) {
+        if (_red(at(rect.left - d, rect.center.dy)) > base + 12) far = d;
+      }
+      return far;
+    }
+
+    final normal = await lit(1);
+    final ticket = await lit(AppHalo.ticketSpread);
+    expect(ticket, greaterThan(5));
+    expect(ticket, closeTo(normal * AppHalo.ticketSpread, 6));
+  });
+
   late TestGesture mouse;
   Future<void> hover(WidgetTester tester, Offset at) async {
     await mouse.moveTo(at);
