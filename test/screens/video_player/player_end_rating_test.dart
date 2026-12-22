@@ -15,6 +15,7 @@ import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/screens/video_player/components/player_end_rating.dart';
 import 'package:kinos/screens/video_player/components/video_player_next_wrapper.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/util/motion_input.dart';
 
 final _film = MovieModel(
     name: 'Le dormeur',
@@ -54,7 +55,8 @@ void main() {
             theme: buildAppTheme(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(body: Center(child: child)))));
+            home: MotionInputBoundary(
+                child: Scaffold(body: Center(child: child))))));
     await tester.pump();
   }
 
@@ -86,8 +88,16 @@ void main() {
             onStay: () => stays++));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(rating(), isNull);
+    // La ligne de la note montre qu'elle est choisie.
+    final ring = tester.widget<AnimatedContainer>(find
+        .descendant(
+            of: find.byType(PlayerEndRating),
+            matching: find.byType(AnimatedContainer))
+        .first);
+    expect(((ring.decoration! as BoxDecoration).border! as Border).top.color,
+        AppColors.focus);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     expect(rating(), 7);

@@ -44,10 +44,9 @@ rangée « Vos préférés », fenêtres longues centrées.
 
 ## Hors de ce chantier
 
-- Le lecteur, la disposition des réglages, la fiche série et le mode salon :
+- La disposition des réglages, la fiche série et le mode salon :
   chacun aura sa maquette. Les réglages et la fiche série reçoivent les boutons
-  et le verre par les composants communs, sans changer de disposition. Le
-  lecteur garde le verre d'aujourd'hui jusqu'à sa maquette.
+  et le verre par les composants communs, sans changer de disposition.
 - Les tickets (matières, recto-verso, 5/5, partage), le Wrapped, l'intro et le
   logo ne changent pas.
 - La couche données ne change pas, sauf ce qui est écrit ici.
@@ -70,8 +69,8 @@ lisible.
 - Rayon : 30 pour un panneau, gélule pour une commande.
 - Contraste élevé demandé par le système : fond opaque, comme aujourd'hui.
 
-`FrostedSurface` est dans 26 fichiers. Il prend le nouveau verre ; le lecteur
-reçoit l'ancien sous un nom à lui.
+`FrostedSurface` est dans 26 fichiers. Il prend le nouveau verre, lecteur
+compris.
 
 ### Les commandes
 
@@ -283,7 +282,24 @@ place du bandeau d'image, contenu qui défile, pied toujours visible.
 - Aucun raccourci affiché.
 
 Le tutoriel et les fenêtres héritées d'amont hors périmètre (livres, musique)
-changent de matière seulement. Celles du lecteur attendent sa maquette.
+changent de matière seulement. Celles du lecteur sont à la section suivante.
+
+### Le lecteur
+
+Maquette `lecteur.html` validée le 22 décembre 2026, avec quatre demandes :
+halo aux couleurs du film, note à la fin, tickets Letterboxd fusionnés, « 2× »
+dans la barre.
+
+- La disposition ne change pas (piste A du 12 décembre). Un voile en bas, une
+  ombre dans chaque coin du haut.
+- Barre fine, coupée aux chapitres et aux bornes du générique ; elle s'épaissit
+  au survol. Espace tenu : la barre seule et « 2× », deux secondes.
+- Menus en verre mat, au-dessus de la barre. Style, recherche et informations
+  en sont des pages.
+- Fin d'un titre : cinq étoiles dans la tuile. Choisir sa note suspend le
+  compte à rebours ; elle marque le titre vu à l'arrêt.
+- Mesuré sur une vidéo 4K 10 bits à 60 images par seconde (RDNA2, plein écran
+  1080p) : 60 images par seconde avec deux panneaux ouverts, aucune perdue.
 
 ## 8. Le mouvement
 
@@ -312,6 +328,7 @@ Un plan et une validation à l'écran par lot. L'app reste utilisable et cohére
 3. **Accueil** : « Votre fil », « Après … », genres et leur page.
 4. **Pages** : fiche film, Découvrir, bibliothèque.
 5. **Fenêtres longues**, après leur maquette.
+6. **Lecteur**, après sa maquette.
 
 Le lot 1 commence par un essai jetable : le verre et la gélule active, sur Linux
 au minimum, avec une mesure du défilement de l'accueil avant et après. Si le

@@ -209,7 +209,21 @@ seconde, l'image s'assombrit et une ligne donne le chapitre et le détail
 technique, sans synopsis (retiré le 13 décembre). Les icônes sont
 dessinées (`PlayerGlyphIcon`) : chacune a son mouvement, joué au clic comme
 au raccourci, sans jamais retarder l'action. L'accélération (Espace tenu)
-se lit dans une petite pastille en haut au centre, jamais au milieu.
+se lit sur la barre de progression : « 2× » à la tête de lecture, la barre
+seule, effacée après deux secondes.
+
+Refait pour la 1.0 (22 décembre 2026) : le verre mat de l'app, un voile en bas
+et deux ombres de coin, jamais croisés. Le halo des boutons prend les couleurs
+du film. La barre est coupée aux chapitres et aux bornes du générique, sans
+couleur. Vitesse, qualité, style et recherche de sous-titres, informations :
+des pages du menu, au-dessus de la barre. Volume, saut et capture : une petite
+gélule en haut au centre.
+
+Fin de lecture : la tuile de l'épisode suivant, ou celle de la fin d'un film,
+propose de noter (`EndRatings`). La note est gardée tout de suite ; le « vu »
+part après le rapport d'arrêt, une seule fois. Rien en incognito. Une entrée
+Letterboxd datée de la veille à sept jours après une séance Kinos la rejoint :
+un seul ticket, et la note Kinos l'emporte.
 
 Sous-titres, validé le 15 décembre 2026 : leurs réglages sont une page du
 menu ancré au bouton Sous-titres (`PlayerSubtitleMenu`), jamais une fenêtre
