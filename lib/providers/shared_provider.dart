@@ -40,6 +40,10 @@ final sharedUtilityProvider = Provider<SharedUtility>((ref) {
   return SharedUtility(ref: ref, sharedPreferences: sharedPrefs)..init();
 });
 
+/// Un compte est enregistré, lu sans attendre ni toucher au trousseau.
+bool hasSavedAccounts(SharedPreferences preferences) =>
+    preferences.getStringList(SharedKeys._loginCredentialsKey)?.isNotEmpty ?? false;
+
 SharedHelper get sharedHelper => SharedHelper(
     sharedPreferences: SharedPreferences.getInstance() as SharedPreferences);
 

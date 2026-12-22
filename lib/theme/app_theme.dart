@@ -3445,3 +3445,121 @@ abstract final class AppClassicIntro {
   static const startupIntroImpactOut =
       Interval(.80, .94, curve: AppMotion.easeOut);
 }
+
+/// L'intro de la mise à jour 1.0 (`lib/update_intro/`). Les longueurs sont dans
+/// une image haute de 1080, mise à l'échelle de la fenêtre ; les temps, en
+/// secondes depuis la sortie de la lame de Galaxie.
+abstract final class AppUpdateIntro {
+  static const height = 1080.0;
+
+  /// L'inclinaison des lignes, celle de la lame (largeur gagnée par unité de
+  /// hauteur), et l'abscisse de leur axe, en part de la largeur.
+  static const lean = .2495;
+  static const axis = .27;
+  static const referenceWidth = 1920.0;
+
+  // Les lignes. Au-delà de [maxLines], le journal est échantillonné.
+  static const maxLines = 800;
+  static const spread = 2900.0;
+  static const nearOffsets = [
+    0.0,
+    640.0,
+    -300.0,
+    1010.0,
+    330.0,
+    -440.0,
+    820.0,
+    130.0
+  ];
+  static const nearWidth = 2.4;
+  static const nearOpacity = .9;
+
+  /// Assez de films pour une foule ; en dessous, chacun a son moment.
+  static const crowd = 40;
+  static const crowdStarts = [0.0, 2.6, 3.35, 3.95];
+  static const crowdFrom = 4.3;
+  static const crowdTime = 4.9;
+  static const crowdRush = 2.7;
+  static const fewFrom = 2.2;
+  static const fewStep = .75;
+  static const crowdDim = .5;
+  static const curveSteps = 18;
+
+  // Les films qui s'ouvrent dans la lumière.
+  static const maxFilms = 8;
+  static const filmOffsets = [
+    560.0,
+    -120.0,
+    900.0,
+    250.0,
+    -330.0,
+    700.0,
+    60.0,
+    430.0
+  ];
+  static const filmWidths = [
+    430.0,
+    380.0,
+    470.0,
+    400.0,
+    360.0,
+    440.0,
+    400.0,
+    520.0
+  ];
+  static const filmOpacity = .93;
+  static const filmImageHeight = 1080;
+
+  // La réunion, le silence, l'impact, l'ouverture.
+  static const gatherAfter = 9.3;
+  static const gatherTime = 2.1;
+  static const hush = .5;
+  static const hold = 2.2;
+  static const open = 1.25;
+  static const beamWidth = 13.0;
+  static const beamWidthThin = 2.2;
+  static const beamWidthImpact = 34.0;
+  static const meetingGlow = 330.0;
+
+  // « KINOS 1.0 ».
+  static const wordHeight = 200.0;
+  static const wordFromAxis = 126.0;
+  static const wordMargin = 110.0;
+  static const wordGap = 96.0;
+
+  /// Le reflet qui traverse les lettres : son départ après l'impact, sa durée,
+  /// et sa demi-largeur, en hauteurs de lettre.
+  static const shineFrom = .7;
+  static const shineTime = 1.2;
+  static const shineWidth = 1.1;
+
+  // Titres des premiers films.
+  static const firstTitle = 66.0;
+  static const title = 32.0;
+  static const titleGap = 26.0;
+  static const firstTitleGap = 46.0;
+  static const titleHeights = [600.0, 430.0, 760.0, 250.0];
+
+  /// Le premier des deux coups de l'impact tombe un peu avant lui.
+  static const impactPickup = .26;
+
+  /// Ce que résonne encore l'impact une fois l'accueil ouvert.
+  static const soundTail = Duration(seconds: 4);
+
+  static const skipFade = Duration(milliseconds: 260);
+
+  /// Attente maximale du journal une fois Galaxie finie.
+  static const filmsBudget = Duration(milliseconds: 600);
+
+  /// Avance de l'animation par image affichée, au plus.
+  static const frameCap = Duration(milliseconds: 50);
+
+  /// La plupart des images plus espacées que [strugglingFrame], pendant
+  /// [strugglingTime] : on passe droit à l'impact, au rythme de l'horloge.
+  static const strugglingFrame = Duration(milliseconds: 50);
+  static const strugglingTime = Duration(seconds: 1);
+
+  // Animations réduites : le mot en fondu, puis l'accueil.
+  static const stillFade = .5;
+  static const stillHold = 2.2;
+}

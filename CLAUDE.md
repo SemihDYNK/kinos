@@ -330,6 +330,16 @@ d'ambiance). Les images et titres partagés volent par-dessus
 tel quel. Menus : déroulés depuis leur bouton, lignes en cascade, fermés
 en 90 ms.
 
+### Intro de la mise à jour 1.0
+
+Validée le 22 décembre 2026 (`lib/update_intro/`, conception
+`docs/superpowers/specs/2026-12-22-intro-1-0-design.md`) : une seule fois, au
+premier démarrage de la 1.0, pour qui avait déjà Kinos ; jamais de « revoir ».
+Après Galaxie, la lame découvre du noir ; une fois sortie, chaque film vu est
+une ligne de lumière, les 5/5 s'ouvrent, tout se rejoint, « KINOS 1.0 »
+s'allume et le faisceau ouvre l'accueil. `KINOS_UPDATE_INTRO=1` la force sans
+rien noter.
+
 ### Texte sur image
 
 Les jetons de texte secondaire (`AppColors.textSecondary`, `context.tokens

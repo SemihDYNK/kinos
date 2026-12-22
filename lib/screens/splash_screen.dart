@@ -26,6 +26,12 @@ import 'package:kinos/screens/shared/route_wrapper.dart';
 import 'package:kinos/services/local_network_permission.dart';
 import 'package:kinos/services/startup_session.dart';
 import 'package:kinos/services/startup_sounds.dart';
+import 'package:kinos/services/update_intro_sounds.dart';
+import 'package:kinos/providers/theme/app_theme_provider.dart';
+import 'package:kinos/update_intro/update_intro.dart';
+import 'package:kinos/update_intro/update_intro_films.dart';
+import 'package:kinos/update_intro/update_intro_session.dart';
+import 'package:kinos/util/application_info.dart';
 
 @RoutePage()
 class SplashScreen extends ConsumerStatefulWidget {
@@ -41,8 +47,23 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   /// L'animation choisie pour ce lancement (réglage, ou premier lancement
   /// depuis le démarrage de la machine) ; le lancement est noté.
-  late final StartupIntro _choice =
-      resolveStartupIntro(ref.read(sharedPreferencesProvider));
+  late final StartupIntro _choice = () {
+    final preferences = ref.read(sharedPreferencesProvider);
+    // Avant que ce lancement ne soit noté.
+    _update = ref.read(argumentsStateProvider).newWindow != true &&
+        updateIntroDue(preferences,
+            version: ref.read(applicationInfoProvider).version,
+            hasAccount: hasSavedAccounts(preferences));
+    final choice = resolveStartupIntro(preferences);
+    // L'intro de la 1.0 suit toujours Galaxie, quel que soit le réglage.
+    return _update ? StartupIntro.video : choice;
+  }();
+
+  /// L'intro de la mise à jour 1.0, une seule fois (cf. [UpdateIntro]).
+  bool _update = false;
+
+  /// Passée d'un clic pendant Galaxie : l'accueil s'ouvre directement.
+  bool _skipped = false;
 
   /// Intro du projecteur (gros plan, clap, aurore, faisceau), sauf pour une
   /// fenêtre secondaire ou avec l'ancienne animation. (Au lancement, la
@@ -86,6 +107,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   /// projecteur joue pendant l'ouverture, sur l'accueil.
   StartupSounds? _sounds;
 
+  /// Ceux de l'intro de la 1.0, après Galaxie.
+  UpdateIntroSounds? _updateSounds;
+  bool _revealed = false;
+
   void _prepareSounds() {
     if (!_intro ||
         !startupSoundEnabled(ref.read(sharedPreferencesProvider)) ||
@@ -98,6 +123,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       _sounds = sounds;
       // La nappe monte dès le noir de l'intro.
       sounds?.start();
+    }).then((_) async {
+      if (!_update || _revealed) return;
+      final sounds = _updateSounds = await UpdateIntroSounds.prepare();
+      // Tout a été passé pendant qu'ils se préparaient.
+      if (_revealed) unawaited(sounds?.dispose());
     }));
   }
 
@@ -140,6 +170,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           await ref.read(sharedUtilityProvider).getActiveAccount();
       if (!mounted) return;
       ref.read(userProvider.notifier).updateUser(lastUsedAccount);
+      // Le journal est lu pendant Galaxie. Un profil verrouillé ne montre
+      // pas ses films.
+      if (_choice == StartupIntro.video &&
+          _update &&
+          lastUsedAccount?.authMethod == Authentication.autoLogin) {
+        ref.read(updateIntroFilmsProvider);
+      }
 
       if (context.mounted) {
         if (lastUsedAccount == null ||
@@ -186,6 +223,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         StartupCurtainPhase.covering;
     final overlay = Overlay.of(context, rootOverlay: true);
     late final OverlayEntry curtain;
+    final update = _update && !_skipped;
+    // Notée dès maintenant, même passée : elle ne revient jamais.
+    if (_update) {
+      unawaited(markUpdateIntroPlayed(ref.read(sharedPreferencesProvider)));
+    }
+    final films = update && loggedIn
+        ? ref.read(updateIntroFilmsProvider.future)
+        : Future.value(UpdateIntroFilms.none);
     curtain = OverlayEntry(
       builder: (_) => Positioned.fill(
         child: Consumer(builder: (context, overlayRef, _) {
@@ -199,8 +244,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           void revealed() {
             // Les derniers sons finissent leur fondu avant d'être libérés.
             _sounds?.release();
+            _revealed = true;
+            _updateSounds?.release();
             _video?.release();
             StartupFrameLog.stop();
+            if (update) overlayRef.invalidate(updateIntroFilmsProvider);
             overlayRef.read(startupCurtainPhaseProvider.notifier).state =
                 StartupCurtainPhase.none;
             curtain.remove();
@@ -215,6 +263,25 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 ready: ready,
                 onOpening: opening,
                 onRevealed: revealed);
+          }
+          if (update) {
+            // L'accueil est déjà là, dessous : la teinte même de son bandeau.
+            final banner = overlayRef.watch(heroPaletteProvider);
+            return UpdateIntro(
+              tint: banner.isFallback ? tint : banner.tint,
+              films: films,
+              cues: () => _updateSounds,
+              onOpening: opening,
+              onDone: revealed,
+              onCurtainGone: () => _video?.release(),
+              curtain: (_, gone) => StartupCurtain(
+                  intro: _intro,
+                  word: _word,
+                  tint: tint,
+                  ready: ready,
+                  video: _video,
+                  onRevealed: gone),
+            );
           }
           return StartupCurtain(
               intro: _intro,
@@ -324,6 +391,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                     video: _video,
                     tint: ref.watch(startupTintProvider),
                     onClap: () => _sounds?.clap(),
+                    onSkipped: () => _skipped = true,
                     onLogoReady: _markLogoReady)),
       ),
     );

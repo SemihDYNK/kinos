@@ -15,6 +15,7 @@ enum StartupPhase {
   aurora('clap/aurore'),
   waiting('attente de l\'accueil'),
   beam('faisceau'),
+  lines('lignes de la 1.0'),
   reveal('révélation de l\'accueil');
 
   const StartupPhase(this.label);
