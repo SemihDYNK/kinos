@@ -18,27 +18,40 @@ void main() {
 
   test('plays once for someone coming from an older version', () async {
     final p = await prefs({startupLastLaunchKey: 1});
-    expect(due(p), isTrue);
+    expect(due(p, account: true), isTrue);
     await markUpdateIntroPlayed(p, environment: const {});
-    expect(due(p), isFalse);
-    expect(due(p, version: '1.1.0'), isFalse);
-  });
-
-  test('an account alone is enough: older than the launch mark', () async {
-    expect(due(await prefs(), account: true), isTrue);
-  });
-
-  test('a new install never gets it, even after signing in', () async {
-    final p = await prefs();
-    expect(due(p), isFalse);
-    resolveStartupIntro(p, environment: const {});
     expect(due(p, account: true), isFalse);
+    expect(due(p, version: '1.1.0', account: true), isFalse);
+  });
+
+  test('plays again once after 1.0.0, seen or not', () async {
+    for (final before in ['done', 'due']) {
+      final p =
+          await prefs({startupLastLaunchKey: 1, 'updateIntro:1.0': before});
+      expect(due(p, version: '1.0.1', account: true), isTrue);
+      await markUpdateIntroPlayed(p, environment: const {});
+      expect(due(p, version: '1.0.1', account: true), isFalse);
+    }
+  });
+
+  test('a new install gets it once signed in, not before', () async {
+    final p = await prefs();
+    expect(due(p, version: '1.0.1'), isFalse);
+    resolveStartupIntro(p, environment: const {});
+    expect(due(p, version: '1.0.1'), isFalse);
+    expect(due(p, version: '1.0.1', account: true), isTrue);
+  });
+
+  test('a new install of a later version never gets it', () async {
+    final p = await prefs();
+    expect(due(p, version: '1.2.0'), isFalse);
+    expect(due(p, version: '1.2.0', account: true), isFalse);
   });
 
   test('stays due until it has started', () async {
     final p = await prefs({startupLastLaunchKey: 1});
-    expect(due(p), isTrue);
-    expect(due(p), isTrue);
+    expect(due(p, account: true), isTrue);
+    expect(due(p, account: true), isTrue);
   });
 
   test('says and stores nothing before 1.0', () async {
@@ -46,7 +59,7 @@ void main() {
     expect(due(p, version: '0.25.3', account: true), isFalse);
     expect(due(p, version: ''), isFalse);
     expect(p.getString(updateIntroKey), isNull);
-    expect(due(p), isTrue);
+    expect(due(p, account: true), isTrue);
   });
 
   test('can be forced without leaving a trace', () async {

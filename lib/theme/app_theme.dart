@@ -837,8 +837,9 @@ abstract final class AppDetailLayout {
   static const seriesBleedStart = .40;
   static const seriesBleedEnd = .92;
 
-  /// Le fond sombre des pistes posées sur l'image, sous leur verre.
-  static const trackPillScrim = .38;
+  /// La teinte de la fiche sous le verre des pistes, qui débordent sur
+  /// l'image : le même fond que les autres boutons, jamais un gris.
+  static const trackPillTint = .72;
   static const seriesTintTailHeight = 24.0;
   static const seriesEpisodeWidth = 304.0;
   static const seriesEpisodeGap = 22.0;

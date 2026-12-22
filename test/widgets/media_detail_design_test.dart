@@ -1,4 +1,3 @@
-import 'package:kinos/models/items/media_streams_model.dart';
 import 'package:kinos/screens/details_screens/components/movie_hero_content.dart';
 import 'dart:async';
 import 'dart:io';
@@ -65,10 +64,7 @@ void main() {
                               playLabel: episode ? 'Lire S1 · É2' : null,
                               heroContent: MovieHeroContent(
                                   summary:
-                                      'Le synopsis du film est intégré au bandeau.',
-                                  streams: MediaStreamsModel(
-                                      versionStreams: const []),
-                                  onStreamsChanged: (_) {}),
+                                      'Le synopsis du film est intégré au bandeau.'),
                               backDrops: ImagesData(logo: logo),
                               onPlay: () {},
                               content: (context, padding) => []))))))));

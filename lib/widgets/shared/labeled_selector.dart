@@ -55,10 +55,7 @@ class _LabeledSelectorState extends State<LabeledSelector> {
           onExit: (_) => setState(() => _hovered = false),
           child: Builder(
               builder: (context) => DecoratedBox(
-                    decoration: BoxDecoration(
-                        borderRadius: AppMaterial.pill,
-                        color: AppColors.scrim
-                            .withValues(alpha: AppDetailLayout.trackPillScrim)),
+                    decoration: trackPillGround(context),
                     child: glassButtonBackground(
                         context,
                         {if (_hovered) WidgetState.hovered},

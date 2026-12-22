@@ -212,7 +212,7 @@ Validé en maquette le 22 décembre 2026 (`series_episodes.dart`,
 `episode_row.dart`) : la saison entière se lit à l'ouverture, sans défiler. La
 rangée s'ouvre sur l'épisode en cours, et un seul résumé, dessous, suit le
 survol ou le focus. « Tout voir » déplie la saison sur place. L'audio et les
-sous-titres sont sur la ligne des boutons. « Fins de saison » est une pile, son
+sous-titres sont sur la ligne des boutons, comme sur un film ou un épisode. « Fins de saison » est une pile, son
 texte à droite. Détail : « La fiche d'une série » dans la conception de la 1.0.
 
 ### Lecteur
@@ -333,7 +333,8 @@ en 90 ms.
 
 Validée le 22 décembre 2026 (`lib/update_intro/`, conception
 `docs/superpowers/specs/2026-12-22-intro-1-0-design.md`) : une seule fois, au
-premier démarrage de la 1.0, pour qui avait déjà Kinos ; jamais de « revoir ».
+premier démarrage avec un compte (rejouée une fois pour tous en v1.0.1) ; jamais
+de « revoir ».
 Après Galaxie, la lame découvre du noir ; une fois sortie, chaque film vu est
 une ligne de lumière, les 5/5 s'ouvrent, tout se rejoint, « KINOS 1.0 »
 s'allume et le faisceau ouvre l'accueil. `KINOS_UPDATE_INTRO=1` la force sans
@@ -457,6 +458,8 @@ doublons du journal — détail dans `PROJET.md`.
 v1.0.0 (22 décembre) ajoute la nouvelle direction artistique, plusieurs serveurs
 par profil, Plex, « Votre fil », le lecteur, les réglages et la fiche série
 refaits, et l'intro de la mise à jour — détail dans `PROJET.md`.
+v1.0.1 (22 décembre) met les mêmes boutons de pistes sur toutes les fiches et
+rejoue l'intro une fois.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 

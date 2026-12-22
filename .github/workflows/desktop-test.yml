@@ -25,7 +25,8 @@ jobs:
   checks:
     if: github.event_name != 'workflow_dispatch' || inputs.macos_artifact_run == ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Les paquets peuvent prendre 12 min à eux seuls (v1.0.0 : tests coupés).
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

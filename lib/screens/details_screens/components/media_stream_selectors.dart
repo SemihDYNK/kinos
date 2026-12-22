@@ -9,22 +9,17 @@ import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/widgets/shared/labeled_selector.dart';
 import 'package:kinos/widgets/shared/track_label.dart';
 
-/// Sélecteurs de version, piste audio et sous-titres — [LabeledSelector],
-/// jamais une pastille remplie (cf. CLAUDE.md, pas de couleur d'accent
-/// décorative).
+/// Version, piste audio et sous-titres : un bouton de verre chacun
+/// ([LabeledSelector]), sur la ligne des boutons d'une fiche.
 class MediaStreamSelectors extends StatelessWidget {
   final MediaStreamsModel mediaStream;
   final ValueChanged<MediaStreamsModel> onChanged;
   final VoidCallback? onSearchSubtitles;
 
-  /// Un bouton de verre par piste, pour la ligne des boutons d'une série.
-  final bool pills;
-
   const MediaStreamSelectors({
     required this.mediaStream,
     required this.onChanged,
     this.onSearchSubtitles,
-    this.pills = false,
     super.key,
   });
 
@@ -33,7 +28,7 @@ class MediaStreamSelectors extends StatelessWidget {
     final selectors = <Widget>[
       if (mediaStream.versionStreams.length > 1)
         LabeledSelector(
-          pill: pills,
+          pill: true,
           label: context.localized.version,
           value: mediaStream.currentVersionStream?.name ?? '',
           options: mediaStream.versionStreams
@@ -48,7 +43,7 @@ class MediaStreamSelectors extends StatelessWidget {
         ),
       if (mediaStream.audioStreams.isNotEmpty)
         LabeledSelector(
-          pill: pills,
+          pill: true,
           label: context.localized.audio(1),
           value: formatAudioTrackLabel(context,
                   mediaStream.currentAudioStream ?? AudioStreamModel.no())
@@ -71,53 +66,54 @@ class MediaStreamSelectors extends StatelessWidget {
             );
           }).toList(),
         ),
-      if (mediaStream.subStreams.isNotEmpty || onSearchSubtitles != null)
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (mediaStream.subStreams.isNotEmpty)
-              LabeledSelector(
-                pill: pills,
-                label: context.localized.subtitle,
-                value: formatSubtitleTrackLabel(context,
-                        mediaStream.currentSubStream ?? SubStreamModel.no())
-                    .primary,
-                options: [SubStreamModel.no(), ...mediaStream.subStreams]
-                    .mapIndexed((index, e) {
-                  final selected =
-                      (mediaStream.currentSubStream ?? SubStreamModel.no()) ==
-                          e;
-                  final info = formatSubtitleTrackLabel(context, e);
-                  return (
-                    label: info.primary,
-                    selected: selected,
-                    subtitle: info.secondaryFlags.isEmpty
-                        ? null
-                        : Text(info.secondaryLine,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(color: secondaryTextOf(context))),
-                    onSelect: () => onChanged(
-                        mediaStream.copyWith(defaultSubStreamIndex: e.index)),
-                  );
-                }).toList(),
-              ),
-            if (onSearchSubtitles != null)
-              IconButton(
-                tooltip: 'Rechercher des sous-titres',
-                onPressed: onSearchSubtitles,
-                icon: const Icon(Icons.search_rounded),
-              ),
-          ],
+      if (mediaStream.subStreams.isNotEmpty)
+        LabeledSelector(
+          pill: true,
+          label: context.localized.subtitle,
+          value: formatSubtitleTrackLabel(
+                  context, mediaStream.currentSubStream ?? SubStreamModel.no())
+              .primary,
+          options: [SubStreamModel.no(), ...mediaStream.subStreams]
+              .mapIndexed((index, e) {
+            final selected =
+                (mediaStream.currentSubStream ?? SubStreamModel.no()) == e;
+            final info = formatSubtitleTrackLabel(context, e);
+            return (
+              label: info.primary,
+              selected: selected,
+              subtitle: info.secondaryFlags.isEmpty
+                  ? null
+                  : Text(info.secondaryLine,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: secondaryTextOf(context))),
+              onSelect: () => onChanged(
+                  mediaStream.copyWith(defaultSubStreamIndex: e.index)),
+            );
+          }).toList(),
         ),
+      if (onSearchSubtitles case final search?)
+        FocusRing(
+            borderRadius: AppMaterial.pill,
+            onActivate: search,
+            child: ExcludeFocus(
+                child: DecoratedBox(
+                    decoration: trackPillGround(context),
+                    child: IconButton.outlined(
+                        style: glassIconButtonStyle,
+                        tooltip: 'Rechercher des sous-titres',
+                        onPressed: search,
+                        icon: const GlassInk(
+                            child: Icon(Icons.search_rounded)))))),
     ];
 
     if (selectors.isEmpty) return const SizedBox.shrink();
 
     return Wrap(
-      spacing: pills ? AppSpacing.xs : AppSpacing.lg,
-      runSpacing: AppSpacing.sm,
+      spacing: AppSpacing.xs,
+      runSpacing: AppSpacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: selectors,
     );
   }

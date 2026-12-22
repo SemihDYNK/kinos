@@ -657,7 +657,9 @@ class _TitleBlock extends ConsumerWidget {
                         if (onMore != null)
                           action(const Icon(AppIcons.more),
                               context.localized.moreOptions, onMore!),
-                        if (widget.tracks case final tracks?) tracks,
+                        // Les pistes arrivent parfois après la fiche.
+                        if (widget.tracks case final tracks?)
+                          AppearIn(child: tracks),
                       ])),
               if (widget.heroContent != null) ...[
                 const SizedBox(height: AppSpacing.md),

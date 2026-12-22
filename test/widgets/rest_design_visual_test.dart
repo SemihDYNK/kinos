@@ -79,7 +79,7 @@ void main() {
             matchesGoldenFile(
                 'fixtures/rest/$screen-${large ? 'large' : 'desktop'}.png'));
         if (screen == 'movie') {
-          await tester.tap(find.textContaining('Audio ·'));
+          await tester.tap(find.text('Audio  '));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           await expectLater(

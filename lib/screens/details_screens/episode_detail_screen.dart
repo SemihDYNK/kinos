@@ -12,9 +12,9 @@ import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/screens/details_screens/components/media_info_formatters.dart';
 import 'package:kinos/screens/details_screens/components/media_info_section.dart';
 import 'package:kinos/screens/details_screens/components/media_meta_line.dart';
+import 'package:kinos/screens/details_screens/components/media_stream_selectors.dart';
 import 'package:kinos/screens/details_screens/components/movie_hero_content.dart';
 import 'package:kinos/playback/series_track_preferences.dart';
-import 'package:kinos/screens/details_screens/components/series_track_memory.dart';
 import 'package:kinos/screens/shared/media_detail_scaffold.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/humanize_duration.dart';
@@ -154,16 +154,17 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
           ? null
           : MovieHeroContent(
               summary: details.overview.summary,
-              streams: streams!,
-              onStreamsChanged: (changed) {
+            ),
+      tracks: details == null
+          ? null
+          : MediaStreamSelectors(
+              mediaStream: streams!,
+              onChanged: (changed) {
                 ref
                     .read(providerId.notifier)
                     .updateEpisode(details.copyWith(mediaStreams: changed));
                 ref.read(seriesTracksProvider).remember(details, changed);
               },
-              trackMemory: seriesId == null
-                  ? null
-                  : SeriesTrackMemory(seriesId: seriesId),
             ),
       afterHero: details == null
           ? null
@@ -210,6 +211,15 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
                     label: const Text('Informations techniques'),
                     action: () => showMediaInfoSheet(
                         context, 'Informations techniques', technicalInfo),
+                  ),
+                if (seriesId != null &&
+                    seriesTracks != null &&
+                    !seriesTracks.isEmpty)
+                  ItemActionButton(
+                    icon: const Icon(Icons.restart_alt_rounded),
+                    label: const Text('Oublier les langues de la série'),
+                    action: () =>
+                        ref.read(seriesTracksProvider).forget(seriesId),
                   ),
                 ...details.generateActions(
                   context,

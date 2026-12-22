@@ -23,6 +23,7 @@ import 'package:kinos/screens/dashboard/single_row_section.dart';
 import 'package:kinos/screens/details_screens/components/media_info_formatters.dart';
 import 'package:kinos/screens/details_screens/components/media_info_section.dart';
 import 'package:kinos/screens/details_screens/components/media_meta_line.dart';
+import 'package:kinos/screens/details_screens/components/media_stream_selectors.dart';
 import 'package:kinos/screens/details_screens/components/movie_hero_content.dart';
 import 'package:kinos/screens/shared/media_detail_scaffold.dart';
 import 'package:kinos/screens/video_player/components/video_player_options_sheet.dart';
@@ -158,8 +159,20 @@ class _ItemDetailScreenState extends ConsumerState<MovieDetailScreen> {
           ? null
           : MovieHeroContent(
               summary: details.overview.summary,
-              streams: details.mediaStreams,
-              onStreamsChanged: (changed) => ref
+              footer: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (details.overview.tmdbId case final tmdbId?)
+                    LetterboxdFriendsSection(tmdbId: tmdbId),
+                ],
+              ),
+            ),
+      tracks: details == null
+          ? null
+          : MediaStreamSelectors(
+              mediaStream: details.mediaStreams,
+              onChanged: (changed) => ref
                   .read(providerInstance.notifier)
                   .setMediaStreamHelper(changed),
               onSearchSubtitles:
@@ -174,14 +187,6 @@ class _ItemDetailScreenState extends ConsumerState<MovieDetailScreen> {
                                   .fetchDetails(widget.item);
                             },
                           ),
-              footer: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (details.overview.tmdbId case final tmdbId?)
-                    LetterboxdFriendsSection(tmdbId: tmdbId),
-                ],
-              ),
             ),
       // Les tickets des séances : avant la distribution, devant la teinte
       // (et non dans le héros, dont ils agrandiraient l'image).

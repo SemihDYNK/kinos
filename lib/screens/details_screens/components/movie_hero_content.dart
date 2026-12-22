@@ -1,30 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:kinos/models/items/media_streams_model.dart';
-import 'package:kinos/screens/details_screens/components/media_stream_selectors.dart';
 import 'package:kinos/theme/app_theme.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
-import 'package:kinos/widgets/shared/appear_in.dart';
 
-/// Film and episode reading block and track controls in the cinematic hero.
+/// Le synopsis d'un film ou d'un épisode, et ce qui le suit dans le bandeau.
 class MovieHeroContent extends StatelessWidget {
-  const MovieHeroContent(
-      {required this.summary,
-      required this.streams,
-      required this.onStreamsChanged,
-      this.onSearchSubtitles,
-      this.trackMemory,
-      this.footer,
-      super.key});
+  const MovieHeroContent({required this.summary, this.footer, super.key});
   final String summary;
-  final MediaStreamsModel streams;
-  final ValueChanged<MediaStreamsModel> onStreamsChanged;
-  final VoidCallback? onSearchSubtitles;
 
-  /// Rappel facultatif sous les sélecteurs (langues retenues d'une série).
-  final Widget? trackMemory;
-
-  /// Sous les pistes, toujours dans le bandeau (ex. notes des amis).
+  /// Sous le synopsis, toujours dans le bandeau (ex. notes des amis).
   final Widget? footer;
+
   @override
   Widget build(BuildContext context) => Column(
         mainAxisSize: MainAxisSize.min,
@@ -35,31 +19,6 @@ class MovieHeroContent extends StatelessWidget {
                 constraints: const BoxConstraints(
                     maxWidth: AppDetailLayout.movieSynopsisWidth),
                 child: ExpandableSynopsis(summary)),
-          if (streams.audioStreams.isNotEmpty ||
-              streams.subStreams.isNotEmpty ||
-              streams.versionStreams.length > 1) ...[
-            const SizedBox(height: AppSpacing.md),
-            // Les pistes arrivent parfois après la fiche, et le sélecteur de
-            // sous-titres s'ajoute à la barre : elle s'élargit en douceur.
-            AppearIn(
-                child: SmoothSize(
-                    alignment: Alignment.centerLeft,
-                    child: FrostedSurface(
-                        borderRadius: AppRadii.controlBorder,
-                        // Même translucidité que la barre latérale.
-                        child: Padding(
-                            padding: const EdgeInsets.all(AppSpacing.xs),
-                            child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  MediaStreamSelectors(
-                                      mediaStream: streams,
-                                      onChanged: onStreamsChanged,
-                                      onSearchSubtitles: onSearchSubtitles),
-                                  if (trackMemory case final memory?) memory,
-                                ]))))),
-          ],
           if (footer case final footer?) ...[
             const SizedBox(height: AppSpacing.md),
             footer,

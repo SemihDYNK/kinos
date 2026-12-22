@@ -1,4 +1,5 @@
 import 'package:kinos/arr/arr_strings.dart';
+import 'package:kinos/screens/details_screens/components/media_stream_selectors.dart';
 import 'package:kinos/screens/details_screens/components/movie_hero_content.dart';
 import 'package:kinos/screens/details_screens/components/media_info_section.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
@@ -150,9 +151,11 @@ Widget restVisualFixture(
                               onTogglePlayed: () {},
                               actions: (_) => [],
                               heroContent: MovieHeroContent(
-                                  summary:
-                                      'Une île, un retour. Et tout ce que la mer n’a pas emporté. Le voyage devient une rencontre avec les souvenirs et les visages du passé.',
-                                  streams: MediaStreamsModel(
+                                summary:
+                                    'Une île, un retour. Et tout ce que la mer n’a pas emporté. Le voyage devient une rencontre avec les souvenirs et les visages du passé.',
+                              ),
+                              tracks: MediaStreamSelectors(
+                                  mediaStream: MediaStreamsModel(
                                       defaultAudioStreamIndex: 0,
                                       versionStreams: [
                                         VersionStreamModel(
@@ -181,7 +184,7 @@ Widget restVisualFixture(
                                                   spatialFormat: null),
                                             ])
                                       ]),
-                                  onStreamsChanged: (_) {}),
+                                  onChanged: (_) {}),
                               content: (context, inset) => [
                                 if (isSeries)
                                   SliverPadding(

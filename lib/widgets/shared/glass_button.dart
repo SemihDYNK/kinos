@@ -81,6 +81,12 @@ Widget _face(Set<WidgetState> states, Widget? child, {bool primary = false}) =>
         primary: primary,
         child: child);
 
+/// Sous un bouton de piste posé sur l'image : la teinte de la fiche.
+BoxDecoration trackPillGround(BuildContext context) => BoxDecoration(
+    borderRadius: AppMaterial.pill,
+    color: context.tokens.heroTint
+        .withValues(alpha: AppDetailLayout.trackPillTint));
+
 /// Un bouton rond (favori, vu, plus…), la même face que les boutons
 /// secondaires du thème.
 const glassIconButtonStyle = ButtonStyle(

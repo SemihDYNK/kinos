@@ -24,8 +24,10 @@ Environ 15 secondes après Galaxie.
 
 ## Quand
 
-- **Une seule fois**, au premier démarrage de la 1.0, pour qui utilisait déjà
-  Kinos. Une installation neuve garde l'intro habituelle et le tutoriel.
+- **Une seule fois**, au premier démarrage avec un compte. La v1.0.1 la rejoue
+  une fois pour tous, nouvelles installations comprises (demande de
+  l'utilisateur) ; une installation neuve d'une version plus récente que la
+  1.0.x ne l'a pas.
 - Reconnu à une trace laissée par une version d'avant : un lancement noté
   (`startupLastLaunch`, depuis la v0.16) ou un compte enregistré. La réponse est
   gardée (`updateIntro:1.0`) avant que ce lancement ne laisse la sienne.

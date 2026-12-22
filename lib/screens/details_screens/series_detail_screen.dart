@@ -210,7 +210,6 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
       tracks: currentEpisode == null
           ? null
           : MediaStreamSelectors(
-              pills: true,
               mediaStream: currentEpisode.mediaStreams,
               onChanged: (changed) {
                 ref.read(providerId.notifier).updateEpisodeInfo(
