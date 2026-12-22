@@ -11,29 +11,20 @@ import 'package:kinos/widgets/shared/pill_face.dart';
 /// ([depth]) qui le détachent de la page. Jamais un flou de tout l'écran.
 ///
 /// Les petits badges posés par dizaines sur les jaquettes se passent d'ombre :
-/// `depth: false`. [legacy] garde l'ancien verre, pour le lecteur seul, en
-/// attendant sa propre maquette.
+/// `depth: false`.
 class FrostedSurface extends m.StatelessWidget {
   const FrostedSurface(
       {required this.child,
-      m.BorderRadius? borderRadius,
+      this.borderRadius = AppRadii.sheetBorder,
       this.depth = true,
-      this.legacy = false,
-      super.key})
-      : borderRadius = borderRadius ??
-            (legacy ? AppRadii.legacySheetBorder : AppRadii.sheetBorder);
+      super.key});
   final m.Widget child;
   final m.BorderRadius borderRadius;
   final bool depth;
-  final bool legacy;
 
   @override
   m.Widget build(m.BuildContext context) {
     final opaque = m.MediaQuery.highContrastOf(context);
-    if (legacy && !opaque) {
-      return _LegacyGlass(
-          borderRadius: borderRadius, depth: depth, child: child);
-    }
     final surface = m.DecoratedBox(
       decoration: m.BoxDecoration(
           color: opaque ? AppColors.surfaceHigh : AppGlass.panelVeil),
@@ -49,41 +40,6 @@ class FrostedSurface extends m.StatelessWidget {
             ? surface
             : m.BackdropFilter(filter: glassFilter(), child: surface));
     if (!depth || opaque) return panel;
-    return m.CustomPaint(painter: MaterialShadow(borderRadius), child: panel);
-  }
-}
-
-/// L'ancien verre, gardé pour le lecteur : graphite translucide, voile plus
-/// clair en haut, liseré lumineux et lueur du bas ([MaterialLight]).
-class _LegacyGlass extends m.StatelessWidget {
-  const _LegacyGlass(
-      {required this.borderRadius, required this.depth, required this.child});
-  final m.BorderRadius borderRadius;
-  final bool depth;
-  final m.Widget child;
-
-  @override
-  m.Widget build(m.BuildContext context) {
-    final panel = m.ClipRRect(
-        borderRadius: borderRadius,
-        child: m.BackdropFilter(
-            filter: ImageFilter.blur(
-                sigmaX: AppGlass.legacyBlur, sigmaY: AppGlass.legacyBlur),
-            child: m.DecoratedBox(
-              decoration: m.BoxDecoration(
-                color: AppGlass.legacySurface,
-                borderRadius: borderRadius,
-                border: m.Border.all(color: AppMaterial.edge),
-              ),
-              child: m.CustomPaint(
-                painter: MaterialLight(borderRadius),
-                child: m.Material(
-                    type: m.MaterialType.transparency,
-                    textStyle: m.DefaultTextStyle.of(context).style,
-                    child: child),
-              ),
-            )));
-    if (!depth) return panel;
     return m.CustomPaint(painter: MaterialShadow(borderRadius), child: panel);
   }
 }

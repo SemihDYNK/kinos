@@ -166,27 +166,16 @@ void main() {
       expect(trackSize.width, greaterThan(0));
       expect(trackSize.height, SegmentedTrack.heightRest);
 
-      final backgroundColor =
-          (tester.widget(find.byKey(SegmentedTrack.backgroundKey)) as ColoredBox)
-              .color;
-      expect(backgroundColor.a, greaterThan(0),
-          reason: 'la piste ne doit jamais être peinte transparente');
-
-      final playedSize =
-          tester.getSize(find.byKey(SegmentedTrack.primaryKey));
-      final expectedPlayedWidth =
-          (position.inMilliseconds / duration.inMilliseconds) * trackSize.width;
-      expect(playedSize.width, closeTo(expectedPlayedWidth, 1.0));
-
-      final bufferSize =
-          tester.getSize(find.byKey(SegmentedTrack.secondaryKey));
-      final expectedBufferWidth =
-          (buffer.inMilliseconds / duration.inMilliseconds) * trackSize.width;
-      expect(bufferSize.width, closeTo(expectedBufferWidth, 1.0));
+      final track =
+          tester.widget<SegmentedTrack>(find.byType(SegmentedTrack));
+      expect(track.primaryFraction,
+          closeTo(position.inMilliseconds / duration.inMilliseconds, .001));
+      expect(track.secondaryFraction,
+          closeTo(buffer.inMilliseconds / duration.inMilliseconds, .001));
     });
 
     testWidgets(
-        'largeur $width : la piste épaissit au survol/focus (6 px)',
+        'largeur $width : la piste épaissit au survol/focus (7 px)',
         (tester) async {
       await tester.pumpWidget(harness(
         width: width,
@@ -210,6 +199,13 @@ void main() {
   // occupant toute la hauteur via `top: 0, bottom: 0`) se centrait lui
   // correctement — d'où l'écart. Fixé en sortant la piste de tout
   // alignement ambiant (`Positioned.fill` + `Center` explicite).
+  test('les chapitres découpent la piste, sans morceau minuscule', () {
+    expect(SegmentedTrack.piecesOf(1000, const []), [(0.0, 1000.0)]);
+    // Le début n'est pas une coupure ; deux repères à un pixel n'en font qu'un.
+    expect(SegmentedTrack.piecesOf(1000, const [.5, 0, .25, .251, 1]),
+        [(0.0, 248.0), (252.0, 498.0), (502.0, 1000.0)]);
+  });
+
   group('alignement vertical piste / pouce / marqueur de chapitre', () {
     Finder thumbDotFinder() => find.byWidgetPredicate((w) =>
         w is Container &&

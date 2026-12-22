@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinos/screens/video_player/components/player_notice.dart';
 import 'package:kinos/theme/app_theme.dart';
 
 import 'package:async/async.dart';
@@ -130,7 +131,7 @@ class VideoPlayerSeekIndicatorState
           duration:
               AppMotion.enabled(context) ? AppDurations.popover : Duration.zero,
           opacity: (visible && seekPosition != 0) ? 1 : 0,
-          child: Center(
+          child: SizedBox.expand(
             child: AnimatedSwitcher(
               duration: AppMotion.enabled(context)
                   ? AppDurations.popover
@@ -149,33 +150,13 @@ class VideoPlayerSeekIndicatorState
                   child: child,
                 ),
               ),
-              child: Container(
+              child: PlayerNotice(
                 key: ValueKey(seekPosition),
-                decoration: const BoxDecoration(
-                  color: AppPlayerStyle.surface,
-                  borderRadius: AppRadii.sheetBorder,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: AppSpacing.sm,
-                    children: [
-                      Icon(
-                        isForward
-                            ? IconsaxPlusLinear.forward
-                            : IconsaxPlusLinear.backward,
-                        color: AppColors.textPrimary,
-                      ),
-                      Text(
-                        "$displayValue ${context.localized.seconds(displayValue)}",
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: AppColors.textPrimary,
-                            ),
-                      ),
-                    ],
-                  ),
-                ),
+                icon: Icon(isForward
+                    ? IconsaxPlusLinear.forward
+                    : IconsaxPlusLinear.backward),
+                label:
+                    '$displayValue ${context.localized.seconds(displayValue)}',
               ),
             ),
           ),

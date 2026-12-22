@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:kinos/ratings/end_rating.dart';
 import 'package:kinos/plex/plex_translator.dart';
 import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/recommendations/library_index/library_index_provider.dart';
@@ -840,12 +841,15 @@ class JellyService {
     unawaited(ref
         .read(viewingRecorderProvider)
         .stopped(body?.itemId, positionTicks ?? 0));
-    return _reportPlayback(
+    final response = await _reportPlayback(
       eventType: PlaybackQueueEventType.stop,
       itemId: body?.itemId,
       positionTicks: positionTicks ?? 0,
       send: () => api.sessionsPlayingStoppedPost(body: body),
     );
+    // Noté pendant le générique : vu, même arrêté avant la fin.
+    await ref.read(endRatingsProvider).reported(body?.itemId);
+    return response;
   }
 
   Future<Response> sessionsPlayingProgressPost(

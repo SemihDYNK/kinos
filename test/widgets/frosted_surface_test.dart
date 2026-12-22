@@ -84,8 +84,7 @@ void main() {
         .decoration as BoxDecoration;
     expect(decoration.color, AppColors.surfaceHigh);
   });
-  testWidgets('le verre n’a ni contour ni reflet ; celui du lecteur les garde',
-      (tester) async {
+  testWidgets('le verre n’a ni contour ni reflet', (tester) async {
     Future<(int, int, int)> marks(FrostedSurface panel) async {
       await tester.pumpWidget(MaterialApp(home: Center(child: panel)));
       final paints = tester.widgetList<CustomPaint>(find.descendant(
@@ -105,8 +104,6 @@ void main() {
     expect(
         await marks(const FrostedSurface(depth: false, child: Text('Badge'))),
         (0, 0, 0));
-    expect(await marks(const FrostedSurface(legacy: true, child: Text('Menu'))),
-        (1, 1, 1));
   });
   testWidgets('selected context action retains its check beside an icon',
       (tester) async {

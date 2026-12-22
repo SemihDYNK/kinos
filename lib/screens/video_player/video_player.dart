@@ -13,6 +13,7 @@ import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/screens/video_player/components/video_player_guide_wrapper.dart';
 import 'package:kinos/screens/video_player/components/video_player_next_wrapper.dart';
+import 'package:kinos/screens/video_player/components/player_halo.dart';
 import 'package:kinos/screens/video_player/video_player_controls.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/themes_data.dart';
@@ -175,12 +176,14 @@ class _VideoPlayerState extends ConsumerState<VideoPlayer>
                       key: const Key("VideoPlayerGuideWrapper"),
                       child: player,
                     ),
-                  _ => VideoPlayerNextWrapper(
-                      video: player,
-                      controls: const DesktopControls(),
-                      overlays: [
-                        if (errorPlaying) const _VideoErrorWidget(),
-                      ],
+                  _ => PlayerHalo(
+                      child: VideoPlayerNextWrapper(
+                        video: player,
+                        controls: const DesktopControls(),
+                        overlays: [
+                          if (errorPlaying) const _VideoErrorWidget(),
+                        ],
+                      ),
                     ),
                 }
               ]),

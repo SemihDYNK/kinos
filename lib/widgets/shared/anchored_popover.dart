@@ -67,8 +67,6 @@ class AnchoredPopover extends StatefulWidget {
   /// menus ancrés de l'app.
   final bool unroll;
 
-  /// Le verre du lecteur (cf. [FrostedSurface.legacy]).
-  final bool legacyGlass;
 
   const AnchoredPopover({
     required this.child,
@@ -82,7 +80,6 @@ class AnchoredPopover extends StatefulWidget {
     this.gap = AppSpacing.md,
     this.anchorKey,
     this.unroll = true,
-    this.legacyGlass = false,
     super.key,
   });
 
@@ -221,7 +218,6 @@ class _AnchoredPopoverState extends State<AnchoredPopover>
                 manageFocus: widget.manageFocus,
                 gap: widget.gap,
                 unroll: widget.unroll,
-                legacyGlass: widget.legacyGlass,
                 scopeNode: _scopeNode,
                 onDismiss: _hide,
                 builder: (context) => widget.popoverBuilder(context, _hide),
@@ -242,7 +238,6 @@ class _PopoverOverlay extends StatelessWidget {
   final bool manageFocus;
   final double gap;
   final bool unroll;
-  final bool legacyGlass;
   final FocusScopeNode scopeNode;
   final VoidCallback onDismiss;
   final WidgetBuilder builder;
@@ -258,7 +253,6 @@ class _PopoverOverlay extends StatelessWidget {
     required this.manageFocus,
     required this.gap,
     required this.unroll,
-    required this.legacyGlass,
     required this.scopeNode,
     required this.onDismiss,
     required this.builder,
@@ -346,7 +340,7 @@ class _PopoverOverlay extends StatelessWidget {
                         child: AnimatedBuilder(
                           animation: reveal,
                           child: FrostedSurface(
-                              legacy: legacyGlass, child: builder(context)),
+                              child: builder(context)),
                           builder: (context, child) {
                             final panel = panelKey.currentContext
                                 ?.findRenderObject() as RenderBox?;
@@ -406,7 +400,7 @@ extension on _PopoverOverlay {
       // dès la première image et l'animation ne se voit plus.
       child: AnimatedBuilder(
         animation: reveal,
-        child: FrostedSurface(legacy: legacyGlass, child: content),
+        child: FrostedSurface(child: content),
         builder: (context, child) => UnrollReveal(
             factor: reveal.value.clamp(0.0, 1.0),
             anchorY: anchor.center.dy,
@@ -610,11 +604,20 @@ class PopoverOptionList extends StatefulWidget {
   /// coche est rendue aux lignes.
   final bool checks;
 
+  /// Vrai au retour d'une sous-page : [initialIndex] l'emporte sur la ligne
+  /// choisie.
+  final bool restoreIndex;
+
+  /// La ligne en surbrillance vient d'être activée.
+  final ValueChanged<int>? onIndex;
+
   const PopoverOptionList(
       {required this.options,
       this.onSelected,
       this.initialIndex = 0,
       this.checks = true,
+      this.restoreIndex = false,
+      this.onIndex,
       super.key});
 
   @override
@@ -629,7 +632,7 @@ class _PopoverOptionListState extends State<PopoverOptionList> {
   void initState() {
     super.initState();
     final selected = widget.options.indexWhere((option) => option.selected);
-    if (selected >= 0) _index = selected;
+    if (selected >= 0 && !widget.restoreIndex) _index = selected;
   }
 
   /// La ligne active suivante dans ce sens, amenée à l'écran.
@@ -665,6 +668,7 @@ class _PopoverOptionListState extends State<PopoverOptionList> {
   void _activate(int index) {
     if (!widget.options[index].enabled) return;
     setState(() => _index = index);
+    widget.onIndex?.call(index);
     widget.options[index].onSelect?.call();
     widget.onSelected?.call();
   }

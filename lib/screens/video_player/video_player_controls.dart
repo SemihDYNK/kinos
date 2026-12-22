@@ -6,8 +6,10 @@ import 'package:kinos/screens/video_player/components/player_motion.dart';
 import 'package:kinos/screens/video_player/components/player_more_menu.dart';
 import 'package:kinos/screens/video_player/components/player_subtitle_menu.dart';
 import 'package:kinos/screens/video_player/components/player_pause_details.dart';
+import 'package:kinos/screens/video_player/components/player_veil.dart';
 import 'package:kinos/theme/app_icons.dart';
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -110,6 +112,14 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
   bool _speedBoostActive = false;
   double? _originalSpeed;
   Timer? _spaceHoldTimer;
+
+  /// La vitesse à lire sur la barre, seule à l'écran, un temps après chaque
+  /// changement : l'accélération continue sans elle.
+  String? _speedMark;
+  Timer? _speedMarkTimer;
+
+  /// `mounted` reste vrai pendant [dispose], où l'accélération est rendue.
+  bool _closing = false;
   late final PointerClicks _clicks = PointerClicks(
     onClick: () => ref.read(videoPlayerProvider).playOrPause(),
     onDoubleClick: () => fullScreenHelper.toggleFullScreen(ref),
@@ -138,6 +148,8 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
   @override
   void dispose() {
     _spaceHoldTimer?.cancel();
+    _closing = true;
+    _speedMarkTimer?.cancel();
     _clicks.dispose();
     _deactivateSpeedBoost();
     timer.cancel();
@@ -168,6 +180,8 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
     final isDesktop = AdaptiveLayout.of(context).isDesktop || kIsWeb;
     final speedBoostEnabled = ref.watch(
         videoPlayerSettingsProvider.select((value) => value.enableSpeedBoost));
+
+    ref.listen(playbackRateProvider, (_, speed) => _onSpeed(speed));
 
     return Theme(
       data: Theme.of(context).copyWith(
@@ -259,25 +273,35 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
                             slowHint: ref.watch(slowConnectionHintProvider)),
                       ]);
                     }),
-                  PlayerControlsMotion(
-                    visible: showOverlay,
-                    child: Column(
-                      children: [
-                        isDesktop
-                            ? desktopTopBar(context)
-                            : topButtons(context),
-                        const Spacer(),
-                        isDesktop
-                            ? desktopBottomBar(context)
-                            : bottomButtons(context),
-                      ],
+                  if (isDesktop) ...[
+                    Positioned.fill(
+                        child: PlayerVeil(
+                            top: showOverlay,
+                            bottom: showOverlay || _speedMark != null)),
+                    Column(children: [
+                      PlayerControlsMotion(
+                          visible: showOverlay, child: desktopTopBar(context)),
+                      const Spacer(),
+                      desktopBottomBar(context),
+                    ]),
+                  ] else
+                    PlayerControlsMotion(
+                      visible: showOverlay,
+                      child: Column(
+                        children: [
+                          topButtons(context),
+                          const Spacer(),
+                          bottomButtons(context),
+                        ],
+                      ),
                     ),
-                  ),
                   VideoPlayerSeekIndicator(
                       controller: _seekController, handleKeyboard: false),
                   const VideoPlayerVolumeIndicator(),
                   const VideoPlayerBrightnessIndicator(),
-                  VideoPlayerSpeedIndicator(boosting: () => _speedBoostActive),
+                  if (!isDesktop)
+                    VideoPlayerSpeedIndicator(
+                        boosting: () => _speedBoostActive),
                   const VideoPlayerScreenshotIndicator(),
                   Consumer(
                     builder: (context, ref, child) {
@@ -436,23 +460,10 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
   Widget desktopTopBar(BuildContext context) {
     final currentItem = ref.watch(playBackModel.select((value) => value?.item));
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          // Symétrique au voile bas, mais nettement plus court : juste
-          // assez pour porter le titre, cf. CLAUDE.md "texte sur image".
-          colors: [
-            AppColors.scrim.withValues(alpha: 0.85),
-            AppColors.scrim.withValues(alpha: 0),
-          ],
-        ),
-      ),
-      child: Column(
+    return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const DefaultTitleBar(),
+          const DefaultTitleBar(shade: false),
           Padding(
             padding: const EdgeInsets.fromLTRB(
                 AppSpacing.xxl, 0, AppSpacing.xl, AppSpacing.xl),
@@ -503,11 +514,10 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
             ),
           ),
         ],
-      ),
     );
   }
 
-  /// Voile bas desktop — barre de progression pleine largeur en tête,
+  /// Bas de l'écran desktop — barre de progression pleine largeur en tête,
   /// puis une rangée de contrôles alignée à gauche (disposition au
   /// pouce, pas centrée) : transport, puis sous-titres/audio/réglages.
   /// Volume et plein écran à droite. Raccourcis visibles en dessous, pas
@@ -517,22 +527,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
       final mediaPlayback = ref.watch(mediaPlaybackProvider);
       final playing = mediaPlayback.playing;
 
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.bottomCenter,
-            end: Alignment.topCenter,
-            // 0,85 en bas vers transparent sur ~60% de la hauteur du
-            // voile — cf. CLAUDE.md "texte sur image".
-            stops: const [0.0, 0.6, 1.0],
-            colors: [
-              AppColors.scrim.withValues(alpha: 0.85),
-              AppColors.scrim.withValues(alpha: 0.85 * 0.35),
-              AppColors.scrim.withValues(alpha: 0),
-            ],
-          ),
-        ),
-        child: Padding(
+      return Padding(
           padding: EdgeInsets.fromLTRB(
               AppSpacing.xl,
               AppSpacing.xl,
@@ -541,7 +536,9 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
+              PlayerControlsMotion(
+                visible: showOverlay || _speedMark != null,
+                child: Row(
                 children: [
                   // La barre s'aligne sur le logo ; les boutons portent déjà
                   // leur propre marge.
@@ -596,6 +593,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
                           timerReset: () => timer.reset(),
                           handleVisible: _progressHovering || _progressFocused,
                           hideHandleAtRest: true,
+                          speed: _speedMark,
                           onPositionChanged: (position) =>
                               ref.read(videoPlayerProvider).seek(position),
                         ),
@@ -610,12 +608,14 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
                       '-${(mediaPlayback.duration - mediaPlayback.position).readAbleDuration}'),
                   const SizedBox(width: AppSpacing.md),
                 ],
-              ),
+              )),
               const SizedBox(height: AppSpacing.sm),
               // Le transport à gauche, là où l'œil revient ; les options,
               // le son et la fenêtre à droite. Les options rétrécissent
               // (FittedBox) avant que le transport ne bouge.
-              Row(
+              PlayerControlsMotion(
+                visible: showOverlay,
+                child: Row(
                 children: [
                   Row(
                     mainAxisSize: MainAxisSize.min,
@@ -679,10 +679,9 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
                     ),
                   ),
                 ],
-              ),
+              )),
             ],
           ),
-        ),
       );
     });
   }
@@ -691,7 +690,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
         text,
         maxLines: 1,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: AppColors.textSecondary,
+          color: AppColors.textPrimary,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
       );
@@ -791,13 +790,20 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
     );
   }
 
+  BoxConstraints get _menuConstraints => BoxConstraints.tightFor(
+          width: AppPlayerStyle.menuWidth)
+      .copyWith(
+          maxHeight: math.min(AppPlayerStyle.menuMaxHeight,
+              MediaQuery.sizeOf(context).height * .7));
+
   /// Image, vitesse et qualité, derrière les trois points ; une vitesse
   /// autre que 1× s'affiche à leur place.
   Widget _desktopMoreButton() {
     return Consumer(builder: (context, ref, _) {
       final speed = ref.watch(playbackRateProvider);
       return AnchoredPopover(
-        legacyGlass: true,
+        constraints: _menuConstraints,
+        gap: AppPlayerLayout.menuGap,
         controller: _morePopover,
         alignEnd: true,
         onOpenChanged: _onPopoverChanged,
@@ -816,19 +822,13 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
   }
 
   Widget _desktopSubtitleButton() => AnchoredPopover(
-        legacyGlass: true,
+        constraints: _menuConstraints,
+        gap: AppPlayerLayout.menuGap,
         controller: _subtitlesPopover,
         onOpenChanged: _onPopoverChanged,
-        // Les réglages tiennent sans défiler ; le menu, lui, reste étroit.
-        constraints: BoxConstraints(
-          minWidth: AppDetailLayout.popoverMinWidth,
-          maxWidth: AppDetailLayout.popoverMaxWidth,
-          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
-        ),
         popoverBuilder: (context, close) => PlayerSubtitleMenu(
           close: close,
           onTrack: _selectSubtitle,
-          onSearch: _showRemoteSubtitleSearch,
         ),
         child: _glyphButton(
           PlayerGlyph.subtitles,
@@ -855,7 +855,8 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
     bool active = false,
   }) {
     return AnchoredPopover(
-      legacyGlass: true,
+      constraints: _menuConstraints,
+        gap: AppPlayerLayout.menuGap,
       controller: controller,
       onOpenChanged: _onPopoverChanged,
       popoverBuilder: (context, close) => PopoverOptionList(
@@ -924,8 +925,6 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
             ))
         .toList();
   }
-
-  Future<void> _showRemoteSubtitleSearch() => showRemoteSubtitleSearch(context);
 
   Widget bottomButtons(BuildContext context) {
     return Consumer(builder: (context, ref, child) {
@@ -1498,8 +1497,25 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
 
     _originalSpeed = ref.read(playbackRateProvider);
     _speedBoostActive = true;
+    // La barre reste seule, sans les boutons ; un geste de souris les ramène.
+    if (!_anyPopoverOpen) setState(() => showOverlay = false);
     ref.read(videoPlayerProvider).setSpeed(settings.speedBoostRate);
     ref.read(playbackRateProvider.notifier).state = settings.speedBoostRate;
+  }
+
+  /// Une vitesse choisie, au clavier ou en tenant Espace, se lit sur la barre
+  /// puis s'en va ; relâchée, elle part aussitôt.
+  void _onSpeed(double speed) {
+    if (_closing) return;
+    _speedMarkTimer?.cancel();
+    if (!_speedBoostActive && _originalSpeed != null) {
+      setState(() => _speedMark = null);
+      return;
+    }
+    setState(() => _speedMark = playerSpeedLabel(speed));
+    _speedMarkTimer = Timer(AppPlayerStyle.speedMarkStay, () {
+      if (mounted) setState(() => _speedMark = null);
+    });
   }
 
   void _deactivateSpeedBoost() {

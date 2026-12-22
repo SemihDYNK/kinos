@@ -18,6 +18,7 @@ import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
+import 'package:kinos/ratings/end_rating.dart';
 
 import 'viewing_log.dart';
 import 'watch_date/watch_date.dart';
@@ -129,6 +130,8 @@ class ViewingRecorder {
     if (itemId == null) return;
     final session = _sessions.remove(itemId);
     if (session == null) return;
+    // Lu avant toute attente : l'arrêt rapporté oublie les titres notés.
+    final rated = ref.read(endRatingsProvider).countsAsSeen(itemId);
     // Commencée sur un autre serveur : l'identifiant y désigne autre chose.
     if (session.server != ref.read(serverSessionProvider)) return;
     try {
@@ -138,7 +141,8 @@ class ViewingRecorder {
               itemId,
               (startTicks: session.startTicks, at: session.at),
               positionTicks,
-              check));
+              check,
+              rated: rated));
     } on ServerChangedException {
       _log.warning('Séance non notée ($itemId) : serveur changé');
     } catch (error) {
@@ -147,7 +151,8 @@ class ViewingRecorder {
   }
 
   Future<void> _record(String itemId, ({int startTicks, DateTime at}) session,
-      int positionTicks, void Function() check) async {
+      int positionTicks, void Function() check,
+      {bool rated = false}) async {
     final store = ref.read(viewingLogStoreProvider);
     if (store == null) return;
     final serverKey = ref.read(activeServerKeyProvider);
@@ -163,7 +168,8 @@ class ViewingRecorder {
     if (item is! MovieModel && item is! EpisodeModel) return;
     final runtime = item!.overview.runTime;
     final position = Duration(microseconds: positionTicks ~/ 10);
-    final completed = item.userData.played ||
+    final completed = rated ||
+        item.userData.played ||
         (runtime != null &&
             runtime > Duration.zero &&
             position.inSeconds >= runtime.inSeconds * completedFraction);

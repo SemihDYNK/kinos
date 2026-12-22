@@ -17,15 +17,13 @@ import 'package:kinos/models/playback/playback_model.dart';
 import 'package:kinos/models/playback/transcode_playback_model.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
-import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart'
-    show RemoteSubtitleInfo;
 import 'package:kinos/providers/server_capabilities_provider.dart';
-import 'package:kinos/providers/remote_subtitles_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/screens/collections/add_to_collection.dart';
 import 'package:kinos/screens/metadata/info_screen.dart';
 import 'package:kinos/screens/playlists/add_to_playlists.dart';
+import 'package:kinos/screens/video_player/components/player_subtitle_search.dart';
 import 'package:kinos/screens/video_player/components/video_player_quality_controls.dart';
 import 'package:kinos/screens/video_player/components/video_player_queue.dart';
 import 'package:kinos/screens/video_player/components/video_subtitle_controls.dart';
@@ -40,10 +38,8 @@ import 'package:kinos/util/string_extensions.dart';
 import 'package:kinos/widgets/shared/enum_selection.dart';
 import 'package:kinos/widgets/shared/kinos_slider.dart';
 import 'package:kinos/widgets/shared/item_actions.dart';
-import 'package:kinos/widgets/shared/labeled_selector.dart';
 import 'package:kinos/widgets/shared/modal_bottom_sheet.dart';
 import 'package:kinos/widgets/shared/spaced_list_tile.dart';
-import 'package:kinos/widgets/shared/smooth_paint.dart';
 
 Future<void> showVideoPlayerOptions(
     BuildContext context, Function() minimizePlayer) {
@@ -524,288 +520,20 @@ Future<void> showRemoteSubtitleSearch(
   String? itemId,
   Future<void> Function()? onDownloaded,
 }) {
-  // Depuis le lecteur, le sous-titre téléchargé s'affiche sur le film en
-  // cours avant même d'être enregistré sur le serveur.
-  Future<bool> Function(RemoteSubtitleFile file)? onFetched;
-  if (itemId == null) {
-    final container = ProviderScope.containerOf(context, listen: false);
-    final playing = container.read(playBackModel)?.item.id;
-    if (playing != null) {
-      onFetched = (file) => container
-          .read(playbackModelHelper)
-          .showDownloadedSubtitle(playing, file);
-    }
-  }
   return showDialog(
     context: context,
-    builder: (context) => _RemoteSubtitleSearchDialog(
-      itemId: itemId,
-      onFetched: onFetched,
-      onDownloaded: onDownloaded,
-    ),
-  );
-}
-
-class _RemoteSubtitleSearchDialog extends ConsumerStatefulWidget {
-  const _RemoteSubtitleSearchDialog(
-      {this.itemId, this.onFetched, this.onDownloaded});
-
-  final String? itemId;
-  final Future<bool> Function(RemoteSubtitleFile file)? onFetched;
-  final Future<void> Function()? onDownloaded;
-
-  @override
-  ConsumerState<_RemoteSubtitleSearchDialog> createState() =>
-      _RemoteSubtitleSearchDialogState();
-}
-
-class _RemoteSubtitleSearchDialogState
-    extends ConsumerState<_RemoteSubtitleSearchDialog> {
-  static const _languages = <String, String>{
-    'fre': 'Français',
-    'eng': 'Anglais',
-    'spa': 'Espagnol',
-    'deu': 'Allemand',
-    'ita': 'Italien',
-    'jpn': 'Japonais',
-  };
-
-  late String _language;
-  String? _downloadingId;
-
-  /// Dit dans la fenêtre : le lecteur n'a pas de quoi montrer un message
-  /// ailleurs, il resterait caché derrière le film.
-  String? _problem;
-
-  @override
-  void initState() {
-    super.initState();
-    _language = _initialLanguage();
-  }
-
-  String _initialLanguage() {
-    final preferred =
-        ref.read(userProvider)?.userConfiguration?.subtitleLanguagePreference;
-    return _languages.containsKey(preferred) ? preferred! : 'fre';
-  }
-
-  Future<List<RemoteSubtitleInfo>>? _search;
-  (String, String)? _searched;
-
-  /// Une seule recherche par film et par langue : reconstruire la fenêtre
-  /// (un clic sur Télécharger) ne la relance pas.
-  Future<List<RemoteSubtitleInfo>> _results(String itemId) {
-    final wanted = (itemId, _language);
-    if (_search == null || _searched != wanted) {
-      _searched = wanted;
-      _search =
-          ref.read(remoteSubtitleServiceProvider).search(itemId, _language);
-    }
-    return _search!;
-  }
-
-  Future<void> _download(String itemId, RemoteSubtitleInfo subtitle) async {
-    final service = ref.read(remoteSubtitleServiceProvider);
-    final navigator = Navigator.of(context);
-    final route = ModalRoute.of(context);
-    setState(() {
-      _downloadingId = subtitle.id;
-      _problem = null;
-    });
-    var shown = false;
-    try {
-      final file = await service.fetch(subtitle, _language);
-      shown = await widget.onFetched?.call(file) ?? false;
-      await service.save(itemId, file);
-    } catch (error) {
-      if (!mounted) return;
-      final reason = error is RemoteSubtitleException
-          ? error.message
-          : 'Le téléchargement a échoué. Réessaie plus tard.';
-      setState(() {
-        _downloadingId = null;
-        _problem = shown
-            ? 'Le sous-titre est affiché pour cette lecture seulement. $reason'
-            : reason;
-      });
-      return;
-    }
-    unawaited(_refreshDownloadedSubtitles());
-    if (mounted && (route?.isCurrent ?? false)) navigator.pop();
-  }
-
-  Future<void> _refreshDownloadedSubtitles() async {
-    final refresh = widget.onDownloaded;
-    if (refresh == null) return;
-    // Le serveur relit d'abord le dossier du film : la fiche est relue
-    // aussitôt, puis quand il a eu le temps de finir.
-    for (final wait in const [Duration.zero, Duration(seconds: 6)]) {
-      try {
-        await Future.delayed(wait);
-        await refresh();
-      } catch (_) {
-        // Le fichier est déjà enregistré par Jellyfin ; un rafraîchissement
-        // de fiche raté ne doit pas le nier.
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final itemId = widget.itemId ?? ref.watch(playBackModel)?.item.id;
-    if (itemId == null) {
-      return const GlassAlertDialog(
-        content:
-            Text('Aucun film ou épisode n’est disponible pour la recherche.'),
-      );
-    }
-
-    return GlassAlertDialog(
+    builder: (context) => GlassAlertDialog(
       title: const Text('Rechercher des sous-titres'),
       content: SizedBox(
-        width: 640,
-        height: 520,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Langue des sous-titres',
-                style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: 240,
-              child: LabeledSelector(
-                label: '',
-                value: _languages[_language]!,
-                options: _languages.entries
-                    .map(
-                      (entry) => (
-                        label: entry.value,
-                        selected: entry.key == _language,
-                        onSelect: () => setState(() => _language = entry.key),
-                        subtitle: null,
-                      ),
-                    )
-                    .toList(),
-              ),
-            ),
-            if (_problem case final problem?) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Semantics(
-                liveRegion: true,
-                child: Text(problem,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(color: AppColors.textPrimary)),
-              ),
-            ],
-            const SizedBox(height: 12),
-            Expanded(
-              child: FutureBuilder(
-                future: _results(itemId),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(
-                        child: SmoothPaint(
-                            child: CircularProgressIndicator()));
-                  }
-                  if (snapshot.hasError) {
-                    return Center(
-                        child: Text(
-                      switch (snapshot.error) {
-                        final RemoteSubtitleException error => error.message,
-                        _ => 'Recherche indisponible. Réessaie plus tard.',
-                      },
-                      textAlign: TextAlign.center,
-                    ));
-                  }
-                  final subtitles = snapshot.data ?? const [];
-                  if (subtitles.isEmpty) {
-                    return const Center(
-                        child:
-                            Text('Aucun sous-titre trouvé pour cette langue.'));
-                  }
-                  return ListView.separated(
-                    itemCount: subtitles.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
-                    itemBuilder: (context, index) {
-                      final subtitle = subtitles[index];
-                      final details = [
-                        _languages[
-                            subtitle.threeLetterISOLanguageName?.toLowerCase()],
-                        subtitle.providerName,
-                        subtitle.format?.toUpperCase(),
-                      ].whereType<String>().join(' · ');
-                      final score = [
-                        if (subtitle.communityRating != null)
-                          '★ ${subtitle.communityRating!.toStringAsFixed(1)}',
-                        if (subtitle.downloadCount != null)
-                          '${subtitle.downloadCount} téléchargements',
-                      ].join(' · ');
-                      return ListTile(
-                        contentPadding: const EdgeInsets.symmetric(vertical: 6),
-                        title: Text(subtitle.name ?? 'Sous-titre'),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (details.isNotEmpty) Text(details),
-                            if (score.isNotEmpty) Text(score),
-                            if (subtitle.isHashMatch == true ||
-                                subtitle.forced == true ||
-                                subtitle.hearingImpaired == true)
-                              Wrap(
-                                spacing: 6,
-                                children: [
-                                  if (subtitle.isHashMatch == true)
-                                    const Chip(
-                                        label: Text('Correspondance exacte')),
-                                  if (subtitle.forced == true)
-                                    const Chip(label: Text('Forcé')),
-                                  if (subtitle.hearingImpaired == true)
-                                    const Chip(label: Text('SDH')),
-                                ],
-                              ),
-                          ],
-                        ),
-                        trailing: FocusRing(
-                          borderRadius: AppRadii.controlBorder,
-                          child: FrostedSurface(
-                            legacy: true,
-                            borderRadius: AppRadii.controlBorder,
-                            child: TextButton(
-                              onPressed:
-                                  subtitle.id == null || _downloadingId != null
-                                      ? null
-                                      : () => _download(itemId, subtitle),
-                              style: TextButton.styleFrom(
-                                foregroundColor: AppColors.textPrimary,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.md,
-                                  vertical: AppSpacing.sm,
-                                ),
-                                shape: const RoundedRectangleBorder(
-                                  borderRadius: AppRadii.controlBorder,
-                                ),
-                              ),
-                              child: Text(
-                                _downloadingId == subtitle.id
-                                    ? 'Téléchargement…'
-                                    : 'Télécharger',
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-          ],
+        width: AppPanel.width,
+        child: PlayerSubtitleSearch(
+          itemId: itemId,
+          onDownloaded: onDownloaded,
+          onDone: () => Navigator.of(context).pop(),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 Future<void> showAudioSelection(BuildContext context) {

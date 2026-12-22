@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/screens/video_player/components/player_notice.dart';
 
 import 'package:async/async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -92,31 +92,13 @@ class VideoPlayerScreenshotIndicatorState
         child: AnimatedOpacity(
           duration: const Duration(milliseconds: 500),
           opacity: visible ? 1 : 0,
-          child: Center(
-            child: Container(
-              decoration: const BoxDecoration(
-                color: AppPlayerStyle.surface,
-                borderRadius: AppRadii.sheetBorder,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 8.0,
-                  children: [
-                    const Icon(Icons.image),
-                    Text(
-                      screenshotTaken
-                          ? isCleanScreenshot
-                              ? context.localized.screenshotCleanTaken
-                              : context.localized.screenshotTaken
-                          : context.localized.errorTakingScreenshot,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    )
-                  ],
-                ),
-              ),
-            ),
+          child: PlayerNotice(
+            icon: const Icon(Icons.image),
+            label: screenshotTaken
+                ? isCleanScreenshot
+                    ? context.localized.screenshotCleanTaken
+                    : context.localized.screenshotTaken
+                : context.localized.errorTakingScreenshot,
           ),
         ),
       ),

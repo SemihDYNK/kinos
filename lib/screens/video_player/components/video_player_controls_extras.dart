@@ -1,4 +1,5 @@
 import 'package:kinos/widgets/shared/frosted_surface.dart';
+import 'package:kinos/widgets/shared/pill_face.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -127,36 +128,15 @@ class _SkipSegmentButtonState extends State<SkipSegmentButton> {
           },
           child: segment == null
               ? const SizedBox.shrink()
-              : FocusRing(
-                  borderRadius: AppRadii.controlBorder,
-                  onActivate: _activate,
-                  child: FrostedSurface(
-                    legacy: true,
-                    borderRadius: AppRadii.controlBorder,
-                    child: Material(
-                      color: Colors.transparent,
-                      child: ExcludeFocus(
-                          child: TextButton(
-                        onPressed: _activate,
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.textPrimary,
-                          backgroundColor: Colors.transparent,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.md,
-                              vertical: AppSpacing.sm),
-                          shape: const RoundedRectangleBorder(
-                              borderRadius: AppRadii.controlBorder),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: AppSpacing.xs,
-                          children: [
-                            Text(context.localized
-                                .skipButtonLabel(segment.type.label(context))),
-                            const Icon(AppIcons.next),
-                          ],
-                        ),
-                      )),
+              : FrostedSurface(
+                  borderRadius: AppMaterial.pill,
+                  child: FocusRing(
+                    borderRadius: AppMaterial.pill,
+                    hoverOutline: false,
+                    onActivate: _activate,
+                    child: _SkipFace(
+                      label: context.localized
+                          .skipButtonLabel(segment.type.label(context)),
                     ),
                   ),
                 ),
@@ -164,4 +144,38 @@ class _SkipSegmentButtonState extends State<SkipSegmentButton> {
       ),
     );
   }
+}
+
+class _SkipFace extends StatefulWidget {
+  const _SkipFace({required this.label});
+  final String label;
+
+  @override
+  State<_SkipFace> createState() => _SkipFaceState();
+}
+
+class _SkipFaceState extends State<_SkipFace> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: Semantics(
+          button: true,
+          child: PillFace(
+            hovered: _hovered,
+            idleFill: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.xs,
+                children: [Text(widget.label), const Icon(AppIcons.next)],
+              ),
+            ),
+          ),
+        ),
+      );
 }

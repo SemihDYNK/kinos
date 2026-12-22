@@ -161,7 +161,6 @@ class _RatingPickerState extends State<KinosRatingPicker> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final shown = _hover ?? _value;
-    const star = AppDetailLayout.ratingDialogStarSize;
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
@@ -187,42 +186,11 @@ class _RatingPickerState extends State<KinosRatingPicker> {
                     style: text.bodySmall
                         ?.copyWith(color: AppColors.textSecondary)),
                 const SizedBox(height: AppSpacing.xs),
-                MouseRegion(
-                  onExit: (_) => setState(() => _hover = null),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    for (var i = 1; i <= 5; i++)
-                      SizedBox(
-                        width: star,
-                        height: star,
-                        child: Stack(children: [
-                          Positioned.fill(
-                            child: Icon(
-                                shown >= i * 2
-                                    ? Icons.star_rounded
-                                    : shown == i * 2 - 1
-                                        ? Icons.star_half_rounded
-                                        : Icons.star_outline_rounded,
-                                size: star,
-                                color: AppColors.textPrimary),
-                          ),
-                          // Moitié gauche : demi-étoile ; moitié droite :
-                          // étoile pleine.
-                          Row(children: [
-                            for (final half in [i * 2 - 1, i * 2])
-                              Expanded(
-                                child: MouseRegion(
-                                  cursor: SystemMouseCursors.click,
-                                  onEnter: (_) => setState(() => _hover = half),
-                                  child: GestureDetector(
-                                      behavior: HitTestBehavior.opaque,
-                                      onTap: () => widget.onDone(half)),
-                                ),
-                              ),
-                          ]),
-                        ]),
-                      ),
-                  ]),
-                ),
+                StarInput(
+                    value: _value,
+                    size: AppDetailLayout.ratingDialogStarSize,
+                    onHover: (value) => setState(() => _hover = value),
+                    onPick: widget.onDone),
                 const SizedBox(height: AppSpacing.xs),
                 Row(children: [
                   Text('${shown ~/ 2}${shown.isOdd ? ',5' : ''} / 5',
@@ -246,6 +214,76 @@ class _RatingPickerState extends State<KinosRatingPicker> {
               ]),
         ),
       ),
+    );
+  }
+}
+
+/// Cinq étoiles à cliquer : la moitié gauche en vaut une demie, la droite une
+/// entière. Le survol montre la note avant le clic.
+class StarInput extends StatefulWidget {
+  const StarInput(
+      {required this.value,
+      required this.size,
+      required this.onPick,
+      this.onHover,
+      super.key});
+
+  /// Sur 10 ; 0 pour aucune.
+  final int value;
+  final double size;
+  final ValueChanged<int> onPick;
+  final ValueChanged<int?>? onHover;
+
+  @override
+  State<StarInput> createState() => _StarInputState();
+}
+
+class _StarInputState extends State<StarInput> {
+  int? _hover;
+
+  void _over(int? value) {
+    setState(() => _hover = value);
+    widget.onHover?.call(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = _hover ?? widget.value;
+    final star = widget.size;
+    return MouseRegion(
+      onExit: (_) => _over(null),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (var i = 1; i <= 5; i++)
+          SizedBox(
+            width: star,
+            height: star,
+            child: Stack(children: [
+              Positioned.fill(
+                child: Icon(
+                    shown >= i * 2
+                        ? Icons.star_rounded
+                        : shown == i * 2 - 1
+                            ? Icons.star_half_rounded
+                            : Icons.star_outline_rounded,
+                    size: star,
+                    color: AppColors.textPrimary),
+              ),
+              Row(children: [
+                for (final half in [i * 2 - 1, i * 2])
+                  Expanded(
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      onEnter: (_) => _over(half),
+                      child: GestureDetector(
+                          key: ValueKey('star-$half'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => widget.onPick(half)),
+                    ),
+                  ),
+              ]),
+            ]),
+          ),
+      ]),
     );
   }
 }

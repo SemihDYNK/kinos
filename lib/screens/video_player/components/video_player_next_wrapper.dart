@@ -2,7 +2,9 @@ import 'package:kinos/screens/video_player/components/player_motion.dart';
 import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
-import 'package:kinos/widgets/shared/kinos_window.dart' show KeyHint;
+import 'package:kinos/providers/incognito_mode_provider.dart';
+import 'package:kinos/ratings/end_rating.dart';
+import 'package:kinos/screens/video_player/components/player_end_rating.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -63,7 +65,7 @@ class _VideoPlayerNextWrapperState
 
   void showNextScreen(MediaPlaybackModel model) {
     final nextUp = ref.read(playBackModel.select((value) => value?.nextVideo));
-    if (nextUp == null) return;
+    if (nextUp == null && _rated(ref.read) == null) return;
     if (show) return;
     if (showOverwrite) return;
     if (!model.playing) return;
@@ -71,9 +73,23 @@ class _VideoPlayerNextWrapperState
 
     setState(() {
       show = true;
-      timerController.reset();
-      timerController.play();
+      if (nextUp != null) {
+        timerController.reset();
+        timerController.play();
+      }
     });
+  }
+
+  /// Le titre à noter à la fin ; rien en incognito, qui ne garde pas trace.
+  ItemBaseModel? _rated(T Function<T>(ProviderListenable<T>) read) {
+    final item = read(playBackModel.select((value) => value?.item));
+    return ratableAtEnd(item) && !read(incognitoProvider) ? item : null;
+  }
+
+  /// Choisir sa note suspend le compte à rebours.
+  void _hold(bool held) {
+    if (!show || ref.read(playBackModel)?.nextVideo == null) return;
+    held ? timerController.cancel() : timerController.play();
   }
 
   void determineShow(MediaPlaybackModel model) {
@@ -87,7 +103,10 @@ class _VideoPlayerNextWrapperState
 
     final nextType = ref.read(
         videoPlayerSettingsProvider.select((value) => value.nextVideoType));
-    if (nextType == AutoNextType.off ||
+    // « Suite automatique » coupée ne concerne que la suite : la fin d'un
+    // film propose toujours sa note.
+    final hasNext = ref.read(playBackModel)?.nextVideo != null;
+    if (nextType == AutoNextType.off && hasNext ||
         model.duration < const Duration(seconds: 40)) {
       showOverwrite = false;
       show = false;
@@ -102,7 +121,7 @@ class _VideoPlayerNextWrapperState
         showNextScreen(model);
         return;
       }
-    } else if (nextType == AutoNextType.smart) {
+    } else {
       final maxTime = ref.read(userProvider
           .select((value) => value?.serverConfiguration?.maxResumePct ?? 90));
       final resumeDuration = model.duration * (maxTime / 100);
@@ -145,6 +164,7 @@ class _VideoPlayerNextWrapperState
     final animSpeed =
         AppMotion.enabled(context) ? AppDurations.selection : Duration.zero;
     final nextUp = ref.watch(playBackModel.select((value) => value?.nextVideo));
+    final rated = _rated(ref.watch);
 
     ref.listen(mediaPlaybackProvider, (previous, next) => determineShow(next));
     return Stack(
@@ -153,7 +173,7 @@ class _VideoPlayerNextWrapperState
         // se pose par-dessus.
         Hero(tag: videoPlayerHeroTag, child: widget.video),
         PlayerControlsMotion(visible: !show, child: widget.controls),
-        if (nextUp != null)
+        if (nextUp != null || rated != null)
           Align(
             alignment: Alignment.bottomRight,
             child: PlayerControlsMotion(
@@ -162,13 +182,23 @@ class _VideoPlayerNextWrapperState
               child: Padding(
                 padding: MediaQuery.paddingOf(context)
                     .add(const EdgeInsets.all(AppSpacing.xl)),
-                child: NextUpTile(
-                  item: nextUp,
-                  controller: timerController,
-                  active: show,
-                  onPlay: onTimeOut,
-                  onStay: hideNextUp,
-                ),
+                child: nextUp != null
+                    ? NextUpTile(
+                        item: nextUp,
+                        ended: rated,
+                        onHold: _hold,
+                        controller: timerController,
+                        active: show,
+                        onPlay: onTimeOut,
+                        onStay: hideNextUp,
+                      )
+                    : EndTile(
+                        item: rated!,
+                        active: show,
+                        // Le lecteur se ferme lui-même (cf. son PopScope).
+                        onQuit: () => Navigator.of(context).maybePop(),
+                        onStay: hideNextUp,
+                      ),
               ),
             ),
           ),
@@ -180,7 +210,7 @@ class _VideoPlayerNextWrapperState
               opacity: show ? 1 : 0,
               child: const Align(
                 alignment: Alignment.topRight,
-                child: DefaultTitleBar(),
+                child: DefaultTitleBar(shade: false),
               ),
             ),
           ),
@@ -199,10 +229,16 @@ class NextUpTile extends StatelessWidget {
     required this.active,
     required this.onPlay,
     required this.onStay,
+    this.ended,
+    this.onHold,
     super.key,
   });
 
   final ItemBaseModel item;
+
+  /// Le titre qui se termine, à noter ; null pour ne pas le proposer.
+  final ItemBaseModel? ended;
+  final ValueChanged<bool>? onHold;
   final RestartableTimerController controller;
   final bool active;
   final VoidCallback onPlay;
@@ -227,7 +263,6 @@ class NextUpTile extends StatelessWidget {
         constraints:
             const BoxConstraints(maxWidth: AppPlayerLayout.nextTileWidth),
         child: FrostedSurface(
-          legacy: true,
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Column(
@@ -284,6 +319,13 @@ class NextUpTile extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (ended case final ended?) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  PlayerEndRating(
+                      key: ValueKey(ended.id),
+                      item: ended,
+                      onHold: onHold ?? (_) {}),
+                ],
                 const SizedBox(height: AppSpacing.md),
                 Row(
                   children: [
@@ -329,14 +371,6 @@ class NextUpTile extends StatelessWidget {
                         onPressed: onStay, child: const Text('Rester ici')),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                const Wrap(
-                  spacing: AppSpacing.md,
-                  children: [
-                    KeyHint('Entrée', 'lire'),
-                    KeyHint('Échap', 'rester ici'),
-                  ],
-                ),
               ],
             ),
           ),
@@ -344,4 +378,76 @@ class NextUpTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// La fin d'un film, ou d'un dernier épisode : la note, puis quitter ou rester
+/// sur le générique.
+class EndTile extends StatelessWidget {
+  const EndTile({
+    required this.item,
+    required this.active,
+    required this.onQuit,
+    required this.onStay,
+    super.key,
+  });
+
+  final ItemBaseModel item;
+  final bool active;
+  final VoidCallback onQuit;
+  final VoidCallback onStay;
+
+  @override
+  Widget build(BuildContext context) => CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): onStay,
+        },
+        child: ConstrainedBox(
+          constraints:
+              const BoxConstraints(maxWidth: AppPlayerLayout.nextTileWidth),
+          child: FrostedSurface(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                            item is EpisodeModel
+                                ? 'Fin de l’épisode'
+                                : 'Fin du film',
+                            style: AppTypography.meta),
+                        Text(item.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.sectionTitle),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  PlayerEndRating(
+                      key: ValueKey(item.id),
+                      item: item,
+                      autofocus: active,
+                      onHold: (_) {}),
+                  const SizedBox(height: AppSpacing.md),
+                  Row(children: [
+                    Expanded(
+                        child: FilledButton(
+                            onPressed: onQuit, child: const Text('Quitter'))),
+                    const SizedBox(width: AppSpacing.xs),
+                    OutlinedButton(
+                        onPressed: onStay, child: const Text('Rester ici')),
+                  ]),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 }

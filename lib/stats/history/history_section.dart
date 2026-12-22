@@ -467,7 +467,7 @@ List<Seance> watchSeances(WidgetRef ref, List<ViewingEvent> events,
   final quotes = ref.watch(seanceQuotesProvider).valueOrNull ?? const {};
   final seances = buildSeances(events,
       chosen: chosen,
-      ratingOf: (e) => e.isMovie ? ratings[e.identity]?.value : null,
+      ratingOf: (e) => (ratings[e.identity] ?? ratings[e.localKey])?.value,
       reviews: reviews,
       serverKey: ref.watch(activeServerKeyProvider),
       played: {

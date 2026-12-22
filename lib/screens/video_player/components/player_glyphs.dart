@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/glass_button.dart';
 
 /// Les boutons du lecteur, validés le 12 décembre 2026 (planche
 /// `docs/superpowers/specs/references/kinos-lecteur-boutons.html`). Chacun a
@@ -527,7 +528,9 @@ class PlayerGlyphPainter extends CustomPainter {
       old.devicePixelRatio != devicePixelRatio;
 }
 
-/// Un bouton du lecteur : son icône animée, un voile rond au survol.
+/// Un bouton rond du lecteur, autour de son icône animée. Au survol, un rond
+/// de la teinte du film et son halo (cf. `PlayerHalo`) ; au clavier, un rond
+/// blanc dans le même halo, plus vif.
 class PlayerGlyphButton extends StatelessWidget {
   const PlayerGlyphButton(
       {required this.icon, required this.tooltip, this.onPressed, super.key});
@@ -537,19 +540,82 @@ class PlayerGlyphButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => FocusRing(
-        borderRadius: AppMaterial.pill,
-        hoverOutline: false,
-        onActivate: onPressed,
-        child: ExcludeFocus(
-          child: IconButton(
-            tooltip: tooltip,
-            style: const ButtonStyle(
-                shape: WidgetStatePropertyAll(CircleBorder())),
-            iconSize: icon.size,
-            onPressed: onPressed,
-            icon: icon,
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        excludeFromSemantics: true,
+        child: Semantics(
+          button: true,
+          enabled: onPressed != null,
+          label: tooltip,
+          child: FocusRing(
+            borderRadius: AppMaterial.pill,
+            hoverOutline: false,
+            onActivate: onPressed,
+            child: _GlyphFace(enabled: onPressed != null, icon: icon),
           ),
         ),
       );
+}
+
+class _GlyphFace extends StatefulWidget {
+  const _GlyphFace({required this.enabled, required this.icon});
+  final bool enabled;
+  final PlayerGlyphIcon icon;
+
+  @override
+  State<_GlyphFace> createState() => _GlyphFaceState();
+}
+
+class _GlyphFaceState extends State<_GlyphFace> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final focused = FocusRing.focusedOf(context);
+    final lit = widget.enabled && (_hovered || focused);
+    final light = GlassTint.lightOf(context) ?? AppColors.textPrimary;
+    final halo = focused ? AppPlayerStyle.focusHalo : AppPlayerStyle.hoverHalo;
+    final size = widget.icon.size > AppPlayerStyle.iconSize
+        ? AppPlayerStyle.playButtonSize
+        : AppPlayerStyle.buttonSize;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration:
+            AppMotion.enabled(context) ? AppDurations.hover : Duration.zero,
+        curve: AppMotion.easeOut,
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: AppMaterial.pill,
+          color: focused
+              ? AppColors.focus
+              : light.withValues(alpha: lit ? AppPlayerStyle.hoverTint : 0),
+          boxShadow: [
+            BoxShadow(
+              color: light.withValues(
+                  alpha: !lit
+                      ? 0
+                      : focused
+                          ? AppPlayerStyle.focusHaloOpacity
+                          : AppPlayerStyle.hoverHaloOpacity),
+              blurRadius: halo.blurRadius,
+              spreadRadius: halo.spreadRadius,
+              // Dehors seulement : dessous, il éclaircirait le rond.
+              blurStyle: BlurStyle.outer,
+            ),
+          ],
+        ),
+        child: IconTheme.merge(
+          data: IconThemeData(
+              color: focused ? AppColors.background : AppColors.textPrimary),
+          child: Opacity(
+              opacity: widget.enabled ? 1 : AppPlayerStyle.disabledOpacity,
+              child: widget.icon),
+        ),
+      ),
+    );
+  }
 }

@@ -254,7 +254,7 @@ void main() {
       await show(
           tester,
           Column(children: [
-            PlayerSubtitleMenu(close: () {}, onTrack: (_) {}, onSearch: () {}),
+            PlayerSubtitleMenu(close: () {}, onTrack: (_) {}),
             PlayerMoreMenu(close: () {}, onQuality: (_, __) {}),
           ]),
           plex: plex);

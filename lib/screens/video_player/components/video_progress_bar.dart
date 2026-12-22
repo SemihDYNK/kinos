@@ -38,6 +38,10 @@ class VideoProgressBar extends ConsumerStatefulWidget {
   /// focus ([handleVisible]).
   final bool hideHandleAtRest;
 
+  /// La vitesse à lire sur la barre, à la place du curseur (« 2× » pendant
+  /// l'accélération) ; null le reste du temps.
+  final String? speed;
+
   const VideoProgressBar({
     required this.wasPlayingChanged,
     required this.wasPlaying,
@@ -49,6 +53,7 @@ class VideoProgressBar extends ConsumerStatefulWidget {
     required this.buffer,
     this.handleVisible = false,
     this.hideHandleAtRest = false,
+    this.speed,
     super.key,
   });
 
@@ -247,54 +252,21 @@ class _ChapterProgressSliderState extends ConsumerState<VideoProgressBar> {
                                 height: trackHeight,
                                 primaryFraction: playedFraction,
                                 secondaryFraction: bufferFraction,
+                                breaks: [
+                                  if (durationMs > 0) ...[
+                                    for (final chapter in chapters)
+                                      chapter.startPosition.inMilliseconds /
+                                          durationMs,
+                                    for (final segment
+                                        in mediaSegments?.segments ??
+                                            const <MediaSegment>[]) ...[
+                                      segment.start.inMilliseconds / durationMs,
+                                      segment.end.inMilliseconds / durationMs,
+                                    ],
+                                  ],
+                                ],
                               ),
                       ),
-                      ...?mediaSegments?.segments.map(
-                        (segment) => Positioned(
-                          left:
-                              calculateStartOffset(constraints, segment.start),
-                          right: calculateRightOffset(constraints, segment.end),
-                          child: Container(
-                            height: _trackHeightHover,
-                            decoration: BoxDecoration(
-                              color: segment.type.color,
-                              borderRadius: AppRadii.controlBorder,
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (chapters.isNotEmpty && !widget.buffering) ...{
-                        ...chapters.map(
-                          (chapter) {
-                            final offset = constraints.maxWidth /
-                                (widget.duration.inMilliseconds /
-                                        chapter.startPosition.inMilliseconds)
-                                    .clamp(1, constraints.maxWidth);
-                            final activePosition =
-                                chapter.startPosition < widget.position;
-                            if (chapter.startPosition.inSeconds == 0) {
-                              return null;
-                            }
-                            return Positioned(
-                              left: offset,
-                              child: IgnorePointer(
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: activePosition
-                                        ? AppColors.background
-                                        : AppColors.textPrimary
-                                            .withValues(alpha: 0.5),
-                                  ),
-                                  height: constraints.maxHeight,
-                                  width: _trackHeightHover -
-                                      (activePosition ? 2 : 4),
-                                ),
-                              ),
-                            );
-                          },
-                        ).nonNulls,
-                      },
                     ],
                   ),
                 ),
@@ -318,24 +290,22 @@ class _ChapterProgressSliderState extends ConsumerState<VideoProgressBar> {
                 top: 0,
                 bottom: 0,
                 child: Transform.translate(
-                  offset: const Offset(-AppSpacing.sm / 2, 0),
+                  offset: const Offset(-AppPlayerStyle.thumbSize / 2, 0),
                   child: IgnorePointer(
                     child: Center(
                       child: AnimatedOpacity(
                         duration: AppDurations.hover,
-                        opacity: isVisible ? 1 : 0,
+                        opacity:
+                            isVisible && widget.speed == null ? 1 : 0,
                         child: Container(
-                          height: AppSpacing.sm,
-                          width: AppSpacing.sm,
-                          // Un anneau léger et un halo blanc : le curseur
-                          // se détache de l'image sans couleur.
+                          height: AppPlayerStyle.thumbSize,
+                          width: AppPlayerStyle.thumbSize,
+                          // Un halo blanc : le curseur se détache de
+                          // l'image sans couleur.
                           decoration: const BoxDecoration(
                             color: AppColors.textPrimary,
                             shape: BoxShape.circle,
                             boxShadow: [
-                              BoxShadow(
-                                  color: AppMaterial.thumbRing,
-                                  spreadRadius: AppMaterial.thumbRingWidth),
                               BoxShadow(
                                   color: AppMaterial.thumbGlow,
                                   blurRadius: AppMaterial.thumbGlowBlur),
@@ -347,6 +317,20 @@ class _ChapterProgressSliderState extends ConsumerState<VideoProgressBar> {
                   ),
                 ),
               ),
+              Positioned(
+                left: (constraints.maxWidth * playedFraction -
+                        AppPlayerStyle.speedMark.width / 2)
+                    .clamp(
+                        0,
+                        math.max(
+                            0,
+                            constraints.maxWidth -
+                                AppPlayerStyle.speedMark.width)),
+                top: 0,
+                bottom: 0,
+                child: IgnorePointer(
+                    child: Center(child: _SpeedMark(widget.speed))),
+              ),
             ],
           ],
         );
@@ -354,31 +338,8 @@ class _ChapterProgressSliderState extends ConsumerState<VideoProgressBar> {
     );
   }
 
-  double calculateFractionWidth(BoxConstraints constraints, Duration incoming) {
-    return (constraints.maxWidth *
-            (incoming.inSeconds / widget.duration.inSeconds))
-        .clamp(0, constraints.maxWidth);
-  }
-
-  double calculateStartOffset(BoxConstraints constraints, Duration start) {
-    return (constraints.maxWidth *
-            (start.inSeconds / widget.duration.inSeconds))
-        .clamp(0, constraints.maxWidth);
-  }
-
-  double calculateEndOffset(BoxConstraints constraints, Duration end) {
-    return (constraints.maxWidth * (end.inSeconds / widget.duration.inSeconds))
-        .clamp(0, constraints.maxWidth);
-  }
-
-  double calculateRightOffset(BoxConstraints constraints, Duration end) {
-    double endOffset = calculateEndOffset(constraints, end);
-    return constraints.maxWidth - endOffset;
-  }
-
-  /// L'aperçu au survol : l'image de l'instant visé, le chapitre et le
-  /// temps posés dessus sur un voile sombre (cf. « Texte sur image »).
-  /// Sans image, le texte seul sur le voile.
+  /// L'aperçu au survol : l'image de l'instant visé, puis le temps et le
+  /// chapitre dessous, sur l'ombre des commandes. Sans image, le texte seul.
   Widget chapterCard(BuildContext context, Duration duration, bool visible,
       double zoneCenterY) {
     final currentStream = ref.watch(playBackModel.select((value) => value));
@@ -403,21 +364,22 @@ class _ChapterProgressSliderState extends ConsumerState<VideoProgressBar> {
     final name = chapter?.name.trim() ?? '';
     final caption = Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (name.isNotEmpty)
-          Text(name.toUpperCase(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.overline.copyWith(
-                  color: AppColors.textPrimary
-                      .withValues(alpha: AppSeekPreview.secondaryOpacity))),
         Text(
           currentDuration.readAbleDuration,
-          style: AppTypography.sectionTitle.copyWith(
+          style: AppTypography.cardTitle.copyWith(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w700,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
+        if (name.isNotEmpty)
+          Text(name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.meta.copyWith(
+                  color: AppColors.textPrimary
+                      .withValues(alpha: AppSeekPreview.secondaryOpacity))),
       ],
     );
     return Positioned(
@@ -431,59 +393,21 @@ class _ChapterProgressSliderState extends ConsumerState<VideoProgressBar> {
           child: SizedBox(
             key: const Key('seek-preview-card'),
             width: chapterCardWidth,
-            child: ClipRRect(
-              borderRadius: AppRadii.cardBorder,
-              child: Stack(
-                children: [
-                  if (image != null)
-                    Positioned.fill(
-                        child: ColoredBox(
-                            color: AppColors.scrim, child: image)),
-                  if (image != null)
-                    // Le voile, dense en bas, transparent aux deux tiers.
-                    Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.bottomCenter,
-                            end: Alignment.topCenter,
-                            stops: const [0, AppSeekPreview.scrimReach],
-                            colors: [
-                              AppColors.scrim
-                                  .withValues(alpha: AppSeekPreview.scrim),
-                              AppColors.scrim.withValues(alpha: 0),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  // L'image donne sa hauteur (16:9 par défaut) ; sans
-                  // elle, le texte seul sur un fond voilé.
-                  if (image != null)
-                    AspectRatio(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (image != null) ...[
+                  ClipRRect(
+                    borderRadius: AppSeekPreview.radius,
+                    child: AspectRatio(
                       aspectRatio: AppSeekPreview.aspectRatio,
-                      child: Align(
-                        alignment: Alignment.bottomLeft,
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.sm),
-                          child: caption,
-                        ),
-                      ),
-                    )
-                  else
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                          color: AppColors.scrim
-                              .withValues(alpha: AppSeekPreview.scrim)),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: AppSpacing.xs),
-                        child: caption,
-                      ),
+                      child: ColoredBox(color: AppColors.scrim, child: image),
                     ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
                 ],
-              ),
+                caption,
+              ],
             ),
           ),
         ),
@@ -519,5 +443,51 @@ class _PreviewFrame extends StatelessWidget {
                 aspectRatio: frame.image.width / frame.image.height,
                 child: RawImage(image: frame.image, fit: BoxFit.cover),
               ),
+      );
+}
+
+/// La vitesse, dans une petite gélule blanche qui avance avec la lecture :
+/// elle grandit depuis la barre et y rentre.
+class _SpeedMark extends StatefulWidget {
+  const _SpeedMark(this.label);
+  final String? label;
+
+  @override
+  State<_SpeedMark> createState() => _SpeedMarkState();
+}
+
+class _SpeedMarkState extends State<_SpeedMark> {
+  late String _last = widget.label ?? '';
+
+  @override
+  void didUpdateWidget(covariant _SpeedMark oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // En sortant, elle garde ce qu'elle disait.
+    _last = widget.label ?? _last;
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedScale(
+        scale: widget.label == null ? 0 : 1,
+        duration:
+            AppMotion.enabled(context) ? AppDurations.hover : Duration.zero,
+        curve: AppMotion.easeOut,
+        child: Container(
+          width: AppPlayerStyle.speedMark.width,
+          height: AppPlayerStyle.speedMark.height,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+              color: AppColors.textPrimary, borderRadius: AppMaterial.pill),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(_last,
+                maxLines: 1,
+                style: AppTypography.meta.copyWith(
+                  color: AppColors.background,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                )),
+          ),
+        ),
       );
 }

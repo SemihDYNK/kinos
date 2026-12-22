@@ -15,6 +15,7 @@ import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/screens/video_player/video_player_controls.dart';
 import 'package:kinos/screens/video_player/components/video_player_controls_extras.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/widgets/shared/pill_face.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout_model.dart';
 import 'package:kinos/util/poster_defaults.dart';
@@ -105,7 +106,7 @@ void main() {
     expect(skipRect.right, greaterThan(1200));
     expect(skipRect.bottom, lessThan(progressRect.top));
     await tester.tap(find.descendant(
-        of: find.byType(SkipSegmentButton), matching: find.byType(TextButton)));
+        of: find.byType(SkipSegmentButton), matching: find.byType(PillFace)));
     expect(player.seekCalls, [const Duration(seconds: 90)]);
     container
         .read(mediaPlaybackProvider.notifier)

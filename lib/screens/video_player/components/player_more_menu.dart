@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
-import 'package:kinos/screens/video_player/components/video_playback_information.dart';
+import 'package:kinos/providers/session_info_provider.dart';
+import 'package:kinos/models/playback/playback_model.dart';
+import 'package:kinos/screens/video_player/components/player_menu_page.dart';
+import 'package:kinos/screens/video_player/components/video_quality_badge.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/bitrate_helper.dart';
 import 'package:kinos/util/localization_helper.dart';
@@ -18,7 +21,7 @@ const _speedPresets = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 String playerSpeedLabel(double speed) =>
     '${speed.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '').replaceFirst('.', ',')}×';
 
-enum _Page { root, speed, quality }
+enum _Page { root, speed, quality, info }
 
 /// Le menu des trois points : l'image, la vitesse, la qualité et les
 /// informations de lecture. Vitesse et qualité ouvrent leur liste sur
@@ -38,16 +41,36 @@ class _PlayerMoreMenuState extends ConsumerState<PlayerMoreMenu> {
   _Page _page = _Page.root;
   bool _limitedBitrates = false;
 
-  void _open(_Page page) => setState(() => _page = page);
+  /// Null à l'ouverture : la première page n'entre pas en glissant.
+  bool? _deeper;
+
+  /// La ligne d'où l'on est parti, retrouvée au retour.
+  int _from = 0;
+
+  void _open(_Page page) => setState(() {
+        _deeper = page != _Page.root;
+        if (page != _Page.root) _from = _rootPages.indexOf(page);
+        _page = page;
+      });
+
+  /// La page de chaque ligne du menu, null pour un réglage sur place.
+  List<_Page?> _rootPages = const [];
 
   @override
-  Widget build(BuildContext context) => PopoverOptionList(
-        key: ValueKey(_page),
-        options: switch (_page) {
-          _Page.root => _root(context),
-          _Page.speed => _speeds(),
-          _Page.quality => _qualities(context),
-        },
+  Widget build(BuildContext context) => PlayerMenuPage(
+        page: _page,
+        deeper: _deeper,
+        child: PopoverOptionList(
+          // La première ligne des autres pages ramène en arrière.
+          initialIndex: _page == _Page.root ? _from : 1,
+          checks: _page == _Page.speed || _page == _Page.quality,
+          options: switch (_page) {
+            _Page.root => _root(context),
+            _Page.speed => _speeds(),
+            _Page.quality => _qualities(context),
+            _Page.info => _info(context),
+          },
+        ),
       );
 
   List<PopoverOption> _root(BuildContext context) {
@@ -56,50 +79,108 @@ class _PlayerMoreMenuState extends ConsumerState<PlayerMoreMenu> {
     final fit = BoxFit.values.indexOf(settings.videoFit);
     final quality = ref.watch(playBackModel.select(
         (value) => value?.bitRateOptions.enabledFirst.keys.firstOrNull));
+    _rootPages = [
+      _Page.speed,
+      if (quality != null) _Page.quality,
+      null,
+      null,
+      _Page.info,
+    ];
     return [
       PopoverOption(
-        content: _Setting(
-            context.localized.scale, settings.videoFit.name.toUpperCaseSplit()),
-        onSelect: () => notifier
-            .setFitType(BoxFit.values[(fit + 1) % BoxFit.values.length]),
-      ),
-      PopoverOption(
-        // Coûteux en 4K : un flou recalculé à chaque image.
-        content: _Setting(context.localized.playerSettingsAmbientBlurTitle,
-            settings.ambientBlur ? 'Activé' : 'Désactivé'),
-        onSelect: () => notifier.setAmbientBlur(!settings.ambientBlur),
-      ),
-      PopoverOption(
-        content: _Setting(
+        content: PlayerMenuLine(
             'Vitesse', playerSpeedLabel(ref.watch(playbackRateProvider)),
             opens: true),
         onSelect: () => _open(_Page.speed),
       ),
       if (quality != null)
         PopoverOption(
-          content: _Setting('Qualité', quality.label(context), opens: true),
+          content:
+              PlayerMenuLine('Qualité', quality.label(context), opens: true),
           onSelect: () => _open(_Page.quality),
         ),
       PopoverOption(
-        content: const _Setting('Informations de lecture', ''),
-        onSelect: () {
-          widget.close();
-          showVideoPlaybackInformation(context);
-        },
+        heading: 'Image',
+        content: PlayerMenuLine(
+            context.localized.scale, settings.videoFit.name.toUpperCaseSplit()),
+        onSelect: () => notifier
+            .setFitType(BoxFit.values[(fit + 1) % BoxFit.values.length]),
+      ),
+      PopoverOption(
+        // Coûteux en 4K : un flou recalculé à chaque image.
+        content: PlayerMenuLine(
+            context.localized.playerSettingsAmbientBlurTitle,
+            settings.ambientBlur ? 'Activé' : 'Désactivé'),
+        onSelect: () => notifier.setAmbientBlur(!settings.ambientBlur),
+      ),
+      PopoverOption(
+        content:
+            const PlayerMenuLine('Informations de lecture', '', opens: true),
+        onSelect: () => _open(_Page.info),
       ),
     ];
   }
 
-  PopoverOption _back(String title) => PopoverOption(
-        content: Row(children: [
-          const Icon(Icons.chevron_left_rounded,
-              size: AppDetailLayout.popoverCheckSize,
-              color: AppColors.textSecondary),
-          const SizedBox(width: AppSpacing.xxs),
-          Text(title, style: const TextStyle(color: AppColors.textSecondary)),
-        ]),
-        onSelect: () => _open(_Page.root),
-      );
+  /// Ce que le lecteur fait du fichier, en clair. Jamais l'adresse du flux :
+  /// elle porte le jeton du compte.
+  List<PopoverOption> _info(BuildContext context) {
+    final playback = ref.watch(playBackModel);
+    final streams = playback?.mediaStreams;
+    final video = streams?.videoStreams.firstOrNull;
+    final audio = streams?.currentAudioStream;
+    final transcoding =
+        ref.watch(sessionInfoProvider.select((value) => value.transCodeInfo));
+    final backend = ref.watch(videoPlayerProvider).backend;
+    final container =
+        playback?.playbackInfo?.mediaSources?.firstOrNull?.container;
+    String? rate(int? bits) => bits == null || bits <= 0
+        ? null
+        : '${(bits / 1e6).toStringAsFixed(1).replaceFirst('.', ',')} Mb/s';
+    final lines = <(String, String?)>[
+      ('Lecture', playback?.label(context)),
+      ('Moteur', backend?.label(context)),
+      ('Fichier', container?.toUpperCase()),
+      (
+        'Image',
+        video == null
+            ? null
+            : [
+                '${video.width} × ${video.height}',
+                video.codec.toUpperCase(),
+                if (video.frameRate > 0)
+                  '${video.frameRate.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '').replaceFirst('.', ',')} i/s',
+              ].join(' · ')
+      ),
+      (
+        'Plage',
+        playerHdrBadgeLabel(streams?.displayProfile, streams?.resolution)
+      ),
+      (
+        'Son',
+        audio == null
+            ? null
+            : [audio.codec.toUpperCase(), audio.channelLayout]
+                .where((part) => part.isNotEmpty)
+                .join(' · ')
+      ),
+      ('Débit', rate(video?.bitRate)),
+      (
+        'Conversion',
+        transcoding?.completionPercentage == null
+            ? null
+            : '${transcoding!.completionPercentage!.round()} %'
+      ),
+    ];
+    return [
+      _back('Informations de lecture'),
+      for (final (label, value) in lines)
+        if (value != null && value.isNotEmpty)
+          PopoverOption(content: PlayerMenuLine(label, value)),
+    ];
+  }
+
+  PopoverOption _back(String title) =>
+      playerMenuBack(title, () => _open(_Page.root));
 
   List<PopoverOption> _speeds() {
     final current = ref.watch(playbackRateProvider);
@@ -156,25 +237,4 @@ class _PlayerMoreMenuState extends ConsumerState<PlayerMoreMenu> {
       if (_limitedBitrates) ...rates.map(option),
     ];
   }
-}
-
-class _Setting extends StatelessWidget {
-  const _Setting(this.label, this.value, {this.opens = false});
-  final String label;
-  final String value;
-  final bool opens;
-
-  @override
-  Widget build(BuildContext context) => Row(children: [
-        Expanded(child: Text(label)),
-        Text(value,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: AppColors.textSecondary)),
-        if (opens)
-          const Icon(Icons.chevron_right_rounded,
-              size: AppDetailLayout.popoverCheckSize,
-              color: AppColors.textSecondary),
-      ]);
 }

@@ -13,7 +13,10 @@ class DefaultTitleBar extends ConsumerStatefulWidget {
   final String? label;
   final double? height;
   final Brightness? brightness;
-  const DefaultTitleBar({this.height = defaultTitleBarHeight, this.label, this.brightness, super.key});
+
+  /// Faux là où la page porte déjà sa propre ombre (le lecteur).
+  final bool shade;
+  const DefaultTitleBar({this.height = defaultTitleBarHeight, this.label, this.brightness, this.shade = true, super.key});
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() => _DefaultTitleBarState();
@@ -56,7 +59,7 @@ class _DefaultTitleBarState extends ConsumerState<DefaultTitleBar> with WindowLi
           decoration: BoxDecoration(
               gradient: LinearGradient(
             colors: [
-              surfaceColor.withValues(alpha: hovering ? 0.7 : 0),
+              surfaceColor.withValues(alpha: hovering && widget.shade ? 0.7 : 0),
               surfaceColor.withValues(alpha: 0),
             ],
             begin: Alignment.topCenter,
@@ -97,7 +100,7 @@ class _DefaultTitleBarState extends ConsumerState<DefaultTitleBar> with WindowLi
                           ),
                           Container(
                             decoration: BoxDecoration(boxShadow: [
-                              BoxShadow(
+                              if (widget.shade) BoxShadow(
                                 color: surfaceColor.withValues(alpha: 0.5),
                                 blurRadius: 32,
                                 spreadRadius: 10,

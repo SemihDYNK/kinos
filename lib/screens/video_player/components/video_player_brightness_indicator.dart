@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinos/screens/video_player/components/player_notice.dart';
 
 import 'package:async/async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -54,32 +55,10 @@ class _VideoPlayerBrightnessIndicatorState
             ? Duration.zero
             : AppDurations.pageTransition,
         opacity: showIndicator ? 1 : 0,
-        child: Center(
-          child: Container(
-            decoration: const BoxDecoration(
-              color: AppPlayerStyle.surface,
-              borderRadius: AppRadii.sheetBorder,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: AppSpacing.sm,
-                children: [
-                  const Icon(
-                    IconsaxPlusLinear.sun_1,
-                  ),
-                  Text(
-                    context.localized
-                        .brightnessIndicator((currentBrightness * 100).round()),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textPrimary,
-                        ),
-                  )
-                ],
-              ),
-            ),
-          ),
+        child: PlayerNotice(
+          icon: const Icon(IconsaxPlusLinear.sun_1),
+          label: context.localized
+              .brightnessIndicator((currentBrightness * 100).round()),
         ),
       ),
     );

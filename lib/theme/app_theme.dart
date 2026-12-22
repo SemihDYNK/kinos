@@ -373,9 +373,6 @@ abstract final class AppGlass {
   /// Voile sombre d'un panneau, pour le détacher de la page.
   static const panelVeil = Color(0x38141416);
 
-  /// L'ancien verre, gardé par le lecteur seul.
-  static const legacyBlur = 20.0;
-  static const legacySurface = Color(0x73141414);
   static const border = Color(0x33FFFFFF);
   static const episodeTargetWidth = 260.0;
 }
@@ -431,8 +428,6 @@ abstract final class AppMaterial {
   /// comme la partie vue.
   static const progressGlow = Color(0x33FAFAFA);
   static const progressGlowBlur = 8.0;
-  static const thumbRing = Color(0x14FAFAFA);
-  static const thumbRingWidth = 5.0;
   static const thumbGlow = Color(0x4DFAFAFA);
   static const thumbGlowBlur = 12.0;
 
@@ -565,7 +560,7 @@ abstract final class AppHalo {
 }
 
 abstract final class AppPlayerStyle {
-  static const segmentBottomInset = 160.0;
+  static const segmentBottomInset = 176.0;
   static const staticLoadingProgress = .75;
   static const segmentPartialOpacity = .75;
   static const surface = Color(0xD91C1C1C);
@@ -573,7 +568,35 @@ abstract final class AppPlayerStyle {
 
   /// Icônes de la barre du lecteur, et lecture/pause, seule plus grande.
   static const iconSize = 30.0;
-  static const playIconSize = 52.0;
+  static const playIconSize = 46.0;
+
+  /// Le rond d'un bouton, et celui de lecture ; la teinte du film dessous au
+  /// survol, et son halo, plus fort sous le focus clavier.
+  static const buttonSize = 46.0;
+  static const playButtonSize = 60.0;
+  static const hoverTint = .2;
+  static const hoverHalo = BoxShadow(blurRadius: 26, spreadRadius: 4);
+  static const hoverHaloOpacity = .16;
+  static const focusHalo = BoxShadow(blurRadius: 22, spreadRadius: 7);
+  static const focusHaloOpacity = .5;
+  static const disabledOpacity = .4;
+
+  /// La barre de progression : son fond, la part en mémoire, l'écart entre
+  /// deux chapitres et le plus petit morceau dessiné, son curseur.
+  static const trackRest = Color(0x47FFFFFF);
+  static const trackBuffer = Color(0x4DFFFFFF);
+  static const trackGap = 4.0;
+  static const trackMinPiece = 6.0;
+  static const thumbSize = 15.0;
+
+  /// La vitesse, posée sur la barre à la place du curseur, et le temps
+  /// qu'elle y reste.
+  static const speedMark = Size(40, 20);
+  static const speedMarkStay = Duration(seconds: 2);
+
+  /// Les menus de la barre.
+  static const menuWidth = 400.0;
+  static const menuMaxHeight = 640.0;
 
   /// Les icônes dessinées du lecteur (cf. `PlayerGlyphIcon`) : leur trait,
   /// l'enfoncement du clic, et l'oubli de la somme des sauts de 10 s.
@@ -606,6 +629,22 @@ abstract final class AppPlayerStyle {
   static const pauseMinWindow = Size(1000, 640);
 }
 
+/// L'ombre sous les commandes du lecteur (cf. `PlayerVeil`), du bord vers
+/// l'image : ses étendues, et ses opacités à chaque étape.
+abstract final class AppPlayerVeil {
+  static const bottomHeight = 470.0;
+  static const bottomAlphas = [.86, .79, .64, .40, .17, .045, .0];
+  static const bottomStops = [.0, .14, .32, .52, .72, .88, 1.0];
+
+  static const titleSize = Size(1180, 380);
+  static const titleAlphas = [.84, .76, .56, .28, .08, .0];
+  static const titleStops = [.0, .26, .48, .70, .88, 1.0];
+
+  static const actionsSize = Size(420, 230);
+  static const actionsAlphas = [.72, .5, .18, .0];
+  static const actionsStops = [.0, .4, .72, 1.0];
+}
+
 /// La fenêtre de demande Seerr (« fenêtre cinéma »).
 abstract final class AppSeerrRequest {
   static const seasonWidth = 96.0;
@@ -625,9 +664,7 @@ abstract final class AppSeekPreview {
   /// Écart entre le bas de l'aperçu et le centre de la barre.
   static const gap = 20.0;
 
-  /// Voile sous le texte (cf. « Texte sur image »), et sa hauteur.
-  static const scrim = .85;
-  static const scrimReach = .6;
+  static const radius = BorderRadius.all(Radius.circular(16));
   static const secondaryOpacity = .75;
 }
 
@@ -1806,8 +1843,12 @@ abstract final class AppWindow {
 
 /// La tuile « épisode suivant » du lecteur.
 abstract final class AppPlayerLayout {
-  static const nextTileWidth = 420.0;
-  static const nextThumbWidth = 168.0;
+  static const nextTileWidth = 470.0;
+  static const nextThumbWidth = 176.0;
+  static const endStarSize = 32.0;
+
+  /// Du bouton au bas d'un menu : il s'ouvre au-dessus de la barre.
+  static const menuGap = 56.0;
 }
 
 /// Largeur des menus contextuels : assez pour un titre, jamais une colonne.
@@ -1925,13 +1966,10 @@ abstract final class AppRadii {
   static const card = 12.0;
   static const control = 14.0;
   static const sheet = 30.0;
-  static const legacySheet = 20.0;
 
   static const cardBorder = BorderRadius.all(Radius.circular(card));
   static const controlBorder = BorderRadius.all(Radius.circular(control));
   static const sheetBorder = BorderRadius.all(Radius.circular(sheet));
-  static const legacySheetBorder =
-      BorderRadius.all(Radius.circular(legacySheet));
 }
 
 abstract final class AppDurations {

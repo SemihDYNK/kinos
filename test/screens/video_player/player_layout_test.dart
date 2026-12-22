@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kinos/providers/session_info_provider.dart';
 import 'package:kinos/l10n/generated/app_localizations.dart';
 import 'package:kinos/models/items/chapters_model.dart';
 import 'package:kinos/models/items/media_segments_model.dart';
@@ -22,6 +23,7 @@ import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/screens/video_player/components/player_glyphs.dart';
 import 'package:kinos/screens/video_player/components/player_more_menu.dart';
+import 'package:kinos/screens/video_player/components/video_progress_bar.dart';
 import 'package:kinos/screens/video_player/video_player_controls.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
@@ -149,11 +151,11 @@ void main() {
 
   setUpAll(() async {
     if (Platform.environment['KINOS_SHOTS'] == null) return;
-    for (final (family, path) in const [
+    for (final (family, path) in [
       ('Inter', 'assets/fonts/inter/Inter-VariableFont_opsz_wght.ttf'),
       (
         'MaterialIcons',
-        '.fvm/flutter_sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'
+        '${Platform.environment['FLUTTER_ROOT'] ?? '.fvm/flutter_sdk'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'
       ),
     ]) {
       final bytes = File(path).readAsBytesSync();
@@ -209,9 +211,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
     await capture(tester, 'plus');
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('1,25×'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -227,28 +228,42 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('Espace tenu : la pastille reste, puis part au relâchement',
+  testWidgets('Espace tenu : « 2× » sur la barre seule, puis plus rien',
       (tester) async {
     await open(tester);
-    double opacity() => tester
-        .widgetList<Opacity>(find.ancestor(
-            of: find.text('2×').last, matching: find.byType(Opacity)))
-        .first
-        .opacity;
+    double shown(Finder of) => tester
+        .widgetList<Opacity>(
+            find.ancestor(of: of, matching: find.byType(Opacity)))
+        .fold(1.0, (value, opacity) => value * opacity.opacity);
+    final bar = find.byType(VideoProgressBar);
+    final play = glyph(PlayerGlyph.play);
     container.read(videoPlayerSettingsProvider.notifier).state = container
         .read(videoPlayerSettingsProvider)
         .copyWith(enableSpeedBoost: true);
     await tester.pump();
+    final place = tester.getRect(bar);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
     await tester.pump(const Duration(milliseconds: 250));
-    await tester.pump(const Duration(milliseconds: 2500));
-    expect(opacity(), 1);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(container.read(playbackRateProvider), 2);
+    expect(find.descendant(of: bar, matching: find.text('2×')), findsOneWidget);
+    expect((shown(bar), shown(play)), (1, 0));
+    expect(tester.getRect(bar), place);
     await capture(tester, 'vitesse');
+
+    // La barre s'en va, l'accélération reste.
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(shown(bar), 0);
+    expect(container.read(playbackRateProvider), 2);
+
     await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 500));
     expect(container.read(playbackRateProvider), 1);
-    expect(opacity(), 0);
+    expect(shown(bar), 0);
+    expect(player.seekCalls, isEmpty);
     await close(tester);
   });
 
@@ -345,6 +360,50 @@ void main() {
     expect(delay().inMilliseconds, closeTo(-2500, 20));
     expect(find.textContaining('plus tôt, d’après'), findsOneWidget);
     await capture(tester, 'sous-titres-recales');
+    await close(tester);
+  });
+
+  testWidgets('style, recherche et informations sont des pages du menu',
+      (tester) async {
+    await openSubtitles(tester);
+    Future<void> press(LogicalKeyboardKey key, [int times = 1]) async {
+      for (var i = 0; i < times; i++) {
+        await tester.sendKeyEvent(key);
+        await tester.pump();
+      }
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    await tester.tap(find.text('Style et couleurs'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await capture(tester, 'sous-titres-style');
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(container.read(subtitleSettingsProvider).color, Colors.yellow);
+    await press(LogicalKeyboardKey.arrowLeft, 2);
+    expect(container.read(subtitleSettingsProvider).color, Colors.black);
+    await tester.tap(find.text('Rétablir le style d’origine'));
+    expect(container.read(subtitleSettingsProvider).color, Colors.white);
+
+    // Au retour, la ligne quittée est retrouvée : Entrée y revient.
+    await tester.tap(find.text('Style et couleurs'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Hauteur'), findsOneWidget);
+    await press(LogicalKeyboardKey.enter);
+    expect(find.text('Graisse'), findsOneWidget);
+    await press(LogicalKeyboardKey.escape);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.tap(glyph(PlayerGlyph.more));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Informations de lecture'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Lecture'), findsOneWidget);
+    await capture(tester, 'informations');
+    // Les demandes de suivi de la session s'arrêtent avec le menu.
+    container.invalidate(sessionInfoProvider);
     await close(tester);
   });
 

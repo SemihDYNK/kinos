@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:kinos/ratings/end_rating.dart';
+import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/letterboxd/letterboxd_import_controller.dart';
 import 'package:kinos/models/account_model.dart';
@@ -65,9 +67,16 @@ class _Server implements JellyService {
   void Function()? onRequest;
   Completer<void>? hold;
   final asked = <Symbol>[];
+  bool played = true;
 
   @override
   dynamic noSuchMethod(Invocation call) {
+    if (call.memberName == #usersUserIdPlayedItemsItemIdPost) {
+      asked.add(call.memberName);
+      played = true;
+      return Future.value(Response(
+          http.Response('', 200), const UserItemDataDto(played: true)));
+    }
     if (call.memberName == #usersUserIdItemsItemIdGet) return _item(call);
     if (call.memberName != #usersUserIdItemsGet) {
       return super.noSuchMethod(call);
@@ -79,8 +88,8 @@ class _Server implements JellyService {
       id: 'film',
       name: 'Film',
       type: BaseItemKind.movie,
-      userData:
-          UserItemDataDto(played: true, lastPlayedDate: DateTime.utc(2026, 5)));
+      userData: UserItemDataDto(
+          played: played, lastPlayedDate: DateTime.utc(2026, 5)));
 
   Future<Response<BaseItemDtoQueryResult>> _items(Invocation call) async {
     asked.add(call.memberName);
@@ -282,6 +291,42 @@ void main() {
     expect(container.read(letterboxdImportProvider.notifier),
         isNot(same(onAImport)));
     expect(server.asked, isEmpty);
+  });
+
+  test('a film rated during its credits is marked seen once stopped', () async {
+    await open(onA);
+    server.played = false;
+    final ratings = container.read(endRatingsProvider);
+    final film = ItemBaseModel.fromBaseDto(server._film, ref());
+    await ratings.rate(film, 9);
+    expect(
+        container
+            .read(kinosRatingsProvider)[playedRatingIdentity(
+                film, container.read(activeServerKeyProvider))]
+            ?.value,
+        9);
+    // Rien au serveur avant l'arrêt ; la séance, elle, est entière.
+    expect(server.asked, isEmpty);
+    final recorder = container.read(viewingRecorderProvider);
+    recorder.sessionForTest('film', DateTime(2026, 5, 4, 21));
+    final noted = recorder.stopped('film', 36000000000);
+    await ratings.reported('film');
+    await noted;
+    final log = container.read(viewingLogStoreProvider)!;
+    expect((await log.all()).single.completed, isTrue);
+    const mark = #usersUserIdPlayedItemsItemIdPost;
+    expect(server.asked.where((s) => s == mark), hasLength(1));
+    // Un second rapport ne marque pas deux fois, ni un film déjà vu.
+    await ratings.reported('film');
+    await ratings.rate(film, 8);
+    await ratings.reported('film');
+    expect(server.asked.where((s) => s == mark), hasLength(1));
+    // Noté sur A, rapporté une fois B ouvert : rien n'est marqué sur B.
+    server.played = false;
+    await ratings.rate(film, 7);
+    user.become(onB);
+    await ratings.reported('film');
+    expect(server.asked.where((s) => s == mark), hasLength(1));
   });
 
   test('a film stopped right before leaving is noted', () async {

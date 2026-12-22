@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kinos/l10n/generated/app_localizations.dart';
 import 'package:kinos/models/items/media_segments_model.dart';
 import 'package:kinos/screens/video_player/components/video_player_controls_extras.dart';
+import 'package:kinos/widgets/shared/pill_face.dart';
 
 void main() {
   testWidgets(
@@ -108,7 +109,7 @@ void main() {
               visibility: SegmentVisibility.visible,
               pressedSkip: () {})),
     )));
-    expect(find.byType(TextButton), findsNothing);
+    expect(find.byType(PillFace), findsNothing);
   });
 
   testWidgets('hidden segment button cannot seek', (tester) async {
@@ -129,7 +130,7 @@ void main() {
       )),
     )));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(TextButton), warnIfMissed: false);
+    await tester.tap(find.byType(PillFace), warnIfMissed: false);
     expect(skipped, 0);
   });
 }

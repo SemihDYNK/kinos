@@ -1,6 +1,3 @@
-import 'dart:async';
-
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,7 +9,9 @@ import 'package:kinos/playback/subtitle_delay.dart';
 import 'package:kinos/providers/server_capabilities_provider.dart';
 import 'package:kinos/providers/settings/subtitle_settings_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
-import 'package:kinos/screens/video_player/components/video_subtitle_controls.dart';
+import 'package:kinos/models/settings/subtitle_settings_model.dart';
+import 'package:kinos/screens/video_player/components/player_menu_page.dart';
+import 'package:kinos/screens/video_player/components/player_subtitle_search.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
 import 'package:kinos/widgets/shared/track_label.dart';
@@ -61,20 +60,16 @@ String subtitleAutoSyncMessage(SubtitleAutoSyncState sync,
   };
 }
 
-enum _Page { tracks, adjust, ear }
+enum _Page { tracks, adjust, ear, style, search }
 
 /// Le menu des sous-titres : les pistes, puis leurs réglages sur place. Il
 /// reste sur le côté : on juge le réglage sur l'image, pas sur une fenêtre.
 class PlayerSubtitleMenu extends ConsumerStatefulWidget {
   const PlayerSubtitleMenu(
-      {required this.close,
-      required this.onTrack,
-      required this.onSearch,
-      super.key});
+      {required this.close, required this.onTrack, super.key});
 
   final VoidCallback close;
   final ValueChanged<SubStreamModel> onTrack;
-  final VoidCallback onSearch;
 
   @override
   ConsumerState<PlayerSubtitleMenu> createState() => _PlayerSubtitleMenuState();
@@ -92,24 +87,56 @@ class _PlayerSubtitleMenuState extends ConsumerState<PlayerSubtitleMenu> {
   Duration? _read;
   bool _aligned = false;
 
+  /// Null à l'ouverture : la première page n'entre pas en glissant.
+  bool? _deeper;
+
+  /// La ligne quittée sur chaque page, retrouvée au retour.
+  final _left = <_Page, int>{};
+
+  static int _depth(_Page page) => switch (page) {
+        _Page.tracks => 0,
+        _Page.adjust || _Page.search => 1,
+        _Page.ear || _Page.style => 2,
+      };
+
   void _open(_Page page) => setState(() {
+        _deeper = _depth(page) > _depth(_page);
         _page = page;
         _heard = _read = null;
         _aligned = false;
       });
 
   @override
-  Widget build(BuildContext context) => PopoverOptionList(
-        key: ValueKey(_page),
-        // La première ligne des pages de réglage ramène en arrière.
-        initialIndex: _page == _Page.tracks ? 0 : 1,
-        checks: _page != _Page.adjust,
-        options: switch (_page) {
-          _Page.tracks => _tracks(context),
-          _Page.adjust => _adjust(context),
-          _Page.ear => _ear(),
-        },
+  Widget build(BuildContext context) => PlayerMenuPage(
+        page: _page,
+        deeper: _deeper,
+        child: _page == _Page.search
+            ? PlayerSubtitleSearch(
+                onBack: () => _open(_Page.tracks), onDone: widget.close)
+            : _list(context),
       );
+
+  Widget _list(BuildContext context) {
+    final options = switch (_page) {
+      _Page.tracks => _tracks(context),
+      _Page.adjust => _adjust(context),
+      _Page.ear => _ear(),
+      _ => _style(),
+    };
+    return PopoverOptionList(
+      key: ValueKey(_page),
+      // La première ligne des pages de réglage ramène en arrière.
+      initialIndex: _deeper == false
+          ? (_left[_page] ?? 0).clamp(0, options.length - 1)
+          : _page == _Page.tracks
+              ? 0
+              : 1,
+      restoreIndex: _deeper == false,
+      onIndex: (index) => _left[_page] = index,
+      checks: _page == _Page.tracks || _page == _Page.ear,
+      options: options,
+    );
+  }
 
   List<PopoverOption> _tracks(BuildContext context) {
     final model = ref.watch(playBackModel);
@@ -135,27 +162,14 @@ class _PlayerSubtitleMenuState extends ConsumerState<PlayerSubtitleMenu> {
         ),
       if (ref.watch(serverCapabilitiesProvider).remoteSubtitles)
         PopoverOption(
-          content: const Text('Rechercher des sous-titres'),
-          onSelect: () {
-            widget.close();
-            widget.onSearch();
-          },
+          content: const _Line('Rechercher des sous-titres', opens: true),
+          onSelect: () => _open(_Page.search),
         ),
     ];
   }
 
-  PopoverOption _back(String title, _Page page) => PopoverOption(
-        content: Row(children: [
-          const Icon(Icons.chevron_left_rounded,
-              size: AppDetailLayout.popoverCheckSize,
-              color: AppColors.textSecondary),
-          const SizedBox(width: AppSpacing.xxs),
-          Flexible(
-              child: Text(title,
-                  style: const TextStyle(color: AppColors.textSecondary))),
-        ]),
-        onSelect: () => _open(page),
-      );
+  PopoverOption _back(String title, _Page page) =>
+      playerMenuBack(title, () => _open(page));
 
   PopoverOption _stepper(String label, String value,
           {required ValueChanged<int> onAdjust,
@@ -164,7 +178,7 @@ class _PlayerSubtitleMenuState extends ConsumerState<PlayerSubtitleMenu> {
           String? heading}) =>
       PopoverOption(
         heading: heading,
-        content: _Stepper(
+        content: PlayerMenuStepper(
             label: label,
             value: value,
             less: less,
@@ -205,13 +219,90 @@ class _PlayerSubtitleMenuState extends ConsumerState<PlayerSubtitleMenu> {
                       by * _heightStep)
                   .clamp(0.0, 1.0))),
       PopoverOption(
-        content: const _Line('Style et couleurs'),
-        onSelect: () {
-          final navigator = Navigator.of(context, rootNavigator: true).context;
-          widget.close();
-          showSubtitleControls(
-              context: navigator, label: 'Réglages des sous-titres');
-        },
+        content: const _Line('Style et couleurs', opens: true),
+        onSelect: () => _open(_Page.style),
+      ),
+    ];
+  }
+
+  static const _colors = [
+    ('Blanc', Colors.white),
+    ('Jaune', Colors.yellow),
+    ('Gris', Colors.grey),
+    ('Noir', Colors.black),
+  ];
+  static const _weights = [
+    ('Fine', FontWeight.w300),
+    ('Normale', FontWeight.normal),
+    ('Grasse', FontWeight.bold),
+  ];
+
+  /// Un choix parmi quelques-uns : la flèche passe au suivant et reboucle.
+  PopoverOption _cycle<T>(String label, List<(String, T)> choices, T current,
+      bool Function(T, T) same, ValueChanged<T> onPick) {
+    final at = choices.indexWhere((choice) => same(choice.$2, current));
+    void move(int by) =>
+        onPick(choices[(at < 0 ? (by > 0 ? 0 : choices.length - 1) : at + by) %
+                choices.length]
+            .$2);
+    return _stepper(label, at < 0 ? 'Personnalisée' : choices[at].$1,
+        less: 'Précédente', more: 'Suivante', onAdjust: move);
+  }
+
+  List<PopoverOption> _style() {
+    final settings = ref.watch(subtitleSettingsProvider);
+    final notifier = ref.read(subtitleSettingsProvider.notifier);
+    bool hue(Color a, Color b) =>
+        (a.a == 0) == (b.a == 0) &&
+        (a.a == 0 || a.withValues(alpha: 1) == b.withValues(alpha: 1));
+    int percent(double value) => (value * 100).round();
+    return [
+      _back('Style et couleurs', _Page.adjust),
+      _cycle('Couleur', _colors, settings.color, hue, notifier.setSubColor),
+      _cycle('Graisse', _weights, settings.fontWeight, (a, b) => a == b,
+          notifier.setFontWeight),
+      _cycle(
+          'Couleur du contour',
+          [..._colors, ('Aucun', Colors.transparent)],
+          settings.outlineColor,
+          hue,
+          (color) => notifier.setOutlineColor(
+              color.a == 0 ? color : color.withValues(alpha: .85))),
+      _stepper('Contour', settings.outlineSize.round().toString(),
+          less: 'Plus fin',
+          more: 'Plus épais',
+          onAdjust: (by) => notifier.setOutlineThickness(
+              (ref.read(subtitleSettingsProvider).outlineSize.round() + by)
+                  .toDouble()
+                  .clamp(1, 25))),
+      _stepper('Ombre', '${percent(settings.shadow)} %',
+          less: 'Plus légère',
+          more: 'Plus forte',
+          onAdjust: (by) => notifier.setShadowIntensity(
+              ((percent(ref.read(subtitleSettingsProvider).shadow) + by * 5) /
+                      100)
+                  .clamp(0, 1))),
+      _stepper('Fond', '${percent(settings.backGroundColor.a)} %',
+          less: 'Plus transparent',
+          more: 'Plus opaque',
+          onAdjust: (by) => notifier.setBackGroundOpacity(
+              ((percent(ref.read(subtitleSettingsProvider).backGroundColor.a) +
+                          by * 5) /
+                      100)
+                  .clamp(0, 1))),
+      _cycle(
+          'Couleur du fond',
+          _colors,
+          settings.backGroundColor.withValues(alpha: 1),
+          hue,
+          notifier.setBackgroundColor),
+      PopoverOption(
+        content: const Text('Rétablir le style d’origine'),
+        // La taille et la hauteur ont leur propre page : elles restent.
+        onSelect: () => notifier.resetSettings(
+            value: SubtitleSettingsModel(
+                fontSize: settings.fontSize,
+                verticalOffset: settings.verticalOffset)),
       ),
     ];
   }
@@ -345,110 +436,4 @@ class _Line extends StatelessWidget {
               size: AppDetailLayout.popoverCheckSize,
               color: AppColors.textSecondary),
       ]);
-}
-
-/// Un réglage sur une ligne : « Taille   −  58  + ».
-class _Stepper extends StatelessWidget {
-  const _Stepper(
-      {required this.label,
-      required this.value,
-      required this.less,
-      required this.more,
-      required this.onAdjust});
-
-  final String label, value, less, more;
-  final ValueChanged<int> onAdjust;
-
-  @override
-  Widget build(BuildContext context) => Row(children: [
-        Text(label),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
-                fontFeatures: const [FontFeature.tabularFigures()]),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-        _HoldButton(
-            icon: Icons.remove_rounded,
-            label: less,
-            onStep: () => onAdjust(-1)),
-        _HoldButton(
-            icon: Icons.add_rounded, label: more, onStep: () => onAdjust(1)),
-      ]);
-}
-
-/// Un pas au clic, puis en continu tant que le bouton est tenu. Hors du
-/// parcours au clavier : les flèches gauche et droite de la ligne le font.
-class _HoldButton extends StatefulWidget {
-  const _HoldButton(
-      {required this.icon, required this.label, required this.onStep});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onStep;
-
-  @override
-  State<_HoldButton> createState() => _HoldButtonState();
-}
-
-class _HoldButtonState extends State<_HoldButton> {
-  static const _wait = Duration(milliseconds: 400);
-  static const _pace = Duration(milliseconds: 60);
-
-  Timer? _timer;
-
-  void _start() {
-    widget.onStep();
-    _timer?.cancel();
-    _timer = Timer(
-        _wait,
-        () => _timer = Timer.periodic(_pace, (_) {
-              widget.onStep();
-            }));
-  }
-
-  void _stop() => _timer?.cancel();
-
-  @override
-  void dispose() {
-    _stop();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-        message: widget.label,
-        excludeFromSemantics: true,
-        child: Semantics(
-          button: true,
-          label: widget.label,
-          onTap: widget.onStep,
-          excludeSemantics: true,
-          // Le pointeur nu : l'appui long de l'infobulle annulerait le clic.
-          child: Listener(
-            onPointerDown: (event) {
-              if (event.buttons == kPrimaryButton) _start();
-            },
-            onPointerUp: (_) => _stop(),
-            onPointerCancel: (_) => _stop(),
-            child: InkResponse(
-              canRequestFocus: false,
-              radius: AppSpacing.md,
-              onTap: () {},
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.xxs),
-                child:
-                    Icon(widget.icon, size: AppDetailLayout.popoverCheckSize),
-              ),
-            ),
-          ),
-        ),
-      );
 }

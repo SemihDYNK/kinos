@@ -1,5 +1,6 @@
 import 'package:kinos/screens/video_player/components/player_motion.dart';
 import 'package:flutter/material.dart';
+import 'package:kinos/screens/video_player/components/player_notice.dart';
 
 import 'package:async/async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,34 +82,14 @@ class _VideoPlayerVolumeIndicatorState
     return IgnorePointer(
       child: PlayerControlsMotion(
         visible: showIndicator,
-        child: Center(
-          child: Container(
-            decoration: const BoxDecoration(
-              color: AppPlayerStyle.surface,
-              borderRadius: AppRadii.sheetBorder,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: AppSpacing.sm,
-                children: [
-                  AnimatedBuilder(
-                    animation: _pulse,
-                    child: Icon(volumeIcon(currentVolume)),
-                    builder: (context, child) =>
-                        Transform.scale(scale: _scale.value, child: child),
-                  ),
-                  Text(
-                    context.localized.volumeIndicator(currentVolume.round()),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textPrimary,
-                        ),
-                  )
-                ],
-              ),
-            ),
+        child: PlayerNotice(
+          icon: AnimatedBuilder(
+            animation: _pulse,
+            child: Icon(volumeIcon(currentVolume)),
+            builder: (context, child) =>
+                Transform.scale(scale: _scale.value, child: child),
           ),
+          label: context.localized.volumeIndicator(currentVolume.round()),
         ),
       ),
     );
