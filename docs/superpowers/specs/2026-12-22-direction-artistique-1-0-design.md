@@ -258,15 +258,24 @@ il change de taille et son contenu glisse. Jamais une fenêtre sur une autre.
 
 ### Les fenêtres longues
 
-Identification Letterboxd, ajout d'un serveur, correspondances AniList, demande
-Seerr et formulaires des réglages ne tiennent pas à côté d'un bouton. Ils
-gardent le centre de l'écran, dans le même verre, avec la même tête de page à la
-place du bandeau d'image. Leurs étapes sont aussi des pages. Une maquette courte
-précédera ce lot.
+Maquette validée le 22 décembre 2026. Identification Letterboxd, ajout d'un
+serveur, AniList, demande Seerr, suivis, mise à jour, métadonnées, photo de
+profil et formulaires des réglages ne tiennent pas à côté d'un bouton. Ils
+gardent le centre de l'écran, page intacte derrière, dans le même verre
+(`showKinosWindow`, cadre `KinosWindow`) : tête de page de la critique à la
+place du bandeau d'image, contenu qui défile, pied toujours visible.
 
-`KinosWindow` (14 fichiers), `GlassDialog` (41) et `showGlassMenu` convergent
-vers ce panneau. Les fenêtres héritées d'amont hors périmètre (livres, musique)
-changent de matière seulement.
+- Une fenêtre ouverte depuis une autre en devient une page. Échap revient à la
+  précédente ; une réponse aussi.
+- **Un choix dans une liste** (qualité, langue, dossier, étiquettes, pour)
+  ouvre un petit menu sous sa ligne ; la fenêtre ne change pas. Échap ou la
+  flèche gauche ne ferme que ce menu. Seule une vraie étape est une page.
+- Champs, lignes et boutons en gélule, sans contour ; libellé au-dessus du
+  champ. L'action principale, à droite, dit ce qu'elle fait.
+- Aucun raccourci affiché.
+
+Le tutoriel et les fenêtres héritées d'amont hors périmètre (livres, musique)
+changent de matière seulement. Celles du lecteur attendent sa maquette.
 
 ## 8. Le mouvement
 

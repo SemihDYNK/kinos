@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/providers/user_provider.dart';
-import 'package:kinos/screens/shared/media/external_urls.dart' as external_urls;
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/widgets/shared/kinos_window.dart';
