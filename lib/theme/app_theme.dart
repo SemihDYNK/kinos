@@ -332,7 +332,9 @@ abstract final class AppServerPassage {
 abstract final class AppThreadRow {
   /// Où s'ouvre le repère, en part de la largeur de la rangée.
   static const markerAt = .4;
-  static const markerWidth = 168.0;
+  static const markerWidth = 96.0 + AppSpacing.gridGap;
+  static const line = 1.5;
+  static const lineOpacity = .7;
   static const hole = 20.0;
   static const holeInset = 10.0;
   static const holeEdge = .5;

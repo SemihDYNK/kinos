@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' show Color;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'package:kinos/letterboxd/friends/letterboxd_friends_parser.dart';
 import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/recommendations/adapters/justification_label.dart';
 import 'package:kinos/screens/dashboard/thread_model.dart';
@@ -9,6 +10,7 @@ import 'package:kinos/screens/dashboard/thread_section.dart' show threadDay;
 import 'package:kinos/stats/viewing_log.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/palette_service.dart';
+import 'package:kinos/upcoming/upcoming_logic.dart' show watchlistToCome;
 import 'package:kinos/upcoming/upcoming_models.dart';
 import 'package:kinos/widgets/navigation_scaffold/components/side_navigation_bar.dart'
     show brandColors;
@@ -78,6 +80,43 @@ void main() {
       entry(5, day.add(const Duration(days: 2)), followed: false),
     ], now);
     expect([for (final e in next) e.id], [2, 1]);
+  });
+
+  test('big releases only fill a short right side', () {
+    UpcomingEntry big(int id) => UpcomingEntry(
+        type: 'movie',
+        id: id,
+        title: 'Grande $id',
+        release: UpcomingRelease.theatrical,
+        date: day.add(Duration(days: id)),
+        big: true);
+    final bigs = [for (var i = 10; i < 20; i++) big(i)];
+    final short =
+        threadNext([...bigs, entry(1, day.add(const Duration(days: 12)))], day);
+    expect([for (final e in short) e.id], [10, 11, 1, 12, 13]);
+    expect(threadRelease(short.first), 'grande sortie');
+    expect(threadRelease(short[2]), 'au cinéma');
+    final full = threadNext([
+      ...bigs,
+      for (var i = 1; i < 8; i++) entry(i, day.add(Duration(days: i)))
+    ], day);
+    expect(full.every((e) => e.reasons.isNotEmpty), isTrue);
+  });
+
+  test('watchlist films that can still come out', () {
+    LetterboxdFilmPage page(String slug, String id, int? year,
+            {bool movie = true}) =>
+        LetterboxdFilmPage(
+            slug: slug, tmdbId: id, isMovie: movie, title: slug, year: year);
+    final films = {
+      'batman': page('batman', '1', 2028),
+      'laura': page('laura', '2', 1944),
+      'sans-date': page('sans-date', '3', null),
+      'serie': page('serie', '4', 2027, movie: false),
+      'ici': page('ici', '5', 2026),
+    };
+    expect(watchlistToCome(['inconnu', ...films.keys], films, {'5'}, 2026),
+        [1, 3]);
   });
 
   test('days read plainly', () async {

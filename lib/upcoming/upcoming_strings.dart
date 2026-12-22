@@ -14,6 +14,7 @@ abstract final class UpcomingStrings {
   static const bigRelease = 'Grande sortie';
   static const inRadarr = 'Dans Radarr';
   static const inSonarr = 'Dans Sonarr';
+  static const inWatchlist = 'Dans votre watchlist';
   static const toRequest = 'À demander';
   static const requested = 'Demandé';
   static const available = 'Disponible';

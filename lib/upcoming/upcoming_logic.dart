@@ -1,3 +1,4 @@
+import 'package:kinos/letterboxd/friends/letterboxd_friends_parser.dart';
 import 'upcoming_models.dart';
 
 /// Statuts TMDB d'un film annoncé mais pas sorti.
@@ -155,6 +156,20 @@ int compareUpcoming(UpcomingEntry a, UpcomingEntry b) {
   }
   return b.popularity.compareTo(a.popularity);
 }
+
+/// Les films de la watchlist Letterboxd ([slugs], dans son ordre) qui peuvent
+/// encore sortir : de cette année ou d'après, ou sans année ; jamais un film
+/// déjà dans la bibliothèque ([owned], identifiants TMDB).
+List<int> watchlistToCome(List<String> slugs,
+        Map<String, LetterboxdFilmPage> films, Set<String> owned, int year) =>
+    [
+      for (final slug in slugs)
+        if (films[slug] case final film?
+            when film.isMovie &&
+                (film.year == null || film.year! >= year) &&
+                !owned.contains(film.tmdbId))
+          if (int.tryParse(film.tmdbId) case final id?) id
+    ];
 
 enum UpcomingTypeFilter { all, movies, series }
 

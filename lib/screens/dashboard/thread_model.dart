@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/stats/viewing_log.dart';
 import 'package:kinos/upcoming/upcoming_logic.dart' show compareUpcoming;
@@ -5,6 +7,9 @@ import 'package:kinos/upcoming/upcoming_models.dart';
 
 /// Au plus tant de séances, et tant de sorties, dans « Votre fil ».
 const threadLimit = 20;
+
+/// En dessous, les grandes sorties complètent la droite du fil.
+const threadNextFloor = 5;
 
 /// Une séance du fil. Plusieurs épisodes d'une série le même jour n'en font
 /// qu'une : [event] est le dernier, [count] leur nombre.
@@ -46,25 +51,32 @@ List<ThreadSeance> threadPast(
   ];
 }
 
-/// Les prochaines sorties des titres suivis, la plus proche d'abord.
+/// Les prochaines sorties, la plus proche d'abord : ce que la personne attend
+/// (suivis, watchlist, Radarr et Sonarr), complété par les grandes sorties
+/// tant qu'il y a moins de [threadNextFloor] titres.
 List<UpcomingEntry> threadNext(List<UpcomingEntry> entries, DateTime now) {
   final today = DateTime(now.year, now.month, now.day);
-  return ([
+  final dated = [
     for (final e in entries)
-      if (e.reasons.isNotEmpty && e.date != null && !e.date!.isBefore(today)) e
-  ]..sort(compareUpcoming))
-      .take(threadLimit)
-      .toList();
+      if (e.date != null && !e.date!.isBefore(today)) e
+  ]..sort(compareUpcoming);
+  final mine = dated.where((e) => e.reasons.isNotEmpty).take(threadLimit);
+  final big = dated
+      .where((e) => e.reasons.isEmpty && e.big)
+      .take(math.max(0, threadNextFloor - mine.length));
+  return [...mine, ...big]..sort(compareUpcoming);
 }
 
 /// « au cinéma », « premier épisode »…
-String threadRelease(UpcomingEntry e) => switch (e.release) {
-      UpcomingRelease.theatrical => 'au cinéma',
-      UpcomingRelease.digital => 'en numérique',
-      UpcomingRelease.physical => 'en Blu-ray et DVD',
-      UpcomingRelease.television => 'à la télévision',
-      UpcomingRelease.premiere => 'premier épisode',
-      UpcomingRelease.season => 'saison ${e.season}',
-      UpcomingRelease.episode => 'saison ${e.season}, épisode ${e.episode}',
-      UpcomingRelease.unknown => '',
-    };
+String threadRelease(UpcomingEntry e) => e.reasons.isEmpty && e.big
+    ? 'grande sortie'
+    : switch (e.release) {
+        UpcomingRelease.theatrical => 'au cinéma',
+        UpcomingRelease.digital => 'en numérique',
+        UpcomingRelease.physical => 'en Blu-ray et DVD',
+        UpcomingRelease.television => 'à la télévision',
+        UpcomingRelease.premiere => 'premier épisode',
+        UpcomingRelease.season => 'saison ${e.season}',
+        UpcomingRelease.episode => 'saison ${e.season}, épisode ${e.episode}',
+        UpcomingRelease.unknown => '',
+      };

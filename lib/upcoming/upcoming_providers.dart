@@ -7,15 +7,19 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 
+import 'package:kinos/letterboxd/home/letterboxd_home_providers.dart';
 import 'package:kinos/letterboxd/letterboxd_import_controller.dart'
     show letterboxdDiscoveryClient;
 import 'package:kinos/letterboxd/letterboxd_providers.dart'
     show letterboxdScopeProvider;
 import 'package:kinos/providers/database_provider.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
+import 'package:kinos/models/items/movie_model.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
+import 'package:kinos/profiles/servers/server_item_resolver.dart';
 import 'package:kinos/providers/user_provider.dart';
 
+import 'upcoming_logic.dart' show watchlistToCome;
 import 'upcoming_models.dart';
 import 'upcoming_source.dart';
 import 'upcoming_strings.dart';
@@ -172,7 +176,8 @@ class UpcomingController extends StateNotifier<UpcomingState> {
     return cache;
   }
 
-  String _signature(UpcomingSettings settings, List<UpcomingFollow> follows) =>
+  String _signature(UpcomingSettings settings, List<UpcomingFollow> follows,
+          List<int> watchlist) =>
       [
         // Version du calcul : une frise d'une version précédente est
         // refaite.
@@ -180,6 +185,7 @@ class UpcomingController extends StateNotifier<UpcomingState> {
         settings.region,
         _appLocale(ref).languageCode,
         ...([for (final f in follows) f.key]..sort()),
+        if (watchlist.isNotEmpty) 'watchlist:${watchlist.join(',')}',
       ].join('|');
 
   @override
@@ -282,6 +288,25 @@ class UpcomingController extends StateNotifier<UpcomingState> {
     return managed;
   }
 
+  /// Les films de la watchlist Letterboxd pas encore sortis, d'après ce que
+  /// l'accueil en a déjà lu.
+  Future<List<int>> _watchlist(DateTime now) async {
+    try {
+      final store = ref.read(letterboxdHomeStoreProvider);
+      if (store == null) return const [];
+      final owned = {
+        for (final item in ref.read(openLibraryProvider))
+          if (item is MovieModel)
+            if (item.overview.tmdbId case final id?) id
+      };
+      final slugs = (await store.list('watchlist')).slugs;
+      return watchlistToCome(slugs, await store.films(slugs), owned, now.year);
+    } catch (error) {
+      _log.warning('Watchlist illisible : $error');
+      return const [];
+    }
+  }
+
   /// Recalcule la frise si elle est trop ancienne, si la région ou les
   /// suivis ont changé (ou toujours, si [force]).
   Future<void> refresh({bool force = false}) async {
@@ -292,7 +317,9 @@ class UpcomingController extends StateNotifier<UpcomingState> {
       return;
     }
     final credentials = ref.read(userProvider)?.seerrCredentials;
-    final signature = _signature(settings, state.follows);
+    final watchlist = await _watchlist(DateTime.now());
+    if (!mounted || state.refreshing) return;
+    final signature = _signature(settings, state.follows, watchlist);
     // La lecture forcée n'a besoin du cache que pour l'afficher d'abord.
     final cache = !force || !_cacheRead ? await _readCache() : null;
     if (!force) {
@@ -323,7 +350,11 @@ class UpcomingController extends StateNotifier<UpcomingState> {
               region: settings.region,
               today: now)
           .load(state.follows,
-              managed: await _managed(now),
+              managed: [
+                ...await _managed(now),
+                for (final id in watchlist)
+                  (type: 'movie', id: id, reason: UpcomingStrings.inWatchlist),
+              ],
               failed: (f) => _log.warning('Suivi illisible : ${f.key}'));
       _log.info('Frise : ${entries.length} titres, '
           '${state.follows.length} suivis, région ${settings.region}');

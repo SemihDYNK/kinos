@@ -86,14 +86,18 @@ class _PosterScrollRowState extends State<PosterScrollRow> {
             posterCaptionHeight(context) +
             FocusRing.contentInset(context);
         if (widget.marker != null) {
-          // Le repère s'ouvre un peu avant le milieu de la rangée.
-          final before = widget.markerIndex * (width + AppSpacing.gridGap);
+          // Le repère s'ouvre un peu avant le milieu de la rangée, qui
+          // commence toujours sur une affiche entière.
+          final tile = width + AppSpacing.gridGap;
+          final wanted = widget.markerIndex * tile -
+              constraints.maxWidth * AppThreadRow.markerAt +
+              widget.markerWidth / 2;
+          final end = widget.itemCount * tile +
+              widget.markerWidth -
+              constraints.maxWidth;
           _controller ??= ScrollController(
-              initialScrollOffset: math.max(
-                  0,
-                  before -
-                      constraints.maxWidth * AppThreadRow.markerAt +
-                      widget.markerWidth / 2));
+              initialScrollOffset:
+                  math.max(0, (math.min(wanted, end) / tile).floor()) * tile);
         }
         final marker = widget.marker == null
             ? null

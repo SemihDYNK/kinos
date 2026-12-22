@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,13 +24,21 @@ import 'package:kinos/upcoming/upcoming_models.dart';
 import 'package:kinos/upcoming/upcoming_providers.dart';
 import 'package:kinos/upcoming/upcoming_screen.dart';
 import 'package:kinos/util/kinos_image.dart';
+import 'package:kinos/widgets/shared/poster_caption.dart';
 import 'package:kinos/widgets/shared/poster_scroll_row.dart';
+
+const _refreshDelay = Duration(seconds: 20);
 
 /// La dernière frise de Prochainement, relue sur le disque.
 final _threadUpcomingProvider =
     FutureProvider.autoDispose<List<UpcomingEntry>>((ref) async {
   if (!ref.watch(upcomingAvailableProvider)) return const [];
-  await ref.read(upcomingProvider.notifier).showCached();
+  final upcoming = ref.read(upcomingProvider.notifier);
+  // Relue au plus une fois par jour, une fois l'accueil installé : le fil ne
+  // dépend pas de l'ouverture de Prochainement.
+  final timer = Timer(_refreshDelay, upcoming.refresh);
+  ref.onDispose(timer.cancel);
+  await upcoming.showCached();
   return ref.watch(upcomingProvider.select((s) => s.entries)) ?? const [];
 });
 
@@ -102,18 +112,42 @@ class _Today extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final clear = AppColors.textPrimary.withValues(alpha: 0);
+    final light =
+        AppColors.textPrimary.withValues(alpha: AppThreadRow.lineOpacity);
     return Padding(
       // La gouttière suit déjà la tuile de gauche.
       padding: const EdgeInsetsDirectional.only(end: AppSpacing.gridGap),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Aujourd\'hui', maxLines: 1, style: text.titleLarge),
-          Text(DateFormat('EEE d MMM', locale).format(now),
-              maxLines: 1, style: text.bodySmall),
-        ],
-      ),
+      child: Column(children: [
+        // Un trait qui s'éteint à ses deux bouts, à la hauteur des affiches.
+        Expanded(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+                gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [clear, light, light, clear],
+                    stops: const [0, .3, .7, 1])),
+            child: const SizedBox(width: AppThreadRow.line),
+          ),
+        ),
+        // Sur la même ligne que les autres dates.
+        SizedBox(
+          height: posterCaptionHeight(context),
+          child: Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topCenter,
+              child: Column(children: [
+                Text('Aujourd\'hui', maxLines: 1, style: text.titleMedium),
+                Text(DateFormat('EEE d MMM', locale).format(now),
+                    maxLines: 1, style: text.bodySmall),
+              ]),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }
