@@ -10,6 +10,7 @@ import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/app_icons.dart';
 import 'package:kinos/util/focus_provider.dart';
 import 'package:kinos/widgets/shared/ensure_visible.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 
 abstract class ItemAction {
   Widget toMenuItemButton();
@@ -56,6 +57,9 @@ class ItemActionButton extends ItemAction {
   final FutureOr<void> Function()? action;
   final Color? backgroundColor;
   final Color? foregroundColor;
+
+  /// L'action ouvre une page du panneau : le menu reste derrière elle.
+  final bool opensPage;
   ItemActionButton({
     this.selected = false,
     this.icon,
@@ -63,6 +67,7 @@ class ItemActionButton extends ItemAction {
     this.action,
     this.backgroundColor,
     this.foregroundColor,
+    this.opensPage = false,
   });
 
   ItemActionButton copyWith({
@@ -72,6 +77,7 @@ class ItemActionButton extends ItemAction {
     Future<void> Function()? action,
     Color? backgroundColor,
     Color? foregroundColor,
+    bool? opensPage,
   }) {
     return ItemActionButton(
       selected: selected ?? this.selected,
@@ -80,6 +86,7 @@ class ItemActionButton extends ItemAction {
       action: action ?? this.action,
       backgroundColor: backgroundColor ?? this.backgroundColor,
       foregroundColor: foregroundColor ?? this.foregroundColor,
+      opensPage: opensPage ?? this.opensPage,
     );
   }
 
@@ -136,14 +143,19 @@ class ItemActionButton extends ItemAction {
 
   @override
   PopupMenuItem toPopupMenuItem({bool useIcons = false}) {
-    return PopupMenuItem(
+    return PanelMenuItem(
+      opensPage: opensPage,
       onTap: action,
       enabled: action != null,
       height: AppPageLayout.toolbarHeight,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
       child: Builder(
         builder: (context) {
-          final resolvedForegroundColor = _resolveForegroundColor(context);
+          // Une ligne blanche garde le rouge d'une suppression.
+          final resolvedForegroundColor =
+              PanelRow.focusedOf(context) && foregroundColor == null
+                  ? AppColors.background
+                  : _resolveForegroundColor(context);
 
           final child = Row(children: [
             if (useIcons) ...[

@@ -407,7 +407,7 @@ extension on _PopoverOverlay {
       child: AnimatedBuilder(
         animation: reveal,
         child: FrostedSurface(legacy: legacyGlass, child: content),
-        builder: (context, child) => _UnrollReveal(
+        builder: (context, child) => UnrollReveal(
             factor: reveal.value.clamp(0.0, 1.0),
             anchorY: anchor.center.dy,
             child: child),
@@ -425,27 +425,27 @@ extension on _PopoverOverlay {
 /// Le sens vient de la place réelle du menu au moment de peindre : au-dessus
 /// du déclencheur ([anchorY]), le rideau monte depuis le bas ; en dessous, il
 /// descend depuis le haut.
-class _UnrollReveal extends SingleChildRenderObjectWidget {
-  const _UnrollReveal(
-      {required this.factor, required this.anchorY, super.child});
+class UnrollReveal extends SingleChildRenderObjectWidget {
+  const UnrollReveal(
+      {required this.factor, required this.anchorY, super.child, super.key});
   final double factor;
   final double anchorY;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderUnrollReveal(factor, anchorY);
+      RenderUnrollReveal(factor, anchorY);
 
   @override
   void updateRenderObject(
-      BuildContext context, _RenderUnrollReveal renderObject) {
+      BuildContext context, RenderUnrollReveal renderObject) {
     renderObject
       ..factor = factor
       ..anchorY = anchorY;
   }
 }
 
-class _RenderUnrollReveal extends RenderProxyBox {
-  _RenderUnrollReveal(this._factor, this._anchorY);
+class RenderUnrollReveal extends RenderProxyBox {
+  RenderUnrollReveal(this._factor, this._anchorY);
 
   double _factor;
   double _anchorY;

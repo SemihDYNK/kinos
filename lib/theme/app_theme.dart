@@ -1714,6 +1714,20 @@ abstract final class AppMenu {
   static const maxWidth = 320.0;
 }
 
+/// Le panneau de verre unique et ses pages.
+abstract final class AppPanel {
+  static const width = 470.0;
+  static const padding = EdgeInsets.fromLTRB(
+      AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.md);
+  static const imageSize = Size(78, 50);
+  static const imageRadius = BorderRadius.all(Radius.circular(12));
+  static const rowRadius = BorderRadius.all(Radius.circular(22));
+  static const rowHover = Color(0x1CFFFFFF);
+
+  /// Glissement d'une page qui entre.
+  static const slide = 26.0;
+}
+
 /// Le tutoriel de premier démarrage : la fenêtre et sa liste d'étapes.
 abstract final class AppOnboardingLayout {
   static const width = 1000.0;
@@ -1847,6 +1861,9 @@ abstract final class AppDurations {
 
   /// Entrée d'un menu contextuel : rapide, il doit être là sous le doigt.
   static const menuIn = Duration(milliseconds: 160);
+
+  /// Le panneau s'ouvre, ou une de ses pages entre.
+  static const panelIn = Duration(milliseconds: 200);
 
   /// Un menu se referme deux fois plus vite qu'il ne s'ouvre.
   static const menuOut = Duration(milliseconds: 90);

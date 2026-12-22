@@ -15,6 +15,10 @@ class MotionInputBoundary extends StatefulWidget {
           ._keyboard ??
       false;
 
+  /// Où le dernier clic a eu lieu ; nul si une touche l'a suivi. Un panneau
+  /// s'ouvre là où l'action est demandée.
+  static Offset? lastPointer;
+
   /// Vrai si le dernier geste vient de la souris. Un focus reçu à ce moment
   /// (au retour d'une fiche) reste en place pour les flèches, mais ne se
   /// montre qu'à la première touche ([keyboardOf]).
@@ -32,6 +36,7 @@ class _MotionInputBoundaryState extends State<MotionInputBoundary> {
 
   bool _onKey(KeyEvent event) {
     if (isEditableTextFocused()) return false;
+    if (event is KeyDownEvent) MotionInputBoundary.lastPointer = null;
     if (event is KeyDownEvent && !_keyboard) setState(() => _keyboard = true);
     return false;
   }
@@ -54,7 +59,10 @@ class _MotionInputBoundaryState extends State<MotionInputBoundary> {
 
   @override
   Widget build(BuildContext context) => Listener(
-      onPointerDown: (_) => _usePointer(),
+      onPointerDown: (event) {
+        MotionInputBoundary.lastPointer = event.position;
+        _usePointer();
+      },
       onPointerHover: (_) => _usePointer(),
       child:
           _MotionInput(keyboard: _keyboard, state: this, child: widget.child));

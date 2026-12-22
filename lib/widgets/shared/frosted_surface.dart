@@ -3,6 +3,7 @@ import 'package:flutter/material.dart' as m;
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/glass_filter.dart';
 import 'package:kinos/widgets/shared/glass_button.dart';
+import 'package:kinos/widgets/shared/glass_panel.dart';
 import 'package:kinos/widgets/shared/pill_face.dart';
 
 /// Le panneau de verre de Kinos : menus, fenêtres, badges. Un verre mat, sans
@@ -474,220 +475,71 @@ class GlassSimpleDialog extends m.SimpleDialog {
       _dialog(context, super.build(context) as m.Dialog);
 }
 
-List<m.PopupMenuEntry<T>> _entries<T>(List<m.PopupMenuEntry<T>> items,
-        {m.Offset? anchor}) =>
-    items.isEmpty ? items : [_GlassMenuEntry<T>(items, anchor: anchor)];
-
-class _GlassMenuEntry<T> extends m.PopupMenuEntry<T> {
-  const _GlassMenuEntry(this.items, {this.anchor});
-  final List<m.PopupMenuEntry<T>> items;
-
-  /// Le point d'où le menu s'ouvre (le clic) : il en sort.
-  final m.Offset? anchor;
-  @override
-  double get height => items.fold(0, (total, item) => total + item.height);
-  @override
-  bool represents(T? value) => items.any((item) => item.represents(value));
-  @override
-  m.State<_GlassMenuEntry<T>> createState() => _GlassMenuEntryState<T>();
-}
-
-/// Le menu apparaît d'un coup, depuis son point d'ancrage : un léger
-/// agrandissement et un fondu, au lieu du déroulé ligne à ligne de
-/// Material.
-class _GlassMenuEntryState<T> extends m.State<_GlassMenuEntry<T>>
-    with m.SingleTickerProviderStateMixin {
-  late final _controller =
-      m.AnimationController(vsync: this, duration: AppDurations.menuIn);
-  late final _curve =
-      m.CurvedAnimation(parent: _controller, curve: AppMotion.enterCurve);
-  m.Alignment _origin = m.Alignment.topLeft;
-
-  @override
-  void initState() {
-    super.initState();
-    // Première image invisible : le menu est posé, on sait alors de quel
-    // coin il sort (il peut s'ouvrir vers le haut ou la gauche près d'un
-    // bord).
-    m.WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final box = context.findRenderObject() as m.RenderBox?;
-      final anchor = widget.anchor;
-      if (box != null && box.hasSize && anchor != null) {
-        final rect = box.localToGlobal(m.Offset.zero) & box.size;
-        _origin = m.Alignment(
-            ((anchor.dx - rect.left) / rect.width * 2 - 1).clamp(-1.0, 1.0),
-            ((anchor.dy - rect.top) / rect.height * 2 - 1).clamp(-1.0, 1.0));
-      }
-      if (AppMotion.enabled(context)) {
-        _controller.forward();
-      } else {
-        _controller.value = 1;
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  m.Widget build(m.BuildContext context) => m.AnimatedBuilder(
-        animation: _curve,
-        builder: (context, child) => m.Opacity(
-          opacity: _curve.value,
-          child: m.Transform.scale(
-            scale: AppMotion.menuInScale +
-                (1 - AppMotion.menuInScale) * _curve.value,
-            alignment: _origin,
-            child: child,
-          ),
-        ),
-        child: FrostedSurface(
-            child: m.Padding(
-                padding: const m.EdgeInsets.all(AppSpacing.xs),
-                child: m.Column(
-                    mainAxisSize: m.MainAxisSize.min,
-                    crossAxisAlignment: m.CrossAxisAlignment.stretch,
-                    // Les lignes arrivent en cascade, juste après le menu.
-                    children: [
-                      for (final (i, item) in widget.items.indexed)
-                        _MenuLine(
-                            animation: m.CurvedAnimation(
-                                parent: _controller,
-                                curve: m.Interval(
-                                    (i * AppMotion.menuLineStep).clamp(0.0, .6),
-                                    1,
-                                    curve: AppMotion.enterCurve)),
-                            // Chaque ligne a sa surface : le reflet du
-                            // survol s'y peint, arrondi avec elle, et non
-                            // sur le menu en rectangle.
-                            child: m.ClipRRect(
-                                borderRadius: AppRadii.controlBorder,
-                                child: m.Material(
-                                    type: m.MaterialType.transparency,
-                                    child: item))),
-                    ]))),
-      );
-}
-
-/// Une ligne de menu qui entre (fondu, légère descente) avec son menu.
-class _MenuLine extends m.StatelessWidget {
-  const _MenuLine({required this.animation, required this.child});
-  final m.Animation<double> animation;
-  final m.Widget child;
-
-  @override
-  m.Widget build(m.BuildContext context) => m.AnimatedBuilder(
-        animation: animation,
-        child: child,
-        builder: (context, child) => m.FadeTransition(
-          opacity: m.AlwaysStoppedAnimation(animation.value),
-          child: m.Transform.translate(
-              offset:
-                  m.Offset(0, -AppMotion.menuLineDrop * (1 - animation.value)),
-              child: child),
-        ),
-      );
-}
-
+/// Le menu : une page du panneau de verre ([showGlassPanel]), à [position].
 Future<T?> showGlassMenu<T>({
   required m.BuildContext context,
   m.RelativeRect? position,
-  m.PopupMenuPositionBuilder? positionBuilder,
   required List<m.PopupMenuEntry<T>> items,
-  double? elevation,
-  m.Color? shadowColor,
-  m.Color? surfaceTintColor,
   String? semanticLabel,
-  m.ShapeBorder? shape,
-  m.EdgeInsetsGeometry? menuPadding,
-  m.Color? color,
-  bool useRootNavigator = false,
   m.BoxConstraints? constraints,
-  m.Clip clipBehavior = m.Clip.none,
-  m.RouteSettings? routeSettings,
-  m.AnimationStyle? popUpAnimationStyle,
-  bool? requestFocus,
 }) =>
-    m.showMenu<T>(
-        context: context,
-        position: position,
-        positionBuilder: positionBuilder,
-        items: _entries(items,
-            anchor: position == null
-                ? null
-                : m.Offset(position.left, position.top)),
-        elevation: 0,
-        color: m.Colors.transparent,
-        surfaceTintColor: m.Colors.transparent,
-        shadowColor: shadowColor,
+    showGlassPanel<T>(context,
+        anchor: position,
         semanticLabel: semanticLabel,
-        shape:
-            const m.RoundedRectangleBorder(borderRadius: AppRadii.sheetBorder),
-        menuPadding: m.EdgeInsets.zero,
-        useRootNavigator: useRootNavigator,
-        constraints: constraints,
-        clipBehavior: clipBehavior,
-        routeSettings: routeSettings,
-        // L'entrée est portée par le menu lui-même (cf.
-        // [_GlassMenuEntryState]) ; la route ne fait que le fondu de sortie.
-        popUpAnimationStyle: AppMotion.enabled(context)
-            ? popUpAnimationStyle ??
-                const m.AnimationStyle(
-                    duration: Duration.zero,
-                    reverseDuration: AppDurations.menuOut,
-                    curve: AppMotion.easeOut,
-                    reverseCurve: AppMotion.exitCurve)
-            : m.AnimationStyle.noAnimation,
-        requestFocus: requestFocus);
+        builder: (_) => PanelMenu(items: items, constraints: constraints));
 
 class GlassPopupMenuButton<T> extends m.PopupMenuButton<T> {
-  GlassPopupMenuButton({
+  const GlassPopupMenuButton({
     super.key,
     super.onOpened,
     super.onSelected,
     super.onCanceled,
     super.tooltip,
-    super.shadowColor,
     super.padding,
     super.child,
     super.borderRadius,
     super.splashRadius,
     super.icon,
     super.iconSize,
-    super.offset,
     super.enabled,
     super.iconColor,
     super.enableFeedback,
     super.constraints,
-    super.position,
-    super.clipBehavior,
-    super.useRootNavigator,
-    m.AnimationStyle? popUpAnimationStyle,
-    super.routeSettings,
     super.style,
-    super.requestFocus,
-    required m.PopupMenuItemBuilder<T> itemBuilder,
-    m.Color? color,
-    m.Color? surfaceTintColor,
-    double? elevation,
-    m.EdgeInsetsGeometry? menuPadding,
-    m.ShapeBorder? shape,
-  }) : super(
-            popUpAnimationStyle: popUpAnimationStyle ??
-                const m.AnimationStyle(
-                    duration: Duration.zero,
-                    reverseDuration: AppDurations.menuOut,
-                    curve: AppMotion.easeOut,
-                    reverseCurve: AppMotion.exitCurve),
-            itemBuilder: (context) => _entries(itemBuilder(context)),
-            color: m.Colors.transparent,
-            surfaceTintColor: m.Colors.transparent,
-            elevation: 0,
-            menuPadding: m.EdgeInsets.zero,
-            shape: const m.RoundedRectangleBorder(
-                borderRadius: AppRadii.sheetBorder));
+    required super.itemBuilder,
+  });
+
+  @override
+  m.PopupMenuButtonState<T> createState() => _GlassPopupMenuButtonState<T>();
+}
+
+class _GlassPopupMenuButtonState<T> extends m.PopupMenuButtonState<T> {
+  @override
+  void showButtonMenu() {
+    final items = widget.itemBuilder(context);
+    if (items.isEmpty) return;
+    widget.onOpened?.call();
+    final box = context.findRenderObject()! as m.RenderBox;
+    final overlay = m.Navigator.of(context, rootNavigator: true)
+        .overlay!
+        .context
+        .findRenderObject()! as m.RenderBox;
+    final button = box.localToGlobal(m.Offset.zero, ancestor: overlay) &
+        box.size;
+    showGlassMenu<T>(
+      context: context,
+      position: m.RelativeRect.fromLTRB(
+          button.left,
+          button.bottom + AppSpacing.xs,
+          overlay.size.width - button.right,
+          0),
+      items: items,
+      constraints: widget.constraints,
+    ).then((value) {
+      if (!mounted) return;
+      value == null
+          ? widget.onCanceled?.call()
+          : widget.onSelected?.call(value);
+    });
+  }
 }
