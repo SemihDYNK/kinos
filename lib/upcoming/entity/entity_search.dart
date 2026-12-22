@@ -30,13 +30,26 @@ class EntityResult {
 const _people = 4;
 const _companies = 2;
 
-/// Un studio connu a un logo ; ses homonymes, presque jamais (« A24 »). TMDB
-/// ne les classe pas : ceux qui en ont un passent devant.
+/// TMDB ne classe pas les homonymes (deux « A24 »). Celui qui a un logo passe
+/// devant, puis le plus ancien de TMDB : le studio connu y est entré d'abord.
+/// Les autres suivent, après les noms différents.
 List<Map<String, dynamic>> rankCompanies(List<Map<String, dynamic>> found) {
   bool logo(Map<String, dynamic> c) =>
       tmdbPath(c['logo_path'] ?? c['logoPath']) != null;
-  final known = found.where((c) => c['id'] is int);
-  return [...known.where(logo), ...known.where((c) => !logo(c))];
+  final byName = <String, List<Map<String, dynamic>>>{};
+  for (final c in found) {
+    if (c['id'] is! int) continue;
+    byName.putIfAbsent('${c['name']}'.trim().toLowerCase(), () => []).add(c);
+  }
+  for (final same in byName.values) {
+    same.sort((a, b) => logo(a) != logo(b)
+        ? (logo(a) ? -1 : 1)
+        : (a['id'] as int).compareTo(b['id'] as int));
+  }
+  return [
+    for (final same in byName.values) same.first,
+    for (final same in byName.values) ...same.skip(1),
+  ];
 }
 
 /// Personnes et studios de TMDB (par Seerr) pour la recherche de la

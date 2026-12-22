@@ -130,12 +130,14 @@ void main() {
     expect(studioIn(const {}, 'A24'), isNull);
   });
 
-  test('a studio with a logo comes before its namesakes', () {
+  test('the known studio comes before its namesakes', () {
     final ranked = rankCompanies([
-      {'id': 293354, 'name': 'A24', 'logo_path': null},
+      {'id': 293354, 'name': 'A24', 'logo_path': '/autre.png'},
+      {'id': 12, 'name': 'A24', 'logo_path': null},
       {'id': 41077, 'name': 'A24', 'logo_path': '/a24.png'},
+      {'id': 5, 'name': 'A24 Music', 'logo_path': null},
       {'name': 'sans identifiant', 'logo_path': '/x.png'},
     ]);
-    expect(ranked.map((c) => c['id']), [41077, 293354]);
+    expect(ranked.map((c) => c['id']), [41077, 5, 293354, 12]);
   });
 }
