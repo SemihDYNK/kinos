@@ -363,6 +363,66 @@ List<ViewingEvent> withoutNearDuplicates(
   ];
 }
 
+/// Le temps laissé pour noter sur Letterboxd un film vu dans Kinos : au-delà,
+/// c'est une autre séance.
+const letterboxdFollowUp = Duration(days: 7);
+
+/// Rend à une séance de Kinos l'entrée Letterboxd qui la suit : notée le
+/// lendemain, ou quelques jours après, elle porte une autre date et faisait un
+/// second ticket. Elle prend le jour et l'identité de la séance, et le journal
+/// n'en fait qu'une. Une entrée de la veille compte aussi (un film fini après
+/// minuit).
+///
+/// Une séance de Kinos ne reçoit qu'une entrée, la plus proche : deux entrées
+/// restent deux séances. [moved] va de l'ancienne clé d'une entrée à celle de
+/// sa séance.
+({List<ViewingEvent> events, Map<String, String> moved}) joinKinosViewings(
+    List<ViewingEvent> letterboxd, Iterable<ViewingEvent> known) {
+  // En jours du calendrier : un changement d'heure ne doit rien décaler.
+  int day(DateTime d) =>
+      DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/
+      Duration.millisecondsPerDay;
+  final byKey = <String, Set<int>>{};
+  for (final (i, e) in letterboxd.indexed) {
+    if (!e.isMovie || !e.knowsDay) continue;
+    for (final key in workKeys(e)) {
+      (byKey[key] ??= {}).add(i);
+    }
+  }
+  final pairs = <({int entry, ViewingEvent seance, int gap})>[];
+  for (final k in known) {
+    if (!k.isMovie ||
+        !k.knowsDay ||
+        !k.completed ||
+        !k.sources.contains(ViewingSource.kinos)) {
+      continue;
+    }
+    for (final i in {for (final key in workKeys(k)) ...?byKey[key]}) {
+      final gap = day(letterboxd[i].at) - day(k.at);
+      if (gap < -1 || gap > letterboxdFollowUp.inDays) continue;
+      if (sameWork(letterboxd[i], k)) {
+        pairs.add((entry: i, seance: k, gap: gap.abs()));
+      }
+    }
+  }
+  pairs.sort((a, b) => a.gap.compareTo(b.gap));
+  final events = [...letterboxd];
+  final moved = <String, String>{};
+  final entries = <int>{}, seances = <String>{};
+  for (final (:entry, :seance, gap: _) in pairs) {
+    if (entries.contains(entry) || seances.contains(seance.key)) continue;
+    entries.add(entry);
+    seances.add(seance.key);
+    final e = letterboxd[entry];
+    if (e.key == seance.key) continue;
+    moved[e.key] = seance.key;
+    events[entry] = e.copyWith(
+        identity: seance.identity,
+        at: DateTime(seance.at.year, seance.at.month, seance.at.day));
+  }
+  return (events: events, moved: moved);
+}
+
 extension ViewingLogRereading on ViewingLogStore {
   /// Remplace ce que [serverKey] dit du journal par [jellyfin], et le journal
   /// Letterboxd par [letterboxd] s'il est donné. Les séances de Kinos et des
@@ -373,6 +433,16 @@ extension ViewingLogRereading on ViewingLogStore {
       required List<ViewingEvent> jellyfin,
       List<ViewingEvent>? letterboxd,
       LetterboxdSnapshot snapshot = const LetterboxdSnapshot()}) {
+    var moved = const <String, String>{};
+    if (letterboxd != null) {
+      final joined = joinKinosViewings(letterboxd, [
+        for (final e in before)
+          if (withoutSource(e, ViewingSource.letterboxd) case final kept?) kept
+      ]);
+      letterboxd = joined.events;
+      moved = joined.moved;
+    }
+    final diary = letterboxd;
     List<ViewingEvent> free(
             List<ViewingEvent> events, List<ViewingEvent> films) =>
         withoutLetterboxdRecords(
@@ -407,8 +477,9 @@ extension ViewingLogRereading on ViewingLogStore {
       for (final e in covered) {
         await db.deleteSetting(e.key, scope: scope);
       }
-      if (letterboxd != null) {
-        await replaceSource(ViewingSource.letterboxd, letterboxd);
+      if (diary != null) {
+        await replaceSource(ViewingSource.letterboxd, diary);
+        await _moveChoices(moved);
       }
       await addAll(withoutNearDuplicates(free(jellyfin, films), [
         for (final e in known)
@@ -416,6 +487,24 @@ extension ViewingLogRereading on ViewingLogStore {
       ]));
       await _fillSeries(jellyfin);
     });
+  }
+
+  /// Les choix faits sur un ticket (lieu, format, citation, affiche) suivent
+  /// sa séance : [moved] va de son ancienne clé à la nouvelle, dont les choix
+  /// l'emportent.
+  Future<void> _moveChoices(Map<String, String> moved) async {
+    if (moved.isEmpty) return;
+    final profile = scope.substring(0, scope.length - ':viewing:v1'.length);
+    for (final kind in const ['venue', 'format', 'quote', 'look']) {
+      final choices = '$profile:$kind:v1';
+      for (final MapEntry(key: from, value: to) in moved.entries) {
+        final choice = await db.getSetting(from, scope: choices);
+        if (choice == null) continue;
+        if (await db.getSetting(to, scope: choices) == null) {
+          await db.setSetting(to, choice.value, scope: choices);
+        }
+      }
+    }
   }
 
   /// Donne aux séances qui ne l'ont pas le TMDB de leur série : celles notées

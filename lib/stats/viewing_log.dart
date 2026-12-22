@@ -185,12 +185,13 @@ class ViewingEvent {
   }
 
   ViewingEvent copyWith(
-          {DateTime? at,
+          {String? identity,
+          DateTime? at,
           DatePrecision? precision,
           Set<String>? servers,
           int? watchedSeconds}) =>
       ViewingEvent(
-        identity: identity,
+        identity: identity ?? this.identity,
         kind: kind,
         title: title,
         originalTitle: originalTitle,

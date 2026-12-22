@@ -296,4 +296,90 @@ void main() {
             .containsKey('jellyfinServer'),
         isFalse);
   });
+
+  group('une critique Letterboxd rejoint la séance de Kinos', () {
+    ViewingEvent seen(DateTime at, {int? tmdb = 1, bool completed = true}) =>
+        ViewingEvent(
+            identity: tmdb == null ? 'jellyfin:x' : 'tmdb:movie:$tmdb',
+            kind: 'movie',
+            title: 'Dune',
+            at: at,
+            watchedSeconds: 9000,
+            completed: completed,
+            sources: const {ViewingSource.kinos},
+            jellyfinId: 'x',
+            tmdbId: tmdb,
+            year: 2021);
+    ViewingEvent entry(DateTime day) => ViewingEvent(
+        identity: 'tmdb:movie:1',
+        kind: 'movie',
+        title: 'Dune',
+        at: DateTime(day.year, day.month, day.day),
+        sources: const {ViewingSource.letterboxd},
+        tmdbId: 1,
+        year: 2021);
+    Future<List<ViewingEvent>> log(
+        List<ViewingEvent> kinos, List<ViewingEvent> letterboxd) async {
+      await store.addAll(kinos);
+      await store.replaceServer('',
+          before: await store.all(), jellyfin: const [], letterboxd: letterboxd);
+      return (await store.all())..sort((a, b) => a.at.compareTo(b.at));
+    }
+
+    test('écrite le jour même, le lendemain ou dans la semaine', () async {
+      for (final days in [-1, 0, 1, 7]) {
+        for (final e in await store.all()) {
+          await db.deleteSetting(e.key, scope: store.scope);
+        }
+        final events = await log(
+            [seen(march)], [entry(march.add(Duration(days: days)))]);
+        expect(events, hasLength(1), reason: '$days jours');
+        expect(events.single.at, march);
+        expect(events.single.watchedSeconds, 9000);
+        expect(events.single.sources,
+            {ViewingSource.kinos, ViewingSource.letterboxd});
+      }
+    });
+
+    test('un film sans TMDB d\'un côté la rejoint aussi', () async {
+      final events = await log([seen(march, tmdb: null)],
+          [entry(march.add(const Duration(days: 2)))]);
+      expect(events.single.identity, 'jellyfin:x');
+      expect(events.single.tmdbId, 1);
+    });
+
+    test('plus tard, ou après une séance abandonnée, c\'est une autre séance',
+        () async {
+      expect(
+          await log([seen(march)], [entry(march.add(const Duration(days: 8)))]),
+          hasLength(2));
+      expect(
+          joinKinosViewings([entry(march.add(const Duration(days: 2)))],
+              [seen(march, completed: false)]).moved,
+          isEmpty);
+    });
+
+    test('revu dans la semaine : deux entrées, deux séances', () async {
+      final events = await log([
+        seen(march)
+      ], [
+        entry(march),
+        entry(march.add(const Duration(days: 3))),
+      ]);
+      expect(events, hasLength(2));
+      expect(events.first.at, march);
+    });
+
+    test('relire deux fois ne change rien, et les choix suivent', () async {
+      final late = entry(march.add(const Duration(days: 2)));
+      await db.setSetting(late.key, 'cinema', scope: 'p:venue:v1');
+      final once = await log([seen(march)], [late]);
+      final twice = await log(const [], [late]);
+      expect(jsonEncode([for (final e in twice) e.toJson()]),
+          jsonEncode([for (final e in once) e.toJson()]));
+      final venue =
+          await db.getSetting(once.single.key, scope: 'p:venue:v1');
+      expect(venue?.value, 'cinema');
+    });
+  });
 }
