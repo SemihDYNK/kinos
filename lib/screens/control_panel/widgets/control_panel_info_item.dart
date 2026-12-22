@@ -16,9 +16,9 @@ class ControlPanelInfoItem extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
         child: Row(children: [
-          Expanded(child: Text(label, style: AppSettings.label)),
+          Text(label, style: AppSettings.label),
           const SizedBox(width: AppSettings.rowGap),
-          Flexible(
+          Expanded(
             child: Text(info,
                 textAlign: TextAlign.end,
                 style: AppSettings.label.copyWith(

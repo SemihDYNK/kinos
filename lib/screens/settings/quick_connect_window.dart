@@ -88,7 +88,7 @@ class _QuickConnectDialogState extends ConsumerState<QuickConnectDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(context.localized.quickConnectAction,
+            Text('Entrez le code affiché par l\'appareil à connecter.',
                 style: AppWindow.secondary),
             const SizedBox(height: AppSpacing.md),
             OutlinedTextField(

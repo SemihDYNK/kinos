@@ -351,10 +351,11 @@ class _SeerSearchScreenAppBar extends StatelessWidget {
           ]),
           const SizedBox(height: AppSpacing.md),
           Card(
-            color: AppColors.surface,
+            color: AppWindow.fill,
             elevation: 0,
+            clipBehavior: Clip.antiAlias,
             shape: const RoundedRectangleBorder(
-                borderRadius: AppRadii.controlBorder),
+                borderRadius: AppMaterial.pill),
             child: searchBar,
           ),
           const SizedBox(height: AppSpacing.sm),

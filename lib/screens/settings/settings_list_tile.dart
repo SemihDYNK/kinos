@@ -214,7 +214,11 @@ class _SettingsListTileState extends State<SettingsListTile> {
         ]),
       ),
     );
-    if (onTap == null) return row;
+    // Même alignement qu'une ligne active, dont l'anneau prend de la place.
+    if (onTap == null) {
+      return Padding(
+          padding: EdgeInsets.all(FocusRing.boxInset(context) / 2), child: row);
+    }
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),

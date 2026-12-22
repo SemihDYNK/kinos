@@ -41,12 +41,23 @@ class SettingsScaffold extends StatelessWidget {
               shaderCallback: (rect) => LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [AppColors.focus.withValues(alpha: 0), AppColors.focus],
+                colors: [
+                  AppColors.focus.withValues(alpha: 0),
+                  AppColors.focus,
+                  AppColors.focus,
+                  // Au-dessus des boutons, la page s'éteint aussi.
+                  AppColors.focus
+                      .withValues(alpha: bottomActions.isEmpty ? 1 : 0),
+                ],
                 stops: [
                   ((top - AppSettings.fadeAbove) / rect.height)
                       .clamp(0, 1)
                       .toDouble(),
                   (top / rect.height).clamp(0, 1).toDouble(),
+                  (1 - AppSettings.fadeAbove / rect.height)
+                      .clamp(0, 1)
+                      .toDouble(),
+                  1,
                 ],
               ).createShader(rect),
               child: CustomScrollView(
