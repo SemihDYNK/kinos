@@ -119,8 +119,9 @@ class _GlowPainter extends CustomPainter {
             ..shader = RadialGradient(colors: [
               for (var i = 0; i <= _steps; i++)
                 color.withValues(
-                    alpha:
-                        alpha * (1 - Curves.easeInOut.transform(i / _steps))),
+                    alpha: color.a *
+                        alpha *
+                        (1 - Curves.easeInOut.transform(i / _steps))),
             ]).createShader(Rect.fromCircle(center: Offset.zero, radius: 1)))
       ..restore();
   }

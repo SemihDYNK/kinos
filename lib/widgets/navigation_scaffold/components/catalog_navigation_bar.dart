@@ -187,7 +187,10 @@ class _CatalogNavigationBarState extends ConsumerState<CatalogNavigationBar> {
         AppSpacing.sm;
     final glow = _past.contains(_page) || route != DashboardRoute.name
         ? AppColors.textPrimary
-        : ref.watch(heroPaletteProvider.select((p) => p.light));
+        : ref.watch(heroPaletteProvider.select((p) => p.light.withValues(
+            alpha: glowShare(p.edges?.top, p.light,
+                ground: AppNavigation.topInkGround,
+                ceiling: AppNavigation.topGlowCeiling))));
     return Stack(fit: StackFit.passthrough, children: [
       ServerPassageView(child: page),
       Positioned(

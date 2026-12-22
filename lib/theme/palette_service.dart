@@ -188,6 +188,20 @@ double veilStrength(double? light,
   return ((seen - ground) / (seen - floor) / atInk).clamp(0.0, max);
 }
 
+/// La part de la nappe de lumière ([AppNavigation.glow]) qu'une image de clarté
+/// [light] supporte sans effacer le texte posé dessus. [ground] : le gris que
+/// le voile laisse au plus.
+double glowShare(double? light, Color glow,
+    {required double ground, required double ceiling}) {
+  if (light == null) return 1;
+  final seen =
+      math.min(light * (1 - AppHeroLayout.imageUniformScrimOpacity), ground);
+  final bright = math.max(glow.r, math.max(glow.g, glow.b));
+  if (bright <= ceiling) return 1;
+  return ((ceiling - seen) / (bright - seen) / AppNavigation.glow)
+      .clamp(0.0, 1.0);
+}
+
 /// La couleur d'une colonne de l'image : [x] en part de la largeur, [y] en
 /// part de la bande lue (haut 0, bas 1), [strength] sa présence relative.
 /// Une colonne grise a une couleur transparente.

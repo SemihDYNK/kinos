@@ -203,6 +203,11 @@ abstract final class AppNavigation {
   /// La nappe de lumière de la page ouverte : sa force, celle du survol, et
   /// jusqu'où elle déborde de sa commande.
   static const glow = .34;
+
+  /// Le gris le plus clair que la nappe peut faire derrière un onglet, derrière
+  /// une icône : sur une image déjà claire, elle baisse.
+  static const topGlowCeiling = .45;
+  static const sideGlowCeiling = .56;
   static const glowHover = .6;
   static const glowReach = 26.0;
   static const inset = 12.0;

@@ -152,7 +152,10 @@ class SideNavigationRail extends ConsumerWidget {
               DetailsRoute.name,
               SeerrDetailsRoute.name
             }.contains(context.router.current.name)
-        ? ref.watch(heroPaletteProvider.select((p) => p.light))
+        ? ref.watch(heroPaletteProvider.select((p) => p.light.withValues(
+            alpha: glowShare(p.edges?.side, p.light,
+                ground: AppNavigation.sideInkGround,
+                ceiling: AppNavigation.sideGlowCeiling))))
         : AppColors.textPrimary;
     return TweenAnimationBuilder<double>(
       tween: Tween(end: expanded ? 1 : 0),

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' show Color;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinos/theme/app_theme.dart';
@@ -58,6 +59,24 @@ void main() {
         // Et la gauche reste lisible jusqu'en bas des icônes.
         expect(total(y), greaterThan(side - .06), reason: '$y');
       }
+    }
+  });
+
+  test('la lueur de l’onglet ouvert laisse son texte à 4,5:1', () {
+    const glow = Color(0xFFF2F2F2);
+    double share(double? light) => glowShare(light, glow,
+        ground: AppNavigation.topInkGround,
+        ceiling: AppNavigation.topGlowCeiling);
+    expect(share(.1), 1, reason: 'image sombre : la lueur entière');
+    for (var light = 0.0; light <= 1; light += .05) {
+      final seen = light * (1 - AppHeroLayout.imageUniformScrimOpacity);
+      final ground =
+          seen > AppNavigation.topInkGround ? AppNavigation.topInkGround : seen;
+      final level =
+          ground + (glow.r - ground) * AppNavigation.glow * share(light);
+      final under = Color.from(alpha: 1, red: level, green: level, blue: level);
+      expect(1.05 / (under.computeLuminance() + .05), greaterThan(4.5),
+          reason: '$light');
     }
   });
 }
