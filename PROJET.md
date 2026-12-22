@@ -1069,9 +1069,15 @@ Conception : `docs/superpowers/specs/2026-12-21-plex-design.md`.
   goulot côté app). Réglage retenu dans
   `recommendation_providers.dart:110-112`.
 - **Calcul de notation lui-même** (hors réseau) : de l'ordre de la
-  dizaine de millisecondes — négligeable face au coût réseau, ce qui a
-  motivé la duplication du calcul plutôt qu'un couplage entre
-  `recommendationResultProvider` et `homeCatalogResultProvider`.
+  dizaine de millisecondes, négligeable face au réseau mais sensible pour la
+  fluidité. Depuis le 22 décembre, candidats, traits et goûts se calculent une
+  fois (`libraryTraitsProvider`, `calculateTaste`), notes comprises, avec une
+  pause pour l'affichage entre deux étapes.
+- **Blocages retirés le 22 décembre** (bibliothèque réelle de 1 362 titres,
+  relevés sous `flutter test`, pour comparer) : écriture de l'index, 55 ms d'un
+  coup → tranches de 1 à 3 ms ; correspondance Radarr/Sonarr, près de 10 ms par
+  titre → environ 10 ms pour 200 titres (`KnownJellyfinIndex`). Pas d'isolate :
+  y copier l'index bloquait encore 40 ms.
 - **Seuil de recalcul des recommandations** : 24 h — un retour à l'accueil
   dans cette fenêtre affiche directement le cache Drift.
 - **Accueil, relevé du 7 décembre** (`KINOS_TRACE_REQUESTS=1`) : accueil
@@ -1081,6 +1087,22 @@ Conception : `docs/superpowers/specs/2026-12-21-plex-design.md`.
   lancement.
 - Aucun autre benchmark automatisé (démarrage à froid, première frame,
   mémoire) n'existe dans le dépôt à ce jour.
+
+## Version 1.0 : chantiers réunis
+
+Chaque chantier a sa conversation, imbriquée sous celle qui prépare la 1.0 ;
+publication groupée à la fin, sur accord de l'utilisateur.
+
+- [x] Plusieurs serveurs et Plex : validés en vrai.
+- [x] Collection et tickets : piles par saison (déjà sur `main`).
+- [x] Optimisations : index, goûts, correspondance Arr (22 décembre).
+- [ ] Direction artistique : évaluation des possibilités en cours.
+- [ ] Version d'essai Windows et macOS, dont une personne sur Plex seul,
+      envoyée à la main (une préversion GitHub serait proposée à tous).
+- [ ] Mise à jour d'un vrai profil depuis la v0.25.3, sans perte.
+- [ ] Premier lancement avec Plex seul.
+- [ ] Plex : suppression d'un titre, refus de lecture à distance.
+- [ ] `NOTICE`, 9 traductions, README, `localPin` en clair.
 
 ## Reste à faire
 
