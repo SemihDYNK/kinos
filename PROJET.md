@@ -1097,9 +1097,13 @@ publication groupée à la fin, sur accord de l'utilisateur.
 - [x] Collection et tickets : piles par saison (déjà sur `main`).
 - [x] Optimisations : index, goûts, correspondance Arr (22 décembre).
 - [ ] Direction artistique : évaluation des possibilités en cours.
-- [ ] Version d'essai Windows et macOS, dont une personne sur Plex seul,
-      envoyée à la main (une préversion GitHub serait proposée à tous).
-- [ ] Mise à jour d'un vrai profil depuis la v0.25.3, sans perte.
+- [ ] Version d'essai Windows et macOS, dont une personne sur Plex seul :
+      branche `essai/1.0` (0.99.0, consignes dans `docs/desktop-testing.md`),
+      construite par « Run workflow » et envoyée à la main (une préversion
+      GitHub serait proposée à tous). Ne pas la fusionner dans `main`.
+- [ ] Mise à jour d'un vrai profil depuis la v0.25.3, sans perte. Vérifié par
+      le code dans les deux sens (comptes, journal, notes, Letterboxd,
+      AniList) ; au retour, seule la clé TMDB est à ressaisir.
 - [ ] Premier lancement avec Plex seul.
 - [ ] Plex : suppression d'un titre, refus de lecture à distance.
 - [ ] `NOTICE`, 9 traductions, README, `localPin` en clair.
