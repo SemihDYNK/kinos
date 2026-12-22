@@ -162,7 +162,7 @@ Matière de la 1.0, validée sur maquette le 22 décembre 2026 (conception
 - **Une seule forme de commande** : la gélule (`PillFace`), sans contour.
   Repos : voile léger ; choix d'un groupe non choisi : aucune forme ; choisi
   ou survolé : voile plus fort ; clavier : blanc plein, texte noir. Toutes ont
-  le grain fin d'un verre dépoli. Lire est un verre coloré dans la teinte
+  un grain à peine perceptible (satiné, jamais de points visibles). Lire est un verre coloré dans la teinte
   profonde de l'image (`deepOf`), texte blanc, sur l'accueil comme sur les
   fiches ; un verre blanc ailleurs. Jamais d'aplat plein, sauf au focus. Seuls
   Lire et le focus ont une lueur autour d'eux.

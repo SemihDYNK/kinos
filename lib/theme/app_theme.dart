@@ -466,9 +466,9 @@ abstract final class AppPill {
   static const pool = .30;
 
   /// Le grain de verre dépoli : un point sur tant de pixels, et son opacité.
-  static const grainArea = 3.2;
-  static const grain = .085;
-  static const grainPrimary = .13;
+  static const grainArea = 1.2;
+  static const grain = .012;
+  static const grainPrimary = .02;
 
   /// Le halo autour de l'action principale.
   static const glow = .35;
