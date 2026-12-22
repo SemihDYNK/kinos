@@ -136,6 +136,52 @@ void main() {
       }
     });
   }
+  // « Après Your Name. » est sorti trois fois : son genre, sa décennie et un
+  // mot-clé donnaient chacun une rangée, toutes titrées par lui.
+  for (final other in [false, true]) {
+    test('a watched film titles a single row, other film=$other', () async {
+      final container = ProviderContainer(overrides: [
+        userProvider.overrideWith(Profile.new),
+        letterboxdScopeProvider.overrideWithValue('letterboxd:account'),
+        appDatabaseProvider
+            .overrideWith((ref) => AppDatabase(ref, NativeDatabase.memory())),
+        arrCredentialsStoreProvider.overrideWithValue(NoArr()),
+        playedItemsProvider.overrideWith((ref) async => [
+              movie('aime', 'Your Name.', played: true),
+              if (other) movie('autre', 'Autre film', played: true),
+            ]),
+        resumableItemsProvider.overrideWith((ref) async => []),
+        unwatchedLibraryProvider.overrideWith((ref) async => [
+              for (var i = 0; i < 10; i++) ...[
+                movie('d$i', 'Drame $i', year: 1985),
+                movie('c$i', 'Comédie $i', genre: 'Comedy'),
+              ]
+            ]),
+        recommendationRegistrySeedProvider.overrideWith(
+            (ref) async => (forYouIds: <String>[], arrOnlyIds: <String>[])),
+        letterboxdSnapshotProvider
+            .overrideWithValue(const AsyncData(LetterboxdSnapshot())),
+      ]);
+      final db = container.read(appDatabaseProvider);
+      try {
+        await container.read(kinosRatingStoreProvider)!.set(
+            ratingIdentity(movie: true, jellyfinId: 'aime'),
+            KinosRating(9, at: DateTime.now(), source: RatingSource.kinos));
+        container.listen(homeSeedRowsResultProvider, (_, __) {});
+        final rows = await container.read(homeSeedRowsResultProvider.future);
+        expect(
+            rows.seedRows.map((row) => row.title),
+            unorderedEquals([
+              'Après Your Name., noté 4,5 sur 5',
+              if (other) 'Car vous avez aimé Autre film',
+            ]));
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      } finally {
+        container.dispose();
+        await db.close();
+      }
+    });
+  }
   test('cache freshness is isolated by account and invalidated after an import',
       () async {
     final snapshot =
