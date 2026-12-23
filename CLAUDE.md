@@ -493,6 +493,8 @@ rejoue l'intro une fois.
 v1.0.2 (23 décembre) fait de l'intro « 1.0 » un style au choix, ajoute la Palme,
 le César et les Emmy sur les tickets, le défilement doux et répare les pages
 personne sur Plex.
+v1.0.3 (23 décembre) ajoute le nouvel essai à la main quand Letterboxd refuse et
+répare la tranche des tickets primés.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 
