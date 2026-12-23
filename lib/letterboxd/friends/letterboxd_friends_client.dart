@@ -100,16 +100,18 @@ class LetterboxdFriendsClient {
     while (_urgent.isNotEmpty || _background.isNotEmpty) {
       final urgent = _urgent.isNotEmpty;
       final next = urgent ? _urgent.removeFirst() : _background.removeFirst();
-      // En pause après un refus : rien ne part, la file se vide aussitôt.
-      if (pausedUntil case final until?) {
-        next.done.completeError(LetterboxdPaused(null, until));
-        continue;
-      }
       final last = _last;
-      if (last != null) {
+      if (last != null && pausedUntil == null) {
         final wait = (urgent ? spacing : backgroundSpacing) -
             DateTime.now().difference(last);
         if (wait > Duration.zero) await Future<void>.delayed(wait);
+      }
+      // En pause après un refus : rien ne part, la file se vide aussitôt.
+      // Vérifié après l'attente : le refus de la requête d'avant n'est connu
+      // qu'à ce moment-là.
+      if (pausedUntil case final until?) {
+        next.done.completeError(LetterboxdPaused(null, until));
+        continue;
       }
       _last = DateTime.now();
       try {

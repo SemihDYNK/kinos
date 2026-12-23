@@ -16,6 +16,7 @@ import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
         letterboxdDiaryRefreshProvider,
         letterboxdDiarySyncProvider,
         letterboxdFriendsAccountProvider,
+        letterboxdPauseEnd,
         letterboxdReviewTextProvider;
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/episode_model.dart';
@@ -707,7 +708,7 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
                   busy: ref.watch(letterboxdDiarySyncProvider),
                   onTap: () => ref
                       .read(letterboxdDiarySyncProvider.notifier)
-                      .sync(force: true)),
+                      .sync(retry: true)),
             ),
           if (shown.isNotEmpty)
             for (final direction in [-1, 1])
@@ -1125,15 +1126,17 @@ class _RefreshChip extends StatelessWidget {
       DiaryRefreshKind.offline => 'Hors ligne',
       DiaryRefreshKind.failed => 'Lecture impossible, réessayez plus tard',
       DiaryRefreshKind.paused => 'Letterboxd demande de patienter, jusqu\'à '
-          '${DateFormat('HH:mm', 'fr').format(r.until ?? DateTime.now())}',
+          '${letterboxdPauseEnd(r.until ?? DateTime.now())}',
     };
   }
+
+  bool get _failed =>
+      result?.kind == DiaryRefreshKind.failed ||
+      result?.kind == DiaryRefreshKind.paused;
 
   @override
   Widget build(BuildContext context) {
     final line = _line();
-    final failed = result?.kind == DiaryRefreshKind.failed ||
-        result?.kind == DiaryRefreshKind.paused;
     return Row(mainAxisSize: MainAxisSize.min, children: [
       // Le résultat se lit à gauche du bouton : un fondu, jamais deux
       // textes superposés.
@@ -1151,7 +1154,7 @@ class _RefreshChip extends StatelessWidget {
                   liveRegion: true,
                   child: Text(line,
                       style: AppTypography.meta.copyWith(
-                          color: failed
+                          color: _failed
                               ? AppColors.textSecondary
                               : AppColors.textPrimary)),
                 ),
@@ -1180,7 +1183,11 @@ class _RefreshChip extends StatelessWidget {
                         size: AppHistoryLayout.refreshIcon),
               ),
               const SizedBox(width: AppSpacing.xxs),
-              Text(busy ? 'Lecture de Letterboxd…' : 'Relire Letterboxd'),
+              Text(busy
+                  ? 'Lecture de Letterboxd…'
+                  : _failed
+                      ? 'Réessayer maintenant'
+                      : 'Relire Letterboxd'),
             ]),
           ),
         ),

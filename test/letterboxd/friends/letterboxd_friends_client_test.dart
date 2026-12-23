@@ -63,4 +63,22 @@ void main() {
     expect(client.pausedUntil!.difference(DateTime.now()).inMinutes,
         inInclusiveRange(29, 30));
   });
+
+  test('a request already waiting its turn does not leave after a refusal',
+      () async {
+    var calls = 0;
+    final client = LetterboxdFriendsClient(
+        spacing: const Duration(milliseconds: 5),
+        backgroundSpacing: const Duration(milliseconds: 5),
+        client: MockClient((request) async {
+          calls++;
+          return http.Response('', 403);
+        }));
+    addTearDown(client.close);
+    await Future.wait([
+      expectLater(client.diary('ana'), throwsA(isA<LetterboxdPaused>())),
+      expectLater(client.following('ana'), throwsA(isA<LetterboxdPaused>())),
+    ]);
+    expect(calls, 1);
+  });
 }

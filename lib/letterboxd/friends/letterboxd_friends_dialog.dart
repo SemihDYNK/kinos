@@ -81,11 +81,10 @@ class _State extends ConsumerState<LetterboxdFriendsPanel> {
     }
     return switch (sync.error) {
       'profile' => 'Profil @${account.username} introuvable ou privé.',
-      'blocked' =>
-        'Letterboxd bloque pour l\'instant les accès automatisés. Les notes '
-            'déjà lues restent affichées ; nouvel essai demain.',
-      'paused' => 'Letterboxd limite les requêtes : nouvel essai après '
-          '${TimeOfDay.fromDateTime(sync.pausedUntil ?? DateTime.now()).format(context)}.',
+      'paused' => 'Letterboxd refuse ${sync.retried ? 'toujours' : 'pour '
+              'l\'instant'} les lectures de Kinos. Les notes déjà lues '
+          'restent affichées ; nouvel essai automatique à partir de '
+          '${letterboxdPauseEnd(sync.pausedUntil ?? DateTime.now())}.',
       'network' => 'Letterboxd ne répond pas. Nouvel essai plus tard.',
       _ => account.syncedAt == null
           ? 'Jamais synchronisé.'
@@ -146,7 +145,9 @@ class _State extends ConsumerState<LetterboxdFriendsPanel> {
               OutlinedButton(
                   onPressed:
                       sync.running ? null : () => controller.sync(force: true),
-                  child: const Text('Synchroniser maintenant')),
+                  child: Text(sync.error == null
+                      ? 'Synchroniser maintenant'
+                      : 'Réessayer maintenant')),
             ] else
               FilledButton(onPressed: _link, child: const Text('Relier')),
             ...widget.actions,

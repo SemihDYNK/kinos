@@ -172,6 +172,23 @@ final letterboxdFriendsFilmProvider = FutureProvider.autoDispose.family<
   );
 });
 
+/// La fin d'une pause de Letterboxd, telle qu'on la lit : « 14:32 », ou
+/// « demain, 14:32 » (une pause dure jusqu'à une journée).
+String letterboxdPauseEnd(DateTime until, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  String two(int n) => '$n'.padLeft(2, '0');
+  final time = '${two(until.hour)}:${two(until.minute)}';
+  bool on(DateTime day) =>
+      until.year == day.year &&
+      until.month == day.month &&
+      until.day == day.day;
+  if (on(today)) return time;
+  if (on(DateTime(today.year, today.month, today.day + 1))) {
+    return 'demain, $time';
+  }
+  return '${two(until.day)}/${two(until.month)}, $time';
+}
+
 /// État de la synchronisation en cours, s'il y en a une.
 class LetterboxdFriendsSyncState {
   const LetterboxdFriendsSyncState(
@@ -179,17 +196,21 @@ class LetterboxdFriendsSyncState {
       this.done = 0,
       this.total = 0,
       this.error,
-      this.pausedUntil});
+      this.pausedUntil,
+      this.retried = false});
   final bool running;
   final int done;
   final int total;
 
-  /// « profile » (pseudo introuvable), « paused » (Letterboxd limite les
+  /// « profile » (pseudo introuvable), « paused » (Letterboxd refuse les
   /// requêtes) ou « network ».
   final String? error;
 
   /// Fin de la pause demandée par Letterboxd.
   final DateTime? pausedUntil;
+
+  /// Refusé encore après un nouvel essai demandé à la main.
+  final bool retried;
 }
 
 // autoDispose pour pouvoir suivre le profil actif, mais gardé en vie : une
@@ -308,18 +329,27 @@ class LetterboxdFriendsSyncController
     final store = ref.read(letterboxdFriendsStoreProvider);
     final account = await store?.account();
     if (store == null || account == null) return;
-    // Le journal d'abord : une seule requête, indépendante des amis.
-    unawaited(
-        ref.read(letterboxdDiarySyncProvider.notifier).sync(force: force));
     // Letterboxd a demandé une pause : rien ne part avant sa fin, sauf
     // un nouvel essai demandé à la main ([force]). Un nouveau refus remet
     // la pause aussitôt.
     final client = ref.read(letterboxdFriendsClientProvider);
     final paused = client.pausedUntil ?? await store.pausedUntil();
-    if (paused != null) {
-      if (!force) return;
+    if (!mounted) return;
+    if (paused != null && force) {
       client.resume();
       await store.clearPause();
+      if (!mounted) return;
+    }
+    // Le journal d'abord : une seule requête, indépendante des amis.
+    unawaited(
+        ref.read(letterboxdDiarySyncProvider.notifier).sync(force: force));
+    if (paused != null && !force) {
+      // Une pause d'un lancement précédent se lit aussi dans les réglages.
+      if (!state.running && state.pausedUntil != paused) {
+        state =
+            LetterboxdFriendsSyncState(error: 'paused', pausedUntil: paused);
+      }
+      return;
     }
     final last = account.syncedAt;
     if (!force &&
@@ -358,8 +388,9 @@ class LetterboxdFriendsSyncController
           '${pause.until}');
       if (!cancelled()) {
         state = LetterboxdFriendsSyncState(
-            error: pause.challenge == 'challenge' ? 'blocked' : 'paused',
-            pausedUntil: pause.until);
+            error: 'paused',
+            pausedUntil: pause.until,
+            retried: paused != null);
       }
     } catch (error, stack) {
       // « Letterboxd ne répond pas » couvre tout : la vraie cause au journal.
@@ -432,9 +463,11 @@ class LetterboxdDiarySyncController extends StateNotifier<bool> {
 
   /// Synchronise si un compte est relié et que la dernière lecture du
   /// journal date de plus de [letterboxdFriendsRefresh] (ou toujours, si
-  /// [force]).
-  Future<void> sync({bool force = false}) async {
+  /// [force]). [retry] : demandé à la main, il lève aussi la pause de
+  /// Letterboxd ; un nouveau refus la remet aussitôt.
+  Future<void> sync({bool force = false, bool retry = false}) async {
     if (state) return;
+    force = force || retry;
     if (ref.read(offlineStateProvider)) {
       if (force) _report(const DiaryRefresh(DiaryRefreshKind.offline));
       return;
@@ -457,6 +490,10 @@ class LetterboxdDiarySyncController extends StateNotifier<bool> {
         ref.read(userProvider.select((u) => u?.seerrCredentials)));
     final resolver = seerr == null ? null : LetterboxdResolver(seerr);
     try {
+      if (retry) {
+        ref.read(letterboxdFriendsClientProvider).resume();
+        await store.clearPause();
+      }
       final sync = LetterboxdDiarySync(
           fetch: ref.read(letterboxdFriendsClientProvider).diary,
           friends: store,
@@ -478,6 +515,9 @@ class LetterboxdDiarySyncController extends StateNotifier<bool> {
       // sans cela, la nouvelle séance n'apparaît qu'au redémarrage.
       if (mounted) ref.invalidate(viewingEventsProvider);
     } on LetterboxdPaused catch (paused) {
+      // Seulement celle qu'on vient de lever : au démarrage, un refus du
+      // journal repousserait sans fin le prochain essai des amis.
+      if (retry) await store.savePause(paused.until);
       _report(DiaryRefresh(DiaryRefreshKind.paused, until: paused.until));
     } on ServerChangedException {
       return;
