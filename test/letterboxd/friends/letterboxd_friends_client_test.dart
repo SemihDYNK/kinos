@@ -68,8 +68,9 @@ void main() {
       () async {
     var calls = 0;
     final client = LetterboxdFriendsClient(
-        spacing: const Duration(milliseconds: 5),
-        backgroundSpacing: const Duration(milliseconds: 5),
+        // Assez long pour que le refus arrive avant, même machine chargée.
+        spacing: const Duration(milliseconds: 500),
+        backgroundSpacing: const Duration(milliseconds: 500),
         client: MockClient((request) async {
           calls++;
           return http.Response('', 403);

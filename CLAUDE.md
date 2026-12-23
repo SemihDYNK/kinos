@@ -495,6 +495,8 @@ le César et les Emmy sur les tickets, le défilement doux et répare les pages
 personne sur Plex.
 v1.0.3 (23 décembre) ajoute le nouvel essai à la main quand Letterboxd refuse et
 répare la tranche des tickets primés.
+v1.0.4 (23 décembre) répare les pages « Voir tout » vides et ne cherche les mises à
+jour qu'à l'ouverture de Kinos.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 
