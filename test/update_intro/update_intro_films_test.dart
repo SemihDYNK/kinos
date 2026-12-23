@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kinos/stats/viewing_log.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/update_intro/update_intro_films.dart';
+import 'package:kinos/update_intro/update_intro_painter.dart';
 import 'package:kinos/update_intro/update_intro_timeline.dart';
 
 ViewingEvent _film(int tmdb, DateTime at,
@@ -128,6 +129,95 @@ void main() {
     // Les films nommés à côté de leur ligne ne sont pas ceux qui s'ouvrent.
     expect(plan.picks.skip(1).map((p) => p.line),
         everyElement(greaterThanOrEqualTo(plan.named)));
+  });
+
+  test('the long version draws other five-star films each time', () {
+    final seen = firstViewings([
+      for (var i = 1; i <= 60; i++)
+        _film(i, DateTime(2020).add(Duration(days: i)))
+    ], {
+      for (var i = 20; i <= 40; i++) 'tmdb:movie:$i': 10,
+      'tmdb:movie:41': 9,
+    }, '');
+    final index = jsonEncode([for (var i = 1; i <= 60; i++) _item(i)]);
+    List<int> opened(int seed) => [
+          for (final p in planIntro(seen, index, const {}, seed: seed).picks)
+            int.parse('${p.item['Id']}'.split('-').last)
+        ];
+    for (var seed = 0; seed < 8; seed++) {
+      final films = opened(seed);
+      expect(films, hasLength(AppUpdateIntro.maxFilms));
+      expect(films.first, 1, reason: 'le premier film vu reste le premier');
+      expect(films.skip(1), everyElement(inInclusiveRange(20, 40)));
+      expect(films, [...films]..sort());
+    }
+    expect({for (var s = 0; s < 8; s++) opened(s).join('-')}.length,
+        greaterThan(4));
+    expect(opened(3), opened(3));
+  });
+
+  test('the last film opened gives its colour to the end', () {
+    double end(List<Color?> colours) {
+      final films = [
+        for (final (i, c) in colours.indexed) IntroFilm('Film $i', color: c)
+      ];
+      final scene = UpdateIntroScene(
+          films: films,
+          timeline: UpdateIntroTimeline(
+              films: films.length, windows: const [0, 1, 2]),
+          titles: const []);
+      addTearDown(scene.dispose);
+      expect(scene.endHues.length, lessThanOrEqualTo(3));
+      return scene.endHues.first;
+    }
+
+    const red = Color(0xFFB02020), blue = Color(0xFF2040B0);
+    const green = Color(0xFF20A040), grey = Color(0xFF808080);
+    double hue(Color c) => HSLColor.fromColor(c).hue;
+    expect(end([red, blue, green, red]), hue(green));
+    expect(end([green, red, blue, red]), hue(blue));
+    // Un film gris laisse la place à celui d'avant, jamais à un film qui ne
+    // s'est pas ouvert.
+    expect(end([red, blue, grey, green]), hue(blue));
+    expect(end([grey, red, null, green]), hue(red));
+
+    // L'image vue passe avant l'affiche.
+    final seen = UpdateIntroScene(
+        films: const [IntroFilm('A', color: red), IntroFilm('B', color: red)],
+        timeline: UpdateIntroTimeline(films: 2, windows: const [0, 1]),
+        openColours: const [blue, null],
+        titles: const []);
+    addTearDown(seen.dispose);
+    expect(seen.endHues, [hue(blue)]);
+
+    // Un reflet reste proche de la couleur qui mène.
+    final dune = UpdateIntroScene(
+        films: const [IntroFilm('A'), IntroFilm('B'), IntroFilm('C')],
+        timeline: UpdateIntroTimeline(films: 3, windows: const [0, 1, 2]),
+        openColours: const [Color(0xFFB08020), blue, red],
+        titles: const []);
+    addTearDown(dune.dispose);
+    expect(dune.endHues, [hue(red), hue(const Color(0xFFB08020))]);
+  });
+
+  test('the colour of an image is its strongest hue, none in black and white',
+      () {
+    List<int> pixels(Map<Color, int> parts) => [
+          for (final MapEntry(key: c, value: n) in parts.entries)
+            for (var i = 0; i < n; i++) ...[
+              (c.r * 255).round(),
+              (c.g * 255).round(),
+              (c.b * 255).round(),
+              255
+            ]
+        ];
+    const teal = Color(0xFF107080), brown = Color(0xFF40382F);
+    final colour = imageColour(pixels({teal: 40, brown: 60}))!;
+    expect(HSLColor.fromColor(colour).hue,
+        closeTo(HSLColor.fromColor(teal).hue, 4));
+    expect(imageColour(pixels({const Color(0xFF808080): 50})), isNull);
+    // Un tirage à peine viré reste du noir et blanc.
+    expect(imageColour(pixels({const Color(0xFF8A847E): 50})), isNull);
   });
 
   test('prefers the title of the library to the one of the journal', () {

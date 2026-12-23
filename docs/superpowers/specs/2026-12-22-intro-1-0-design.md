@@ -88,6 +88,14 @@ et le tutoriel : 1.0, Galaxie ou Aurore. Qui avait choisi la galerie passe à
 
 ## Les couleurs
 
+La dernière ligne et la lumière de « KINOS » prennent la couleur du dernier film
+ouvert ; deux reflets au plus viennent des autres films ouverts, les plus proches
+de sa teinte (23 décembre). Elle se lit dans l'image qui vient de s'ouvrir, pas
+dans son affiche, dont la moyenne est presque toujours brune. Un film en noir et
+blanc laisse la place à celui d'avant.
+Dans la longue, le premier film reste le premier vu ; les suivants sont tirés
+parmi les 5/5, différents à chaque fois, et préparés pendant l'utilisation.
+
 La couleur moyenne de l'affiche se lit dans le code flou (blurhash) que l'index
 local garde déjà : aucune image à charger. Elle est relevée en clarté pour faire
 une lumière, jamais changée de teinte. Un film sans couleur connue prend celle

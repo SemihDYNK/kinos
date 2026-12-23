@@ -107,7 +107,7 @@ class _IntroPreviewState extends ConsumerState<_IntroPreview> {
       final container = ProviderScope.containerOf(context, listen: false);
       _shown = (container..invalidate(films)).read(films.future);
       // D'autres films la prochaine fois.
-      if (widget.brief) container.invalidate(nextIntroFilmsProvider);
+      container.invalidate(nextIntroFilmsProvider);
       if (widget.sound) {
         _filmCues = UpdateIntroSounds.prepare().then((sounds) {
           if (mounted) {

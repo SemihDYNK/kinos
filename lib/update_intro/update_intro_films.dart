@@ -39,17 +39,25 @@ class IntroFilm {
 
   /// La couleur moyenne de son affiche ; null si elle est inconnue.
   final Color? color;
+
+  /// Avec [other] si sa couleur est inconnue.
+  IntroFilm coloured(Color? other) => color != null || other == null
+      ? this
+      : IntroFilm(title, at: at, precision: precision, color: other);
 }
 
 /// L'image d'un film qui s'ouvre, et l'abscisse (0 à 1) de ce qu'elle a
 /// d'intéressant.
 class IntroImage {
-  const IntroImage(this.image, this.focus, {this.line = 0});
+  const IntroImage(this.image, this.focus, {this.line = 0, this.color});
   final ui.Image image;
   final double focus;
 
   /// Sa place parmi les films : la ligne dont elle sort.
   final int line;
+
+  /// Sa couleur la plus présente ; null en noir et blanc.
+  final Color? color;
 }
 
 class UpdateIntroFilms {
@@ -75,12 +83,15 @@ class UpdateIntroFilms {
   /// arrivée, un autre prend sa place.
   UpdateIntroFilms openingFirst() {
     if (images.isEmpty || images.first.line == 0) return this;
-    final IntroImage(:image, :focus, :line) = images.first;
+    final IntroImage(:image, :focus, :line, :color) = images.first;
     return UpdateIntroFilms(
         films: [...films]
           ..[0] = films[line]
           ..[line] = films[0],
-        images: [IntroImage(image, focus, line: 0), ...images.skip(1)],
+        images: [
+          IntroImage(image, focus, line: 0, color: color),
+          ...images.skip(1)
+        ],
         named: named,
         library: library);
   }
@@ -196,8 +207,9 @@ typedef IntroPlan = ({
 /// gardé sur le disque) : la couleur de chacun, et les fiches de ceux dont
 /// l'image s'ouvrira. [palettes] : couleurs déjà extraites, par identifiant.
 ///
-/// [brief] : la version courte, dont les films sont tirés au hasard avec
-/// [seed], différents à chaque démarrage.
+/// [seed] tire au hasard les films qui s'ouvrent, différents à chaque
+/// démarrage : parmi les 5/5 d'abord, après le tout premier film vu ; parmi
+/// tous, le premier compris, pour la version courte ([brief]).
 IntroPlan planIntro(
     List<SeenTitle> seen, String? index, Map<String, int> palettes,
     {bool brief = false, int seed = 0}) {
@@ -266,25 +278,21 @@ IntroPlan planIntro(
     for (final title in seen)
       if (find(title) case final item? when wide(item)) title
   ];
-  if (brief) open.shuffle(math.Random(seed));
+  open.shuffle(math.Random(seed));
   final first = brief ? open.firstOrNull ?? seen.last : seen.first;
   final others = open.where((title) => title != first).toList();
-  // Les 5/5 d'abord, bien répartis dans le temps ; les autres complètent.
   final opensFirst = open.contains(first);
   final room = maxFilms - (opensFirst ? 1 : 0);
   final order = {for (final (i, title) in seen.indexed) title: i};
-  final picks = (brief
-          ? others
-          : [
-              ...spread(
-                  others.where((title) => title.rating == 10).toList(), room),
-              ...others.where((title) => title.rating < 10).toList()
-                ..sort((a, b) => b.rating != a.rating
-                    ? b.rating.compareTo(a.rating)
-                    : order[b]!.compareTo(order[a]!)),
-            ])
-      .take(room)
-      .toList()
+  // Les mieux notés d'abord ; à note égale, le hasard. La courte ne regarde pas
+  // les notes.
+  final ranked = [for (final (i, title) in others.indexed) (i, title)];
+  if (!brief) {
+    ranked.sort((a, b) => a.$2.rating != b.$2.rating
+        ? b.$2.rating.compareTo(a.$2.rating)
+        : a.$1.compareTo(b.$1));
+  }
+  final picks = [for (final (_, title) in ranked.take(room)) title]
     ..sort((a, b) => order[a]!.compareTo(order[b]!));
 
   // Le premier film, ceux qui portent un titre, ceux qui s'ouvrent, les autres.
@@ -390,8 +398,10 @@ final updateIntroFilmsProvider =
   try {
     final draw = await _drawing(ref, brief);
     if (draw == null) return UpdateIntroFilms.none;
-    final plan = await draw(
-        ref.read(sharedPreferencesProvider).getInt(introSeedKey) ?? 0);
+    final plan = await draw(ref
+            .read(sharedPreferencesProvider)
+            .getInt(introSeedKey(brief: brief)) ??
+        0);
     final images = await Future.wait([
       for (final pick in plan.picks)
         _image(
@@ -402,9 +412,15 @@ final updateIntroFilmsProvider =
                 ? AppUpdateIntro.briefImageBudget
                 : AppUpdateIntro.imageBudget),
     ]);
+    final arrived = images.nonNulls.toList();
+    // Une affiche sans couleur connue prend celle de l'image qui s'ouvre.
+    final films = [...plan.films];
+    for (final image in arrived) {
+      films[image.line] = films[image.line].coloured(image.color);
+    }
     final shown = UpdateIntroFilms(
-        films: plan.films,
-        images: images.nonNulls.toList(),
+        films: films,
+        images: arrived,
         named: plan.named,
         library: plan.library);
     return brief ? shown.openingFirst() : shown;
@@ -414,35 +430,40 @@ final updateIntroFilmsProvider =
   }
 });
 
-/// Le tirage du prochain démarrage rapide, une fois ses images gardées.
-const introSeedKey = 'introFilmsSeed';
+/// Le tirage du prochain démarrage, une fois ses images gardées : un par
+/// longueur.
+String introSeedKey({required bool brief}) =>
+    brief ? 'introFilmsSeed' : 'introFilmsSeedLong';
 
-/// Prépare les films du prochain démarrage rapide pendant qu'on se sert de
-/// Kinos : tirés au hasard, leurs images arriveraient trop tard au lancement.
-/// Une à la fois, bien après l'ouverture. Kinos fermé avant la fin : le tirage
-/// d'avant resservira, ses images sont déjà là.
+/// Prépare les films du prochain démarrage pendant qu'on se sert de Kinos :
+/// tirés au hasard, leurs images arriveraient trop tard au lancement. Une à la
+/// fois, bien après l'ouverture. Kinos fermé avant la fin : le tirage d'avant
+/// resservira, ses images sont déjà là.
 final nextIntroFilmsProvider = FutureProvider<void>((ref) async {
-  if (!shortFilmsAhead(ref.watch(startupIntroStyleProvider),
-      ref.watch(startupIntroModeProvider))) {
-    return;
-  }
+  final ahead = filmsAhead(ref.watch(startupIntroStyleProvider),
+      ref.watch(startupIntroModeProvider));
+  if (ahead.isEmpty) return;
   var gone = false;
   ref.onDispose(() => gone = true);
   await Future<void>.delayed(AppUpdateIntro.nextFilmsDelay);
-  if (gone) return;
-  try {
-    final draw = await _drawing(ref, true);
-    if (draw == null || gone) return;
-    final seed = DateTime.now().millisecondsSinceEpoch;
-    for (final pick in (await draw(seed)).picks) {
-      if (gone) return;
-      final image = await _image(ref, pick.item, pick.line, _imageBudget);
-      image?.image.dispose();
-    }
+  for (final brief in ahead) {
     if (gone) return;
-    await ref.read(sharedPreferencesProvider).setInt(introSeedKey, seed);
-  } catch (error) {
-    _log.fine('Films du prochain démarrage non préparés : $error');
+    try {
+      final draw = await _drawing(ref, brief);
+      if (draw == null || gone) return;
+      final seed = DateTime.now().millisecondsSinceEpoch;
+      for (final pick in (await draw(seed)).picks) {
+        if (gone) return;
+        final image = await _image(ref, pick.item, pick.line, _imageBudget);
+        image?.image.dispose();
+      }
+      if (gone) return;
+      await ref
+          .read(sharedPreferencesProvider)
+          .setInt(introSeedKey(brief: brief), seed);
+    } catch (error) {
+      _log.fine('Films du prochain démarrage non préparés : $error');
+    }
   }
 });
 
@@ -492,7 +513,8 @@ Future<IntroImage?> _image(
             height: AppUpdateIntro.filmImageHeight,
             policy: ResizeImagePolicy.fit))
         .timeout(budget);
-    return IntroImage(image, await _focus(image), line: line);
+    final (:focus, :color) = await _look(image);
+    return IntroImage(image, focus, line: line, color: color);
   } catch (_) {
     // Une image qui manque laisse la place aux lignes.
     return null;
@@ -517,9 +539,9 @@ Future<ui.Image> _resolve(ImageProvider provider) {
 
 const _focusWidth = 48, _focusHeight = 27;
 
-/// L'abscisse la plus détaillée de l'image : une bande étroite n'en montre
-/// qu'un quart, autant que ce soit le bon.
-Future<double> _focus(ui.Image image) async {
+/// L'abscisse la plus détaillée de l'image (une bande étroite n'en montre
+/// qu'un quart, autant que ce soit le bon) et sa couleur.
+Future<({double focus, Color? color})> _look(ui.Image image) async {
   final recorder = ui.PictureRecorder();
   Canvas(recorder).drawImageRect(
       image,
@@ -531,9 +553,53 @@ Future<double> _focus(ui.Image image) async {
   picture.dispose();
   final data = await small.toByteData();
   small.dispose();
-  return data == null
-      ? .5
-      : busiestColumn(data.buffer.asUint8List(), _focusWidth, _focusHeight, 12);
+  if (data == null) return (focus: .5, color: null);
+  final rgba = data.buffer.asUint8List();
+  return (
+    focus: busiestColumn(rgba, _focusWidth, _focusHeight, 12),
+    color: imageColour(rgba),
+  );
+}
+
+/// La couleur qu'on retient d'une image RGBA : la teinte la plus présente, les
+/// pixels vifs comptant plus que les ternes. Null si l'image est en noir et
+/// blanc, même virée ou à peine teintée.
+Color? imageColour(List<int> rgba) {
+  const bins = 24;
+  final weights = List.filled(bins, 0.0);
+  final sums = [
+    for (var i = 0; i < bins; i++) [0.0, 0.0, 0.0]
+  ];
+  var chroma = 0.0;
+  for (var i = 0; i + 3 < rgba.length; i += 4) {
+    final r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+    final spread = (math.max(r, math.max(g, b)) - math.min(r, math.min(g, b)));
+    chroma += spread;
+    if (spread < 20) continue;
+    final hue = HSLColor.fromColor(Color.fromARGB(255, r, g, b)).hue;
+    final bin = (hue * bins / 360).floor() % bins;
+    final weight = spread / 255;
+    weights[bin] += weight;
+    for (final (k, v) in [r, g, b].indexed) {
+      sums[bin][k] += v * weight;
+    }
+  }
+  if (chroma / (rgba.length / 4) < 14) return null;
+  // Une teinte tombe souvent entre deux cases : avec ses voisines.
+  Iterable<int> around(int bin) =>
+      [bin + bins - 1, bin, bin + 1].map((b) => b % bins);
+  double total(int bin) => around(bin).fold(0.0, (a, b) => a + weights[b]);
+  var best = 0;
+  for (var bin = 1; bin < bins; bin++) {
+    if (total(bin) > total(best)) best = bin;
+  }
+  final weight = total(best);
+  if (weight <= 0) return null;
+  final [r, g, b] = [
+    for (var k = 0; k < 3; k++)
+      (around(best).fold(0.0, (a, b) => a + sums[b][k]) / weight).round()
+  ];
+  return Color.fromARGB(255, r, g, b);
 }
 
 /// Le centre (0 à 1) de la fenêtre de [window] colonnes qui en dit le plus,

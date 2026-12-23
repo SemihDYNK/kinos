@@ -125,6 +125,7 @@ class UpdateIntroScene {
       required this.timeline,
       required this.titles,
       this.filmTitles = const [],
+      this.openColours = const [],
       Color? tint}) {
     final known = [
       for (final film in films)
@@ -158,6 +159,9 @@ class UpdateIntroScene {
   /// Ceux des films ouverts, dans l'ordre des images. Celui de la première
   /// ligne n'y est pas répété.
   final List<IntroText> filmTitles;
+
+  /// La couleur des images ouvertes, dans l'ordre ; null en noir et blanc.
+  final List<Color?> openColours;
 
   /// La lueur du faisceau et des lettres : blanche, à peine teintée par le
   /// film de l'accueil.
@@ -217,42 +221,73 @@ class UpdateIntroScene {
   /// Des films ont une couleur : le faisceau et les lettres les prennent.
   late final bool coloured;
 
-  /// Les couleurs des films ouverts, en une bande : quelques teintes proches,
-  /// jamais tout l'arc-en-ciel.
+  /// La dernière ligne et la lumière des lettres : la couleur du dernier film
+  /// ouvert, et quelques reflets des autres. En une bande.
   ui.Image get filmColours => _films ??= _strip();
 
-  ui.Image _strip() {
-    const width = 128, height = 4;
-    List<HSLColor> of(Iterable<IntroFilm?> films) => [
-          for (final film in films)
-            if (film?.color case final color?)
+  /// Les teintes de cette bande : celle qui mène, puis ses reflets.
+  @visibleForTesting
+  List<double> get endHues {
+    List<double> of(Iterable<Color?> colours) => [
+          for (final colour in colours)
+            if (colour case final color?)
               if (HSLColor.fromColor(color) case final hsl
                   when hsl.saturation > .16 &&
                       hsl.lightness > .06 &&
                       hsl.lightness < .94)
-                hsl
+                hsl.hue
         ];
-    var colours = of([for (final w in timeline.windows) films[w.line]]);
-    if (colours.length < 3) colours = of(films.take(24));
-    final hues = ([for (final hsl in colours) hsl.hue]..sort());
+    // L'image qu'on vient de voir ; à défaut, son affiche.
+    var hues = of(openColours.reversed);
+    if (hues.isEmpty) {
+      hues =
+          of([for (final w in timeline.windows.reversed) films[w.line]?.color]);
+    }
+    if (hues.isEmpty) hues = of(films.take(24).map((film) => film?.color));
+    if (hues.isEmpty) return const [];
+    double away(double hue) {
+      final d = (hue - hues.first).abs();
+      return math.min(d, 360 - d);
+    }
+
+    // Les plus proches seulement : jamais tout l'arc-en-ciel.
+    final others = hues.skip(1).where((hue) => away(hue) <= 60).toList()
+      ..sort((a, b) => away(a).compareTo(away(b)));
+    return [hues.first, ...others.take(2)];
+  }
+
+  ui.Image _strip() {
+    const width = 128, height = 4;
+    final hues = endHues;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     final bounds = Offset.zero & Size(width.toDouble(), height.toDouble());
-    if (hues.length < 2) {
+    if (hues.isEmpty) {
       canvas.drawRect(bounds, Paint()..color = rich);
     } else {
-      final stops = math.min(5, hues.length);
+      Color light(double hue, [double lightness = .62]) =>
+          HSLColor.fromAHSL(1, hue, .62, lightness).toColor();
+      final lead = hues.first;
       canvas.drawRect(
           bounds,
           Paint()
             ..shader =
                 ui.Gradient.linear(Offset.zero, Offset(bounds.width, 0), [
-              for (var i = 0; i < stops; i++)
-                HSLColor.fromAHSL(
-                        1, hues[i * (hues.length - 1) ~/ (stops - 1)], .62, .62)
-                    .toColor()
-            ], [
-              for (var i = 0; i < stops; i++) i / (stops - 1)
+              light(lead),
+              light(lead, .68),
+              light(hues.length > 1 ? hues[1] : lead),
+              light(lead),
+              light(lead, .56),
+              light(hues.length > 2 ? hues[2] : lead),
+              light(lead),
+            ], const [
+              0,
+              .24,
+              .36,
+              .48,
+              .72,
+              .84,
+              1
             ]));
     }
     final picture = recorder.endRecording();

@@ -349,18 +349,22 @@ durées, une seule intro ; le mot est « KINOS », « 1.0 » n'est que son nom.
 - **Longue** : au premier démarrage avec un compte (une seule fois, rejouée pour
   tous en v1.0.1), puis pour qui choisit le style « 1.0 » avec l'animation
   « Complète ». Rien devant : la première ligne, tout de suite. Le premier film
-  s'ouvre sur sa ligne, chaque film vu est une ligne de lumière, les 5/5
-  s'ouvrent avec leur titre, tout se rejoint dans le faisceau, « KINOS » en verre
+  s'ouvre sur sa ligne, chaque film vu est une ligne de lumière, des 5/5
+  tirés au hasard s'ouvrent avec leur titre, tout se rejoint dans le faisceau, « KINOS » en verre
   fin s'allume avec ses rayons, et l'accueil s'ouvre. `KINOS_UPDATE_INTRO=1` la
   force sans rien noter, `KINOS_STARTUP_INTRO=films-long` aussi.
 - **Courte** (`brief`) : le même style avec l'animation « Rapide ». Quatre films
-  au hasard ; ceux du démarrage suivant se chargent pendant qu'on se sert de
-  Kinos (`nextIntroFilmsProvider`). L'écran est plein de lignes de toutes les
+  au hasard. L'écran est plein de lignes de toutes les
   couleurs dès le début, même sans film connu (`fullCrowd`).
   `KINOS_STARTUP_INTRO=films` la force.
 - « Automatique » : la longue au premier lancement depuis le démarrage de
   l'ordinateur, puis la courte. Les deux se jouent pendant que l'accueil charge
   et restent sur le mot s'il n'est pas prêt.
+- Les films du démarrage suivant, courte ou longue, se chargent pendant qu'on se
+  sert de Kinos (`nextIntroFilmsProvider`).
+- La dernière ligne et la lumière de « KINOS » prennent la couleur du dernier
+  film ouvert, lue dans son image (`endHues`), avec quelques reflets des autres.
+  En noir et blanc : celle du film d'avant.
 
 La galerie ne reste que pour les lancements rapides des autres styles et en secours. Jamais
 d'arc-en-ciel dans le faisceau, la brume ou les lettres : quelques teintes, celles

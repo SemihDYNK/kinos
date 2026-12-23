@@ -170,12 +170,21 @@ StartupIntro resolveStartupIntro(
   };
 }
 
-/// Un prochain lancement peut jouer la version rapide de « 1.0 ».
-bool shortFilmsAhead(StartupIntroStyle style, StartupIntroMode mode,
+/// Les versions de « 1.0 » que les prochains lancements peuvent jouer, la plus
+/// probable d'abord. Vrai : la rapide.
+List<bool> filmsAhead(StartupIntroStyle style, StartupIntroMode mode,
         {Map<String, String>? environment}) =>
-    (environment ?? _environment())['KINOS_STARTUP_INTRO'] == 'films' ||
-    style == StartupIntroStyle.films &&
-        (mode == StartupIntroMode.auto || mode == StartupIntroMode.quick);
+    switch ((environment ?? _environment())['KINOS_STARTUP_INTRO']) {
+      'films' => const [true],
+      'films-long' => const [false],
+      _ when style != StartupIntroStyle.films => const [],
+      _ => switch (mode) {
+          StartupIntroMode.auto => const [true, false],
+          StartupIntroMode.quick => const [true],
+          StartupIntroMode.full => const [false],
+          StartupIntroMode.legacy => const [],
+        },
+    };
 
 StartupIntro _automatic(int? last, DateTime? bootTime) {
   if (last == null) return StartupIntro.long;

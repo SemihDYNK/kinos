@@ -227,6 +227,7 @@ class _UpdateIntroState extends State<UpdateIntro>
       films: shown,
       timeline: timeline,
       tint: widget.tint,
+      openColours: [for (final image in films.images) image.color],
       titles: [
         for (final (i, film) in films.films.take(films.named).indexed)
           _caption(film,

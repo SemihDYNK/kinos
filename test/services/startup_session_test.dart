@@ -126,18 +126,16 @@ void main() {
         StartupIntro.films);
   });
 
-  test('les films du prochain démarrage : seulement si la rapide peut venir',
+  test('les films du prochain démarrage : ceux des versions qui peuvent venir',
       () {
-    bool ahead(StartupIntroStyle style, StartupIntroMode mode) =>
-        shortFilmsAhead(style, mode, environment: const {});
-    expect([
-      for (final mode in StartupIntroMode.values)
-        if (ahead(StartupIntroStyle.films, mode)) mode
-    ], [
-      StartupIntroMode.auto,
-      StartupIntroMode.quick
-    ]);
-    expect(ahead(StartupIntroStyle.galaxy, StartupIntroMode.quick), isFalse);
+    List<bool> ahead(StartupIntroStyle style, StartupIntroMode mode) =>
+        filmsAhead(style, mode, environment: const {});
+    const films = StartupIntroStyle.films;
+    expect(ahead(films, StartupIntroMode.auto), [true, false]);
+    expect(ahead(films, StartupIntroMode.quick), [true]);
+    expect(ahead(films, StartupIntroMode.full), [false]);
+    expect(ahead(films, StartupIntroMode.legacy), isEmpty);
+    expect(ahead(StartupIntroStyle.galaxy, StartupIntroMode.full), isEmpty);
   });
 
   test('qui avait choisi la galerie prend « 1.0 »', () async {
