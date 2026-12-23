@@ -36,6 +36,33 @@ final _threadUpcomingProvider =
   return ref.watch(upcomingProvider.select((s) => s.entries)) ?? const [];
 });
 
+/// Le passé du fil et les numéros des tickets. Gardés ici : relire tout le
+/// journal à chaque reconstruction de la rangée arrêtait le défilement.
+final _threadPastProvider = Provider.autoDispose<
+    ({
+      List<({List<Seance> seances, String detail})> past,
+      Map<String, String> serials
+    })?>((ref) {
+  final events = ref.watch(viewingEventsProvider).valueOrNull;
+  if (events == null) return null;
+  // Toutes les séances : le numéro de chaque ticket est celui du journal.
+  final all = seancesWith(ref.watch, events);
+  final byId = {for (final s in all) s.id: s};
+  return (
+    past: [
+      for (final p in threadPast(events, ref.watch(kinosRatingsProvider)))
+        (
+          seances: [
+            for (final e in p.events)
+              if (byId[e.key] case final s?) s
+          ],
+          detail: _seanceDetail(p),
+        )
+    ].where((p) => p.seances.isNotEmpty).toList(),
+    serials: seanceSerials(all),
+  );
+});
+
 /// « Votre fil » : une rangée qui s'ouvre sur aujourd'hui, les séances du
 /// journal à gauche, les sorties suivies à droite. Rien sans l'un ni l'autre.
 class ThreadSection extends ConsumerWidget {
@@ -45,29 +72,16 @@ class ThreadSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     const empty = SliverToBoxAdapter(child: SizedBox.shrink());
-    final events = ref.watch(viewingEventsProvider).valueOrNull;
+    final journal = ref.watch(_threadPastProvider);
     final upcoming = ref.watch(_threadUpcomingProvider);
     // Les deux côtés ensemble : la rangée se place sur aujourd'hui une fois.
-    if (events == null || upcoming.isLoading && !upcoming.hasValue) {
+    if (journal == null || upcoming.isLoading && !upcoming.hasValue) {
       return empty;
     }
     final now = DateTime.now();
     final locale = Localizations.localeOf(context).toLanguageTag();
-    // Toutes les séances : le numéro de chaque ticket est celui du journal.
-    final all = watchSeances(ref, events);
-    final serials = seanceSerials(all);
-    final byId = {for (final s in all) s.id: s};
+    final (:past, :serials) = journal;
     final chosen = ref.watch(seanceVenuesProvider).valueOrNull ?? const {};
-    final past = [
-      for (final p in threadPast(events, ref.watch(kinosRatingsProvider)))
-        (
-          seances: [
-            for (final e in p.events)
-              if (byId[e.key] case final s?) s
-          ],
-          detail: _seanceDetail(p),
-        )
-    ].where((p) => p.seances.isNotEmpty).toList();
     final persons = {
       for (final f in ref.watch(upcomingProvider.select((s) => s.follows)))
         if (f.kind == UpcomingFollowKind.person) f.name

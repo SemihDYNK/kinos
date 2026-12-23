@@ -18,11 +18,13 @@ const threadUndatedPerPerson = 2;
 /// qu'une : [events], le dernier d'abord, [count] leur nombre.
 typedef ThreadSeance = ({List<ViewingEvent> events, int count, int? rating});
 
+int _dayNumber(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
+
 /// Les dernières séances dont le jour est connu, la plus ancienne d'abord.
 List<ThreadSeance> threadPast(
     List<ViewingEvent> events, Map<String, KinosRating> ratings) {
   int order(ViewingEvent a, ViewingEvent b) {
-    final day = ViewingEvent.dayOf(b.at).compareTo(ViewingEvent.dayOf(a.at));
+    final day = _dayNumber(b.at).compareTo(_dayNumber(a.at));
     if (day != 0) return day;
     final at = b.at.compareTo(a.at);
     if (at != 0) return at;

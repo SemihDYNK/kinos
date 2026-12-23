@@ -10,6 +10,7 @@ import 'package:kinos/screens/dashboard/hero_carousel.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/palette_service.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
+import 'package:kinos/widgets/shared/baked_ground.dart';
 import 'package:kinos/widgets/shared/mesh_spots.dart';
 
 /// Dégradé limité à la hauteur réelle bandeau + reprise, sans débordement.
@@ -59,7 +60,7 @@ class HomeHeroSection extends ConsumerWidget {
                       tween: MeshZonesTween(end: zones),
                       duration: motion ? AppDurations.heroSlide : Duration.zero,
                       curve: AppMotion.easeOut,
-                      builder: (context, zones, _) => CustomPaint(
+                      builder: (context, zones, _) => BakedGround(
                           painter:
                               HomeMeshPainter(tint: tint!, zones: zones)))))),
       SliverMainAxisGroup(slivers: [

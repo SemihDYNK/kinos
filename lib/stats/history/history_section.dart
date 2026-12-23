@@ -473,18 +473,24 @@ Map<String, String> seanceSerials(List<Seance> seances) {
 
 /// Toutes les séances du journal, avec leur note et leur critique.
 List<Seance> watchSeances(WidgetRef ref, List<ViewingEvent> events,
+        {Map<String, ItemBaseModel> items = const {}}) =>
+    seancesWith(ref.watch, events, items: items);
+
+/// Les mêmes, depuis un provider ou un écran : [watch] est leur `ref.watch`.
+List<Seance> seancesWith(
+    T Function<T>(ProviderListenable<T> provider) watch,
+    List<ViewingEvent> events,
     {Map<String, ItemBaseModel> items = const {}}) {
-  final chosen = ref.watch(seanceVenuesProvider).valueOrNull ?? const {};
-  final reviews =
-      ref.watch(myLetterboxdReviewsProvider).valueOrNull ?? const {};
-  final ratings = ref.watch(kinosRatingsProvider);
-  final formats = ref.watch(seanceFormatsProvider).valueOrNull ?? const {};
-  final quotes = ref.watch(seanceQuotesProvider).valueOrNull ?? const {};
+  final chosen = watch(seanceVenuesProvider).valueOrNull ?? const {};
+  final reviews = watch(myLetterboxdReviewsProvider).valueOrNull ?? const {};
+  final ratings = watch(kinosRatingsProvider);
+  final formats = watch(seanceFormatsProvider).valueOrNull ?? const {};
+  final quotes = watch(seanceQuotesProvider).valueOrNull ?? const {};
   final seances = buildSeances(events,
       chosen: chosen,
       ratingOf: (e) => (ratings[e.identity] ?? ratings[e.localKey])?.value,
       reviews: reviews,
-      serverKey: ref.watch(activeServerKeyProvider),
+      serverKey: watch(activeServerKeyProvider),
       played: {
         for (final MapEntry(:key, :value) in items.entries)
           if (value.userData.lastPlayed case final at?) key: at.toLocal(),

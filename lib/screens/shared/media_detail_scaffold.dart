@@ -31,6 +31,7 @@ import 'package:kinos/widgets/shared/scroll_pinned_back_button.dart';
 import 'package:kinos/widgets/shared/anchored_popover.dart';
 import 'package:kinos/widgets/shared/appear_in.dart';
 import 'package:kinos/widgets/shared/glass_button.dart';
+import 'package:kinos/widgets/shared/baked_ground.dart';
 import 'package:kinos/widgets/shared/mesh_spots.dart';
 import 'package:kinos/widgets/shared/page_motion.dart';
 
@@ -712,7 +713,7 @@ class _MeshBackground extends StatelessWidget {
       tween: Tween(begin: AppMotion.enabled(context) ? 0 : 1, end: 1),
       duration: AppDurations.heroTint,
       curve: AppMotion.easeOut,
-      builder: (context, t, _) => CustomPaint(
+      builder: (context, t, _) => BakedGround(
           painter: DetailMeshPainter(
               tint: tint, deep: deep, zones: zones, hold: hold, t: t)),
     );
