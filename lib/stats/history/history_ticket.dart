@@ -2566,25 +2566,29 @@ class _SeanceTicketState extends State<SeanceTicket> {
 
   /// La tranche de cristal (Palme d'or) ou de bronze (César), et le reflet
   /// qui y court.
-  Widget _edge(Size size, double cut, bool torn) {
-    final path = _edgePath(size, cut, torn);
-    final crystal = _special == SeanceSpecial.palme;
-    return Stack(fit: StackFit.expand, children: [
-      RepaintBoundary(
-        child: CustomPaint(
-            painter: crystal
-                ? CrystalEdge(path, widget.zones, widget.tint)
-                : BronzeEdge(path)),
-      ),
-      CustomPaint(
-          painter: EdgeSheen(
-              path,
-              crystal
-                  ? AppHistoryLayout.crystalWidth
-                  : AppHistoryLayout.bronzeWidth,
-              _sheen)),
-    ]);
-  }
+  ///
+  /// Dans une tuile, l'anneau de focus prend quelques pixels : le contour suit
+  /// la place réelle, pas la taille prévue, sinon ses bords droit et bas
+  /// tombent hors du ticket.
+  Widget _edge(double cut, bool torn) => LayoutBuilder(builder: (context, box) {
+        final path = _edgePath(box.biggest, cut, torn);
+        final crystal = _special == SeanceSpecial.palme;
+        return Stack(fit: StackFit.expand, children: [
+          RepaintBoundary(
+            child: CustomPaint(
+                painter: crystal
+                    ? CrystalEdge(path, widget.zones, widget.tint)
+                    : BronzeEdge(path)),
+          ),
+          CustomPaint(
+              painter: EdgeSheen(
+                  path,
+                  crystal
+                      ? AppHistoryLayout.crystalWidth
+                      : AppHistoryLayout.bronzeWidth,
+                  _sheen)),
+        ]);
+      });
 
   /// Le contour, gardé tant que le ticket ne change pas de forme.
   Path _edgePath(Size size, double cut, bool torn) {
@@ -2764,7 +2768,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
             if (!plain &&
                 (_special == SeanceSpecial.palme ||
                     _special == SeanceSpecial.cesar))
-              IgnorePointer(child: _edge(size, cut, torn)),
+              IgnorePointer(child: _edge(cut, torn)),
             IgnorePointer(
               child: CustomPaint(
                 painter: _Lines(
