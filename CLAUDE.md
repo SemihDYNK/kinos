@@ -490,6 +490,9 @@ par profil, Plex, « Votre fil », le lecteur, les réglages et la fiche série
 refaits, et l'intro de la mise à jour — détail dans `PROJET.md`.
 v1.0.1 (22 décembre) met les mêmes boutons de pistes sur toutes les fiches et
 rejoue l'intro une fois.
+v1.0.2 (23 décembre) fait de l'intro « 1.0 » un style au choix, ajoute la Palme,
+le César et les Emmy sur les tickets, le défilement doux et répare les pages
+personne sur Plex.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 
