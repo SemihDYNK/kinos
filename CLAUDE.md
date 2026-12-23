@@ -339,7 +339,7 @@ durées, une seule intro ; le mot est « KINOS », « 1.0 » n'est que son nom.
   fois pour tous en v1.0.1), sans Galaxie devant : la première ligne, tout de
   suite. Le premier film s'ouvre sur sa ligne,
   chaque film vu est une ligne de lumière, les 5/5 s'ouvrent avec leur titre,
-  tout se rejoint dans le faisceau, « KINOS » en verre s'allume et l'accueil
+  tout se rejoint dans le faisceau, « KINOS » en verre fin et transparent s'allume, avec ses rayons, et l'accueil
   s'ouvre. `KINOS_UPDATE_INTRO=1` la force sans rien noter.
 - **Courte** (`brief`), à chaque démarrage complet pour qui choisit « 1.0 » dans
   « Style de l'intro », à la place de la galerie : 1.0, Galaxie ou Aurore. Le

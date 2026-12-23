@@ -17,9 +17,11 @@ elle contient des affiches).
    silence.
 5. **L'impact** : le faisceau éclaire « KINOS », puis se dédouble et ouvre
    l'accueil, déjà prêt derrière.
-   Les lettres sont en verre (`shaders/intro_word.frag`) : bords taillés pris par
-   la lumière du faisceau, quelques teintes des films ouverts, et un reflet
-   penché qui les traverse une fois. Le faisceau (`intro_light.frag`) : un cœur
+   Les lettres sont en verre fin (`shaders/intro_word.frag`, choisi le
+   23 décembre parmi cinq matières ; le verre plein faisait bloc) : l'intérieur
+   sombre et transparent, les bords éclairés par le faisceau et parcourus d'un
+   éclat, et la lumière qui les traverse part en rayons aux teintes des films
+   ouverts. Un reflet penché passe une fois. Le faisceau (`intro_light.frag`) : un cœur
    blanc et des brins fins. Sur une machine trop lente, les lettres polies et le
    faisceau simple d'avant.
 

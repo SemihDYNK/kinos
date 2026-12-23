@@ -1,7 +1,8 @@
 #version 460 core
 
-// « KINOS » en verre : des bords taillés qui prennent la lumière du faisceau
-// (à gauche), et les couleurs des films qui traversent les lettres. Rien ne se
+// « KINOS » en verre fin : des bords taillés qui prennent la lumière du faisceau
+// (à gauche), les couleurs des films dans les lettres, et ce qui les traverse
+// part en rayons derrière elles. Rien ne se
 // voit avant que la lumière n'y arrive, pas même la lueur.
 
 #include <flutter/runtime_effect.glsl>
@@ -72,31 +73,59 @@ void main() {
   vec3 second = film(across * 0.22 - down * 0.12 + 0.30 + uTime * 0.05);
   float wave = 0.5 + 0.5 * sin(across * 5.0 + down * 2.0 - uTime * 0.9);
   vec3 body = mix(through, second, wave * 0.55);
-  // Clair en haut, profond en bas ; toujours assez clair pour se lire.
-  body = mix(body, vec3(1.0), 0.90 - 0.62 * smoothstep(0.10, 1.05, down));
-  body *= 0.86 + 0.14 * wave;
+  // Verre fin : on voit au travers. La lumière du faisceau y entre par la
+  // gauche et s'y promène.
+  float near = exp(-along * 1.6);
+  float drift = 0.5 + 0.5 * sin(across * 9.0 - down * 5.0 - uTime * 1.5);
+  float caustic = pow(1.0 - abs(sin(across * 13.0 + down * 4.0 + wave * 2.2 - uTime * 1.1)), 5.0);
+  body *= 0.10 + 0.12 * (1.0 - smoothstep(0.0, 1.0, down)) + 0.16 * near + 0.05 * drift;
+  body += mix(through, vec3(1.0), 0.25) * caustic * (0.07 + 0.16 * near);
 
-  // Les bords : blancs face au faisceau, dans la couleur d'en face derrière.
-  vec3 rim = vec3(1.0) * pow(max(facing, 0.0), 1.4) * 1.25 +
-             second * pow(max(-facing, 0.0), 1.2) * 0.45;
-  body = body * (1.0 - 0.50 * steep) + rim;
+  // Les bords portent la lumière ; un éclat les parcourt sans cesse.
+  float line = exp(-pow((h - 0.56) / 0.13, 2.0));
+  float run = pow(0.5 + 0.5 * cos(6.2832 * (along * 1.1 + y * 0.35 - uTime * 0.42)), 10.0);
+  vec3 rim = vec3(1.0) * pow(max(facing, 0.0), 1.3) * 1.2 +
+             second * pow(max(-facing, 0.0), 1.1) * 0.95 +
+             mix(second, vec3(1.0), 0.35) * line * 0.40 +
+             vec3(1.0) * (line + steep * 0.5) * run * 0.85;
+  body += rim;
 
   // Le reflet : il éclaire, sans jamais assombrir.
   float s = (p.x - uShine + uLean * -(p.y - uTop - uHeight * 0.5)) / uHeight;
   float streak = exp(-pow(s / 0.20, 2.0)) + 0.35 * exp(-pow((s + 0.42) / 0.07, 2.0));
-  body += (vec3(0.6) + rim * 0.5) * streak * uGlint;
-  body += vec3(1.0) * (crest * 0.9 + uFlash * 0.35 * lit);
+  body += (mix(through, vec3(1.0), 0.5) * 0.55 + rim * 0.5) * streak * uGlint;
+  body += vec3(1.0) * crest * 0.9 + mix(through, vec3(1.0), 0.4) * uFlash * 0.35 * lit;
+
+  // Les rayons : la lumière du faisceau, passée par les lettres.
+  vec2 lamp = vec2(uWord.x - uHeight * 0.5, uTop + uHeight * 0.5);
+  vec2 away = p - lamp;
+  float shaft = 0.0;
+  float grain = fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+  for (float i = 0.0; i < 28.0; i += 1.0) {
+    float k = (i + grain) / 28.0;
+    vec2 at = (lamp + away * (1.0 - 0.52 * k) - uMaskBox.xy) / uMaskBox.zw;
+    shaft += texture(uMask, clamp(at, 0.0, 1.0)).a * inside(at) * (1.0 - k);
+  }
+  shaft *= 0.0714;
+  // Éteints avant le bord de leur zone.
+  // [_rays] dans update_intro_painter.dart.
+  vec2 edge = (p - uWideBox.xy + vec2(0.0, uHeight * 0.6)) /
+              (uWideBox.zw + vec2(uHeight * 1.6, uHeight * 1.2));
+  edge = smoothstep(vec2(0.0), vec2(0.12, 0.3), edge) * smoothstep(vec2(0.0), vec2(0.3), 1.0 - edge);
+  shaft *= edge.x * edge.y;
 
   vec3 around = film(along * 0.5 - uTime * 0.05) *
                 (wide * wide * 0.7 + wide * 0.22) *
-                (0.75 + uFlash * 0.7 + uGlint * exp(-s * s * 1.5) * 0.7);
+                (0.95 + uFlash * 0.9 + uGlint * exp(-s * s * 1.5) * 0.7);
+  around += film(along * 0.4 + y * 0.12 - uTime * 0.05) * shaft *
+            (0.62 + 0.9 * uFlash + 0.6 * uGlint * exp(-s * s * 0.4));
 
-  vec3 color = mix(around, clamp(body, 0.0, 1.0), m) * lit;
+  vec3 color = mix(around, clamp(body + around * 0.12, 0.0, 1.0), m) * lit;
   // Là où la lumière n'arrive qu'à peine, elle a la couleur du film, pas du
   // gris.
   vec3 warm = through / max(max(through.r, max(through.g, through.b)), 0.001);
   color *= mix(warm, vec3(1.0), lit);
   color = clamp(color, 0.0, 1.0);
-  float alpha = mix(max(color.r, max(color.g, color.b)), lit, m);
+  float alpha = max(color.r, max(color.g, color.b));
   fragColor = vec4(min(color, vec3(alpha)), alpha);
 }

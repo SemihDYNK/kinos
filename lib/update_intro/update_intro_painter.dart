@@ -1123,6 +1123,8 @@ class UpdateIntroPainter extends CustomPainter {
     canvas.restore();
   }
 
+  static const _rays = .6;
+
   /// Les lettres en verre (`intro_word.frag`).
   static void _glassWord(Canvas canvas, UpdateIntroScene scene, Offset at,
       double height, double length,
@@ -1160,7 +1162,11 @@ class UpdateIntroPainter extends CustomPainter {
     for (final (k, image) in [mask, bevel, wide, scene.filmColours].indexed) {
       shader.setImageSampler(k, image, filterQuality: FilterQuality.low);
     }
-    canvas.drawRect(area, Paint()..shader = shader);
+    // Les rayons dépassent la lueur : à droite, en haut et en bas.
+    canvas.drawRect(
+        Rect.fromLTRB(area.left, area.top - height * _rays,
+            area.right + height * 1.6, area.bottom + height * _rays),
+        Paint()..shader = shader);
   }
 
   @override
