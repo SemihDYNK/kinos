@@ -120,6 +120,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   /// Ceux de l'intro « 1.0 ».
   UpdateIntroSounds? _updateSounds;
+  Future<UpdateIntroSounds?>? _filmCues;
   bool _revealed = false;
 
   void _prepareSounds() {
@@ -130,7 +131,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       return;
     }
     if (_films) {
-      unawaited(_prepareFilmSounds());
+      _filmCues = _prepareFilmSounds();
       return;
     }
     unawaited(StartupSounds.prepare().then((sounds) {
@@ -141,10 +142,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     }));
   }
 
-  Future<void> _prepareFilmSounds() async {
+  Future<UpdateIntroSounds?> _prepareFilmSounds() async {
     final sounds = _updateSounds = await UpdateIntroSounds.prepare();
     // Tout a été passé pendant qu'ils se préparaient.
     if (_revealed) unawaited(sounds?.dispose());
+    return sounds;
   }
 
   @override
@@ -191,12 +193,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         final open = lastUsedAccount?.authMethod == Authentication.autoLogin;
         if (open || _update) {
           _markLogoReady();
+          // Avant le calque : sa première ligne sonne.
+          _prepareSounds();
           _cover(open);
         } else {
           // Verrouillé : ses films ne se montrent pas, l'intro sans eux.
           setState(() => _films = false);
+          _prepareSounds();
         }
-        _prepareSounds();
       }
 
       if (context.mounted) {
@@ -318,7 +322,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 ready: shown && ready,
                 tint: banner.isFallback ? tint : banner.tint,
                 films: films,
-                cues: () => _updateSounds,
+                cues: _filmCues,
                 onOpening: opening,
                 onDone: revealed,
               ),

@@ -57,8 +57,9 @@ class UpdateIntro extends StatefulWidget {
   final Future<UpdateIntroFilms> films;
   final Color? tint;
 
-  /// Prêts ou non : lus au moment de chaque son.
-  final UpdateIntroCues? Function()? cues;
+  /// Ses sons, en préparation : la première ligne les attend un instant. Prêts
+  /// plus tard, ils prennent la suite.
+  final Future<UpdateIntroCues?>? cues;
 
   /// L'accueil commence à se découvrir.
   final VoidCallback onOpening;
@@ -86,6 +87,8 @@ class _UpdateIntroState extends State<UpdateIntro>
 
   UpdateIntroFilms _films = UpdateIntroFilms.none;
   UpdateIntroScene? _scene;
+  UpdateIntroCues? _cues;
+  late final Future<void> _cuesReady;
   bool _still = false;
   bool _opened = false, _skipped = false, _done = false;
 
@@ -101,6 +104,9 @@ class _UpdateIntroState extends State<UpdateIntro>
   void initState() {
     super.initState();
     unawaited(UpdateIntroShaders.load());
+    _cuesReady = Future.value(widget.cues)
+        .then<void>((cues) => _cues = cues)
+        .catchError((_) {});
     _focusBefore = FocusManager.instance.primaryFocus;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -164,7 +170,10 @@ class _UpdateIntroState extends State<UpdateIntro>
     }
     _films = films;
     final scene = _build(films);
-    if (!_still) await _warm(scene);
+    if (!_still) {
+      await _warm(scene);
+      await _cuesReady.timeout(AppUpdateIntro.soundsBudget, onTimeout: () {});
+    }
     if (!mounted || _skipped) return scene.dispose();
     _scene = scene;
     setState(() {});
@@ -325,7 +334,7 @@ class _UpdateIntroState extends State<UpdateIntro>
       // Rien de ce qui est sauté ne sonne.
       scene.plain = true;
       before = now = line.gathered;
-      widget.cues?.call()?.hush();
+      _cues?.hush();
     }
     // Passée avant l'heure : le mot attend l'accueil.
     if (_hurried && now < line.impact) before = now = line.impact;
@@ -333,7 +342,7 @@ class _UpdateIntroState extends State<UpdateIntro>
       scene.waited.value += now - before;
       now = math.max(before, line.opening - .001);
     }
-    final cues = _skipped || _hurried ? null : widget.cues?.call();
+    final cues = _skipped || _hurried ? null : _cues;
     bool crossed(double at) => before < at && now >= at;
     if (cues != null) {
       for (final (i, at) in line.notes.indexed) {
@@ -401,7 +410,7 @@ class _UpdateIntroState extends State<UpdateIntro>
     // Au lancement, la touche qui a ouvert Kinos arrive encore : elle ne passe
     // pas une intro que personne n'a vue.
     if (_time.value < AppUpdateIntro.skipAfter) return;
-    if (!_hurried) widget.cues?.call()?.skip();
+    if (!_hurried) _cues?.skip();
     if (!_ready) {
       _hurried = true;
       return;

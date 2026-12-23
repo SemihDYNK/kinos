@@ -72,6 +72,7 @@ class _IntroPreview extends ConsumerStatefulWidget {
 class _IntroPreviewState extends ConsumerState<_IntroPreview> {
   late final _films = widget.style == StartupIntroStyle.films;
   UpdateIntroSounds? _filmSounds;
+  Future<UpdateIntroSounds?>? _filmCues;
   late final Future<UpdateIntroFilms> _shown;
 
   late final _galaxy = widget.style == StartupIntroStyle.galaxy;
@@ -99,13 +100,14 @@ class _IntroPreviewState extends ConsumerState<_IntroPreview> {
             ..invalidate(updateIntroFilmsProvider(true)))
           .read(updateIntroFilmsProvider(true).future);
       if (widget.sound) {
-        unawaited(UpdateIntroSounds.prepare().then((sounds) {
+        _filmCues = UpdateIntroSounds.prepare().then((sounds) {
           if (mounted) {
             _filmSounds = sounds;
           } else {
             unawaited(sounds?.dispose());
           }
-        }));
+          return sounds;
+        });
       }
       return;
     }
@@ -162,7 +164,7 @@ class _IntroPreviewState extends ConsumerState<_IntroPreview> {
                   brief: true,
                   films: _shown,
                   tint: widget.tint,
-                  cues: () => _filmSounds,
+                  cues: _filmCues,
                   onOpening: () {},
                   onDone: widget.onDone)
               : _ready

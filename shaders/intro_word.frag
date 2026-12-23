@@ -78,8 +78,9 @@ void main() {
   float near = exp(-along * 1.6);
   float drift = 0.5 + 0.5 * sin(across * 9.0 - down * 5.0 - uTime * 1.5);
   float caustic = pow(1.0 - abs(sin(across * 13.0 + down * 4.0 + wave * 2.2 - uTime * 1.1)), 5.0);
-  body *= 0.10 + 0.12 * (1.0 - smoothstep(0.0, 1.0, down)) + 0.16 * near + 0.05 * drift;
-  body += mix(through, vec3(1.0), 0.25) * caustic * (0.07 + 0.16 * near);
+  float top = 1.0 - smoothstep(0.0, 1.0, down);
+  body *= 0.18 + 0.17 * top + 0.24 * near + 0.09 * drift;
+  body += mix(through, vec3(1.0), 0.25) * caustic * (0.15 + 0.21 * near);
 
   // Les bords portent la lumière ; un éclat les parcourt sans cesse.
   float line = exp(-pow((h - 0.56) / 0.13, 2.0));

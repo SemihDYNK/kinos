@@ -42,7 +42,9 @@ void main() {
   var opened = 0, done = 0, below = 0, keysBelow = 0;
 
   Future<void> mount(WidgetTester tester, Future<UpdateIntroFilms> films,
-      {_Cues? cues, bool reduced = false}) async {
+      {_Cues? cues,
+      Future<UpdateIntroCues?>? later,
+      bool reduced = false}) async {
     opened = done = below = keysBelow = 0;
     var shown = true;
     await tester.pumpWidget(MaterialApp(
@@ -66,7 +68,8 @@ void main() {
                             child: UpdateIntro(
                           films: films,
                           tint: const Color(0xFF3B1F55),
-                          cues: cues == null ? null : () => cues,
+                          cues: later ??
+                              (cues == null ? null : Future.value(cues)),
                           onOpening: () => opened++,
                           onDone: () {
                             done++;
@@ -107,6 +110,22 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the first line waits for its sound, but not for ever',
+      (tester) async {
+    final cues = _Cues(), slow = Completer<UpdateIntroCues?>();
+    await mount(tester, Future.value(three), later: slow.future);
+    await run(tester, 1);
+    slow.complete(cues);
+    await run(tester, .3);
+    expect(cues.calls, ['note 0']);
+    await tester.pumpWidget(const SizedBox());
+
+    await mount(tester, Future.value(three),
+        later: Completer<UpdateIntroCues?>().future);
+    await run(tester, 40);
+    expect((opened, done), (1, 1));
+  });
 
   testWidgets('a click skips everything', (tester) async {
     final cues = _Cues();
@@ -208,7 +227,7 @@ void main() {
               ready: ready,
               films: Future.value(many),
               tint: null,
-              cues: () => cues,
+              cues: Future.value(cues),
               onOpening: () => opened++,
               onDone: () {
                 done++;

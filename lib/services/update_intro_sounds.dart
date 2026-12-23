@@ -42,13 +42,14 @@ class UpdateIntroSounds implements UpdateIntroCues {
         return voice;
       }
 
+      // Ensemble : la première ligne les attend.
+      final voices = await Future.wait([
+        for (var i = 1; i <= _pitches; i++) load('intro_1_0_note_$i'),
+        load('intro_1_0_rise'),
+        load('intro_1_0_impact'),
+      ]);
       return UpdateIntroSounds._(
-        [
-          for (var i = 1; i <= _pitches; i++) await load('intro_1_0_note_$i'),
-        ],
-        await load('intro_1_0_rise'),
-        await load('intro_1_0_impact'),
-      );
+          voices.sublist(0, _pitches), voices[_pitches], voices.last);
     } catch (_) {
       for (final voice in loaded) {
         unawaited(voice.dispose());

@@ -19,7 +19,7 @@ elle contient des affiches).
    l'accueil, déjà prêt derrière.
    Les lettres sont en verre fin (`shaders/intro_word.frag`, choisi le
    23 décembre parmi cinq matières ; le verre plein faisait bloc) : l'intérieur
-   sombre et transparent, les bords éclairés par le faisceau et parcourus d'un
+   transparent, dans la couleur des films, les bords éclairés par le faisceau et parcourus d'un
    éclat, et la lumière qui les traverse part en rayons aux teintes des films
    ouverts. Un reflet penché passe une fois. Le faisceau (`intro_light.frag`) : un cœur
    blanc et des brins fins. Sur une machine trop lente, les lettres polies et le
@@ -106,4 +106,6 @@ Choisis avec l'utilisateur, en CC0 sur Freesound, crédités dans `NOTICE`
 - **L'ouverture** reste silencieuse ; l'impact finit de résonner dessus.
 
 Même volume que les sons de Galaxie, même réglage « Son au démarrage ».
+Ils se chargent ensemble dès le lancement ; la première ligne les attend, une
+seconde et demie au plus, pour ne pas partir muette.
 Passée d'un clic, l'intro se tait aussitôt.

@@ -3621,6 +3621,9 @@ abstract final class AppUpdateIntro {
   static const filmsBudget = Duration(seconds: 4);
   static const imageBudget = Duration(milliseconds: 1800);
 
+  /// Attente maximale des sons : la première ligne sonne, elle aussi.
+  static const soundsBudget = Duration(milliseconds: 1500);
+
   /// Le premier dessin, hors de l'écran.
   static const warmBudget = Duration(milliseconds: 250);
 
