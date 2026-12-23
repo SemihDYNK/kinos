@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/models/items/images_models.dart';
+import 'package:kinos/providers/theme/app_theme_provider.dart';
 import 'package:kinos/screens/dashboard/hero_scroll_depth.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/kinos_image.dart';
@@ -133,7 +135,7 @@ class _HomeHeroBackdropState extends State<HomeHeroBackdrop> {
                 ColoredBox(
                     color: AppColors.scrim
                         .withValues(alpha: AppHeroLayout.bleedScrim)),
-                if (cinematic) const _SideTint(),
+                if (cinematic) _SideTint(series: widget.early),
               ]),
             ),
           ),
@@ -254,7 +256,7 @@ class _HomeHeroBackdropState extends State<HomeHeroBackdrop> {
                           AppHeroLayout.scrimTintShare)!,
                     ],
                   ))),
-                  if (cinematic) const _SideTint(),
+                  if (cinematic) _SideTint(series: widget.early),
                 ]),
               ),
             ]),
@@ -267,22 +269,41 @@ class _HomeHeroBackdropState extends State<HomeHeroBackdrop> {
 
 /// Sur une fiche, l'image commence plus à droite : à gauche, la teinte de la
 /// page, par un fondu sans bord. Un dégradé peint, jamais un masque de plus.
-class _SideTint extends StatelessWidget {
-  const _SideTint();
+class _SideTint extends ConsumerWidget {
+  const _SideTint({required this.series});
+
+  /// Plus légère et moins étendue, sauf sur une image claire.
+  final bool series;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tint = context.tokens.heroTint;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          stops: AppDetailLayout.movieSideStops,
-          colors: [
-            for (final part in AppDetailLayout.movieSideTint)
-              tint.withValues(alpha: part)
-          ],
-        ),
-      ),
+    Widget paint(List<double> stops, List<double> parts) => DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              stops: stops,
+              colors: [for (final part in parts) tint.withValues(alpha: part)],
+            ),
+          ),
+        );
+    const stops = AppDetailLayout.movieSideStops;
+    const parts = AppDetailLayout.movieSideTint;
+    if (!series) return paint(stops, parts);
+    final light = ref.watch(heroPaletteProvider.select((p) => p.edges?.text));
+    const range = AppDetailLayout.seriesSideLight;
+    final full = light == null
+        ? 1.0
+        : ((light - range.from) / (range.to - range.from)).clamp(0.0, 1.0);
+    List<double> mix(List<double> calm, List<double> film, double t) =>
+        [for (final (i, a) in calm.indexed) a + (film[i] - a) * t];
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: full),
+      duration:
+          AppMotion.enabled(context) ? AppDurations.heroTint : Duration.zero,
+      curve: AppMotion.easeOut,
+      builder: (context, t, _) => paint(
+          mix(AppDetailLayout.seriesSideStops, stops, t),
+          mix(AppDetailLayout.seriesSideTint, parts, t)),
     );
   }
 }

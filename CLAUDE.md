@@ -210,8 +210,9 @@ clair, sinon ils s'y fondent.
 
 Validé en maquette le 22 décembre 2026 (`series_episodes.dart`,
 `episode_row.dart`) : la saison entière se lit à l'ouverture, sans défiler. La
-rangée s'ouvre sur l'épisode en cours, et un seul résumé, dessous, suit le
-survol ou le focus. « Tout voir » déplie la saison sur place. L'audio et les
+rangée s'ouvre sur l'épisode en cours. Pas de résumé d'épisode (retiré le
+23 décembre) : le bandeau, plus haut, prend sa place. La teinte à gauche de
+l'image est plus légère que sur un film, sauf sur une image claire. « Tout voir » déplie la saison sur place. L'audio et les
 sous-titres sont sur la ligne des boutons, comme sur un film ou un épisode. « Fins de saison » est une pile, son
 texte à droite. Détail : « La fiche d'une série » dans la conception de la 1.0.
 

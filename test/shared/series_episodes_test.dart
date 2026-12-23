@@ -175,7 +175,6 @@ void main() {
             .where((b) => b.progress > 0),
         hasLength(1));
     expect(find.text('reste 20 min'), findsOneWidget);
-    expect(find.text('Résumé S1 É5.'), findsOneWidget);
     // Jusqu'au bout : la rangée s'arrête encore sur un épisode entier.
     final row = tester.getRect(find.byType(EpisodeRow));
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -192,18 +191,14 @@ void main() {
         lessThanOrEqualTo(row.right));
   });
 
-  testWidgets('le résumé suit la souris, puis reste', (tester) async {
+  testWidgets('aucun résumé sous la rangée', (tester) async {
     await _pump(tester, [_first]);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
     await mouse.addPointer(location: Offset.zero);
     await mouse.moveTo(tester.getCenter(find.text('6. Titre 6')));
     await tester.pumpAndSettle();
-    expect(find.text('Résumé S1 É6.'), findsOneWidget);
-    expect(find.text('Résumé S1 É5.'), findsNothing);
-    await mouse.moveTo(Offset.zero);
-    await tester.pumpAndSettle();
-    expect(find.text('Résumé S1 É6.'), findsOneWidget);
+    expect(find.textContaining('Résumé'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -231,7 +226,6 @@ void main() {
       await press(LogicalKeyboardKey.arrowRight);
       expect(_focusOn(tester, '$i. Titre $i'), isTrue, reason: '$i');
     }
-    expect(find.text('Résumé S1 É9.'), findsOneWidget);
     await press(LogicalKeyboardKey.arrowUp);
     expect(_focusOn(tester, 'Saison 1'), isTrue);
     await press(LogicalKeyboardKey.arrowDown);
@@ -261,7 +255,7 @@ void main() {
         find.byWidgetPredicate((w) => w is GlassTab && w.label == 'Saison 2'));
     await tester.pumpAndSettle();
     expect(find.text('Tout voir'), findsNothing);
-    expect(find.text('Résumé S2 É1.'), findsOneWidget);
+    expect(find.text('1. Titre 1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -154,8 +154,9 @@ abstract final class TintLimits {
 }
 
 /// La clarté d'une image là où la navigation s'y pose, en gris de 0 à 1 :
-/// sous les onglets ([top]) et sous la barre latérale ([side]).
-typedef EdgeLight = ({double top, double side});
+/// sous les onglets ([top]), sous la barre latérale ([side]) et sous les textes
+/// d'une fiche ([text]).
+typedef EdgeLight = ({double top, double side, double text});
 
 /// Lit [EdgeLight] dans [rgba] ([width] × [height]) : les parties claires de
 /// chaque zone, pas leur moyenne, pour qu'un nuage derrière un mot compte.
@@ -173,7 +174,11 @@ EdgeLight edgeLight(Uint8List rgba, int width, int height) {
         .clamp(0.0, 1.0);
   }
 
-  return (top: bright(.34, .66, .02, .14), side: bright(0, .05, .1, .8));
+  return (
+    top: bright(.34, .66, .02, .14),
+    side: bright(0, .05, .1, .8),
+    text: bright(.05, .45, .3, .75),
+  );
 }
 
 /// La force d'un voile sombre pour qu'une encre blanche se lise : assez pour
@@ -487,7 +492,7 @@ class PaletteService {
   }
 
   Future<EdgeLight?> _edgesOf(String itemId, ImageProvider image) async {
-    final key = 'edges:$itemId';
+    final key = 'edges-text:$itemId';
     try {
       var packed = await _cache.read(key);
       if (packed == null) {
@@ -500,10 +505,16 @@ class PaletteService {
         final light = edgeLight(bytes.buffer.asUint8List(), decoded.image.width,
             decoded.image.height);
         decoded.dispose();
-        packed = ((light.top * 255).round() << 8) | (light.side * 255).round();
+        packed = ((light.text * 255).round() << 16) |
+            ((light.top * 255).round() << 8) |
+            (light.side * 255).round();
         await _cache.write(key, packed);
       }
-      return (top: (packed >> 8 & 255) / 255, side: (packed & 255) / 255);
+      return (
+        top: (packed >> 8 & 255) / 255,
+        side: (packed & 255) / 255,
+        text: (packed >> 16 & 255) / 255
+      );
     } catch (_) {
       return null;
     }

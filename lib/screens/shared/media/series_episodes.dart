@@ -1,26 +1,15 @@
 import 'dart:math' as math;
 
-import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/models/items/season_model.dart';
-import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
-import 'package:kinos/ratings/end_rating.dart' show playedRatingIdentity;
-import 'package:kinos/ratings/kinos_rating_button.dart' show formatStars;
-import 'package:kinos/ratings/kinos_ratings.dart' show kinosRatingsProvider;
 import 'package:kinos/screens/shared/media/episode_row.dart';
-import 'package:kinos/stats/stats_screen.dart' show viewingEventsProvider;
-import 'package:kinos/stats/viewing_backfill.dart' show sameWork, shownWork;
-import 'package:kinos/stats/viewing_log.dart' show ViewingEvent;
 import 'package:kinos/theme/app_icons.dart';
 import 'package:kinos/theme/app_theme.dart';
-import 'package:kinos/util/text_metrics.dart';
 import 'package:kinos/widgets/shared/appear_in.dart' show SmoothSize;
-import 'package:kinos/widgets/shared/glass_button.dart';
 import 'package:kinos/widgets/shared/glass_tabs.dart';
 import 'package:kinos/widgets/shared/poster_halo.dart';
 
@@ -59,8 +48,7 @@ String seasonProgress(List<EpisodeModel> episodes) {
 }
 
 /// Les saisons d'une série : les onglets et l'avancée, une rangée d'épisodes
-/// ouverte là où l'on en est (ou toute la saison dépliée), et un seul résumé
-/// dessous, celui de l'épisode survolé ou focalisé.
+/// ouverte là où l'on en est, ou toute la saison dépliée.
 class SeriesEpisodes extends ConsumerStatefulWidget {
   const SeriesEpisodes(
       {required this.seasons,
@@ -88,8 +76,9 @@ class _SeriesEpisodesState extends ConsumerState<SeriesEpisodes> {
   int _direction = 1;
   bool _open = false;
 
-  /// L'épisode que raconte le résumé ; null : celui où l'on en est.
-  final _shown = ValueNotifier<String?>(null);
+  /// Le dernier épisode survolé ou focalisé, où le clavier revient ; null :
+  /// celui où l'on en est.
+  String? _last;
 
   /// Les épisodes masqués (anti-spoil) que l'on a dévoilés.
   final _revealed = <String>{};
@@ -140,14 +129,13 @@ class _SeriesEpisodesState extends ConsumerState<SeriesEpisodes> {
     if (old.selected.id != widget.selected.id ||
         old.selected.episodes[resumeEpisodeIndex(old.selected.episodes)].id !=
             _episodes[resumeEpisodeIndex(_episodes)].id) {
-      _shown.value = null;
+      _last = null;
     }
   }
 
   @override
   void dispose() {
     FocusManager.instance.removeEarlyKeyEventHandler(_fromOutside);
-    _shown.dispose();
     for (final node in _tabs.values) {
       node.dispose();
     }
@@ -159,7 +147,7 @@ class _SeriesEpisodesState extends ConsumerState<SeriesEpisodes> {
   }
 
   void _focusEpisode() => _rows[_view]?.currentState?.focusEpisode(
-      _shown.value ?? _episodes[resumeEpisodeIndex(_episodes)].id);
+      _last ?? _episodes[resumeEpisodeIndex(_episodes)].id);
 
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
@@ -378,24 +366,11 @@ class _SeriesEpisodesState extends ConsumerState<SeriesEpisodes> {
                           onReveal: (id) => setState(() {
                             if (!_revealed.remove(id)) _revealed.add(id);
                           }),
-                          onShown: (id) => _shown.value = id,
+                          onShown: (id) => _last = id,
                         ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                ValueListenableBuilder(
-                  valueListenable: _shown,
-                  builder: (context, id, _) {
-                    final episode =
-                        episodes.firstWhereOrNull((e) => e.id == id) ??
-                            episodes[resume];
-                    return EpisodeSummary(
-                        episode: episode,
-                        hidden:
-                            hides(episode) && !_revealed.contains(episode.id));
-                  },
                 ),
               ],
             ),
@@ -488,114 +463,4 @@ class _MarkSeason extends StatelessWidget {
           ),
         );
       });
-}
-
-/// Le résumé d'un épisode, à hauteur fixe : la page ne bouge pas quand on passe
-/// d'un épisode à l'autre. L'ancien texte sort, puis le nouveau entre.
-class EpisodeSummary extends ConsumerWidget {
-  const EpisodeSummary(
-      {required this.episode, required this.hidden, super.key});
-  final EpisodeModel episode;
-
-  /// Masqué tant qu'on ne l'a pas dévoilé (anti-spoil).
-  final bool hidden;
-
-  static const _in = Duration(milliseconds: 160);
-  static const _out = Duration(milliseconds: 90);
-
-  static String _seenOn(ViewingEvent event) => DateFormat(
-          event.at.year == DateTime.now().year ? 'EEEE d MMMM' : 'd MMMM y',
-          'fr')
-      .format(event.at);
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final text = Theme.of(context).textTheme;
-    final line = text.bodySmall;
-    final body = text.bodyMedium?.copyWith(
-        color: AppColors.textPrimary,
-        fontSize: AppDetailLayout.episodeSummarySize,
-        height: AppDetailLayout.episodeSummaryHeight);
-    ViewingEvent? seen;
-    int? rating;
-    if (episode.userData.played) {
-      final server = ref.watch(activeServerKeyProvider);
-      final work = shownWork(episode, serverKey: server);
-      for (final event in ref.watch(viewingEventsProvider).valueOrNull ??
-          const <ViewingEvent>[]) {
-        if (!event.isMovie &&
-            event.knowsDay &&
-            (seen == null || event.at.isAfter(seen.at)) &&
-            sameWork(event, work)) {
-          seen = event;
-        }
-      }
-      final ratings = ref.watch(kinosRatingsProvider);
-      rating = (ratings[playedRatingIdentity(episode, server)] ??
-              ratings[seen?.identity] ??
-              ratings[seen?.localKey])
-          ?.value;
-    }
-    final aired = episode.dateAired;
-    final facts = Text.rich(
-      TextSpan(children: [
-        TextSpan(
-            text: [
-          [
-            'Épisode ${episode.episodeRange}',
-            if (aired != null)
-              '${aired.isAfter(DateTime.now()) ? 'prévu' : 'diffusé'} le '
-                  '${DateFormat('d MMMM y', 'fr').format(aired)}',
-          ].join(', '),
-          if (seen != null) 'vu ${_seenOn(seen)}',
-        ].join(' · ')),
-        if (rating != null && rating > 0)
-          TextSpan(
-              text: '   ${formatStars(rating)}',
-              style: TextStyle(
-                  color: GlassTint.lightOf(context) ?? AppColors.textPrimary)),
-      ]),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: line?.copyWith(
-          color: AppColors.textPrimary
-              .withValues(alpha: AppHeroLayout.secondaryOpacity)),
-    );
-    final summary = episode.overview.summary.trim();
-    final height = measuredLineHeight(context, line) +
-        AppSpacing.xxs +
-        measuredLineHeight(context, body) * AppDetailLayout.episodeSummaryLines;
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-          maxWidth: AppDetailLayout.episodeSummaryWidth, minHeight: height),
-      child: AnimatedSwitcher(
-        duration: AppMotion.enabled(context) ? _in + _out : Duration.zero,
-        reverseDuration: AppMotion.enabled(context) ? _out : Duration.zero,
-        switchInCurve: Interval(
-            _out.inMilliseconds / (_in + _out).inMilliseconds, 1,
-            curve: Curves.easeOut),
-        layoutBuilder: (current, previous) => Stack(
-            alignment: Alignment.topLeft,
-            children: [...previous, if (current != null) current]),
-        child: Column(
-          key: ValueKey((episode.id, hidden)),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            facts,
-            const SizedBox(height: AppSpacing.xxs),
-            Text(
-                hidden
-                    ? 'Résumé masqué tant que l’épisode n’est pas vu.'
-                    : summary.isEmpty
-                        ? 'Pas de résumé.'
-                        : summary,
-                maxLines: AppDetailLayout.episodeSummaryLines,
-                overflow: TextOverflow.ellipsis,
-                style: body),
-          ],
-        ),
-      ),
-    );
-  }
 }

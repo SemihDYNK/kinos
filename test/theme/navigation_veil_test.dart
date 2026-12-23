@@ -28,6 +28,7 @@ void main() {
         _image((x, y) => x < .06 ? 200 : (y < .2 ? 100 : 255)), 80, 45);
     expect(light.top, closeTo(100 / 255, .01));
     expect(light.side, closeTo(200 / 255, .01));
+    expect(light.text, closeTo(1, .01));
   });
 
   test('un voile n’assombrit que ce qu’il faut', () {

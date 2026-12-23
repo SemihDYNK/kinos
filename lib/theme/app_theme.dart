@@ -818,9 +818,9 @@ abstract final class AppDetailLayout {
   /// Marque d'une critique sous la note d'un ami.
   static const reviewMarkSize = 12.0;
 
-  /// Le bandeau d'une série est court : à l'ouverture, toute la saison tient
-  /// à l'écran (onglets, rangée d'épisodes et résumé).
-  static const seriesViewportFraction = .47;
+  /// Le bandeau d'une série laisse la place de la saison : à l'ouverture, elle
+  /// tient toute à l'écran (onglets et rangée d'épisodes).
+  static const seriesViewportFraction = .63;
   static const seriesMinHeight = 440.0;
   static const seriesTopPadding = 104.0;
   static const seriesBottomPadding = 24.0;
@@ -855,12 +855,6 @@ abstract final class AppDetailLayout {
   static const seasonTabsFade = 32.0;
   static const seriesGridColumns = 6;
   static const seriesRowFull = 5;
-
-  /// Le résumé sous la rangée : il suit l'épisode survolé.
-  static const episodeSummaryWidth = 1010.0;
-  static const episodeSummarySize = 19.0;
-  static const episodeSummaryHeight = 1.5;
-  static const episodeSummaryLines = 3;
 
   /// Une rangée laissée entre deux épisodes revient sur l'un d'eux après
   /// ce délai.
@@ -921,6 +915,13 @@ abstract final class AppDetailLayout {
   /// de teinte à chacune.
   static const movieSideStops = [0.0, .14, .33, .48, .64];
   static const movieSideTint = [.96, .94, .76, .36, 0.0];
+
+  /// Sur une série, la teinte est plus légère et s'arrête plus tôt, tant que
+  /// l'image est sombre sous les textes. Elle remonte vers celle d'un film
+  /// entre ces deux clartés de l'image (gris de 0 à 1).
+  static const seriesSideStops = [0.0, .10, .24, .36, .48];
+  static const seriesSideTint = [.88, .82, .54, .20, 0.0];
+  static const seriesSideLight = (from: .42, to: .72);
   static const movieReadingScrimStart = .70;
   static const popoverMinWidth = 240.0;
   static const popoverMaxWidth = 360.0;
