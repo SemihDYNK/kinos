@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 
 import 'package:collection/collection.dart';
@@ -25,46 +23,16 @@ final hasNewUpdateProvider = Provider<bool>((ref) {
   return latestVersion != lastViewedVersion;
 });
 
+/// Les versions publiées, demandées une seule fois, à l'ouverture de Kinos :
+/// une version sortie pendant qu'on s'en sert attend le prochain lancement.
 @Riverpod(keepAlive: true)
 class Update extends _$Update {
   final updateChecker = UpdateChecker();
 
-  Timer? _timer;
-
   @override
   UpdatesModel build() {
-    ref.listen(
-        clientSettingsProvider.select((value) => value.checkForUpdates), (previous, next) => toggleUpdateChecker(next));
-    final checkForUpdates = ref.read(clientSettingsProvider.select((value) => value.checkForUpdates));
-
-    if (!checkForUpdates) {
-      _timer?.cancel();
-      return UpdatesModel();
-    }
-
-    ref.onDispose(() {
-      _timer?.cancel();
-    });
-
-    _timer?.cancel();
-
-    _timer = Timer.periodic(const Duration(minutes: 30), (timer) {
-      _fetchLatest();
-    });
-
-    _fetchLatest();
-
+    if (ref.read(clientSettingsProvider).checkForUpdates) _fetchLatest();
     return UpdatesModel();
-  }
-
-  void toggleUpdateChecker(bool checkForUpdates) {
-    _timer?.cancel();
-    if (checkForUpdates) {
-      _timer = Timer.periodic(const Duration(minutes: 30), (timer) {
-        _fetchLatest();
-      });
-      _fetchLatest();
-    }
   }
 
   Future<List<ReleaseInfo>> _fetchLatest() async {

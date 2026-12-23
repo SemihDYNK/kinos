@@ -97,7 +97,7 @@ List<SettingsSection> aboutSections(BuildContext context, WidgetRef ref) {
           label: 'Chercher les mises à jour',
           hint: newer
               ? 'Une nouvelle version est disponible.'
-              : 'Vous avez la dernière version.',
+              : 'Une fois, à chaque ouverture de Kinos.',
           words: 'vérifier automatiquement',
           on: check,
           onChanged: (value) => ref
