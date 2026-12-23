@@ -73,6 +73,14 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
   depuis (`1c0d0942` / `35216f93`). `AGENTS.md` est une copie de
   `CLAUDE.md`.
 
+## À venir
+
+- **Prix sur les tickets** (`lib/stats/history/awards.dart`, `award_lists.dart`,
+  `award_paint.dart`) : Palme d'or, César et Emmy rejoignent l'Oscar ; dessin du
+  prix dans le grain à 5/5 ; ligne « Prix » au verso ; filtres par prix dans la
+  Collection, dont le cache est relu une fois (`collection:v2`). Huit Palmes
+  manquantes (1972 à 1982) ajoutées à `palmeDor`, qui sert aussi « Du moment ».
+
 ## v1.0.0 : plusieurs serveurs par profil
 
 Un profil Kinos relie plusieurs serveurs Jellyfin, un seul ouvert à la fois.
@@ -556,10 +564,12 @@ pendant un film et le retrait d'un serveur (22 décembre).
   (`genre_hero.dart`). La watchlist « tout voir » est aussi une route.
 - **Affiches** : titre et année sous toutes (`PosterCaption`).
 - **Notes d'amis** : étoiles de taille fixe, sept amis et « +N » sur une ligne.
-- **Connu, non résolu** : un trait d'un pixel apparaît au bas de certains
-  bandeaux (accueil, fiche de film) dans les dernières captures ; cause non
-  trouvée (couture entre couches à position fractionnaire), à revérifier sur
-  une version fraîchement compilée.
+- **Trait d'un pixel au bas des bandeaux, résolu le 23 décembre** : deux blocs
+  bord à bord (ou un masque `dstIn` au ras de son calque) lissent chacun leur
+  bord à une position fractionnaire, et le fond passe entre eux. L'un des deux
+  doit dépasser sous l'autre (`AppHeroLayout.seamGuard`).
+  `test/widgets/page_seam_test.dart` cherche ces lignes sur l'accueil, les
+  fiches, les genres et les studios ; à lancer aussi avec `--enable-impeller`.
 
 ## v0.13.0 (12 novembre)
 
@@ -1068,6 +1078,10 @@ Conception : `docs/superpowers/specs/2026-12-21-plex-design.md`.
   pages de 200 + concurrence 4 → ~28-29 s (plancher réseau mesuré, pas un
   goulot côté app). Réglage retenu dans
   `recommendation_providers.dart:110-112`.
+- **Fréquence d'affichage sous Linux** : Flutter 3.47 y est bloqué à 60 images
+  par seconde quel que soit l'écran (`vsync_waiter_fallback.cc`, aucun
+  `vsync_callback` dans la version GTK). Windows suit l'écran. La molette
+  glisse (`smooth_wheel.dart`) au lieu de sauter d'un cran à l'autre.
 - **Calcul de notation lui-même** (hors réseau) : de l'ordre de la
   dizaine de millisecondes, négligeable face au réseau mais sensible pour la
   fluidité. Depuis le 22 décembre, candidats, traits et goûts se calculent une

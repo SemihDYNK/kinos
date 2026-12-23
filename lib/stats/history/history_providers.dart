@@ -30,6 +30,7 @@ import 'package:kinos/services/tmdb_key_store.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/palette_service.dart';
 
+import 'awards.dart';
 import 'history_model.dart';
 
 /// Le lieu choisi à la main pour une séance (clé de la séance → lieu),
@@ -423,7 +424,11 @@ class SeriesEnds {
       required this.span,
       required this.studios,
       required this.cast,
-      required this.ratingIdentity});
+      required this.ratingIdentity,
+      this.awards = const []});
+
+  /// Les Emmy de la série, saison par saison.
+  final List<Award> awards;
 
   /// Les saisons finies, par numéro.
   final Map<int, SeasonEnd> ends;
@@ -585,6 +590,10 @@ final seriesEndsProvider = FutureProvider.autoDispose
             .take(3))
           p.name,
       ],
+      awards: emmyAwards(
+          tmdbId: int.tryParse(series.overview.tmdbId ?? ''),
+          title: series.name,
+          since: first),
       ratingIdentity: ratingIdentity(
           movie: false,
           tmdbId: series.overview.tmdbId,

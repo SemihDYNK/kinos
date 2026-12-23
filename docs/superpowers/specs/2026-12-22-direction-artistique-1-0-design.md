@@ -372,7 +372,7 @@ flou coûte trop, la barre du haut passe à un flou précalculé.
 ## La fiche d'une série (maquette validée et construite le 22 décembre)
 
 - À l'ouverture, en grande fenêtre, la saison se lit sans défiler : logo,
-  boutons, deux lignes de synopsis, saisons, épisodes, résumé.
+  boutons, deux lignes de synopsis, saisons, épisodes.
 - Une ligne de boutons : Lire (« Reprendre », « Revoir » une fois tout vu),
   Noter, « Suivre » si la série n'est pas finie, vu, favori, trois points, puis
   l'audio et les sous-titres. Oublier les langues de la série est dans les
@@ -380,8 +380,8 @@ flou coûte trop, la barre du haut passe à un flou précalculé.
 - Ligne des saisons : onglets, coche de la saison, avancée, et « Tout voir » au
   bout à droite, qui déplie la saison sur place (plus de cinq épisodes). Trop de
   saisons : les onglets défilent et s'effacent au bord.
-- La rangée s'ouvre sur l'épisode en cours, le précédent entier à sa gauche. Un
-  seul résumé, dessous, suit le survol ou le focus.
+- La rangée s'ouvre sur l'épisode en cours, le précédent entier à sa gauche. Pas
+  de résumé d'épisode dessous (retiré le 23 décembre).
 - « Fins de saison » : une pile, son texte à droite.
 - Au clavier, on entre par le haut sur la saison ouverte, par le bas sur le
   dernier épisode montré, où que soit l'élément quitté.

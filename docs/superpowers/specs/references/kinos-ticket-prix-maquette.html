@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Kinos · les prix sur les tickets</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Maquette : Oscar, Palme d'or, César, Emmy. Une tranche par prix ; à 5/5
+     seulement, le prix se dessine dans le grain nacré. Affiches en dégradés,
+     séances inventées ; dessins évocateurs, pas des copies des trophées. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0a0a0a;color:#fafafa;font:15px/1.45 Inter,system-ui,sans-serif;padding:28px 36px 70px}
+h1{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1;margin-bottom:8px}
+h2{font-size:22px;font-weight:700;margin:38px 0 2px}
+.sub{color:#8a8a8a;max-width:92ch}
+nav{display:flex;gap:12px 22px;align-items:center;margin:18px -36px 0;padding:10px 36px;flex-wrap:wrap;position:sticky;top:0;background:#0a0a0a;z-index:50}
+.set{display:flex;align-items:center;gap:8px;color:#8a8a8a;font-size:13px}
+.grp{display:flex;gap:2px}
+nav button{all:unset;cursor:pointer;padding:6px 14px;border-radius:99px;color:#ffffffb0;font-size:14px}
+nav button:hover{color:#fff;background:#ffffff12}
+nav button[aria-pressed=true]{background:#ffffff24;color:#fff}
+nav button:focus-visible{background:#fff;color:#0a0a0a}
+.row{display:flex;gap:34px;flex-wrap:wrap;margin-top:18px}
+.cell{width:232px}
+.cap{font-size:13px;color:#8a8a8a;margin-top:14px}
+.cap b{display:block;color:#fafafa;font-size:15px;font-weight:600}
+
+.slot{position:relative;width:232px;height:464px;outline:none;--x:.3;--y:.35;--glow:0}
+.ring{position:absolute;inset:-6px;border-radius:19px;box-shadow:0 0 0 2px #fafafa;opacity:0;pointer-events:none}
+.slot:focus-visible .ring{opacity:1}
+.tk{position:absolute;inset:0;border-radius:14px;overflow:hidden;background:#111}
+.tk>*{position:absolute;inset:0;pointer-events:none}
+.scrim{background:linear-gradient(#0a0a0a00 52%,#0a0a0ae0)}
+
+.a-ee{background:radial-gradient(34% 17% at 50% 34%,#ffd9a8,#0000),radial-gradient(60% 24% at 28% 60%,#b8407a,#0000),radial-gradient(60% 26% at 80% 56%,#2f6aa8,#0000),linear-gradient(#1c1838,#5a2f63 48%,#1a1226)}
+.a-pt{background:radial-gradient(16% 7% at 50% 45%,#c23a2a,#0000),linear-gradient(#3f7fa6,#8db4bd 34%,#d8a06a 52%,#a85f35 70%,#3a1d12)}
+.a-n12{background:radial-gradient(22% 10% at 62% 30%,#ffc56e,#0000),radial-gradient(70% 22% at 40% 62%,#28506a,#0000),linear-gradient(#0a1420,#17324a 46%,#0d1c28 78%,#070c12)}
+.a-pa{background:radial-gradient(40% 16% at 50% 30%,#f1ead6,#0000),linear-gradient(#cfcab8 0 36%,#8a967f 40% 60%,#3b4a3a 64%,#101410)}
+.s1{background:radial-gradient(45% 22% at 50% 70%,#ffe27a,#0000),linear-gradient(#17301c,#4d7a2e 46%,#c4a64a 72%,#2a210c)}
+.s2{background:radial-gradient(40% 20% at 30% 36%,#ffb36b,#0000),linear-gradient(#0f2a33,#1f6b73 40%,#c46a2b 74%,#2a1208)}
+.s3{background:radial-gradient(42% 22% at 62% 32%,#ff7ab8,#0000),linear-gradient(#1b1030,#4b2a7a 44%,#c24a7e 76%,#26101c)}
+.s4{background:radial-gradient(42% 22% at 40% 38%,#79b8ff,#0000),linear-gradient(#08101f,#16346b 46%,#3a78b8 76%,#0a1220)}
+.s5{background:radial-gradient(40% 22% at 50% 36%,#ff8a52,#0000),linear-gradient(#1c0f0a,#6b2f16 46%,#a8582d 76%,#1a0a07)}
+.seasons{display:flex;gap:2px;background:#000}.seasons i{flex:1}
+
+/* Les encres : le reflet suit la souris */
+.gold{--ink:#6b4a12,#c9993f calc(var(--x)*100% - 18%),#fff6d6 calc(var(--x)*100%),#d9a646 calc(var(--x)*100% + 16%),#a0722a}
+.bronze{--ink:#5a3420,#a5673f calc(var(--x)*100% - 20%),#f3cda6 calc(var(--x)*100%),#b87648 calc(var(--x)*100% + 18%),#6b3f26}
+.nacre{--ink:#ffb3d6 calc(var(--x)*100% - 60%),#b3ffe2 calc(var(--x)*100% - 30%),#fff calc(var(--x)*100%),#cdb8ff calc(var(--x)*100% + 25%),#ffe2b3 calc(var(--x)*100% + 50%),#b3e2ff calc(var(--x)*100% + 80%)}
+.grain.bronze,.prize.bronze{--ink:#c98a5c,#e0a878 calc(var(--x)*100% - 20%),#ffe3c8 calc(var(--x)*100%),#e0a878 calc(var(--x)*100% + 18%),#c98a5c}
+.grain.gold,.prize.gold{--ink:#d9a646,#ecc474 calc(var(--x)*100% - 18%),#fff6d6 calc(var(--x)*100%),#ecc474 calc(var(--x)*100% + 16%),#d9a646}
+.inked{background:linear-gradient(110deg,var(--ink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.foot{top:auto!important;left:14px!important;right:14px!important;bottom:20px!important;text-align:center;font:700 9.5px/1.6 Inter,sans-serif;letter-spacing:.11em;white-space:nowrap;text-transform:uppercase}
+
+/* Les tranches */
+.gilt{border-radius:inherit;padding:3px;background:linear-gradient(135deg,var(--ink));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.a-ti{background:radial-gradient(34% 15% at 50% 36%,#ff9a5c,#0000),radial-gradient(70% 26% at 24% 62%,#c2388f,#0000),linear-gradient(#1a1030,#4a2070 48%,#160c22)}
+/* Le verre du cristal : les couleurs vives du film, là où elles sont sur
+   l'affiche, éclaircies pour rester lumineuses sur une image sombre. */
+.crystal{background:linear-gradient(var(--film));padding:6.5px;border-radius:inherit;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.edge{width:100%;height:100%}
+.edge-light{background:radial-gradient(circle 130px at calc(var(--x)*100%) calc(var(--y)*100%),#ffffffc0,#fff0);-webkit-mask-size:100% 100%;mask-size:100% 100%;mix-blend-mode:overlay}
+
+/* Le grain : nacré à 5/5, et le prix dessiné dedans */
+.grain,.prize{background:linear-gradient(110deg,var(--ink));-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.relief{filter:drop-shadow(0 .8px .3px #0a0a0a99)}.relief>*{position:absolute;inset:0}
+.prize{opacity:var(--force)}
+.prize.lit{opacity:calc(var(--glow)*var(--lit));background:radial-gradient(circle 120px at calc(var(--x)*100%) calc(var(--y)*100%),#fff,#fff0)}
+body[data-force=none]{--force:0;--lit:0}
+body[data-force=low]{--force:.42;--lit:.48}
+body[data-force=mid]{--force:.62;--lit:.6}
+
+.verso{background:linear-gradient(#0a0a0a8c,#0a0a0ab8)}
+.v-art{filter:blur(26px);transform:scale(1.3)}
+.v{padding:14px 13px;font-size:11px}
+.v .h{display:flex;justify-content:space-between;font:700 8px/1.8 Inter,sans-serif;letter-spacing:.16em;margin-bottom:4px;text-transform:uppercase}
+.v .g{border:1px solid #ffffff30;height:362px}
+.v .t{padding:9px;border-bottom:1px solid #ffffff22;font:800 14px/1.2 Inter,sans-serif}
+.v .r{display:flex;gap:8px;padding:7px 9px;border-bottom:1px solid #ffffff22}
+.v small{font:700 7.5px/1.9 Inter,sans-serif;letter-spacing:.14em;color:#ffffffa6;width:62px;flex:none;text-transform:uppercase}
+.v .c{display:flex;margin-top:12px;border:1px solid #ffffff30}.v .c div{flex:1;padding:5px 7px;border-right:1px solid #ffffff22}.v .c div:last-child{border:0}.v .c small{display:block}
+
+/* La carte à poinçons : la saison primée est cerclée d'or */
+.card{top:auto!important;left:16px!important;bottom:92px!important;display:flex;gap:8px}
+.card i{width:14px;height:14px;border-radius:50%;background:#0a0a0a;border:1px solid #ffffff8c}
+.card i.off{background:none;border-color:#ffffff33}
+.card.all i{border:1.5px solid #c9993f}
+.card i.won{border:0;background:linear-gradient(110deg,var(--ink));box-shadow:0 0 8px #d9a64659}
+.tag{top:auto!important;left:16px!important;right:14px!important;bottom:42px!important;font:800 18px/1.2 Inter,sans-serif}
+.tag small{display:block;font:700 9px/1.7 Inter,sans-serif;letter-spacing:.2em}
+.foot.left{left:16px!important;text-align:left}
+</style>
+</head>
+<body data-force="low">
+<h1>Les prix sur les tickets</h1>
+<p class="sub">Chaque prix a sa tranche. À 5/5 seulement, il se dessine aussi dans le grain nacré : discret au repos, il ressort là où passe la souris.</p>
+<nav>
+  <div class="set">Dessin à 5/5 <div class="grp" data-g="force"><button data-v="none">Sans</button><button data-v="low">À peine visible</button><button data-v="mid">Plus présent</button></div></div>
+  <div class="set">Face <div class="grp" data-g="face"><button data-v="recto">Recto</button><button data-v="verso">Verso</button></div></div>
+</nav>
+<h2>Notés 5/5</h2>
+<div class="row" id="five"></div>
+<h2>Autre note</h2>
+<p class="sub">La tranche et la ligne gravée seules : ni nacre ni dessin.</p>
+<div class="row" id="other"></div>
+
+<script>
+const W=232,H=464,S=2;
+const T=[
+ {k:'oscar',ink:'gold',grain:'gold',a:'a-ee',n:'Oscar',why:'Tranche dorée, inchangée.',t:'Everything Everywhere All at Once',y:2022,by:'Daniel Kwan, Daniel Scheinert',l:'Meilleur film · 2023'},
+ {k:'palme',ink:'gold',grain:'nacre',a:'a-pt',n:'Palme d\'or',why:'Le cristal prend les couleurs du film.',film:'#5fb4e6,#8fd0de 36%,#ffb46a 55%,#f0804a 75%,#c2502e',t:'Paris, Texas',y:1984,by:'Wim Wenders',l:'Palme d\'or · 1984'},
+ {k:'palme',ink:'gold',grain:'nacre',a:'a-ti',n:'Palme d\'or, autre film',why:'Même cristal, autres couleurs.',film:'#8a5cf0,#b05cf0 28%,#ff9a5c 42%,#f04fb0 64%,#7a3fd0',t:'Titane',y:2021,by:'Julia Ducournau',l:'Palme d\'or · 2021'},
+ {k:'cesar',ink:'bronze',grain:'bronze',a:'a-n12',n:'César',why:'Bronze compressé, aux plis irréguliers.',t:'La Nuit du 12',y:2022,by:'Dominik Moll',l:'César du meilleur film · 2023'},
+ {k:'oscar',ink:'gold',grain:'gold',a:'a-pa',n:'Deux prix',why:'La matière et le dessin de l\'Oscar ; la ligne cite les deux.',t:'Parasite',y:2019,by:'Bong Joon-ho',l:'Oscar 2020 · Palme d\'or 2019'},
+ {k:'emmy',ink:'gold',grain:'nacre',a:'s4',n:'Emmy, fin de saison',why:'Le rond de la saison primée est plein, en or.',t:'The Crown',y:2020,by:'Peter Morgan',l:'Emmy · Série dramatique · 2021',ep:'La Guerre',card:['','','','won','off','off'],season:1},
+ {k:'emmy',ink:'gold',grain:'nacre',a:'s5',n:'Emmy, fin de série',why:'Tous les ronds sont cerclés d\'or, la saison primée est pleine.',t:'Breaking Bad',y:2013,by:'Vince Gilligan',l:'Emmy · Série dramatique · 2014',ep:'Felina',card:['','','','','won'],finale:1},
+];
+function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function cv(){const c=document.createElement('canvas');c.width=W*S;c.height=H*S;const g=c.getContext('2d');g.scale(S,S);return[c,g]}
+
+/* Les dessins : en gris, le clair donne le grain le plus dense. */
+const mirror=(g,f)=>{for(const s of[1,-1]){g.save();g.scale(s,1);f(s);g.restore()}};
+function metal(g,w){const l=g.createLinearGradient(-w,0,w,0);l.addColorStop(0,'#aaa');l.addColorStop(.3,'#fff');l.addColorStop(.62,'#888');l.addColorStop(.85,'#666');l.addColorStop(1,'#fff');return l}
+const DRAW={
+ oscar(g){ // une figure debout, l'épée tenue devant elle, sur un socle
+  g.translate(116,34);g.scale(1.16,1.16);g.fillStyle=metal(g,30);
+  g.beginPath();g.ellipse(0,14,10.5,14,0,0,7);g.fill();
+  g.fillRect(-4.5,25,9,10);
+  g.beginPath();g.moveTo(-5,33);g.bezierCurveTo(-16,37,-31,37,-33,50);g.bezierCurveTo(-35,68,-30,82,-22,96);g.lineTo(-17,104);
+  g.bezierCurveTo(-21,122,-20,140,-16,164);g.bezierCurveTo(-13,190,-13,214,-11,240);g.lineTo(11,240);
+  g.bezierCurveTo(13,214,13,190,16,164);g.bezierCurveTo(20,140,21,122,17,104);g.lineTo(22,96);g.bezierCurveTo(30,82,35,68,33,50);g.bezierCurveTo(31,37,16,37,5,33);g.closePath();g.fill();
+  g.strokeStyle='#000';g.lineWidth=1.6;
+  mirror(g,()=>{g.beginPath();g.moveTo(21,56);g.bezierCurveTo(20,72,14,82,4,88);g.stroke();g.beginPath();g.moveTo(3,54);g.quadraticCurveTo(12,62,20,54);g.stroke()});
+  g.beginPath();g.moveTo(0,118);g.lineTo(0,238);g.stroke();
+  g.fillStyle='#fff';g.fillRect(-1.6,82,3.2,150);g.fillRect(-9,92,18,3);
+  g.fillStyle=metal(g,34);g.beginPath();g.ellipse(0,246,25,6,0,0,7);g.fill();g.fillRect(-25,246,50,9);
+  g.fillStyle=metal(g,42);g.fillRect(-32,258,64,24);g.fillRect(-37,284,74,7)},
+ palme(g){ // une palme courbe, ses folioles de part et d'autre
+  g.translate(112,44);g.scale(1.08,1.08);g.lineCap='round';
+  const P=t=>{const a=[-34,300],b=[-30,170],c=[34,110],d=[30,2],u=1-t;return[0,1].map(i=>u*u*u*a[i]+3*u*u*t*b[i]+3*u*t*t*c[i]+t*t*t*d[i])};
+  for(let i=0;i<=25;i++){const t=.2+.8*i/25,[x,y]=P(t),[x2,y2]=P(Math.min(1,t+.01)),[x1,y1]=P(t-.01),dir=Math.atan2(y2-y1,x2-x1);
+   const len=26+62*Math.sin(Math.PI*Math.min(1,(t-.1)*1.02))**.8;
+   for(const s of[-1,1]){const an=dir+s*(1.02-.62*(i/25)),ex=x+Math.cos(an)*len,ey=y+Math.sin(an)*len+len*.12,mx=x+Math.cos(an-s*.2)*len*.5,my=y+Math.sin(an-s*.2)*len*.5,nx=-Math.sin(an)*4.4,ny=Math.cos(an)*4.4;
+    const l=g.createLinearGradient(x,y,ex,ey);l.addColorStop(0,s>0?'#777':'#fff');l.addColorStop(1,s>0?'#ddd':'#888');g.fillStyle=l;
+    g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(mx+nx,my+ny,ex,ey);g.quadraticCurveTo(mx-nx,my-ny,x,y);g.fill()}}
+  g.strokeStyle='#fff';for(let i=0;i<60;i++){const a=P(i/60),b=P((i+1)/60);g.lineWidth=5-3.6*i/60;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}},
+ cesar(g){ // un bloc de métal compressé : des tôles pliées, serrées
+  const r=rng(11);g.translate(116,48);g.scale(1.12,1.12);
+  const L=y=>-46+5*Math.sin(y/19)+3*Math.sin(y/7),R=y=>46+5*Math.sin(y/23+2)+3*Math.sin(y/6);
+  g.beginPath();g.moveTo(L(0),6);for(let x=-40;x<=40;x+=10)g.lineTo(x,r()*9);for(let y=8;y<=280;y+=6)g.lineTo(R(y),y);for(let y=280;y>=8;y-=6)g.lineTo(L(y),y);g.closePath();
+  g.save();g.clip();g.fillStyle='#777';g.fillRect(-70,-5,140,300);
+  for(let i=0;i<210;i++){const x=-56+r()*100,y=-6+r()*286,w=9+r()*32,h=5+r()*20,sk=(r()-.5)*16,v=110+r()*145|0,q=v*.45|0;
+   const l=g.createLinearGradient(x,y,x+w*.4,y+h);l.addColorStop(0,`rgb(${v},${v},${v})`);l.addColorStop(1,`rgb(${q},${q},${q})`);g.fillStyle=l;
+   g.beginPath();g.moveTo(x,y+r()*5);g.lineTo(x+w,y+sk);g.lineTo(x+w-r()*7,y+h+sk*.5);g.lineTo(x+w*.45,y+h+r()*5);g.lineTo(x+r()*5,y+h);g.closePath();g.fill()}
+  g.restore()},
+ emmy(g){ // une figure ailée qui lève un atome
+  g.translate(116,40);g.scale(1.1,1.1);
+  mirror(g,()=>{for(let i=0;i<9;i++){const k=i/8,ex=36+34*Math.sin(k*2.2+.5),ey=30+k*118,l=g.createLinearGradient(6,112,ex,ey);l.addColorStop(0,'#555');l.addColorStop(1,i%2?'#fff':'#bbb');g.fillStyle=l;
+    g.beginPath();g.moveTo(5,104+k*16);g.quadraticCurveTo(ex*.45,ey+10-k*18,ex+6,ey);g.quadraticCurveTo(ex*.6,ey+24-k*12,5,113+k*17);g.fill()}});
+  g.fillStyle=metal(g,22);
+  g.beginPath();g.ellipse(0,86,7,9,0,0,7);g.fill();g.fillRect(-3,93,6,8);
+  g.beginPath();g.moveTo(-4,99);g.bezierCurveTo(-16,102,-15,118,-9,134);g.bezierCurveTo(-13,160,-19,196,-22,242);g.lineTo(22,242);g.bezierCurveTo(19,196,13,160,9,134);g.bezierCurveTo(15,118,16,102,4,99);g.closePath();g.fill();
+  g.strokeStyle='#000';g.lineWidth=1.2;for(const x of[-9,-3,4,10]){g.beginPath();g.moveTo(x*.4,140);g.quadraticCurveTo(x*.8,190,x*1.5,240);g.stroke()}
+  g.strokeStyle='#ddd';g.lineCap='round';g.lineWidth=4.5;mirror(g,()=>{g.beginPath();g.moveTo(9,104);g.quadraticCurveTo(24,84,14,58);g.stroke()});
+  g.lineWidth=1.8;g.strokeStyle='#fff';for(let i=0;i<4;i++){g.save();g.translate(0,30);g.rotate(i*Math.PI/4);g.beginPath();g.ellipse(0,0,30,10,0,0,7);g.stroke();g.restore()}
+  g.fillStyle='#fff';g.beginPath();g.arc(0,30,5,0,7);g.fill();
+  g.fillStyle=metal(g,34);g.beginPath();g.ellipse(0,248,27,7,0,0,7);g.fill();g.fillRect(-27,248,54,16);g.fillRect(-33,266,66,18)},
+};
+/* Le grain de l'app : pas 1,7, point 0,75, un sur deux. */
+function points(seed,f){const r=rng(seed),[c,g]=cv();g.fillStyle='#fff';
+ for(let y=0;y<H;y+=1.7)for(let x=0;x<W;x+=1.7){const on=r(),dx=r()*1.7,dy=r()*1.7,a=f(x,y,on);if(a>0){g.globalAlpha=a;g.fillRect(x+dx,y+dy,.85,.85)}}
+ return`url(${c.toDataURL()})`}
+const GRAIN=points(5,(x,y,on)=>on<.5?.15:0);
+const PRIZE={};
+for(const k in DRAW){const[c,g]=cv();DRAW[k](g);const d=g.getImageData(0,0,W*S,H*S).data;
+ PRIZE[k]=points(9,(x,y,on)=>{const i=((y*S|0)*W*S+(x*S|0))*4,al=d[i+3]/255,m=al*(d[i]<8?0:.22+.78*d[i]/255);return on<.3+.7*m?m:0})}
+
+/* Cristal : un biseau poli, de longues facettes. Bronze : des tôles froissées
+   qui se recouvrent. Tout suit le contour arrondi du ticket. */
+function edge(kind){const cry=kind==='palme',r=rng(cry?21:8),[c,g]=cv(),R=14,A=W-2*R,B=H-2*R,Q=R*Math.PI/2,P=2*(A+B)+4*Q;
+ const at=(u,d)=>{u=(u%P+P)%P;for(const[len,f]of[
+   [A,k=>[R+k,d]],[Q,k=>{const a=-Math.PI/2+k/R;return[W-R+(R-d)*Math.cos(a),R+(R-d)*Math.sin(a)]}],
+   [B,k=>[W-d,R+k]],[Q,k=>{const a=k/R;return[W-R+(R-d)*Math.cos(a),H-R+(R-d)*Math.sin(a)]}],
+   [A,k=>[W-R-k,H-d]],[Q,k=>{const a=Math.PI/2+k/R;return[R+(R-d)*Math.cos(a),H-R+(R-d)*Math.sin(a)]}],
+   [B,k=>[d,H-R-k]],[Q,k=>{const a=Math.PI+k/R;return[R+(R-d)*Math.cos(a),R+(R-d)*Math.sin(a)]}]]){if(u<=len)return f(u);u-=len}return[R,d]};
+ const band=(u0,u1,d0,d1,e0,e1,col)=>{g.fillStyle=col;g.beginPath();for(let u=u0;u<u1;u+=1.5)g.lineTo(...at(u,d0+(d1-d0)*(u-u0)/(u1-u0)));g.lineTo(...at(u1,d1));for(let u=u1;u>u0;u-=1.5)g.lineTo(...at(u,e0+(e1-e0)*(u-u0)/(u1-u0)));g.lineTo(...at(u0,e0));g.closePath();g.fill()};
+ if(cry){
+  for(let u=0;u<P;){const n=Math.min(P,u+26+r()*54),w=.16+r()*.22;band(u,n,0,0,2.6+r()*1.2,2.6+r()*1.2,`rgba(255,255,255,${w.toFixed(2)})`);u=n}
+  for(let u=12;u<P+12;){const n=Math.min(P+12,u+30+r()*60),l=r()<.5;band(u,n,3,3,6.5,6.5,l?`rgba(255,255,255,${(.1+r()*.16).toFixed(2)})`:`rgba(8,12,18,${(.08+r()*.16).toFixed(2)})`);u=n}
+  g.strokeStyle='#ffffffa0';g.lineWidth=.6;for(const d of[3,6.5]){g.beginPath();for(let u=0;u<P;u+=1.5)g.lineTo(...at(u,d));g.closePath();g.stroke()}
+ }else{
+  const col=v=>`rgb(${Math.min(255,184*v)|0},${Math.min(255,118*v)|0},${Math.min(255,76*v)|0})`;
+  band(0,P,0,0,3.4,3.4,col(.55));
+  for(let i=0;i<330;i++){const u=r()*P,L=6+r()*30,d=r()*2.6,v=.4+r()*1;band(u,u+L,d,Math.max(0,d+(r()-.5)*2.4),d+.7+r()*1.9,d+.7+r()*2.4,col(v))}
+ }
+ return`url(${c.toDataURL()})`}
+const EDGE={palme:edge('palme'),cesar:edge('cesar')};
+
+let face='recto';
+const mask=u=>`-webkit-mask-image:${u};mask-image:${u}`;
+function html(t,five){
+ const num=t.season||t.finale,drawing=five?`<div class="grain ${t.grain}" style="${mask(GRAIN)}"></div><div class="relief"><div class="prize ${t.grain}" style="${mask(PRIZE[t.k])}"></div><div class="prize lit" style="${mask(PRIZE[t.k])}"></div></div>`:'';
+ const rim=t.k==='oscar'?`<div class="gilt gold"></div>`:EDGE[t.k]?`${t.film?`<div class="crystal" style="--film:${t.film}"></div>`:''}<div class="edge" style="background:${EDGE[t.k]} 0 0/100% 100%"></div><div class="edge-light" style="${mask(EDGE[t.k])}"></div>`:'';
+ const stars=five?'★★★★★':'★★★★☆';
+ let b;
+ if(face==='recto'){
+  b=(t.finale?`<div class="seasons">${[1,2,3,4,5].map(i=>`<i class="s${i}"></i>`).join('')}</div>`:`<div class="${t.a}"></div>`)+drawing+`<div class="scrim"></div>`;
+  if(num)b+=`<div class="card gold ${t.finale?'all':''}">${t.card.map(c=>`<i class="${c}"></i>`).join('')}</div><div class="tag"><small>${t.finale?'FIN DE SÉRIE':'FIN DE LA SAISON 4'}</small>${t.ep}</div>`;
+  b+=`<div class="foot inked ${t.ink} ${num?'left':''}">${t.l}</div>`;
+ }else{
+  b=`<div class="v-art ${t.a}"></div><div class="verso"></div>${drawing}<div class="v"><div class="h"><span class="inked ${t.ink}">${num?(t.finale?'Fin de série':'Fin de saison'):t.n==='Deux prix'?'Oscarisé':t.k==='oscar'?'Oscarisé':t.k==='palme'?'Palme d\'or':t.n}</span><span>N° 2026-0042</span></div>
+   <div class="g"><div class="t inked ${t.ink}">${t.t} (${t.y})</div><div class="r"><small>Séance</small>sam. 12 déc. 2026</div><div class="r"><small>${num?'Création':'Réalisation'}</small>${t.by}</div><div class="r"><small>Prix</small><span class="inked ${t.ink}">${t.l}</span></div><div class="r"><small>Note</small><span class="inked ${t.ink}">${stars}</span></div></div>
+   <div class="c"><div><small>Début</small>20:40</div><div><small>Lu dans</small>Kinos</div></div></div>`;
+ }
+ return b+rim;
+}
+function draw(){
+ for(const[id,five]of[['five',true],['other',false]]){
+  document.getElementById(id).innerHTML=T.map((t,i)=>`<div class="cell"><div class="slot" tabindex="0" aria-label="${t.t}, ${t.n}"><div class="ring"></div><div class="tk">${html(t,five)}</div></div>${five?`<div class="cap"><b>${t.n}</b>${t.why}</div>`:''}</div>`).join('')}
+ document.querySelectorAll('.slot').forEach(s=>{let a;
+  const put=(x,y,g)=>{s.style.setProperty('--x',x);s.style.setProperty('--y',y);s.style.setProperty('--glow',g)};
+  s.onpointermove=e=>{const r=s.getBoundingClientRect();put((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,1)};
+  s.onpointerleave=()=>put(.3,.35,0);
+  s.onfocus=()=>{if(!s.matches(':focus-visible')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const t0=performance.now();const f=n=>{const k=(n-t0)/420;put(.5+.4*Math.sin(k/1.6),.42+.22*Math.cos(k/1.6),1);a=requestAnimationFrame(f)};a=requestAnimationFrame(f)};
+  s.onblur=()=>{cancelAnimationFrame(a);put(.3,.35,0)}});
+}
+const press=()=>document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(b.parentNode.dataset.g==='face'?face:document.body.dataset.force)));
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.parentNode.dataset.g==='face'){face=b.dataset.v;draw()}else document.body.dataset.force=b.dataset.v;press()};
+draw();press();
+</script>
+</body>
+</html>

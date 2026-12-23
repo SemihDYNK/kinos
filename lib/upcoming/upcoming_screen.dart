@@ -22,6 +22,7 @@ import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/kinos_image.dart';
 
+import 'entity/title_in_library.dart';
 import 'upcoming_logic.dart';
 import 'upcoming_models.dart';
 import 'upcoming_providers.dart';
@@ -282,11 +283,18 @@ Future<void> openFollow(BuildContext context, UpcomingFollow follow) {
       EntityRoute(kind: follow.kind.name, id: follow.id, name: follow.name));
 }
 
-/// Ouvre la fiche Jellyfin si le titre y est, sinon sa fiche Seerr (où
-/// le demander).
+/// Ouvre la fiche du titre s'il est sur le serveur ouvert, sinon sa fiche
+/// Seerr (où le demander).
 Future<void> openUpcoming(BuildContext context, UpcomingEntry entry,
-    {ImageData? image}) {
-  if (entry.jellyfinId case final id?) {
+    {ImageData? image}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final item =
+      await findInLibrary(container, (movie: entry.isMovie, id: entry.id));
+  if (!context.mounted) return;
+  if (item != null) return openMediaDetails(context, item);
+  final seerrId =
+      container.read(seerrIdsAreLocalProvider) ? entry.jellyfinId : null;
+  if (seerrId case final id?) {
     return RecommendationTile.cachedJellyfin(
             itemId: id,
             title: entry.title,

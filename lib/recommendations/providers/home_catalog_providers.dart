@@ -29,6 +29,7 @@ import 'package:kinos/recommendations/engine/taste_profile_builder.dart';
 import 'package:kinos/recommendations/models/library_trait_stats.dart';
 import 'package:kinos/recommendations/models/scored_candidate.dart';
 import 'package:kinos/recommendations/models/trait.dart';
+import 'package:kinos/recommendations/models/watch_event.dart';
 import 'package:kinos/recommendations/providers/recommendation_providers.dart';
 
 /// Types de collection dans le périmètre du projet — même filtre que
@@ -248,6 +249,18 @@ final homeSeedRowsResultProvider =
   final seedTraits =
       _seededShuffle(selectSeedTraits(profile, jellyfinCandidates), seed);
 
+  String? titleOf(WatchEvent event) =>
+      watchedItemsById[event.itemId]?.name ??
+      imported.records
+          .where((r) => r.work?.identity == event.itemId)
+          .firstOrNull
+          ?.film
+          .title;
+
+  // Un même film peut peser le plus dans plusieurs graines (son genre, son
+  // studio, un mot-clé) : il ne titre qu'une rangée, les autres prennent
+  // l'œuvre suivante. Comparé par titre, un film pouvant avoir deux fiches.
+  final usedSourceTitles = <String>{};
   final seedRows = <SeedRow>[];
   for (final seedTrait in seedTraits) {
     final sharing =
@@ -260,28 +273,22 @@ final homeSeedRowsResultProvider =
         scorer.scoreCandidate(profile, candidate),
     ]..sort((a, b) => b.score.compareTo(a.score));
 
-    final sourceEvent = sourceEventForTrait(seedTrait, events, now: now);
-    final source = watchedItemsById[sourceEvent?.itemId];
-    final sourceRating = sourceEvent == null
-        ? null
-        : (ratings[sourceEvent.itemId] ??
-                (source == null
-                    ? null
-                    : ratings[itemRatingIdentity(source, serverKey)]))
-            ?.value;
-    final sourceTitle = sourceEvent == null
-        ? null
-        : source?.name ??
-            imported.records
-                .where((r) => r.work?.identity == sourceEvent.itemId)
-                .firstOrNull
-                ?.film
-                .title;
+    final sourceEvent = sourceEventForTrait(seedTrait, events,
+        now: now, accept: (e) => !usedSourceTitles.contains(titleOf(e)));
+    if (sourceEvent == null) continue;
+    final source = watchedItemsById[sourceEvent.itemId];
+    final sourceRating = (ratings[sourceEvent.itemId] ??
+            (source == null
+                ? null
+                : ratings[itemRatingIdentity(source, serverKey)]))
+        ?.value;
+    final sourceTitle = titleOf(sourceEvent);
     final title = sourceTitle != null
         ? seedRowTitle(sourceTitle, rating: sourceRating)
         : justificationLabel(seedTrait);
     if (title == null) continue;
 
+    if (sourceTitle != null) usedSourceTitles.add(sourceTitle);
     seedRows.add((seed: seedTrait, title: title, candidates: scored));
     registry.addAll(
         reserveIds(scored, (c) => c.item.id, reserve: _registryReserve));

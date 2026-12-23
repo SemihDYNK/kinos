@@ -39,11 +39,13 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
   @override
   Widget build(BuildContext context) {
     // Seerr relié : la page Kinos de la personne (filmographie complète,
-    // rôles principaux, à venir, suivre), d'après son identifiant TMDB.
+    // rôles principaux, à venir, suivre), d'après son identifiant TMDB,
+    // retrouvé par Seerr quand le serveur ne le donne pas (Plex).
     final seerr = ref.watch(userProvider
         .select((u) => u?.seerrCredentials?.isConfigured ?? false));
     if (!seerr) return _legacy(context);
-    return ref.watch(jellyfinPersonTmdbProvider(widget.person.id)).when(
+    return ref.watch(personTmdbProvider(
+        (id: widget.person.id, name: widget.person.name))).when(
         data: (tmdbId) => tmdbId == null
             ? _legacy(context)
             : EntityScreen(

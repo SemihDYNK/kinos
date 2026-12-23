@@ -148,24 +148,36 @@ const oscarBestPicture = <(int, String)>[
   ...oscarBestPictureNominees,
 ];
 
-/// Palmes d'or (ex Grand Prix) depuis 1970.
+/// Palmes d'or (ex Grand Prix) depuis 1970, à l'année du festival.
 const palmeDor = <(int, String)>[
   (1970, 'M*A*S*H'),
   (1971, 'The Go-Between|Le Messager'),
+  (1972, "The Mattei Affair|L'Affaire Mattei|Il caso Mattei"),
+  (
+    1972,
+    'The Working Class Goes to Heaven|La classe ouvrière va au paradis|'
+        'La classe operaia va in paradiso'
+  ),
   (1973, "Scarecrow|L'Épouvantail"),
+  (1973, 'The Hireling|La Méprise'),
   (1974, 'The Conversation|Conversation secrète'),
+  (1975, 'Chronicle of the Years of Fire|Chronique des années de braise'),
   (1976, 'Taxi Driver'),
+  (1977, 'Padre Padrone'),
+  (1978, "The Tree of Wooden Clogs|L'Arbre aux sabots|L'albero degli zoccoli"),
   (1979, 'Apocalypse Now'),
   (1979, 'The Tin Drum|Le Tambour|Die Blechtrommel'),
-  (1979, 'All That Jazz|Que le spectacle commence'),
+  (1980, 'All That Jazz|Que le spectacle commence'),
   (1980, 'Kagemusha|影武者'),
+  (1981, "Man of Iron|L'Homme de fer|Człowiek z żelaza"),
+  (1982, 'Yol|Yol, la permission'),
   (1982, 'Missing|Porté disparu'),
   (1983, 'The Ballad of Narayama|La Ballade de Narayama|楢山節考'),
   (1984, 'Paris, Texas'),
   (1985, "When Father Was Away on Business|Papa est en voyage d'affaires"),
   (1986, 'The Mission|Mission'),
   (1987, 'Under the Sun of Satan|Sous le soleil de Satan'),
-  (1987, 'Pelle the Conqueror|Pelle le conquérant|Pelle erobreren'),
+  (1988, 'Pelle the Conqueror|Pelle le conquérant|Pelle erobreren'),
   (1989, 'Sex, Lies, and Videotape|Sexe, mensonges et vidéo'),
   (1990, 'Wild at Heart|Sailor et Lula'),
   (1991, 'Barton Fink'),

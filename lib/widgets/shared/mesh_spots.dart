@@ -46,8 +46,10 @@ void paintMeshSpots(Canvas canvas, Rect zone,
               Rect.fromCircle(center: Offset.zero, radius: spot.radius)));
     canvas.restore();
   }
+  // Le masque dépasse la zone, coupé par le découpage : son bord fractionnaire
+  // laisserait sinon la dernière rangée des taches intacte, en une ligne.
   canvas.drawRect(
-      zone,
+      zone.inflate(AppHeroLayout.seamGuard),
       Paint()
         ..blendMode = BlendMode.dstIn
         ..shader = LinearGradient(

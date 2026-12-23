@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:kinos/letterboxd/friends/letterboxd_reviews.dart';
-import 'package:kinos/seasonal/season_lists.dart';
 import 'package:kinos/theme/app_theme.dart';
 
 import '../viewing_log.dart';
+import 'awards.dart';
 
 /// Où une séance a eu lieu.
 enum SeanceVenue {
@@ -111,6 +111,12 @@ enum SeanceSpecial {
   /// Lauréat de l'Oscar du meilleur film : la tranche dorée.
   oscar,
 
+  /// Palme d'or : la tranche de cristal, aux couleurs du film.
+  palme,
+
+  /// César du meilleur film : la tranche de bronze froissé.
+  cesar,
+
   /// Vue en salle des années après la sortie : un vieux tirage.
   rerelease,
 
@@ -123,9 +129,14 @@ enum SeanceSpecial {
         preview => 'Avant-première',
         openingDay => 'Jour de sortie',
         oscar => 'Oscarisé',
+        palme => "Palme d'or",
+        cesar => 'César',
         rerelease => 'Ressortie',
         classic => 'Classique',
       };
+
+  /// Un prix : sa ligne le nomme déjà.
+  bool get isPrize => this == oscar || this == palme || this == cesar;
 
   /// Celles qui ne valent qu'en salle.
   bool get cinemaOnly =>
@@ -152,7 +163,11 @@ class SeasonEndInfo {
       required this.totalEpisodes,
       required this.span,
       required this.studios,
-      required this.cast});
+      required this.cast,
+      this.awarded = const {}});
+
+  /// Les saisons primées aux Emmy : leur rond est plein, en or.
+  final Set<int> awarded;
 
   /// La saison qui finit, le nombre de saisons de la série, et d'épisodes
   /// de cette saison puis de toute la série.
@@ -193,6 +208,8 @@ class Seance {
     this.runtimeMinutes,
     this.format,
     this.quote,
+    this.prizes = const [],
+    this.awards,
   });
 
   final ViewingEvent event;
@@ -220,6 +237,12 @@ class Seance {
 
   /// « 2 jours avant la sortie », « 7 ans après la sortie ».
   final String? specialDetail;
+
+  /// Les prix du titre, le premier d'abord : filtres, et dessin du 5/5.
+  final List<SeancePrize> prizes;
+
+  /// La ligne gravée qui les cite ([awardLine]).
+  final String? awards;
 
   /// 1 pour la première séance de ce titre, 2 pour la suivante…
   final int number;
@@ -253,6 +276,8 @@ class Seance {
     int? rating,
     SeanceFormat? format,
     SeanceQuote? quote,
+    List<SeancePrize>? prizes,
+    String? awards,
     bool clearSpecial = false,
     bool clearFormat = false,
   }) =>
@@ -271,6 +296,8 @@ class Seance {
         runtimeMinutes: runtimeMinutes ?? this.runtimeMinutes,
         format: clearFormat ? null : format ?? this.format,
         quote: quote ?? this.quote,
+        prizes: prizes ?? this.prizes,
+        awards: awards ?? this.awards,
       );
 }
 
@@ -521,37 +548,17 @@ String passageOf(List<ReviewUnit> units, Set<int> picked) {
   return '$out';
 }
 
-/// Un lauréat de l'Oscar du meilleur film ([oscarBestPictureWinners]),
-/// reconnu par titre (anglais, français ou original) et année de sortie,
-/// à un an près.
-(SeanceSpecial, String)? oscarOf(ViewingEvent event, {String? original}) {
-  if (!event.isMovie || event.year == null) return null;
-  for (final title in [event.title, if (original != null) original]) {
-    final years = _oscarWinners[foldTitle(title)];
-    if (years == null) continue;
-    for (final year in years) {
-      if ((year - event.year!).abs() <= 1) {
-        return (SeanceSpecial.oscar, 'Meilleur film · ${year + 1}');
-      }
-    }
-  }
-  return null;
+/// La matière d'un film primé, d'après [awards] : celle de son premier prix,
+/// avec la ligne qui les cite tous.
+(SeanceSpecial, String)? prizeOf(List<Award> awards) {
+  final special = awards.firstOrNull?.prize.special;
+  return special == null ? null : (special, awardLine(awards)!);
 }
-
-final _oscarWinners = () {
-  final map = <String, List<int>>{};
-  for (final (year, titles) in oscarBestPictureWinners) {
-    for (final title in titles.split('|')) {
-      (map[foldTitle(title)] ??= []).add(year);
-    }
-  }
-  return map;
-}();
 
 /// Un titre sans casse, accents ni ponctuation, pour comparer.
 String foldTitle(String title) {
-  const from = 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿœæ';
-  const to = 'aaaaaaceeeeiiiinooooouuuuyyoa';
+  const from = 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿœæōū';
+  const to = 'aaaaaaceeeeiiiinooooouuuuyyoaou';
   final buffer = StringBuffer();
   for (final rune in title.toLowerCase().runes) {
     final c = String.fromCharCode(rune);

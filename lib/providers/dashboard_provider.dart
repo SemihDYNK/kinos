@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart';
@@ -14,6 +15,18 @@ import 'package:kinos/util/list_extensions.dart';
 
 /// Sans limite, Jellyfin cherche l'épisode suivant de chaque série entamée.
 const _nextUpLimit = 24;
+
+/// Les reprises de [lists] en une seule rangée, la dernière regardée d'abord.
+List<ItemBaseModel> mergeResume(List<List<ItemBaseModel>> lists) {
+  final never = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime played(ItemBaseModel item) => item.userData.lastPlayed ?? never;
+  return [
+    for (final list in lists)
+      for (final item in list)
+        // Hors ligne, le filtre « à reprendre » n'est pas appliqué.
+        if (item.userData.playbackPositionTicks > 0) item,
+  ].sorted((a, b) => played(b).compareTo(played(a)));
+}
 
 final dashboardProvider = StateNotifierProvider<DashboardNotifier, HomeModel>((ref) {
   return DashboardNotifier(ref);
@@ -85,18 +98,36 @@ class DashboardNotifier extends StateNotifier<HomeModel> {
       state = state.copyWith(activePrograms: []);
     }
 
-    if (viewTypes.containsAny([CollectionType.movies, CollectionType.tvshows])) {
-      final resumeVideoResponse = await api.usersUserIdItemsResumeGet(
-        enableImageTypes: imagesToFetch,
-        fields: fieldsToFetch.toList(),
-        mediaTypes: [MediaType.video],
-        enableTotalRecordCount: false,
-        limit: limit,
-      );
-
-      state = state.copyWith(
-        resumeVideo: resumeVideoResponse.body?.items?.map((e) => ItemBaseModel.fromBaseDto(e, ref)).toList(),
-      );
+    // Toutes les bibliothèques, même celles décochées des ajouts récents.
+    final allTypes = ref.read(viewsProvider).views.map((e) => e.collectionType).toList();
+    if (allTypes.containsAny([CollectionType.movies, CollectionType.tvshows])) {
+      // Comme les onglets Films et Séries, et non `/UserItems/Resume` : cette
+      // route oublie les bibliothèques décochées des ajouts récents. Films et
+      // épisodes ont chacun leur limite, sinon les uns évincent les autres.
+      final responses = await Future.wait([
+        for (final kinds in const [
+          [BaseItemKind.movie],
+          [BaseItemKind.episode, BaseItemKind.video],
+        ])
+          api.itemsGet(
+            recursive: true,
+            includeItemTypes: kinds,
+            filters: [ItemFilter.isresumable],
+            sortBy: [ItemSortBy.dateplayed],
+            sortOrder: [SortOrder.descending],
+            enableImageTypes: imagesToFetch,
+            fields: fieldsToFetch.toList(),
+            enableUserData: true,
+            enableTotalRecordCount: false,
+            limit: limit,
+          ),
+      ]);
+      check();
+      if (responses.every((response) => response.isSuccessful)) {
+        state = state.copyWith(
+          resumeVideo: mergeResume([for (final response in responses) response.body?.items ?? const []]),
+        );
+      }
     }
 
     if (viewTypes.contains(CollectionType.music)) {

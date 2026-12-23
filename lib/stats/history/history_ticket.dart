@@ -10,6 +10,8 @@ import 'package:kinos/theme/palette_service.dart' show MeshZone, TintLimits;
 import 'package:kinos/widgets/shared/mesh_spots.dart';
 
 import '../viewing_log.dart';
+import 'award_paint.dart';
+import 'awards.dart';
 import 'history_model.dart';
 
 /// La mise en page d'un ticket.
@@ -475,7 +477,9 @@ class _Material extends CustomPainter {
               ).createShader(rect));
       case SeanceSpecial.seriesFinale ||
             SeanceSpecial.seasonFinale ||
-            SeanceSpecial.oscar:
+            SeanceSpecial.oscar ||
+            SeanceSpecial.palme ||
+            SeanceSpecial.cesar:
         break;
       case SeanceSpecial.rerelease:
         // Refaite à neuf : ni voile ni vignettage.
@@ -689,9 +693,16 @@ class SeanceTicket extends StatefulWidget {
 class _SeanceTicketState extends State<SeanceTicket> {
   final _sheen = ValueNotifier(AppHistoryLayout.sheenRest);
 
+  /// La souris sur le ticket (parts de sa taille), et si elle y est : elle
+  /// éclaire le prix dessiné.
+  final _light = ValueNotifier(Offset.zero);
+  final _lit = ValueNotifier(false);
+
   @override
   void dispose() {
     _sheen.dispose();
+    _light.dispose();
+    _lit.dispose();
     super.dispose();
   }
 
@@ -749,13 +760,22 @@ class _SeanceTicketState extends State<SeanceTicket> {
 
   /// La dorure : un dégradé de métal dont le point de lumière suit la
   /// souris.
-  List<Color> get _foilColors =>
+  List<Color> get _gold =>
       widget.exported ? AppHistoryLayout.foilFlat : AppHistoryLayout.foil;
+
+  /// Le métal de la matière : l'or, ou le bronze d'un César.
+  List<Color> get _foilColors => _special != SeanceSpecial.cesar
+      ? _gold
+      : widget.exported
+          ? AppHistoryLayout.bronzeFlat
+          : AppHistoryLayout.bronze;
 
   /// [relief] : à 5/5, l'or prend de l'épaisseur (ombre portée et arête
   /// claire qui suivent la souris) ; le reflet est de la couleur du film.
-  Widget _foil(Widget child, {bool relief = false}) {
+  /// [gold] : de l'or même sur un César (le numéro rond).
+  Widget _foil(Widget child, {bool relief = false, bool gold = false}) {
     final hl = _perfect ? _hl : null;
+    final metal = gold ? _gold : _foilColors;
     final foiled = ValueListenableBuilder<double>(
       valueListenable: _sheen,
       builder: (context, c, child) => ShaderMask(
@@ -763,7 +783,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
         shaderCallback: (r) => LinearGradient(
                 begin: const Alignment(-1, -.4),
                 end: const Alignment(1, .4),
-                colors: hl == null ? _foilColors : hlColors(_foilColors, hl),
+                colors: hl == null ? metal : hlColors(metal, hl),
                 stops: hl == null ? foilStops(c) : hlStops(c))
             .createShader(r),
         child: child,
@@ -867,7 +887,7 @@ class _SeanceTicketState extends State<SeanceTicket> {
 
   /// Le grain du papier (au cinéma). À 5/5 il se fait nacré, et suit la
   /// souris, même à la maison ; sur l'or d'un jour de sortie ou d'un Oscar,
-  /// il prend la dorure.
+  /// il prend la dorure ; sur un César, le bronze.
   Widget _grain() {
     final seed = s.id.hashCode;
     if (!_perfect) return CustomPaint(painter: _Grain(seed));
@@ -878,9 +898,11 @@ class _SeanceTicketState extends State<SeanceTicket> {
     final paper = _special == SeanceSpecial.rerelease;
     final colors = gold
         ? _foilColors
-        : paper
-            ? AppHistoryLayout.nacrePaper
-            : AppHistoryLayout.nacreStars;
+        : _special == SeanceSpecial.cesar
+            ? AppHistoryLayout.prizeBronze
+            : paper
+                ? AppHistoryLayout.nacrePaper
+                : AppHistoryLayout.nacreStars;
     return ValueListenableBuilder<double>(
       valueListenable: _sheen,
       builder: (context, c, child) => ShaderMask(
@@ -897,6 +919,72 @@ class _SeanceTicketState extends State<SeanceTicket> {
                   : AppHistoryLayout.perfectGrainAlpha,
               step: AppHistoryLayout.perfectGrainStep,
               width: AppHistoryLayout.perfectGrainWidth)),
+    );
+  }
+
+  /// Le prix du titre, dessiné dans le grain (à 5/5 seulement) : discret au
+  /// repos, il ressort là où passe la souris. Une ombre d'un point le détache
+  /// d'une affiche claire.
+  Widget _prize(SeancePrize prize) {
+    final inks = switch (_special) {
+      SeanceSpecial.oscar ||
+      SeanceSpecial.openingDay =>
+        AppHistoryLayout.prizeGold,
+      SeanceSpecial.cesar => AppHistoryLayout.prizeBronze,
+      _ => AppHistoryLayout.nacreStars,
+    };
+    final drawing = CustomPaint(painter: PrizeGrain(prize));
+    return IgnorePointer(
+      child: Stack(fit: StackFit.expand, children: [
+        Transform.translate(
+          offset: const Offset(0, AppHistoryLayout.prizeShift),
+          child: CustomPaint(
+              painter: PrizeGrain(prize,
+                  color: AppColors.scrim
+                      .withValues(alpha: AppHistoryLayout.prizeShade))),
+        ),
+        Opacity(
+          opacity: AppHistoryLayout.prizeForce,
+          child: ValueListenableBuilder<double>(
+            valueListenable: _sheen,
+            builder: (context, c, child) => ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (r) => LinearGradient(
+                      colors: inks,
+                      tileMode: TileMode.mirror,
+                      transform: _Slide(c))
+                  .createShader(r),
+              child: child,
+            ),
+            child: drawing,
+          ),
+        ),
+        if (widget.followMouse)
+          ValueListenableBuilder<bool>(
+            valueListenable: _lit,
+            builder: (context, lit, child) => AnimatedOpacity(
+              opacity: lit ? AppHistoryLayout.prizeLit : 0,
+              duration: AppDurations.hover,
+              child: child,
+            ),
+            child: ValueListenableBuilder<Offset>(
+              valueListenable: _light,
+              builder: (context, at, child) => ShaderMask(
+                blendMode: BlendMode.srcIn,
+                shaderCallback: (r) => RadialGradient(
+                  center: Alignment(at.dx * 2 - 1, at.dy * 2 - 1),
+                  radius: AppHistoryLayout.prizeLitRadius,
+                  colors: [
+                    AppColors.textPrimary,
+                    AppColors.textPrimary.withValues(alpha: 0),
+                  ],
+                ).createShader(r),
+                child: child,
+              ),
+              child: drawing,
+            ),
+          ),
+      ]),
     );
   }
 
@@ -918,7 +1006,11 @@ class _SeanceTicketState extends State<SeanceTicket> {
   /// L'encre du verso selon la matière.
   Widget _ink(Widget child) => switch (_special) {
         SeanceSpecial.preview => _holo(child),
-        SeanceSpecial.openingDay || SeanceSpecial.oscar => _foil(child),
+        SeanceSpecial.openingDay ||
+        SeanceSpecial.oscar ||
+        SeanceSpecial.palme ||
+        SeanceSpecial.cesar =>
+          _foil(child),
         _ => child,
       };
 
@@ -954,11 +1046,16 @@ class _SeanceTicketState extends State<SeanceTicket> {
     final top = AppHistoryLayout.flipInset * 2 + AppHistoryLayout.flipButton;
     final foot = switch (_special) {
       SeanceSpecial.openingDay => AppHistoryLayout.quoteFootLogo,
-      SeanceSpecial.oscar => AppHistoryLayout.quoteFootOscar,
+      SeanceSpecial.oscar ||
+      SeanceSpecial.palme ||
+      SeanceSpecial.cesar =>
+        AppHistoryLayout.quoteFootOscar,
       SeanceSpecial.rerelease => AppHistoryLayout.quoteFootPrint,
       SeanceSpecial.seriesFinale ||
       SeanceSpecial.seasonFinale =>
-        AppHistoryLayout.quoteFootSeasons,
+        s.awards == null
+            ? AppHistoryLayout.quoteFootSeasons
+            : AppHistoryLayout.quoteFootAwarded,
       _ => 0.0,
     };
     final bottom = size.height - cut + size.height * foot + AppSpacing.sm;
@@ -1060,6 +1157,20 @@ class _SeanceTicketState extends State<SeanceTicket> {
     );
   }
 
+  /// La ligne gravée d'un prix, dans son métal ; elle se resserre plutôt que
+  /// de se couper.
+  Widget _awardLine(String line, {double spacing = .12}) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: _foil(
+            Text(line.toUpperCase(),
+                maxLines: 1,
+                style: _label(alpha: 1).copyWith(
+                    letterSpacing: _m.label * spacing,
+                    fontWeight: FontWeight.w700,
+                    fontVariations: const [FontVariation('wght', 700)])),
+            relief: true),
+      );
+
   /// Le bas du recto, au-dessus des dents du cinéma.
   Widget _rectoFoot(Widget child) => Positioned(
         left: AppHistoryLayout.versoInset * 1.4,
@@ -1131,23 +1242,19 @@ class _SeanceTicketState extends State<SeanceTicket> {
                           image: logo,
                           fit: BoxFit.contain,
                           gaplessPlayback: true,
-                          errorBuilder: (_, __, ___) =>
-                              Center(child: written)))
+                          errorBuilder: (_, __, ___) => Center(child: written)))
                   : written,
               relief: true)),
         ]);
-      case SeanceSpecial.oscar:
+      case SeanceSpecial.oscar || SeanceSpecial.palme || SeanceSpecial.cesar:
         return Stack(fit: StackFit.expand, children: [
           picture,
           _scrim(),
           _rectoFoot(Center(
-            child: _foil(
-                Text((s.specialDetail ?? 'Meilleur film').toUpperCase(),
-                    style: _label(alpha: 1).copyWith(
-                        letterSpacing: _m.label * .32,
-                        fontWeight: FontWeight.w700,
-                        fontVariations: const [FontVariation('wght', 700)])),
-                relief: true),
+            child: _awardLine(s.specialDetail ?? 'Meilleur film',
+                spacing: s.prizes.length > 1 || _special == SeanceSpecial.cesar
+                    ? .12
+                    : .32),
           )),
         ]);
       case SeanceSpecial.rerelease:
@@ -1337,6 +1444,10 @@ class _SeanceTicketState extends State<SeanceTicket> {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: _rectoTitle),
+            if (s.awards case final awards?) ...[
+              const SizedBox(height: AppSpacing.xs),
+              _awardLine(awards),
+            ],
           ])),
     ]);
   }
@@ -1351,24 +1462,35 @@ class _SeanceTicketState extends State<SeanceTicket> {
       runSpacing: size * AppHistoryLayout.cardGap,
       children: [
         for (var i = 0; i < info.seasons; i++)
-          // Un rond percé laisse voir le fond du ticket : sur un voile sombre
-          // il faut un liseré clair pour qu'on le lise, plus fort que le
-          // trait léger des saisons qui restent.
-          Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: i < done ? AppColors.background : null,
-              border: Border.all(
-                  width: i < done && finale ? 1.5 : 1,
-                  color: i < done
-                      ? (finale
-                          ? _foilColors[1]
-                          : AppColors.textPrimary.withValues(alpha: .55))
-                      : AppColors.textPrimary.withValues(alpha: .2)),
+          // La saison primée aux Emmy : un rond plein, en or.
+          if (i < done && info.awarded.contains(i + 1))
+            _foil(
+                Container(
+                  width: size,
+                  height: size,
+                  decoration: const BoxDecoration(
+                      shape: BoxShape.circle, color: AppColors.textPrimary),
+                ),
+                gold: true)
+          else
+            // Un rond percé laisse voir le fond du ticket : sur un voile sombre
+            // il faut un liseré clair pour qu'on le lise, plus fort que le
+            // trait léger des saisons qui restent.
+            Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: i < done ? AppColors.background : null,
+                border: Border.all(
+                    width: i < done && finale ? 1.5 : 1,
+                    color: i < done
+                        ? (finale
+                            ? _foilColors[1]
+                            : AppColors.textPrimary.withValues(alpha: .55))
+                        : AppColors.textPrimary.withValues(alpha: .2)),
+              ),
             ),
-          ),
       ],
     );
   }
@@ -1377,15 +1499,18 @@ class _SeanceTicketState extends State<SeanceTicket> {
   /// en petit devant, sur une ligne (le talon), ou au-dessus.
   Widget _roundMark(int n, {bool inline = false}) {
     final label = _foil(
-        Text('N°', style: _label().copyWith(color: AppColors.textPrimary)));
-    final number = _foil(Text(n.toString().padLeft(4, '0'),
-        style: AppTypography.cardTitle.copyWith(
-            fontSize: AppHistoryLayout.roundSize,
-            height: 1,
-            letterSpacing: AppHistoryLayout.roundSize * .04,
-            fontWeight: FontWeight.w800,
-            fontVariations: const [FontVariation('wght', 800)],
-            color: AppColors.textPrimary)));
+        Text('N°', style: _label().copyWith(color: AppColors.textPrimary)),
+        gold: true);
+    final number = _foil(
+        Text(n.toString().padLeft(4, '0'),
+            style: AppTypography.cardTitle.copyWith(
+                fontSize: AppHistoryLayout.roundSize,
+                height: 1,
+                letterSpacing: AppHistoryLayout.roundSize * .04,
+                fontWeight: FontWeight.w800,
+                fontVariations: const [FontVariation('wght', 800)],
+                color: AppColors.textPrimary)),
+        gold: true);
     return inline
         ? Row(
             mainAxisSize: MainAxisSize.min,
@@ -1407,6 +1532,8 @@ class _SeanceTicketState extends State<SeanceTicket> {
   bool get _rectoFootTaken => switch (_special) {
         SeanceSpecial.openingDay ||
         SeanceSpecial.oscar ||
+        SeanceSpecial.palme ||
+        SeanceSpecial.cesar ||
         SeanceSpecial.rerelease ||
         SeanceSpecial.seasonFinale ||
         SeanceSpecial.seriesFinale =>
@@ -1569,6 +1696,8 @@ class _SeanceTicketState extends State<SeanceTicket> {
       SeanceSpecial.preview ||
       SeanceSpecial.openingDay ||
       SeanceSpecial.oscar ||
+      SeanceSpecial.palme ||
+      SeanceSpecial.cesar ||
       SeanceSpecial.rerelease =>
         true,
       _ => false,
@@ -1745,7 +1874,11 @@ class _SeanceTicketState extends State<SeanceTicket> {
             _special != SeanceSpecial.openingDay &&
             s.specialDetail != null) ...[
           SizedBox(height: _m.gap * 1.4),
-          Text('${_special!.label} · ${s.specialDetail}'.toUpperCase(),
+          Text(
+              (_special!.isPrize
+                      ? s.specialDetail!
+                      : '${_special!.label} · ${s.specialDetail}')
+                  .toUpperCase(),
               style: _label(alpha: 1)),
         ],
         if (story && review != null && review.isNotEmpty) ...[
@@ -1963,6 +2096,10 @@ class _SeanceTicketState extends State<SeanceTicket> {
         if (widget.showStars) ...[
           line(),
           cell('Note', Row(children: [_stars(size: m.stars)])),
+        ],
+        if (s.awards case final awards?) ...[
+          line(),
+          cell('Prix', text(awards, lines: 2)),
         ],
         if (_directors.isNotEmpty) ...[
           line(),
@@ -2329,6 +2466,10 @@ class _SeanceTicketState extends State<SeanceTicket> {
               line(),
               row('Note', Row(children: [_stars(size: _m.stars)])),
             ],
+            if (s.awards case final awards?) ...[
+              line(),
+              row('Prix', _foil(text(awards, lines: 2))),
+            ],
             if (review != null && review.isNotEmpty) ...[
               line(),
               Expanded(
@@ -2423,6 +2564,41 @@ class _SeanceTicketState extends State<SeanceTicket> {
     ];
   }
 
+  /// La tranche de cristal (Palme d'or) ou de bronze (César), et le reflet
+  /// qui y court.
+  Widget _edge(Size size, double cut, bool torn) {
+    final path = _edgePath(size, cut, torn);
+    final crystal = _special == SeanceSpecial.palme;
+    return Stack(fit: StackFit.expand, children: [
+      RepaintBoundary(
+        child: CustomPaint(
+            painter: crystal
+                ? CrystalEdge(path, widget.zones, widget.tint)
+                : BronzeEdge(path)),
+      ),
+      CustomPaint(
+          painter: EdgeSheen(
+              path,
+              crystal
+                  ? AppHistoryLayout.crystalWidth
+                  : AppHistoryLayout.bronzeWidth,
+              _sheen)),
+    ]);
+  }
+
+  /// Le contour, gardé tant que le ticket ne change pas de forme.
+  Path _edgePath(Size size, double cut, bool torn) {
+    final key = (size, cut, torn);
+    if (_edgeKey != key) {
+      _edgeKey = key;
+      _edgeShape = ticketPath(size, cut, torn: torn);
+    }
+    return _edgeShape!;
+  }
+
+  (Size, double, bool)? _edgeKey;
+  Path? _edgeShape;
+
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
@@ -2482,6 +2658,9 @@ class _SeanceTicketState extends State<SeanceTicket> {
                         wide: false)),
               ),
             if (_cinema || _perfect) RepaintBoundary(child: _grain()),
+            if (_perfect && face)
+              if (s.prizes.firstOrNull case final prize?)
+                RepaintBoundary(child: _prize(prize)),
             // L'affiche en fenêtre (le verso n'en a pas : l'image est le
             // fond du verre).
             if (layout == TicketLayout.story)
@@ -2582,6 +2761,10 @@ class _SeanceTicketState extends State<SeanceTicket> {
                   child: CustomPaint(
                       painter: _Gilt(cut, torn, _sheen, _foilColors,
                           hl: _perfect ? _hl : null, perfect: _perfect))),
+            if (!plain &&
+                (_special == SeanceSpecial.palme ||
+                    _special == SeanceSpecial.cesar))
+              IgnorePointer(child: _edge(size, cut, torn)),
             IgnorePointer(
               child: CustomPaint(
                 painter: _Lines(
@@ -2604,9 +2787,17 @@ class _SeanceTicketState extends State<SeanceTicket> {
       return ticket;
     }
     return MouseRegion(
-      onHover: (e) => _sheen.value =
-          (e.localPosition.dx / size.width).clamp(0.0, 1.0).toDouble(),
-      onExit: (_) => _sheen.value = AppHistoryLayout.sheenRest,
+      onHover: (e) {
+        final at = Offset(
+            e.localPosition.dx / size.width, e.localPosition.dy / size.height);
+        _sheen.value = at.dx.clamp(0.0, 1.0).toDouble();
+        _light.value = at;
+        _lit.value = true;
+      },
+      onExit: (_) {
+        _sheen.value = AppHistoryLayout.sheenRest;
+        _lit.value = false;
+      },
       child: ticket,
     );
   }

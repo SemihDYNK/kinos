@@ -42,21 +42,26 @@ double decayFactor(DateTime? occurredAt, DateTime now,
 /// titrer une rangée par graine depuis l'œuvre qui y a le plus contribué
 /// (`seedRowTitle`, "Car vous avez aimé..."). Retourne `null` si aucun
 /// événement ne porte ce trait.
+///
+/// [accept] écarte une œuvre, par exemple celle qui titre déjà une autre
+/// rangée : la suivante prend sa place. Une œuvre qui pèse contre le trait
+/// n'est jamais retenue.
 WatchEvent? sourceEventForTrait(
   TraitKey seed,
   List<WatchEvent> events, {
   DateTime? now,
   Duration halfLife = const Duration(days: 182),
+  bool Function(WatchEvent event)? accept,
 }) {
   final reference = now ?? DateTime.now();
   WatchEvent? best;
-  double bestContribution = double.negativeInfinity;
+  double bestContribution = 0;
   for (final event in events) {
     if (event.baseWeight == 0) continue;
     if (!event.traits.contains(seed)) continue;
     final contribution = event.baseWeight *
         decayFactor(event.occurredAt, reference, halfLife: halfLife);
-    if (contribution > bestContribution) {
+    if (contribution > bestContribution && (accept?.call(event) ?? true)) {
       bestContribution = contribution;
       best = event;
     }

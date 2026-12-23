@@ -44,23 +44,25 @@ class GenreBackdrop extends StatelessWidget {
         borderRadius:
             BorderRadius.lerp(AppRadii.cardBorder, BorderRadius.zero, mix)!,
         child: Stack(fit: StackFit.expand, children: [
-          const ColoredBox(color: AppColors.surface),
-          // En bandeau, l'image s'arrête 2 px avant le bord : le voile (déjà
-          // opaque, de la couleur du fond) recouvre seul la dernière ligne.
-          // Sinon, à une position fractionnaire, l'image et le voile
-          // antialiasent leur bord ensemble et laissent filtrer un trait
-          // clair d'un pixel.
-          if (image case final image?)
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              bottom: 2 * mix,
-              child: KinosImage(
-                  image: image,
-                  fit: BoxFit.cover,
-                  imageErrorBuilder: (_, __, ___) => const SizedBox.shrink()),
-            ),
+          // En bandeau, l'image et son fond s'arrêtent 2 px avant le bord : le
+          // voile (déjà opaque, de la couleur du fond) recouvre seul la
+          // dernière ligne. Sinon, à une position fractionnaire, ils
+          // antialiasent leur bord ensemble et laissent filtrer un trait d'un
+          // pixel.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: 2 * mix,
+            child: Stack(fit: StackFit.expand, children: [
+              const ColoredBox(color: AppColors.surface),
+              if (image case final image?)
+                KinosImage(
+                    image: image,
+                    fit: BoxFit.cover,
+                    imageErrorBuilder: (_, __, ___) => const SizedBox.shrink()),
+            ]),
+          ),
           Opacity(
             opacity: 1 - mix,
             child: DecoratedBox(
@@ -98,6 +100,10 @@ class GenreBackdrop extends StatelessWidget {
 }
 
 /// La teinte d'un bandeau qui descend sous lui et s'éteint d'elle-même.
+///
+/// Elle commence un peu sous le bandeau ([AppHeroLayout.seamGuard]) : bord à
+/// bord, à une position fractionnaire, les deux lissent chacun leur bord et le
+/// noir de la page passe entre eux, en une ligne d'un pixel.
 class GroundFade extends StatelessWidget {
   const GroundFade({required this.ground, super.key});
   final Color ground;
@@ -105,17 +111,26 @@ class GroundFade extends StatelessWidget {
   static const _stops = [0.0, .125, .25, .375, .5, .625, .75, .875, 1.0];
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-          decoration: BoxDecoration(
-              gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: _stops,
-                  colors: [
-            for (final at in _stops)
-              Color.lerp(ground, AppColors.background,
-                  Curves.easeInOutSine.transform(at))!
-          ])));
+  Widget build(BuildContext context) =>
+      Stack(clipBehavior: Clip.none, children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: -AppHeroLayout.seamGuard,
+          bottom: 0,
+          child: DecoratedBox(
+              decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: _stops,
+                      colors: [
+                for (final at in _stops)
+                  Color.lerp(ground, AppColors.background,
+                      Curves.easeInOutSine.transform(at))!
+              ]))),
+        ),
+      ]);
 }
 
 /// Avancement du vol, 0 à la plus petite des deux extrémités et 1 à la plus
