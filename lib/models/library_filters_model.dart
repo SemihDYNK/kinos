@@ -58,7 +58,8 @@ abstract class LibraryFiltersModel with _$LibraryFiltersModel {
   Future<void> navigateTo(BuildContext context) async {
     context.pushRoute(
       LibrarySearchRoute(
-        parentId: [...ids, navKey.toString()],
+        // Sans bibliothèque, le filtre porte sur tout le catalogue.
+        parentId: ids.isEmpty ? null : [...ids, navKey.toString()],
         key: navKey,
       ).withFilter(
         filter,

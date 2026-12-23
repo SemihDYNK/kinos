@@ -13,6 +13,8 @@ import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/server_item_resolver.dart';
 import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
+import 'package:kinos/providers/dashboard/genre_browse_provider.dart'
+    show genreVariants;
 import 'package:kinos/providers/seerr_api_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/theme/palette_service_provider.dart';
@@ -946,7 +948,9 @@ class _Calendar extends StatelessWidget {
 class _ZoomingImage extends StatefulWidget {
   const _ZoomingImage(
       {required this.onActivate, required this.label, required this.builder});
-  final VoidCallback onActivate;
+
+  /// Null : l'image ne mène nulle part, et ne se présente pas comme un lien.
+  final VoidCallback? onActivate;
   final String label;
   final Widget Function(BuildContext context, double reveal) builder;
 
@@ -962,21 +966,22 @@ class _ZoomingImageState extends State<_ZoomingImage> {
   Widget build(BuildContext context) {
     final motion = AppMotion.enabled(context);
     final active = _hovered || _focused;
+    final opens = widget.onActivate != null;
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
       onFocusChange: (focused) => setState(() => _focused = focused),
       child: MouseRegion(
-        cursor: SystemMouseCursors.click,
+        cursor: opens ? SystemMouseCursors.click : MouseCursor.defer,
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
         child: Semantics(
-          button: true,
+          button: opens,
           label: widget.label,
           excludeSemantics: true,
           child: FocusRing(
             onActivate: widget.onActivate,
-            pressMotion: true,
+            pressMotion: opens,
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: motion && active ? 1 : 0),
               duration: !motion
@@ -996,14 +1001,17 @@ class _ZoomingImageState extends State<_ZoomingImage> {
 
 /// Les genres en tuiles : l'image de votre mieux noté du genre, son nom,
 /// le nombre de films et le rang. Ouvre la page du genre.
-class _GenreTiles extends StatelessWidget {
+class _GenreTiles extends ConsumerWidget {
   const _GenreTiles({required this.genres, required this.images});
   final List<Ranked> genres;
   final Map<String, ImageData?> images;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
+    final known = {
+      for (final item in ref.watch(openLibraryProvider)) ...item.overview.genres
+    };
     return LayoutBuilder(builder: (context, constraints) {
       final columns = constraints.maxWidth < AppStatsLayout.genreNarrowWidth
           ? AppStatsLayout.genreNarrowColumns
@@ -1020,7 +1028,7 @@ class _GenreTiles extends StatelessWidget {
                 label: 'Genre ${genre.name}, ${genre.count} films',
                 onActivate: () => context.router.push(GenrePageRoute(
                     label: genre.name,
-                    names: [genre.name],
+                    names: genreVariants(genre.name, known),
                     // Les statistiques comptent des films.
                     kind: BaseItemKind.movie,
                     image: images[genre.name])),
@@ -1211,10 +1219,11 @@ class _PersonCard extends ConsumerWidget {
               aspectRatio: AppStatsLayout.personAspectRatio,
               child: _ZoomingImage(
                 label: '${person.name}, ${person.count} films',
-                onActivate: () => found == null
-                    ? context.router.push(
-                        LibrarySearchRoute(query: person.name, recursive: true))
-                    : context.router.push(EntityRoute(
+                // Sans page à ouvrir (pas de Seerr, ou personne inconnue),
+                // rien : chercher ce nom parmi les titres ne donne rien.
+                onActivate: found == null
+                    ? null
+                    : () => context.router.push(EntityRoute(
                         kind: found.kind.name, id: found.id, name: found.name)),
                 builder: (context, reveal) => ClipRRect(
                   borderRadius: AppRadii.cardBorder,

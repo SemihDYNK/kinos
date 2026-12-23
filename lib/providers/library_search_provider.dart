@@ -50,6 +50,7 @@ final librarySearchProvider = StateNotifierProvider.family<
 const _libraryMusicInitialQueueLimit = 5;
 const _libraryMusicRefillLimit = 100;
 const _libraryPhotoFetchLimit = 100;
+const _catalogueTypes = {KinosItemType.movie, KinosItemType.series};
 
 class LibrarySearchNotifier extends StateNotifier<LibrarySearchModel> {
   LibrarySearchNotifier(this.ref) : super(const LibrarySearchModel());
@@ -67,6 +68,17 @@ class LibrarySearchNotifier extends StateNotifier<LibrarySearchModel> {
 
   bool loadedFilters = false;
   bool wasInitialized = false;
+
+  /// Page ouverte sur tout le catalogue (« Tout voir », « Parcourir tout le
+  /// catalogue »…), sans bibliothèque précise. La recherche nue, elle, attend
+  /// qu'on lui demande quelque chose.
+  bool _opensCatalogue = false;
+
+  /// La clé du catalogue entier dans les compteurs de chargement.
+  static const _catalogueId = '';
+
+  bool get _browsesCatalogue =>
+      _opensCatalogue || state.filters.hasActiveFilters;
 
   bool get loading => state.loading;
 
@@ -108,6 +120,11 @@ class LibrarySearchNotifier extends StateNotifier<LibrarySearchModel> {
 
     if (firstView != null && state.views.isNotEmpty) {
       await loadFilters(activeFilter);
+    }
+
+    if (!wasInitialized && parentIds.isEmpty && filters != null) {
+      _opensCatalogue = true;
+      await _loadCatalogueFilters(activeFilter);
     }
 
     if (!wasInitialized) {
@@ -222,15 +239,32 @@ class LibrarySearchNotifier extends StateNotifier<LibrarySearchModel> {
       );
     }
 
+    Future<void> handleCatalogueLoading() async {
+      final start = newLastIndices[_catalogueId] ?? 0;
+      final response = await _loadLibrary(
+          recursive: true, startIndex: start, limit: pageSize);
+      final items = response?.items ?? const <ItemBaseModel>[];
+      if (response != null) {
+        final loaded = start + items.length;
+        // Une page vide est la dernière, quoi que dise le total.
+        final total = items.isEmpty ? loaded : response.totalRecordCount;
+        newLibraryItemCounts[_catalogueId] = total ?? loaded;
+        newLastIndices[_catalogueId] = loaded;
+      }
+      state = state.copyWith(
+        posters: isEmpty ? items : [...state.posters, ...items],
+        lastIndices: newLastIndices,
+        libraryItemCounts: newLibraryItemCounts,
+      );
+    }
+
     if (state.folderOverwrite.isNotEmpty) {
       await handleFolderLoading();
     } else if (!state.views.hasEnabled) {
-      if (state.filters.searchQuery.isEmpty &&
-          state.filters.favourites != true) {
-        state = state.copyWith(posters: []);
+      if (_browsesCatalogue) {
+        await handleCatalogueLoading();
       } else {
-        final response = await _loadLibrary(recursive: true);
-        state = state.copyWith(posters: response?.items ?? []);
+        state = state.copyWith(posters: []);
       }
     } else {
       await handleViewLoading();
@@ -284,7 +318,38 @@ class LibrarySearchNotifier extends StateNotifier<LibrarySearchModel> {
     );
   }
 
-  Future<void> loadFilters(LibraryFilterModel filters) async {
+  /// Les choix du panneau « Filtres » pour tout le catalogue : ceux des
+  /// bibliothèques de films et de séries que [start] concerne. Les filtres de
+  /// départ y sont toujours, même si le serveur ne les cite pas :
+  /// [LibraryFilterModel.loadModel] oublie ce qu'il ne trouve pas.
+  Future<void> _loadCatalogueFilters(LibraryFilterModel start) async {
+    final kinds = start.types.hasEnabled
+        ? start.types.included.toSet()
+        : _catalogueTypes;
+    final ids = [
+      for (final view in state.views.keys)
+        if (view.collectionType.itemKinds.any(kinds.contains)) view.id
+    ];
+    try {
+      await loadFilters(start, ids: ids);
+    } catch (e) {
+      log("Error loading catalogue filters: $e");
+    }
+    Map<T, bool> offered<T>(Map<T, bool> known, Map<T, bool> start) =>
+        {for (final key in start.keys) key: false, ...known};
+    final filters = state.filters;
+    state = state.copyWith(
+      filters: filters.copyWith(
+        genres: offered(filters.genres, start.genres),
+        studios: offered(filters.studios, start.studios),
+        tags: offered(filters.tags, start.tags),
+        years: offered(filters.years, start.years),
+      ),
+    );
+  }
+
+  Future<void> loadFilters(LibraryFilterModel filters,
+      {List<String>? ids}) async {
     if (loadedFilters == true) return;
     loadedFilters = true;
 
@@ -294,7 +359,7 @@ class LibrarySearchNotifier extends StateNotifier<LibrarySearchModel> {
       KinosItemType.video,
     };
 
-    final itemIds = state.currentIds;
+    final itemIds = ids ?? state.currentIds;
 
     final enabledCollections = state.views.included
         .map((e) => e.collectionType.itemKinds)
@@ -397,8 +462,16 @@ class LibrarySearchNotifier extends StateNotifier<LibrarySearchModel> {
         (state.filters.searchQuery.isNotEmpty
             ? state.filters.searchQuery
             : null);
+    final parentId = viewModel?.id ?? id;
+    // Sans type, un serveur rend aussi ses dossiers, saisons et épisodes.
+    final types = parentId == null &&
+            searchString == null &&
+            state.filters.favourites != true &&
+            !state.filters.types.hasEnabled
+        ? _catalogueTypes
+        : state.filters.types.included;
     final response = await api.itemsGet(
-      parentId: viewModel?.id ?? id,
+      parentId: parentId,
       searchTerm: searchString,
       genres: state.filters.genres.included,
       tags: state.filters.tags.included,
@@ -431,10 +504,7 @@ class LibrarySearchNotifier extends StateNotifier<LibrarySearchModel> {
       }.toList(),
       isFavorite: state.filters.favourites,
       filters: state.filters.itemFilters.included,
-      includeItemTypes: state.filters.types.included
-          .map((e) => e.dtoKind)
-          .expand((e) => e)
-          .toList(),
+      includeItemTypes: types.map((e) => e.dtoKind).expand((e) => e).toList(),
     );
     return response.body;
   }
@@ -772,11 +842,11 @@ class LibrarySearchNotifier extends StateNotifier<LibrarySearchModel> {
     } else if (state.views.hasEnabled) {
       await handleViewLoading();
     } else {
-      if (state.filters.searchQuery.isEmpty &&
-          state.filters.favourites == false) {
+      if (!_browsesCatalogue) {
         itemsToPlay = [];
       } else {
-        final response = await _loadLibrary(recursive: true, shuffle: shuffle);
+        final response =
+            await _loadLibrary(recursive: true, shuffle: shuffle, limit: limit);
         itemsToPlay = response?.items ?? [];
       }
     }

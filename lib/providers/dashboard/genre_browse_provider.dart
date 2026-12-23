@@ -52,6 +52,18 @@ Map<String, List<String>> groupGenreNames(Iterable<String> rawNames) {
   return {for (final label in labels) label: groups[label]!};
 }
 
+/// Les noms que [known] donne au genre [name], lui compris : un genre du
+/// journal (« Drama ») peut s'écrire autrement sur le serveur ouvert
+/// (« Drame »), et sa page serait vide.
+List<String> genreVariants(String name, Iterable<String> known) {
+  final label = browseGenreLabel(name).toLowerCase();
+  return {
+    name,
+    for (final other in known)
+      if (browseGenreLabel(other).toLowerCase() == label) other,
+  }.toList();
+}
+
 /// Genres de la portée (tout, films, séries ou une bibliothèque), chacun
 /// avec l'image de fond d'un titre plutôt bien noté, tirée au hasard une
 /// fois par session et jamais deux fois la même dans la rangée. Un genre

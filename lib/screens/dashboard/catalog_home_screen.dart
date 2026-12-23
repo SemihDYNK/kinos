@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/stats/follow_elsewhere.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
+import 'package:kinos/models/library_search/library_search_options.dart';
 import 'package:kinos/models/settings/home_row_model.dart';
 import 'package:kinos/providers/dashboard/catalog_navigation_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -56,9 +57,11 @@ class CatalogHomeScreen extends ConsumerWidget {
                     : CollectionType.tvshows))
         .toList();
     final followed = ref.watch(followedElsewhereProvider).valueOrNull;
-    void browse() => context.router.push(LibrarySearchRoute(
+    void browse({bool recent = false}) => context.router.push(LibrarySearchRoute(
         parentId: scope.libraryId == null ? null : [scope.libraryId!],
         recursive: true,
+        sortingOptions: recent ? SortingOptions.dateAdded : null,
+        sortOrder: recent ? SortingOrder.descending : null,
         types: scope.kind == null
             ? null
             : {
@@ -114,7 +117,7 @@ class CatalogHomeScreen extends ConsumerWidget {
                             title: 'Ajouts récents',
                             items: home.recent,
                             contentPadding: padding,
-                            onSeeAll: browse)),
+                            onSeeAll: () => browse(recent: true))),
                     if (scope.libraryId == null) ...[
                       CatalogInventorySection(
                         contentPadding: padding,

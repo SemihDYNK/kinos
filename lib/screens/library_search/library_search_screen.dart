@@ -123,6 +123,13 @@ class _LibrarySearchScreenState extends ConsumerState<LibrarySearchScreen> {
       mapSignature(widget.itemFilters, (filter) => filter.name),
       mapSignature(widget.tags, (tag) => tag),
       mapSignature(widget.years, (year) => year.toString()),
+      // « Ajouts récents » et chaque recherche ouverte depuis la barre
+      // partageraient sinon l'état de la page de recherche, donc ses premiers
+      // résultats. Ce sont les valeurs de départ, pas celles que l'écran
+      // modifie.
+      widget.query,
+      if (widget.sortingOptions != SortingOptions.sortName)
+        widget.sortingOptions?.name,
     ].where((part) => part != null && part.isNotEmpty).join('|');
 
     return Key(signature.isEmpty ? "EmptySearch" : signature);
@@ -176,7 +183,15 @@ class _LibrarySearchScreenState extends ConsumerState<LibrarySearchScreen> {
   Widget build(BuildContext context) {
     final isEmptySearchScreen = widget.parentId == null &&
         widget.favourites == null &&
-        !(widget.types?.values.any((selected) => selected) ?? false);
+        widget.sortingOptions == null &&
+        ![
+          widget.types,
+          widget.genres,
+          widget.studios,
+          widget.itemFilters,
+          widget.tags,
+          widget.years,
+        ].any((start) => start?.values.contains(true) ?? false);
     final librarySearchResults = ref.watch(providerKey);
     final postersList = librarySearchResults.posters
         .hideEmptyChildren(librarySearchResults.filters.hideEmptyShows);
@@ -654,7 +669,11 @@ class _LibrarySearchScreenState extends ConsumerState<LibrarySearchScreen> {
                         else
                           SliverFillRemaining(
                             child: Center(
-                              child: Text(context.localized.noItemsToShow),
+                              // La recherche nue n'a encore rien cherché.
+                              child: Text(isEmptySearchScreen &&
+                                      !librarySearchResults.hasActiveFilters
+                                  ? 'Cherchez un film ou une série.'
+                                  : context.localized.noItemsToShow),
                             ),
                           ),
                         SliverPadding(
@@ -713,6 +732,8 @@ class LibraryAppBar extends ConsumerWidget {
       }
       return types.first.label(context.localized);
     }
+    final studios = librarySearchResults.filters.studios.included;
+    if (studios.length == 1) return studios.first.name;
     return isEmptySearchScreen
         ? context.localized.search
         : context.localized.library(2);

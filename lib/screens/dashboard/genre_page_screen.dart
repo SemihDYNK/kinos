@@ -86,6 +86,7 @@ class GenrePageScreen extends ConsumerWidget {
         [for (final item in items) RecommendationTile.jellyfin(item: item)];
 
     void seeAll() => context.router.push(LibrarySearchRoute(
+          parentId: libraryId == null ? null : [libraryId!],
           recursive: true,
           genres: {for (final name in names) name: true},
           types: kind == null
@@ -182,8 +183,13 @@ class GenrePageScreen extends ConsumerWidget {
                   padding: padding.copyWith(top: AppSpacing.lg),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: TextButton(
-                        onPressed: seeAll, child: Text('Voir tout : $label')),
+                    // Rien de ce genre ici (un genre des statistiques, vu sur
+                    // un autre serveur) : le dire, sans lien vers du vide.
+                    child: data.topRated.isEmpty
+                        ? const Text('Aucun titre de ce genre sur ce serveur.')
+                        : TextButton(
+                            onPressed: seeAll,
+                            child: Text('Voir tout : $label')),
                   ),
                 ),
               ),
