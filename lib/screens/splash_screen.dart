@@ -34,6 +34,9 @@ import 'package:kinos/update_intro/update_intro_session.dart';
 import 'package:kinos/update_intro/update_intro_shaders.dart';
 import 'package:kinos/util/application_info.dart';
 
+/// Les films du prochain démarrage sont suivis (cf. [nextIntroFilmsProvider]).
+bool _nextIntro = false;
+
 @RoutePage()
 class SplashScreen extends ConsumerStatefulWidget {
   final Function(bool loggedIn)? loggedIn;
@@ -59,9 +62,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     // La longue passe avant le réglage, sans rien devant elle.
     if (_update) return StartupIntro.films;
     // Sans compte, aucun film à montrer : Galaxie.
-    return choice == StartupIntro.films && !hasSavedAccounts(preferences)
-        ? StartupIntro.video
-        : choice;
+    return switch (choice) {
+      StartupIntro.films ||
+      StartupIntro.filmsShort when !hasSavedAccounts(preferences) =>
+        StartupIntro.video,
+      _ => choice,
+    };
   }();
 
   /// La version longue de « 1.0 », une seule fois (cf. [UpdateIntro]).
@@ -70,8 +76,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   /// Le style « 1.0 » : il se joue pendant que l'accueil se prépare, dans un
   /// calque qui survit à cet écran. Faux si le profil est verrouillé, sauf pour
   /// la longue, qui se joue alors sans ses films.
-  late bool _films = _choice == StartupIntro.films &&
+  late bool _films = (_choice == StartupIntro.films || _brief) &&
       ref.read(argumentsStateProvider).newWindow != true;
+
+  /// Sa version rapide.
+  late final bool _brief = _choice == StartupIntro.filmsShort;
 
   /// Son calque est posé, et l'accueil est la page du dessous.
   final _homeShown = ValueNotifier(false);
@@ -84,7 +93,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       _choice != StartupIntro.legacy;
 
   /// Le mot « KINOS » après le clap : la version complète.
-  late final bool _word = _intro && _choice != StartupIntro.short;
+  late final bool _word =
+      _intro && _choice != StartupIntro.short && !_brief;
 
   /// L'intro vidéo à l'essai (cf. [StartupVideo]) : en préparation tant
   /// que [_videoReady] n'est pas vrai ; `null` une fois prête si elle ne
@@ -96,6 +106,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   late final bool _classic = _intro &&
       !_wantsVideo &&
       _choice != StartupIntro.films &&
+      !_brief &&
       startupIntroStyle(ref.read(sharedPreferencesProvider)) ==
           StartupIntroStyle.aurora;
   StartupVideo? _video;
@@ -270,13 +281,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         StartupCurtainPhase.covering;
     final overlay = Overlay.of(context, rootOverlay: true);
     late final OverlayEntry curtain;
+    final container = ProviderScope.containerOf(context, listen: false);
     // Notée dès maintenant, même passée : elle ne revient jamais.
     if (_update) {
       unawaited(markUpdateIntroPlayed(ref.read(sharedPreferencesProvider)));
     }
     // Un profil verrouillé ne montre pas ses films.
     final films = _films && loggedIn
-        ? ref.read(updateIntroFilmsProvider(!_update).future)
+        ? ref.read(updateIntroFilmsProvider(_brief).future)
         : Future.value(UpdateIntroFilms.none);
     curtain = OverlayEntry(
       builder: (_) => Positioned.fill(
@@ -302,6 +314,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 StartupCurtainPhase.none;
             curtain.remove();
             curtain.dispose();
+            // Pour toute la session : elle suit le réglage de l'intro.
+            if (loggedIn && !_nextIntro) {
+              _nextIntro = true;
+              container.listen(nextIntroFilmsProvider, (_, __) {});
+            }
           }
 
           if (_classic) {
@@ -318,7 +335,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             return ValueListenableBuilder(
               valueListenable: _homeShown,
               builder: (context, shown, _) => UpdateIntro(
-                brief: !_update,
+                brief: _brief,
                 ready: shown && ready,
                 tint: banner.isFallback ? tint : banner.tint,
                 films: films,

@@ -3623,8 +3623,7 @@ abstract final class AppUpdateIntro {
   static const shineTime = 1.2;
   static const shineWidth = 1.1;
 
-  // La version courte, au choix pour chaque démarrage : le dernier film
-  // découvert, trois autres, la foule, le mot.
+  // La version courte (« Rapide ») : quatre films au hasard, la foule, le mot.
   static const briefFilms = 4;
   static const briefOpeningFrom = .3;
   static const briefOpeningLength = 1.75;
@@ -3660,7 +3659,9 @@ abstract final class AppUpdateIntro {
   static const briefHold = 1.25;
   static const briefOpen = 1.1;
   static const skipAfter = .35;
-  static const briefNextDelay = Duration(milliseconds: 2500);
+
+  /// Les films du prochain démarrage se chargent bien après l'ouverture.
+  static const nextFilmsDelay = Duration(seconds: 20);
   static const briefShineFrom = .35;
   static const briefShineTime = .85;
 

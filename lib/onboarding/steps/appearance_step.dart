@@ -80,6 +80,8 @@ class AppearanceStep extends ConsumerWidget {
           label: OnboardingStrings.introPreview,
           onPressed: () => showIntroPreview(context,
               style: ref.read(startupIntroStyleProvider),
+              brief:
+                  ref.read(startupIntroModeProvider) == StartupIntroMode.quick,
               sound: ref.read(startupSoundProvider)),
         ),
         const SizedBox(height: AppSpacing.sm),

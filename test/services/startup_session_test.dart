@@ -104,11 +104,40 @@ void main() {
     expect(resolve(p), StartupIntro.short);
   });
 
-  test('style « 1.0 » : à la place de la version longue seulement', () async {
+  test('style « 1.0 » : Complète, Rapide et Automatique ont leur version',
+      () async {
     final p = await prefs();
     await p.setString(startupIntroStyleKey, StartupIntroStyle.films.name);
+    // Automatique : complète depuis le démarrage de la machine, puis rapide.
     expect(resolve(p), StartupIntro.films);
-    expect(resolve(p), StartupIntro.short);
+    expect(resolve(p), StartupIntro.filmsShort);
+    for (final (mode, intro) in [
+      (StartupIntroMode.full, StartupIntro.films),
+      (StartupIntroMode.quick, StartupIntro.filmsShort),
+      (StartupIntroMode.legacy, StartupIntro.legacy),
+    ]) {
+      await p.setString(startupIntroModeKey, mode.name);
+      expect(resolve(p), intro);
+      expect(resolve(p), intro);
+    }
+    expect(resolve(p, env: const {'KINOS_STARTUP_INTRO': 'films'}),
+        StartupIntro.filmsShort);
+    expect(resolve(p, env: const {'KINOS_STARTUP_INTRO': 'films-long'}),
+        StartupIntro.films);
+  });
+
+  test('les films du prochain démarrage : seulement si la rapide peut venir',
+      () {
+    bool ahead(StartupIntroStyle style, StartupIntroMode mode) =>
+        shortFilmsAhead(style, mode, environment: const {});
+    expect([
+      for (final mode in StartupIntroMode.values)
+        if (ahead(StartupIntroStyle.films, mode)) mode
+    ], [
+      StartupIntroMode.auto,
+      StartupIntroMode.quick
+    ]);
+    expect(ahead(StartupIntroStyle.galaxy, StartupIntroMode.quick), isFalse);
   });
 
   test('qui avait choisi la galerie prend « 1.0 »', () async {

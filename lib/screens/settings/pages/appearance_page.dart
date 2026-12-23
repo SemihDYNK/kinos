@@ -102,6 +102,7 @@ List<SettingsSection> appearanceSections(BuildContext context, WidgetRef ref) {
         words: 'aperçu animation démarrage',
         onTap: () => showIntroPreview(context,
             style: ref.read(startupIntroStyleProvider),
+            brief: ref.read(startupIntroModeProvider) == StartupIntroMode.quick,
             sound: ref.read(startupSoundProvider)),
       ),
     ]),

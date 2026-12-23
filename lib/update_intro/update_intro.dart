@@ -232,7 +232,6 @@ class _UpdateIntroState extends State<UpdateIntro>
           _caption(film,
               first: i == 0,
               brief: widget.brief,
-              latest: films.latest,
               library: films.library,
               lines: i == 0 ? 2 : 1,
               size: i == 0 ? AppUpdateIntro.firstTitle : AppUpdateIntro.title,
@@ -252,7 +251,6 @@ class _UpdateIntroState extends State<UpdateIntro>
   static IntroText _caption(IntroFilm film,
           {bool first = false,
           bool brief = false,
-          bool latest = true,
           required bool library,
           required double size,
           required double width,
@@ -264,10 +262,7 @@ class _UpdateIntroState extends State<UpdateIntro>
                 .copyWith(fontSize: size, color: AppColors.textPrimary),
             width: width,
             lines: lines),
-        date: switch (_when(film,
-            first: first && (latest || !brief),
-            brief: brief,
-            library: library)) {
+        date: switch (_when(film, first: first && !brief, library: library)) {
           final seen? => _text(
               seen,
               AppTypography.body.copyWith(
@@ -289,7 +284,7 @@ class _UpdateIntroState extends State<UpdateIntro>
         ..layout(maxWidth: width);
 
   static String? _when(IntroFilm film,
-      {required bool first, required bool brief, required bool library}) {
+      {required bool first, required bool library}) {
     if (library) return 'Dans votre bibliothèque';
     final at = film.at;
     if (at == null) return null;
@@ -301,10 +296,7 @@ class _UpdateIntroState extends State<UpdateIntro>
             },
             'fr')
         .format(at);
-    if (!first) return date;
-    return brief
-        ? '$date · votre dernière découverte'
-        : '$date · votre premier film';
+    return first ? '$date · votre premier film' : date;
   }
 
   Duration? _last;

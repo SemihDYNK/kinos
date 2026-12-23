@@ -21,7 +21,10 @@ bool _playing = false;
 /// l'ouverture, comme l'écran de démarrage, sans toucher à son état. Un seul
 /// aperçu à la fois ; se termine quand le calque est retiré.
 Future<void> showIntroPreview(BuildContext context,
-    {required StartupIntroStyle style, required bool sound, Color? tint}) {
+    {required StartupIntroStyle style,
+    required bool sound,
+    bool brief = false,
+    Color? tint}) {
   if (_playing) return Future.value();
   _playing = true;
   final done = Completer<void>();
@@ -31,6 +34,7 @@ Future<void> showIntroPreview(BuildContext context,
       child: _IntroPreview(
         style: style,
         sound: sound,
+        brief: brief,
         tint: tint,
         onDone: () {
           if (done.isCompleted) return;
@@ -55,12 +59,16 @@ class _IntroPreview extends ConsumerStatefulWidget {
   const _IntroPreview(
       {required this.style,
       required this.sound,
+      required this.brief,
       required this.tint,
       required this.onDone,
       required this.onGone});
 
   final StartupIntroStyle style;
   final bool sound;
+
+  /// Le style « 1.0 » en version rapide.
+  final bool brief;
   final Color? tint;
   final VoidCallback onDone;
   final VoidCallback onGone;
@@ -95,10 +103,11 @@ class _IntroPreviewState extends ConsumerState<_IntroPreview> {
       if (mounted) _focus.requestFocus();
     });
     if (_films) {
-      // D'autres films à chaque aperçu, comme à chaque démarrage.
-      _shown = (ProviderScope.containerOf(context, listen: false)
-            ..invalidate(updateIntroFilmsProvider(true)))
-          .read(updateIntroFilmsProvider(true).future);
+      final films = updateIntroFilmsProvider(widget.brief);
+      final container = ProviderScope.containerOf(context, listen: false);
+      _shown = (container..invalidate(films)).read(films.future);
+      // D'autres films la prochaine fois.
+      if (widget.brief) container.invalidate(nextIntroFilmsProvider);
       if (widget.sound) {
         _filmCues = UpdateIntroSounds.prepare().then((sounds) {
           if (mounted) {
@@ -161,7 +170,7 @@ class _IntroPreviewState extends ConsumerState<_IntroPreview> {
           behavior: HitTestBehavior.opaque,
           child: _films
               ? UpdateIntro(
-                  brief: true,
+                  brief: widget.brief,
                   films: _shown,
                   tint: widget.tint,
                   cues: _filmCues,

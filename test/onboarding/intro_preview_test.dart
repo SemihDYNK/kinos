@@ -30,8 +30,7 @@ void main() {
   });
 
   late BuildContext context;
-  Future<void> mount(WidgetTester tester) =>
-      tester.pumpWidget(ProviderScope(
+  Future<void> mount(WidgetTester tester) => tester.pumpWidget(ProviderScope(
           overrides: [
             updateIntroFilmsProvider
                 .overrideWith((ref, brief) async => UpdateIntroFilms.none),
@@ -55,8 +54,10 @@ void main() {
     await tester.pump(AppDurations.startupLoadTimeout);
   }
 
-  Future<void> show(StartupIntroStyle style, void Function() done) =>
-      showIntroPreview(context, style: style, sound: false).then((_) => done());
+  Future<void> show(StartupIntroStyle style, void Function() done,
+          {bool brief = false}) =>
+      showIntroPreview(context, style: style, sound: false, brief: brief)
+          .then((_) => done());
 
   testWidgets('plays the intro then leaves the screen', (tester) async {
     await mount(tester);
@@ -111,19 +112,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the 1.0 style plays its short version', (tester) async {
-    UpdateIntro.frameCap = null;
-    addTearDown(() => UpdateIntro.frameCap = AppUpdateIntro.frameCap);
-    await mount(tester);
-    var done = false;
-    show(StartupIntroStyle.films, () => done = true);
-    await tester.pump();
-    expect(find.byType(UpdateIntro), findsOneWidget);
-    for (var i = 0; i < 150 && !done; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(done, isTrue);
-    expect(find.byType(UpdateIntro), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+  for (final brief in [true, false]) {
+    testWidgets('the 1.0 style plays its ${brief ? 'short' : 'full'} version',
+        (tester) async {
+      UpdateIntro.frameCap = null;
+      addTearDown(() => UpdateIntro.frameCap = AppUpdateIntro.frameCap);
+      await mount(tester);
+      var done = false;
+      show(StartupIntroStyle.films, () => done = true, brief: brief);
+      await tester.pump();
+      expect(tester.widget<UpdateIntro>(find.byType(UpdateIntro)).brief, brief);
+      for (var i = 0; i < 300 && !done; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(done, isTrue);
+      expect(find.byType(UpdateIntro), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

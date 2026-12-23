@@ -51,15 +51,17 @@ et le tutoriel : 1.0, Galaxie ou Aurore. Qui avait choisi la galerie passe à
 - Environ huit secondes. L'écran se remplit de lignes de
   toutes les couleurs dès le début (`fullCrowd`, 360 au moins), même si les films
   manquent ou arrivent trop tard.
-- Le dernier film découvert s'ouvre le premier, puis trois autres tirés au sort
-  parmi les mieux notés. Si l'image du premier n'est pas arrivée, un autre prend
-  sa place, sans être dit le dernier découvert. Les images du démarrage suivant
-  se préparent pendant que l'intro joue.
+- Le réglage « Animation » choisit la longueur (23 décembre) : Complète, la
+  longue ; Rapide, la courte ; Automatique, la longue au premier lancement depuis
+  le démarrage de l'ordinateur, puis la courte. L'aperçu des réglages suit.
+- Quatre films tirés au hasard, le premier compris. Si l'image du premier n'est
+  pas arrivée, un autre prend sa place. Les images du démarrage suivant se
+  chargent pendant l'utilisation, vingt secondes après l'ouverture, une à la fois.
 - Elle se joue pendant que l'accueil charge. Pas prêt à la fin, elle reste sur le
   mot, trente secondes au plus. Passée d'un clic trop tôt, elle va au mot et
   s'ouvre dès que possible.
 - Sans compte : Galaxie. Profil verrouillé : la galerie, ses films ne se montrent
-  pas. Lancement rapide : la galerie courte, comme avant.
+  pas.
 
 ## Ce qui ne doit jamais arriver
 

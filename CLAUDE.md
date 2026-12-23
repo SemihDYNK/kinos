@@ -346,20 +346,23 @@ Validée le 22 décembre 2026, refaite le même jour (`lib/update_intro/`,
 conception `docs/superpowers/specs/2026-12-22-intro-1-0-design.md`). Deux
 durées, une seule intro ; le mot est « KINOS », « 1.0 » n'est que son nom.
 
-- **Longue**, une seule fois, au premier démarrage avec un compte (rejouée une
-  fois pour tous en v1.0.1), sans Galaxie devant : la première ligne, tout de
-  suite. Le premier film s'ouvre sur sa ligne,
-  chaque film vu est une ligne de lumière, les 5/5 s'ouvrent avec leur titre,
-  tout se rejoint dans le faisceau, « KINOS » en verre fin et transparent s'allume, avec ses rayons, et l'accueil
-  s'ouvre. `KINOS_UPDATE_INTRO=1` la force sans rien noter.
-- **Courte** (`brief`), à chaque démarrage complet pour qui choisit « 1.0 » dans
-  « Style de l'intro », à la place de la galerie : 1.0, Galaxie ou Aurore. Le
-  dernier film découvert, puis trois autres, tirés au sort. L'écran est plein de
-  lignes de toutes les couleurs dès le début, même sans film connu
-  (`fullCrowd`). Elle se joue pendant que l'accueil charge et reste sur le mot
-  s'il n'est pas prêt. `KINOS_STARTUP_INTRO=films` la force.
+- **Longue** : au premier démarrage avec un compte (une seule fois, rejouée pour
+  tous en v1.0.1), puis pour qui choisit le style « 1.0 » avec l'animation
+  « Complète ». Rien devant : la première ligne, tout de suite. Le premier film
+  s'ouvre sur sa ligne, chaque film vu est une ligne de lumière, les 5/5
+  s'ouvrent avec leur titre, tout se rejoint dans le faisceau, « KINOS » en verre
+  fin s'allume avec ses rayons, et l'accueil s'ouvre. `KINOS_UPDATE_INTRO=1` la
+  force sans rien noter, `KINOS_STARTUP_INTRO=films-long` aussi.
+- **Courte** (`brief`) : le même style avec l'animation « Rapide ». Quatre films
+  au hasard ; ceux du démarrage suivant se chargent pendant qu'on se sert de
+  Kinos (`nextIntroFilmsProvider`). L'écran est plein de lignes de toutes les
+  couleurs dès le début, même sans film connu (`fullCrowd`).
+  `KINOS_STARTUP_INTRO=films` la force.
+- « Automatique » : la longue au premier lancement depuis le démarrage de
+  l'ordinateur, puis la courte. Les deux se jouent pendant que l'accueil charge
+  et restent sur le mot s'il n'est pas prêt.
 
-La galerie ne reste que pour les lancements rapides et en secours. Jamais
+La galerie ne reste que pour les lancements rapides des autres styles et en secours. Jamais
 d'arc-en-ciel dans le faisceau, la brume ou les lettres : quelques teintes, celles
 des films ouverts.
 

@@ -182,7 +182,7 @@ void main() {
     expect(busiestColumn(rgba, width, height, 12), closeTo(37 / 48, .05));
   });
 
-  test('the short version opens on the latest discovery, then on others', () {
+  test('the short version draws all its films at random', () {
     final seen = firstViewings([
       for (var i = 1; i <= 60; i++)
         _film(i, DateTime(2020).add(Duration(days: i)))
@@ -197,8 +197,10 @@ void main() {
             '${p.item['Id']}'
         ];
     expect(opened(1), hasLength(AppUpdateIntro.briefFilms));
-    // Le dernier film vu qui ait une image.
-    expect(opened(1).first, 'item-50');
+    expect(
+        {for (var s = 0; s < 12; s++) opened(s).first}.length, greaterThan(3),
+        reason: 'le premier aussi');
+    expect(opened(1).toSet(), hasLength(AppUpdateIntro.briefFilms));
     expect(opened(1), opened(1));
     expect(
         {for (var s = 0; s < 8; s++) opened(s).join()}.length, greaterThan(1),
@@ -219,7 +221,6 @@ void main() {
         ['Film 2', 'Film 1', 'Film 0', 'Film 3']);
     expect([for (final i in late.images) i.line], [0, 3]);
     expect(late.images.first.focus, .3);
-    expect(late.latest, isFalse);
     final there = UpdateIntroFilms(
         films: films, images: [IntroImage(image, .3, line: 0)]);
     expect(there.openingFirst(), same(there));

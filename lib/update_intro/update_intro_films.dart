@@ -10,7 +10,6 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
@@ -20,6 +19,7 @@ import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/ratings/kinos_ratings.dart';
 import 'package:kinos/recommendations/library_index/library_index.dart';
 import 'package:kinos/recommendations/seerr/discovery_cache.dart';
+import 'package:kinos/services/startup_session.dart';
 import 'package:kinos/stats/viewing_log.dart';
 import 'package:kinos/stats/viewing_recorder.dart';
 import 'package:kinos/theme/app_theme.dart';
@@ -57,8 +57,7 @@ class UpdateIntroFilms {
       {this.films = const [],
       this.images = const [],
       this.named = 4,
-      this.library = false,
-      this.latest = true});
+      this.library = false});
   final List<IntroFilm> films;
 
   /// Combien des premiers ont leur titre à côté de leur ligne.
@@ -70,13 +69,10 @@ class UpdateIntroFilms {
   /// Rien dans le journal : ce sont les films de la bibliothèque.
   final bool library;
 
-  /// Version courte : le premier film est bien le dernier découvert.
-  final bool latest;
-
   static const none = UpdateIntroFilms();
 
   /// Le film de la première ligne s'ouvre toujours : si son image n'est pas
-  /// arrivée, un autre prend sa place, sans être dit le dernier découvert.
+  /// arrivée, un autre prend sa place.
   UpdateIntroFilms openingFirst() {
     if (images.isEmpty || images.first.line == 0) return this;
     final IntroImage(:image, :focus, :line) = images.first;
@@ -86,8 +82,7 @@ class UpdateIntroFilms {
           ..[line] = films[0],
         images: [IntroImage(image, focus, line: 0), ...images.skip(1)],
         named: named,
-        library: library,
-        latest: false);
+        library: library);
   }
 
   void dispose() {
@@ -201,8 +196,8 @@ typedef IntroPlan = ({
 /// gardé sur le disque) : la couleur de chacun, et les fiches de ceux dont
 /// l'image s'ouvrira. [palettes] : couleurs déjà extraites, par identifiant.
 ///
-/// [brief] : la version courte, qui s'ouvre sur le dernier film découvert puis
-/// sur des films tirés avec [seed], différents à chaque démarrage.
+/// [brief] : la version courte, dont les films sont tirés au hasard avec
+/// [seed], différents à chaque démarrage.
 IntroPlan planIntro(
     List<SeenTitle> seen, String? index, Map<String, int> palettes,
     {bool brief = false, int seed = 0}) {
@@ -271,24 +266,25 @@ IntroPlan planIntro(
     for (final title in seen)
       if (find(title) case final item? when wide(item)) title
   ];
-  final first = brief
-      ? open.lastWhere((title) => title.at != null, orElse: () => seen.last)
-      : seen.first;
+  if (brief) open.shuffle(math.Random(seed));
+  final first = brief ? open.firstOrNull ?? seen.last : seen.first;
   final others = open.where((title) => title != first).toList();
-  if (brief) others.shuffle(math.Random(seed));
   // Les 5/5 d'abord, bien répartis dans le temps ; les autres complètent.
   final opensFirst = open.contains(first);
   final room = maxFilms - (opensFirst ? 1 : 0);
   final order = {for (final (i, title) in seen.indexed) title: i};
-  final picks = [
-    ...spread(others.where((title) => title.rating == 10).toList(), room),
-    ...others.where((title) => title.rating < 10).toList()
-      ..sort((a, b) => b.rating != a.rating
-          ? b.rating.compareTo(a.rating)
-          : brief
-              ? 0
-              : order[b]!.compareTo(order[a]!)),
-  ].take(room).toList()
+  final picks = (brief
+          ? others
+          : [
+              ...spread(
+                  others.where((title) => title.rating == 10).toList(), room),
+              ...others.where((title) => title.rating < 10).toList()
+                ..sort((a, b) => b.rating != a.rating
+                    ? b.rating.compareTo(a.rating)
+                    : order[b]!.compareTo(order[a]!)),
+            ])
+      .take(room)
+      .toList()
     ..sort((a, b) => order[a]!.compareTo(order[b]!));
 
   // Le premier film, ceux qui portent un titre, ceux qui s'ouvrent, les autres.
@@ -392,30 +388,10 @@ List<T> spread<T>(List<T> items, int count) => items.length <= count
 final updateIntroFilmsProvider =
     FutureProvider.family<UpdateIntroFilms, bool>((ref, brief) async {
   try {
-    final user = ref.read(userProvider);
-    if (user == null) return UpdateIntroFilms.none;
-    final db = ref.read(appDatabaseProvider);
-    final events = await ref.read(viewingLogStoreProvider)?.all() ??
-        const <ViewingEvent>[];
-    final ratings = await readKinosRatings(ref);
-    final index = await DiscoveryCache(
-            db,
-            'library:${user.credentials.serverId}:${user.id}',
-            const Duration(days: 365))
-        .readRaw(libraryIndexKey);
-    final palettes = {
-      for (final row in await db.select(db.paletteCache).get())
-        row.itemId: row.argb
-    };
-    final seen = firstViewings(
-        events,
-        {for (final e in ratings.entries) e.key: e.value.value},
-        ref.read(activeServerKeyProvider));
-    final payload = index?.payload;
-    final preferences = ref.read(sharedPreferencesProvider);
-    Future<IntroPlan> draw(int seed) =>
-        _plan(seen, payload, palettes, brief, seed);
-    final plan = await draw(preferences.getInt(introSeedKey) ?? 0);
+    final draw = await _drawing(ref, brief);
+    if (draw == null) return UpdateIntroFilms.none;
+    final plan = await draw(
+        ref.read(sharedPreferencesProvider).getInt(introSeedKey) ?? 0);
     final images = await Future.wait([
       for (final pick in plan.picks)
         _image(
@@ -431,46 +407,77 @@ final updateIntroFilmsProvider =
         images: images.nonNulls.toList(),
         named: plan.named,
         library: plan.library);
-    if (!brief) return shown;
-    unawaited(_prepareNext(ref, preferences, draw));
-    return shown.openingFirst();
+    return brief ? shown.openingFirst() : shown;
   } catch (error, stack) {
     _log.warning('Films de l\'intro 1.0 indisponibles', error, stack);
     return UpdateIntroFilms.none;
   }
 });
 
+/// Le tirage du prochain démarrage rapide, une fois ses images gardées.
+const introSeedKey = 'introFilmsSeed';
+
+/// Prépare les films du prochain démarrage rapide pendant qu'on se sert de
+/// Kinos : tirés au hasard, leurs images arriveraient trop tard au lancement.
+/// Une à la fois, bien après l'ouverture. Kinos fermé avant la fin : le tirage
+/// d'avant resservira, ses images sont déjà là.
+final nextIntroFilmsProvider = FutureProvider<void>((ref) async {
+  if (!shortFilmsAhead(ref.watch(startupIntroStyleProvider),
+      ref.watch(startupIntroModeProvider))) {
+    return;
+  }
+  var gone = false;
+  ref.onDispose(() => gone = true);
+  await Future<void>.delayed(AppUpdateIntro.nextFilmsDelay);
+  if (gone) return;
+  try {
+    final draw = await _drawing(ref, true);
+    if (draw == null || gone) return;
+    final seed = DateTime.now().millisecondsSinceEpoch;
+    for (final pick in (await draw(seed)).picks) {
+      if (gone) return;
+      final image = await _image(ref, pick.item, pick.line, _imageBudget);
+      image?.image.dispose();
+    }
+    if (gone) return;
+    await ref.read(sharedPreferencesProvider).setInt(introSeedKey, seed);
+  } catch (error) {
+    _log.fine('Films du prochain démarrage non préparés : $error');
+  }
+});
+
+/// Lit le journal et l'index une fois ; rend de quoi tirer des films. Null sans
+/// compte.
+Future<Future<IntroPlan> Function(int seed)?> _drawing(
+    Ref ref, bool brief) async {
+  final user = ref.read(userProvider);
+  if (user == null) return null;
+  final db = ref.read(appDatabaseProvider);
+  final events =
+      await ref.read(viewingLogStoreProvider)?.all() ?? const <ViewingEvent>[];
+  final ratings = await readKinosRatings(ref);
+  final index = await DiscoveryCache(
+          db,
+          'library:${user.credentials.serverId}:${user.id}',
+          const Duration(days: 365))
+      .readRaw(libraryIndexKey);
+  final palettes = {
+    for (final row in await db.select(db.paletteCache).get())
+      row.itemId: row.argb
+  };
+  final seen = firstViewings(
+      events,
+      {for (final e in ratings.entries) e.key: e.value.value},
+      ref.read(activeServerKeyProvider));
+  final payload = index?.payload;
+  return (seed) => _plan(seen, payload, palettes, brief, seed);
+}
+
 // À part : la fermeture envoyée à l'isolate ne capture que ces données.
 Future<IntroPlan> _plan(List<SeenTitle> seen, String? index,
         Map<String, int> palettes, bool brief, int seed) =>
     Isolate.run(
         () => planIntro(seen, index, palettes, brief: brief, seed: seed));
-
-/// Le tirage du prochain démarrage, choisi d'avance (cf. [_prepareNext]).
-const introSeedKey = 'introFilmsSeed';
-
-/// Garde sur le disque les images du prochain démarrage pendant que l'intro
-/// joue : ses films changent à chaque fois, le serveur les donnerait trop tard.
-Future<void> _prepareNext(Ref ref, SharedPreferences preferences,
-    Future<IntroPlan> Function(int seed) plan) async {
-  try {
-    final seed = DateTime.now().millisecondsSinceEpoch;
-    // L'accueil d'abord.
-    await Future<void>.delayed(AppUpdateIntro.briefNextDelay);
-    final next = await plan(seed);
-    final ready = await Future.wait([
-      for (final pick in next.picks)
-        _image(ref, pick.item, pick.line, _imageBudget),
-    ]);
-    for (final image in ready) {
-      image?.image.dispose();
-    }
-    await preferences.setInt(introSeedKey, seed);
-  } catch (error) {
-    // L'intro a été passée entre-temps : le même tirage resservira.
-    _log.fine('Films du prochain démarrage non préparés : $error');
-  }
-}
 
 const _imageBudget = Duration(seconds: 5);
 

@@ -27,9 +27,12 @@ enum StartupIntro {
   /// en vidéo et teintée de la dominante du film.
   video,
 
-  /// Le style « 1.0 » : les films du profil, en version courte. Elle se joue
-  /// pendant que l'accueil se prépare.
+  /// Le style « 1.0 », complet : les films du profil. Il se joue pendant que
+  /// l'accueil se prépare.
   films,
+
+  /// Le même en rapide : la moitié du temps, des films au hasard.
+  filmsShort,
 }
 
 /// Réglage « Animation de démarrage ».
@@ -124,9 +127,10 @@ const startupLastLaunchKey = 'startupLastLaunch';
 /// version courte : mieux vaut la rater que la rejouer à chaque fois.
 ///
 /// `KINOS_STARTUP_INTRO=long`, `short` ou `legacy` force l'une ou l'autre
-/// (mise au point), avant le réglage ; `video`, l'intro vidéo ; `films`, celle
-/// du style « 1.0 ». Le style
-/// galaxie ([StartupIntroStyle]) remplace la version longue par la vidéo.
+/// (mise au point), avant le réglage ; `video`, l'intro vidéo ; `films` et
+/// `films-long`, la rapide et la complète du style « 1.0 ». Le style galaxie
+/// ([StartupIntroStyle]) remplace la version longue par la vidéo ; « 1.0 » a
+/// les deux longueurs.
 /// Le lancement est noté dans tous les cas : revenu en automatique, le
 /// choix repart d'une base juste.
 StartupIntro resolveStartupIntro(
@@ -144,22 +148,34 @@ StartupIntro resolveStartupIntro(
   if (forced == 'short') return StartupIntro.short;
   if (forced == 'legacy') return StartupIntro.legacy;
   if (forced == 'video') return StartupIntro.video;
-  if (forced == 'films') return StartupIntro.films;
+  if (forced == 'films') return StartupIntro.filmsShort;
+  if (forced == 'films-long') return StartupIntro.films;
   final length = switch (startupIntroMode(preferences)) {
     StartupIntroMode.full => StartupIntro.long,
     StartupIntroMode.quick => StartupIntro.short,
     StartupIntroMode.legacy => StartupIntro.legacy,
     StartupIntroMode.auto => _automatic(last, bootTime),
   };
-  // Ces styles n'existent qu'en version complète ; les lancements rapides
-  // gardent la galerie.
+  final style = startupIntroStyle(preferences);
+  if (length == StartupIntro.short && style == StartupIntroStyle.films) {
+    return StartupIntro.filmsShort;
+  }
+  // Les autres styles n'existent qu'en version complète ; leurs lancements
+  // rapides gardent la galerie.
   if (length != StartupIntro.long) return length;
-  return switch (startupIntroStyle(preferences)) {
+  return switch (style) {
     StartupIntroStyle.galaxy => StartupIntro.video,
     StartupIntroStyle.films => StartupIntro.films,
     StartupIntroStyle.aurora => length,
   };
 }
+
+/// Un prochain lancement peut jouer la version rapide de « 1.0 ».
+bool shortFilmsAhead(StartupIntroStyle style, StartupIntroMode mode,
+        {Map<String, String>? environment}) =>
+    (environment ?? _environment())['KINOS_STARTUP_INTRO'] == 'films' ||
+    style == StartupIntroStyle.films &&
+        (mode == StartupIntroMode.auto || mode == StartupIntroMode.quick);
 
 StartupIntro _automatic(int? last, DateTime? bootTime) {
   if (last == null) return StartupIntro.long;
