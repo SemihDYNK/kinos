@@ -65,8 +65,9 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
 - CI : `.github/workflows/checks.yaml` (lint/format), `build.yml`,
   `prepare-release.yml`, `validate-fastlane.yml` hérités d'amont
   (déclenchés sur PR vers `develop`). La chaîne propre à Kinos est
-  `desktop-test.yml` : builds Windows/macOS/Linux et tests bornés, puis,
-  sur tag `v*`, release GitHub avec `kinos-windows-x64-portable.zip`,
+  `desktop-test.yml` : analyse et tests sur une PR ou `main` ; sur tag `v*`
+  (ou à la main, sans release), builds Windows/macOS/Linux en plus, puis
+  release GitHub avec `kinos-windows-x64-portable.zip`,
   `kinos-macos-universal.zip` et `SHA256SUMS.txt`. Le tarball et
   l'AppImage Linux sont construits et validés mais pas publiés.
 - Le lot découverte Seerr, non committé au 2026-10-08, a été intégré

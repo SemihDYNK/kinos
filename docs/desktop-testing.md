@@ -18,13 +18,13 @@ correspondante :
 - `SHA256SUMS.txt` : empreintes SHA-256 des archives.
 
 Les artefacts Actions expirent après 14 jours ; la Release reste la référence.
-Le workflow s’exécute sur les pushes de `main`, la branche de préparation
-`codex/desktop-test-builds` et les PR vers `main`. Une fois présent sur `main`,
-il peut aussi être relancé avec **Run workflow**. Laisser `macos_artifact_run`
-vide pour recompiler. Pour diagnostiquer le lancement d’une archive existante,
+Un push sur `main` ou une PR vers `main` lance seulement l’analyse et les tests.
+Les applis sont construites pour un tag `vX.Y.Z`, ou à la main avec
+**Run workflow** sur la branche voulue : à faire avant de fusionner du code natif
+ou un changement de dépendances. Laisser `macos_artifact_run` vide pour recompiler. Pour diagnostiquer le lancement d’une archive existante,
 saisir son ID d’exécution : seul le test Mac est relancé, sans changer le binaire.
 
-Une poussée du tag `vX.Y.Z` lance les mêmes vérifications, puis crée une
+Une poussée du tag `vX.Y.Z` lance aussi ces tests, puis crée une
 **GitHub Release** avec les archives Linux, Windows, macOS et
 `SHA256SUMS.txt`. Le workflow ne crée jamais le tag lui-même et ne publie rien
 sur les stores. Tant que le dépôt reste privé, seuls ses collaborateurs peuvent
