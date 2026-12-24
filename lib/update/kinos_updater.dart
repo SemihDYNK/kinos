@@ -123,6 +123,9 @@ if mv "$APP" "$OLD"; then
     echo "Nouvelle version en place"
   else
     echo "Échec : la nouvelle app n'a pas pu être déplacée, ancienne remise"
+    # Un déplacement interrompu, d'un disque à l'autre, laisse une app
+    # incomplète : l'ancienne se rangerait dedans.
+    rm -rf "$APP"
     mv "$OLD" "$APP"
   fi
 else
@@ -135,7 +138,10 @@ open "$APP" && echo "Kinos relancé"
 /// Le script qui, une fois Kinos fermé, copie la nouvelle version par-dessus
 /// l'ancienne et la relance. Un Kinos qui ne se termine pas au bout de
 /// 20 s est arrêté ; robocopy réessaie les fichiers encore verrouillés.
-/// Kinos est relancé dans tous les cas.
+/// Les fichiers remplacés sont d'abord mis de côté, à côté du verrou : si la
+/// copie échoue, ils reviennent, plutôt qu'un Kinos à moitié mis à jour. Seuls
+/// ceux de l'app sont touchés, le dossier peut en contenir d'autres. Kinos est
+/// relancé dans tous les cas.
 const windowsUpdateScript = r'''param(
   [int]$ProcessId,
   [string]$Source,
@@ -164,9 +170,44 @@ if (Get-Process -Id $ProcessId -ErrorAction SilentlyContinue) {
   Start-Sleep -Seconds 1
 }
 Note "Kinos ferme"
-& robocopy.exe $Source $Target /E /R:20 /W:1 /NP /NFL /NDL /NJH /NJS | Out-Null
-$code = $LASTEXITCODE
-if ($code -ge 8) { Note "Echec de la copie (robocopy $code)" } else { Note "Nouvelle version en place (robocopy $code)" }
+function Copy-App([string]$From, [string]$To) {
+  & robocopy.exe $From $To /E /R:20 /W:1 /NP /NFL /NDL /NJH /NJS | Out-Null
+  return $LASTEXITCODE
+}
+$Previous = Join-Path ([IO.Path]::GetDirectoryName($Lock)) 'previous'
+$added = @()
+$kept = $true
+try {
+  [IO.Directory]::CreateDirectory($Previous) | Out-Null
+  foreach ($name in @(Get-ChildItem -LiteralPath $Source -Recurse -Force -Name -ErrorAction Stop)) {
+    if (Test-Path -LiteralPath (Join-Path $Source $name) -PathType Container) { continue }
+    $old = Join-Path $Target $name
+    if (-not (Test-Path -LiteralPath $old)) { $added += $name; continue }
+    $copy = Join-Path $Previous $name
+    [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($copy)) | Out-Null
+    Copy-Item -LiteralPath $old -Destination $copy -Force -ErrorAction Stop
+  }
+} catch {
+  $kept = $false
+  Note "Echec : ancienne version impossible a mettre de cote, rien n'est remplace ($_)"
+}
+if ($kept) {
+  $code = Copy-App $Source $Target
+  if ($code -lt 8) {
+    Note "Nouvelle version en place (robocopy $code)"
+    Remove-Item -LiteralPath $Previous -Recurse -Force -ErrorAction SilentlyContinue
+  } else {
+    foreach ($name in $added) {
+      Remove-Item -LiteralPath (Join-Path $Target $name) -Force -ErrorAction SilentlyContinue
+    }
+    $back = Copy-App $Previous $Target
+    if ($back -lt 8) {
+      Note "Echec de la copie (robocopy $code) : ancienne version remise"
+    } else {
+      Note "Echec de la copie (robocopy $code), et l'ancienne version n'a pas pu etre remise (robocopy $back) : elle est dans $Previous"
+    }
+  }
+}
 Start-Process -FilePath (Join-Path $Target $Exe) -WorkingDirectory $Target
 Note "Kinos relance"
 ''';
