@@ -220,7 +220,9 @@ class PlaybackModelHelper {
   JellyService get api => ref.read(jellyApiProvider);
 
   Future<PlaybackModel?> loadNewVideo(ItemBaseModel newItem) async {
-    ref.read(videoPlayerProvider).pause();
+    final player = ref.read(videoPlayerProvider);
+    final request = player.playRequest;
+    player.pause();
     ref.read(mediaPlaybackProvider.notifier).update((state) => state.copyWith(buffering: true));
     final currentModel = ref.read(playBackModel);
     final newModel = (await createPlaybackModel(
@@ -234,6 +236,8 @@ class PlaybackModelHelper {
           await ref.read(syncProvider.notifier).getSyncedItem(newItem.id),
           oldModel: currentModel,
         );
+    // Kinos : lecteur quitté pendant la préparation, le titre ne part pas.
+    if (player.superseded(request)) return null;
     if (newModel == null) {
       // Kinos : le film en cours reste là, sans une roue qui tourne sans fin.
       ref.read(mediaPlaybackProvider.notifier).update((state) => state.copyWith(buffering: false));
@@ -646,6 +650,8 @@ class PlaybackModelHelper {
   }
 
   Future<void> shouldReload(PlaybackModel playbackModel) async {
+    final player = ref.read(videoPlayerProvider);
+    final request = player.playRequest;
     // Kinos : un changement de piste pendant un épisode est retenu pour sa
     // série (cf. series_track_preferences.dart).
     await ref.read(seriesTracksProvider).remember(playbackModel.item, playbackModel.mediaStreams);
@@ -751,7 +757,7 @@ class PlaybackModelHelper {
         bitRateOptions: playbackModel.bitRateOptions,
       );
     }
-    if (newModel == null) return;
+    if (newModel == null || player.superseded(request)) return;
     if (newModel.runtimeType != playbackModel.runtimeType || newModel is TranscodePlaybackModel) {
       ref.read(videoPlayerProvider.notifier).loadPlaybackItem(newModel, currentPosition);
     }

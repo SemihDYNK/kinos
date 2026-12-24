@@ -220,7 +220,10 @@ class VideoPlayerNotifier extends StateNotifier<MediaControlsWrapper> {
 
   Future<bool> loadPlaybackItem(PlaybackModel model, Duration startPosition) async {
     ref.read(playBackModel)?.dispose();
-    await state.stop();
+    // Quitté ou remplacé en route, le titre ne doit ni jouer ni reprendre
+    // l'écran : vérifié après chaque attente.
+    final request = await state.beginLoad();
+    if (request == null) return false;
     ref.read(playbackRateProvider.notifier).state = 1.0;
 
     final useMinimizedPlayer =
@@ -237,6 +240,7 @@ class VideoPlayerNotifier extends StateNotifier<MediaControlsWrapper> {
     final media = model.media;
     PlaybackModel? newPlaybackModel = model;
     final effectiveStartPosition = await model.resolvedStartPosition(startPosition);
+    if (state.superseded(request)) return false;
 
     if (media != null) {
       ref.read(playBackModel.notifier).update((state) => newPlaybackModel);
@@ -244,10 +248,13 @@ class VideoPlayerNotifier extends StateNotifier<MediaControlsWrapper> {
       // règlent avant le premier son ; lancé tout de suite, le film jouait
       // derrière l'écran de chargement. La lecture part plus bas.
       await state.loadVideo(model, effectiveStartPosition, false);
+      if (state.superseded(request)) return false;
       await state.setVolume(ref.read(videoPlayerSettingsProvider).volume);
 
       await state.setAudioTrack(null, model);
+      if (state.superseded(request)) return false;
       await state.setSubtitleTrack(null, model);
+      if (state.superseded(request)) return false;
 
       ref.read(mediaPlaybackProvider.notifier).update((state) => state.copyWith(
             state: useMinimizedPlayer ? VideoPlayerState.minimized : VideoPlayerState.fullScreen,

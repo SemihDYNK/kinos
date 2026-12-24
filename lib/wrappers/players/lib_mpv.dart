@@ -5,7 +5,6 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import 'package:async/async.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +23,7 @@ import 'package:kinos/screens/video_player/video_player.dart' as video_screen;
 import 'package:kinos/util/subtitle_position_calculator.dart';
 import 'package:kinos/wrappers/players/mpv_subtitle_style.dart';
 import 'package:kinos/wrappers/players/base_player.dart';
+import 'package:kinos/wrappers/players/load_retry.dart';
 import 'package:kinos/wrappers/players/player_log.dart';
 import 'package:kinos/wrappers/players/player_states.dart';
 
@@ -41,10 +41,14 @@ class LibMPV extends BasePlayer {
   bool _replayGainFallbackLogged = false;
   VideoPlayerSettingsModel _settings = VideoPlayerSettingsModel();
 
-  RestartableTimer? _retryTimer;
-  DateTime _firstLoadAttempt = DateTime.now();
-  final Duration _maxRetryDuration = const Duration(minutes: 1);
-  final Duration _currentRetryDuration = const Duration(seconds: 5);
+  final LoadRetry _retry = LoadRetry();
+
+  /// Change à chaque titre ouvert et à chaque arrêt : une ouverture plus
+  /// ancienne s'y reconnaît dépassée.
+  int _loadId = 0;
+
+  /// Lecture demandée, ou pause : un titre rouvert reprend dans cet état.
+  bool _playWanted = false;
   Completer<void>? _loadCompleter;
   final List<StreamSubscription> _playerStreamSubs = [];
   double _preferredVolume = 100;
@@ -132,10 +136,10 @@ class LibMPV extends BasePlayer {
     _onCompleted = null;
     final player = _player;
     _player = null;
-    _retryTimer?.cancel();
+    _loadId++;
+    _retry.cancel();
     await player?.stop();
     await player?.dispose();
-    _retryTimer = null;
   }
 
   void setState(PlayerState state) {
@@ -254,8 +258,7 @@ class LibMPV extends BasePlayer {
     _controller = null;
     _setupPlayerStreams(incomingPlayer);
 
-    _retryTimer?.cancel();
-    _retryTimer = null;
+    _retry.cancel();
     _loadCompleter = null;
 
     oldPlayer.stop();
@@ -274,32 +277,24 @@ class LibMPV extends BasePlayer {
 
   @override
   Future<void> loadVideo(String url, bool play, {Duration startPosition = Duration.zero}) async {
+    // Avant toute attente : l'ancien titre ne doit plus se rouvrir.
+    _retry.cancel();
+    final load = ++_loadId;
+    _playWanted = play;
     _loadCompleter = Completer<void>();
-    _firstLoadAttempt = DateTime.now();
 
     await setStartPosition(startPosition);
+    if (load != _loadId) return;
 
     await _player?.open(mpv.Media(url), play: play);
+    if (load != _loadId) return;
 
-    _retryTimer?.cancel();
-    _retryTimer = null;
-
-    _retryTimer = RestartableTimer(
-      _currentRetryDuration,
-      () async {
-        await Future.delayed(const Duration(milliseconds: 150));
-        if (DateTime.now().isAfter(_firstLoadAttempt.add(_maxRetryDuration))) {
-          log("Max retry duration reached, stopping retries.");
-          _retryTimer?.cancel();
-          _retryTimer = null;
-        } else {
-          log("Retrying to load video $url");
-          await setStartPosition(startPosition);
-          await _player?.open(mpv.Media(url), play: play);
-          _retryTimer?.reset();
-        }
-      },
-    );
+    _retry.start((wanted) async {
+      log('Retrying to load video ${redactPlayerLog(url)}');
+      await setStartPosition(startPosition);
+      if (!wanted()) return;
+      await _player?.open(mpv.Media(url), play: _playWanted);
+    });
 
     // Wait for the player to be ready
     if (_loadCompleter?.isCompleted == false) {
@@ -307,10 +302,10 @@ class LibMPV extends BasePlayer {
       StreamSubscription? subDuration;
 
       void onReady() {
-        if (_loadCompleter?.isCompleted == true) return;
-        _finishedLoading();
         subBuffering?.cancel();
         subDuration?.cancel();
+        if (load != _loadId || _loadCompleter?.isCompleted == true) return;
+        _finishedLoading();
       }
 
       subBuffering = _player?.stream.buffering.listen((event) {
@@ -404,8 +399,7 @@ class LibMPV extends BasePlayer {
 
   void _finishedLoading() {
     _loadCompleter?.complete();
-    _retryTimer?.cancel();
-    _retryTimer = null;
+    _retry.cancel();
   }
 
   @override
@@ -468,6 +462,7 @@ class LibMPV extends BasePlayer {
   @override
   Future<void> pause() async {
     _musicPaused = true;
+    _playWanted = false;
     setState(lastState.update(playing: false));
     unawaited(_audioSession?.setActive(false));
     _startPlaybackFade(false);
@@ -476,6 +471,7 @@ class LibMPV extends BasePlayer {
   @override
   Future<void> play() async {
     _musicPaused = false;
+    _playWanted = true;
     setState(lastState.update(playing: true));
     unawaited(_audioSession?.setActive(true));
     _startPlaybackFade(true);
@@ -602,6 +598,9 @@ class LibMPV extends BasePlayer {
 
   @override
   Future<void> stop() async {
+    // Sans quoi le titre se rouvrait après qu'on l'a quitté.
+    _loadId++;
+    _retry.cancel();
     unawaited(_audioSession?.setActive(false));
     return _player?.stop();
   }
