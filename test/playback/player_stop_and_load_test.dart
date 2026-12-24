@@ -385,6 +385,29 @@ void main() {
       expect(streams?.defaultSubStreamIndex, 4);
     });
 
+    test('cherchée pendant que le titre se recharge : remise dans le nouveau flux', () async {
+      final wrapper = container.read(videoPlayerProvider);
+      final title = _Title('un', reports);
+      await load(title);
+      final found = Completer<PlaybackModel>();
+      var searching = false;
+      final change = container.read(playbackModelHelper).applyChange(title, (_) {
+        searching = true;
+        return found.future;
+      });
+      await until(() => searching);
+      final reloaded = _Title('un', reports);
+      await container
+          .read(videoPlayerProvider.notifier)
+          .loadPlaybackItem(reloaded, Duration.zero, reload: true);
+      player.audioTrackCalls.clear();
+      found.complete(title);
+      await change;
+
+      expect(player.audioTrackCalls, [same(reloaded)]);
+      await wrapper.stop();
+    });
+
     test('refusée par le serveur, la qualité affichée redevient la vraie', () async {
       final title = _file();
       container.read(playBackModel.notifier).update((_) => title);

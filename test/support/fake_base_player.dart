@@ -48,6 +48,9 @@ class FakeBasePlayer extends BasePlayer {
   /// `stop`.
   final List<String> commands = [];
 
+  /// Les titres dont la piste audio a été réglée.
+  final List<PlaybackModel> audioTrackCalls = [];
+
   /// Retient l'ouverture d'un titre, comme un serveur lent.
   Completer<void>? loadGate;
 
@@ -182,6 +185,8 @@ class FakeBasePlayer extends BasePlayer {
 
   @override
   Future<int> setAudioTrack(
-          AudioStreamModel? model, PlaybackModel playbackModel) async =>
-      -1;
+      AudioStreamModel? model, PlaybackModel playbackModel) async {
+    audioTrackCalls.add(playbackModel);
+    return -1;
+  }
 }

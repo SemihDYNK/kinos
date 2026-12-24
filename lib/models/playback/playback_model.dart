@@ -676,6 +676,11 @@ class PlaybackModelHelper {
       if (chosen == null || before == null) return null;
       final after = identical(before, asked) ? chosen : carryChoice(before, from: asked, to: chosen);
       ref.read(playBackModel.notifier).update((_) => after);
+      if (!identical(before, asked)) {
+        // La piste a été cherchée dans le flux d'avant : celui-ci ne l'a pas.
+        await player.setAudioTrack(null, after);
+        if (sameTitle()) await player.setSubtitleTrack(null, after);
+      }
       return (before: before, after: after);
     });
     if (choice == null) return;
