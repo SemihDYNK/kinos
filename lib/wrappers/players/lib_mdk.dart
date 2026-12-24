@@ -184,8 +184,9 @@ class LibMDK extends BasePlayer {
       _controller?.setAudioTracks([-1]);
       return -1;
     } else {
-      final indexOf = playbackModel.audioStreams?.indexOf(wantedAudioStream);
-      if (indexOf != null) {
+      // Par son numéro : le serveur a pu relister les pistes depuis.
+      final indexOf = playbackModel.audioStreams?.indexWhere((stream) => stream.index == wantedAudioStream.index);
+      if (indexOf != null && indexOf >= 0) {
         _controller?.setAudioTracks([indexOf - 1]);
       }
       return wantedAudioStream.index;
@@ -212,8 +213,8 @@ class LibMDK extends BasePlayer {
         externalSubEnabled = false;
         _controller?.setExternalSubtitle("");
       }
-      final indexOf = playbackModel.subStreams?.indexOf(wantedSubtitle);
-      if (indexOf != null) {
+      final indexOf = playbackModel.subStreams?.indexWhere((stream) => stream.index == wantedSubtitle.index);
+      if (indexOf != null && indexOf >= 0) {
         _controller?.setSubtitleTracks([indexOf - 1]);
       }
       return wantedSubtitle.index;

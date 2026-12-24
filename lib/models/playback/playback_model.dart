@@ -50,6 +50,7 @@ import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/map_bool_helper.dart';
 import 'package:kinos/util/streams_selection.dart';
 import 'package:kinos/playback/series_track_preferences.dart';
+import 'package:kinos/playback/track_choice.dart';
 import 'package:kinos/wrappers/media_control_wrapper.dart';
 
 class Media {
@@ -658,16 +659,50 @@ class PlaybackModelHelper {
 
   /// Kinos : change une piste ou la qualité du titre [current]. Le lecteur peut
   /// chercher la piste plusieurs secondes : si on l'a quitté ou remplacé
-  /// entre-temps, il ne reprend pas sa place.
+  /// entre-temps, il ne reprend pas sa place. Refusé par le serveur, le choix
+  /// est défait, et lui seul.
   Future<void> applyChange(
     PlaybackModel current,
     Future<PlaybackModel>? Function(PlaybackModel model) change,
   ) async {
-    final sameTitle = ref.read(videoPlayerProvider).watchTitle();
-    final changed = await change(current);
-    if (changed == null || !sameTitle()) return;
-    ref.read(playBackModel.notifier).update((_) => changed);
-    await shouldReload(changed);
+    final player = ref.read(videoPlayerProvider);
+    final sameTitle = player.watchTitle();
+    final choice = await player.inTurn<({PlaybackModel before, PlaybackModel after})?>(() async {
+      final asked = await _openModel(sameTitle);
+      if (asked == null || asked.item.id != current.item.id) return null;
+      final chosen = await change(asked);
+      // Un choix d'avant a pu recharger le titre pendant la recherche.
+      final before = await _openModel(sameTitle);
+      if (chosen == null || before == null) return null;
+      final after = identical(before, asked) ? chosen : carryChoice(before, from: asked, to: chosen);
+      ref.read(playBackModel.notifier).update((_) => after);
+      return (before: before, after: after);
+    });
+    if (choice == null) return;
+    try {
+      await shouldReload(choice.after);
+    } catch (_) {
+      final shown = ref.read(playBackModel);
+      if (shown != null && sameTitle()) {
+        // Un fichier lu tel quel : la piste est déjà changée dans le lecteur.
+        final converted = choice.after is TranscodePlaybackModel;
+        final restored =
+            carryChoice(shown, from: choice.after, to: choice.before, undo: true, tracks: converted);
+        ref.read(playBackModel.notifier).update((_) => restored);
+        if (converted && !identical(restored, shown)) await player.setSubtitleTrack(null, restored);
+      }
+      rethrow;
+    }
+  }
+
+  /// Le titre ouvert, tant que c'est le même : un rechargement passe un
+  /// instant par « rien d'ouvert ».
+  Future<PlaybackModel?> _openModel(bool Function() sameTitle) async {
+    for (var i = 0; i < 100 && sameTitle(); i++) {
+      if (ref.read(playBackModel) case final model?) return model;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    return null;
   }
 
   Future<void> shouldReload(PlaybackModel playbackModel) async {

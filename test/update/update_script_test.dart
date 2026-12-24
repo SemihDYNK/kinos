@@ -52,11 +52,19 @@ void main() {
     final script = File(p.join(root.path, 'update.sh'))
       ..writeAsStringSync(macUpdateScript);
     final log = File(p.join(root.path, 'update.log'))..writeAsStringSync('');
+    final lock = File(p.join(root.path, 'update.lock'));
     // Un Kinos qui ne se termine pas de lui-même.
     final lingering = await Process.start('sleep', ['60']);
 
     final result = await Process.run('/bin/sh',
-        [script.path, '${lingering.pid}', app.path, fresh.path, log.path],
+        [
+          script.path,
+          '${lingering.pid}',
+          app.path,
+          fresh.path,
+          log.path,
+          lock.path
+        ],
         environment: {'PATH': '${bin.path}:${Platform.environment['PATH']}'});
 
     expect(result.exitCode, 0);
@@ -67,7 +75,73 @@ void main() {
     expect(text, contains('Remplacement'));
     expect(text, contains('arrêt forcé'));
     expect(text, contains('Nouvelle version en place'));
+    // Le script tient le verrou : trop tard pour y renoncer.
+    expect(await abandonScript(lock), isFalse);
   }, skip: Platform.isWindows, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('a script given up on never touches Kinos, however late it starts',
+      () async {
+    final root = await Directory.systemTemp.createTemp('kinos-script-');
+    addTearDown(() => _delete(root));
+    final target = Directory(p.join(root.path, 'Kinos.app'))..createSync();
+    File(p.join(target.path, 'version')).writeAsStringSync('old');
+    final source = Directory(p.join(root.path, 'new', 'Kinos.app'))
+      ..createSync(recursive: true);
+    File(p.join(source.path, 'version')).writeAsStringSync('new');
+    final log = File(p.join(root.path, 'update.log'))..writeAsStringSync('');
+    final lock = File(p.join(root.path, 'update.lock'));
+    final windows = Platform.isWindows;
+    final script = File(p.join(root.path, windows ? 'update.ps1' : 'update.sh'))
+      ..writeAsStringSync(windows ? windowsUpdateScript : macUpdateScript);
+    // Le Kinos en cours, qu'un script en retard fermerait.
+    final kinos = windows
+        ? await Process.start('ping', ['-n', '120', '127.0.0.1'])
+        : await Process.start('sleep', ['120']);
+    addTearDown(kinos.kill);
+    var closed = false;
+    unawaited(kinos.exitCode.then((_) => closed = true));
+
+    expect(await abandonScript(lock), isTrue);
+    final watch = Stopwatch()..start();
+    if (windows) {
+      await Process.run('powershell.exe', [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        script.path,
+        '-ProcessId',
+        '${kinos.pid}',
+        '-Source',
+        source.path,
+        '-Target',
+        target.path,
+        '-Exe',
+        'none.cmd',
+        '-Log',
+        log.path,
+        '-Lock',
+        lock.path,
+        '-Via',
+        'test',
+      ]);
+    } else {
+      await Process.run('/bin/sh', [
+        script.path,
+        '${kinos.pid}',
+        target.path,
+        source.path,
+        log.path,
+        lock.path
+      ]);
+    }
+
+    // Les scripts laissent 20 s à Kinos avant de le fermer.
+    expect(watch.elapsed, lessThan(const Duration(seconds: 19)));
+    expect(closed, isFalse);
+    expect(File(p.join(target.path, 'version')).readAsStringSync(), 'old');
+    expect(_read(log), isEmpty);
+  }, timeout: const Timeout(Duration(seconds: 90)));
 
   // Hors de Windows, aucun lancement n'aboutit : le verrou, posé après leurs
   // attentes, joue le script d'une machine lente.

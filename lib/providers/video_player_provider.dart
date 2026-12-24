@@ -261,9 +261,10 @@ class VideoPlayerNotifier extends StateNotifier<MediaControlsWrapper> {
       if (state.superseded(request)) return false;
       await state.setVolume(ref.read(videoPlayerSettingsProvider).volume);
 
-      await state.setAudioTrack(null, model);
+      // Le titre ouvert, et non [model] : une piste a pu être choisie depuis.
+      await state.setAudioTrack(null, ref.read(playBackModel) ?? model);
       if (state.superseded(request)) return false;
-      await state.setSubtitleTrack(null, model);
+      await state.setSubtitleTrack(null, ref.read(playBackModel) ?? model);
       if (state.superseded(request)) return false;
 
       ref.read(mediaPlaybackProvider.notifier).update((state) => state.copyWith(

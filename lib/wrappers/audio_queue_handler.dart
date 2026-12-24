@@ -38,7 +38,7 @@ extension AudioQueueHandler on MediaControlsWrapper {
   ) async {
     // Kinos : la musique remplace un film qui s'ouvre encore ou se prépare.
     _playRequest++;
-    _titleRequest++;
+    _leaveTitle();
     _loading = false;
     _awaitedStart = null;
     if (!_isAudioQueueMode) {

@@ -91,6 +91,10 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
   /// Cf. [requestTitle] et [requestReload].
   int _titleRequest = 0;
   int _reloadRequest = 0;
+  int _reloadAccepted = 0;
+
+  /// Le choix de piste en cours (cf. [inTurn]).
+  Future<void> _choosing = Future.value();
   bool _isNewPlayback = false;
   bool _isAudioQueueMode = false;
   bool _audioQueueTransitioning = false;
@@ -213,8 +217,21 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
   /// Un autre titre se prépare. Rend ce qui dira, une fois prêt, s'il est
   /// toujours voulu : la personne a pu quitter, ou en choisir un autre.
   bool Function() requestTitle() {
-    _titleRequest++;
+    _leaveTitle();
     return watchTitle();
+  }
+
+  void _leaveTitle() {
+    _titleRequest++;
+    _choosing = Future.value();
+  }
+
+  /// Les choix de piste passent un par un, dans l'ordre des clics : partis
+  /// ensemble, le dernier fini effaçait l'autre.
+  Future<T> inTurn<T>(Future<T> Function() choice) {
+    final turn = _choosing.then((_) => choice());
+    _choosing = turn.then<void>((_) {}, onError: (_) {});
+    return turn;
   }
 
   /// Dira si le titre d'aujourd'hui est toujours celui qu'on regarde, même
@@ -224,12 +241,18 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
     return () => title == _titleRequest;
   }
 
-  /// Le titre ouvert se recharge, pour une piste ou une qualité. Seul le
-  /// dernier choix compte, et un autre titre l'emporte sur lui.
+  /// Le titre ouvert se recharge, pour une piste ou une qualité. Rend ce qui
+  /// dira, une fois la réponse du serveur venue, s'il faut la suivre : non si
+  /// un choix plus récent, qui contient celui-ci, l'a déjà été. Refusé, ce
+  /// choix plus récent n'écarte rien.
   bool Function() requestReload() {
-    final title = _titleRequest;
+    final sameTitle = watchTitle();
     final reload = ++_reloadRequest;
-    return () => title == _titleRequest && reload == _reloadRequest;
+    return () {
+      if (!sameTitle() || reload < _reloadAccepted) return false;
+      _reloadAccepted = reload;
+      return true;
+    };
   }
 
   int get playRequest => _playRequest;
@@ -243,7 +266,7 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
   /// personne a renoncé entre-temps. [reload] : le même, pour une autre piste.
   Future<int?> beginLoad({bool reload = false}) async {
     final request = ++_playRequest;
-    if (!reload) _titleRequest++;
+    if (!reload) _leaveTitle();
     try {
       await stop(forNextTitle: true);
     } catch (error) {
@@ -619,7 +642,7 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
   Future<void> stop({Duration settle = const Duration(seconds: 1), bool forNextTitle = false}) {
     if (!forNextTitle) {
       _playRequest++;
-      _titleRequest++;
+      _leaveTitle();
     }
     if (_stopping case final pending?) return pending;
     if (_isStopped && !_loading) return Future.value();

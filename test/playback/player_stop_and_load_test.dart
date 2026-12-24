@@ -19,6 +19,7 @@ import 'package:kinos/models/items/item_shared_models.dart';
 import 'package:kinos/models/items/media_streams_model.dart';
 import 'package:kinos/models/items/overview_model.dart';
 import 'package:kinos/models/media_playback_model.dart';
+import 'package:kinos/models/playback/direct_playback_model.dart';
 import 'package:kinos/models/playback/playback_model.dart';
 import 'package:kinos/models/playback/playback_queue_source.dart';
 import 'package:kinos/models/playback/playback_queue_state.dart';
@@ -31,6 +32,7 @@ import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/screens/video_player/components/playback_loading_screen.dart';
 import 'package:kinos/stats/viewing_recorder.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/util/bitrate_helper.dart';
 import 'package:kinos/util/duration_extensions.dart';
 import 'package:kinos/util/item_base_model/play_item_helpers.dart';
 import 'package:kinos/util/localization_helper.dart';
@@ -116,6 +118,20 @@ ItemBaseModel _movie(String id, {Duration saved = Duration.zero}) => ItemBaseMod
       canDownload: null,
       canDelete: null,
       jellyType: null,
+    );
+
+/// Un film lu tel quel, avec ses pistes et sa qualité.
+DirectPlaybackModel _file() => DirectPlaybackModel(
+      item: _movie('film'),
+      media: Media(url: 'film'),
+      mediaStreams: MediaStreamsModel(versionStreams: [], defaultAudioStreamIndex: 1, defaultSubStreamIndex: -1),
+      bitRateOptions: {Bitrate.original: true, Bitrate.b20Mbps: false},
+    );
+
+PlaybackModel _withTracks(PlaybackModel model, {int? audio, int? subtitle}) =>
+    (model as DirectPlaybackModel).copyWith(
+      mediaStreams: () =>
+          model.mediaStreams?.copyWith(defaultAudioStreamIndex: audio, defaultSubStreamIndex: subtitle),
     );
 
 /// La préparation du titre suivant, retenue comme par un serveur lent.
@@ -320,14 +336,70 @@ void main() {
       await until(() => server.starts.length == 2);
       final before = wrapper.playRequest;
 
-      server.holds.first.complete();
-      await first;
-      expect(wrapper.playRequest, before);
-
       server.holds.last.complete();
       await second;
       expect(wrapper.playRequest, before + 1);
+
+      // Sa réponse arrive trop tard : le second choix le contient déjà.
+      server.holds.first.complete();
+      await first;
+      expect(wrapper.playRequest, before + 1);
       await wrapper.stop();
+    });
+
+    test('deux fois, et le serveur refuse le dernier : le premier est gardé', () async {
+      final wrapper = container.read(videoPlayerProvider);
+      final helper = container.read(playbackModelHelper);
+      final title = _Title('un', reports);
+      await load(title);
+      server.holds.addAll([Completer(), Completer()]);
+      final first = helper.shouldReload(title);
+      final second = expectLater(helper.shouldReload(title), throwsStateError);
+      await until(() => server.starts.length == 2);
+      final before = wrapper.playRequest;
+
+      server.holds.last.completeError(StateError('refusé'));
+      await second;
+      server.holds.first.complete();
+      await first;
+      expect(wrapper.playRequest, before + 1);
+      await wrapper.stop();
+    });
+
+    test('puis une autre pendant que la première se cherche : les deux comptent', () async {
+      final helper = container.read(playbackModelHelper);
+      final title = _file();
+      container.read(playBackModel.notifier).update((_) => title);
+      final found = Completer<void>();
+      final audio = helper.applyChange(title, (model) async {
+        await found.future;
+        return _withTracks(model, audio: 2);
+      });
+      final subtitles = helper.applyChange(title, (model) async => _withTracks(model, subtitle: 4));
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      found.complete();
+      await Future.wait([audio, subtitles]);
+
+      final streams = container.read(playBackModel)?.mediaStreams;
+      expect(streams?.defaultAudioStreamIndex, 2);
+      expect(streams?.defaultSubStreamIndex, 4);
+    });
+
+    test('refusée par le serveur, la qualité affichée redevient la vraie', () async {
+      final title = _file();
+      container.read(playBackModel.notifier).update((_) => title);
+      server.holds.add(Completer());
+      final change = expectLater(
+        container.read(playbackModelHelper).applyChange(
+            title, (model) => model.setQualityOption({Bitrate.original: false, Bitrate.b20Mbps: true})),
+        throwsStateError,
+      );
+      await until(() => server.starts.length == 1);
+      expect(container.read(playBackModel)?.bitRateOptions[Bitrate.b20Mbps], isTrue);
+      server.holds.single.completeError(StateError('refusé'));
+      await change;
+
+      expect(container.read(playBackModel)?.bitRateOptions, title.bitRateOptions);
     });
 
     test('trop tard, un autre titre joue : l\'ancien ne reprend pas sa place', () async {
@@ -335,7 +407,12 @@ void main() {
       final title = _Title('un', reports);
       await load(title);
       final found = Completer<PlaybackModel>();
-      final change = helper.applyChange(title, (_) => found.future);
+      var searching = false;
+      final change = helper.applyChange(title, (_) {
+        searching = true;
+        return found.future;
+      });
+      await until(() => searching);
       await load(_Title('deux', reports));
       found.complete(title);
       await change;
@@ -349,7 +426,12 @@ void main() {
       final title = _Title('un', reports);
       await load(title);
       final found = Completer<PlaybackModel>();
-      final change = helper.applyChange(title, (_) => found.future);
+      var searching = false;
+      final change = helper.applyChange(title, (_) {
+        searching = true;
+        return found.future;
+      });
+      await until(() => searching);
       final quitting = container.read(videoPlayerProvider).stop();
       // L'arrêt n'est pas fini : le titre est encore connu.
       expect(container.read(playBackModel)?.item.id, 'un');
