@@ -527,10 +527,23 @@ class _LoginScreenCredentialsState
       final password = _passwordController.text;
 
       final effectiveSeerrUrl = KinosConfig.seerrBaseUrl ?? seerrUrl;
-      ref.read(userProvider.notifier).setSeerrServerUrl(effectiveSeerrUrl);
-
       final tempCookie = ref
           .read(authProvider.select((value) => value.tempSeerrSessionCookie));
+      final saved = ref.read(userProvider)?.seerrCredentials;
+      // La clé enregistrée sert toujours : ce mot de passe la remplaçait par
+      // une session, qui expire.
+      if (tempCookie == null &&
+          (saved?.hasApiKeyFor(effectiveSeerrUrl) ?? false)) {
+        return;
+      }
+      // Les identifiants d'un Seerr ne partent jamais vers un autre.
+      if (saved != null && saved.serverUrl != effectiveSeerrUrl) {
+        ref.read(userProvider.notifier)
+          ..logoutSeerr()
+          ..clearSeerrCustomHeaders();
+      }
+      ref.read(userProvider.notifier).setSeerrServerUrl(effectiveSeerrUrl);
+
       final cookie = tempCookie ??
           await ref.read(seerrApiProvider).authenticateJellyfin(
                 username: username,

@@ -20,6 +20,9 @@ abstract class SeerrCredentialsModel with _$SeerrCredentialsModel {
     return serverUrl.isNotEmpty && (apiKey.isNotEmpty || sessionCookie.isNotEmpty);
   }
 
+  /// Kinos : une clé API est déjà enregistrée pour [url].
+  bool hasApiKeyFor(String url) => apiKey.isNotEmpty && serverUrl == url;
+
   factory SeerrCredentialsModel.fromJson(Map<String, dynamic> json) => _$SeerrCredentialsModelFromJson(json);
 
   /// Overrides the generated toString (which would print [apiKey],

@@ -542,12 +542,18 @@ class SharedHelper {
   Future<bool?> saveAccounts(List<AccountModel> accounts) async {
     for (final account in accounts) {
       if (_unhydratedAccountKeys.contains(_accountKey(account))) continue;
-      await secureCredentials.save(
-          account.credentials.serverId, account.id, account.credentials);
+      // Kinos : un trousseau peut aussi ne rien rendre sans signaler d'erreur.
+      // Un compte sans jeton ni adresse n'a rien à y écrire, ni à y effacer.
+      final blank = account.credentials.token.isEmpty &&
+          account.credentials.url.isEmpty;
+      if (!blank) {
+        await secureCredentials.save(
+            account.credentials.serverId, account.id, account.credentials);
+      }
       if (account.seerrCredentials?.isConfigured == true) {
         await seerrCredentials.save(account.credentials.serverId, account.id,
             account.seerrCredentials!);
-      } else {
+      } else if (!blank || account.seerrCredentials != null) {
         await seerrCredentials.delete(account.credentials.serverId, account.id);
       }
     }
@@ -626,7 +632,7 @@ class SharedHelper {
     await Future.microtask(() async {
       await saveAccounts(accounts.map((e) {
         if (e.sameIdentity(account)) {
-          return account.copyWith(
+          return _withStoredSecrets(account, e).copyWith(
             lastUsed: DateTime.now(),
           );
         } else {
@@ -635,6 +641,20 @@ class SharedHelper {
       }).toList());
     });
   }
+
+  /// Kinos : [account], tel qu'il est en mémoire, reprend de [stored] les
+  /// secrets qu'il n'a pas. Lu pendant que le trousseau était verrouillé, il
+  /// n'en a aucun : l'enregistrer tel quel, une fois le trousseau ouvert,
+  /// effaçait les vrais. Se déconnecter de Seerr garde son adresse : ce n'est
+  /// jamais null.
+  AccountModel _withStoredSecrets(AccountModel account, AccountModel stored) =>
+      account.copyWith(
+        credentials: account.credentials.token.isEmpty &&
+                stored.credentials.token.isNotEmpty
+            ? stored.credentials
+            : account.credentials,
+        seerrCredentials: account.seerrCredentials ?? stored.seerrCredentials,
+      );
 
   LastSeenNotificationsModel get lastSeenNotifications {
     try {

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:kinos/models/account_model.dart';
+import 'package:kinos/models/seerr_credentials_model.dart';
 import 'package:kinos/models/syncing/database_item.dart';
 import 'package:kinos/plex/plex_auth.dart';
 import 'package:kinos/plex/plex_connection.dart';
@@ -215,6 +216,34 @@ void main() {
       await open(null, others: [plexAccount(token: 'vieux')]);
       expect(await login(), isNull);
       expect((await accounts()).single.credentials.token, 'jeton-serveur');
+    });
+
+    test('again on the same server: PIN and Seerr stay, not old addresses',
+        () async {
+      await open(null, others: [
+        plexAccount(token: 'vieux', localUrl: 'https://ancienne.test')
+            .copyWith(
+                authMethod: Authentication.passcode,
+                localPin: '1234',
+                seerrCredentials: const SeerrCredentialsModel(
+                    serverUrl: 'https://seerr.test', apiKey: 'essai'))
+      ]);
+      answers = {'loin.test'};
+      expect(await login(), isNull);
+      // La dernière écriture du compte ouvert.
+      await container
+          .read(sharedUtilityProvider)
+          .updateAccounts((saved) => saved);
+      for (final opened in [
+        container.read(userProvider)!,
+        (await accounts()).single
+      ]) {
+        expect(opened.localPin, '1234');
+        expect(opened.authMethod, Authentication.passcode);
+        expect(opened.seerrCredentials?.apiKey, 'essai');
+        expect(opened.credentials.token, 'jeton-serveur');
+        expect(opened.credentials.localUrl, isNull);
+      }
     });
 
     test('no answer: nobody is signed in', () async {
