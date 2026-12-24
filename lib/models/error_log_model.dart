@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:collection/collection.dart';
 import 'package:logging/logging.dart';
 
+import 'package:kinos/wrappers/players/player_log.dart';
+
 enum ErrorType {
   severe,
   warning,
@@ -34,7 +36,8 @@ class ErrorLogModel {
 
     return ErrorLogModel(
       type: type,
-      message: record.message,
+      // Gardé sur le disque et fait pour être copié : jamais un jeton.
+      message: redactPlayerLog(record.message),
       time: record.time,
       stackTrace: record.stackTrace,
     );
@@ -82,7 +85,7 @@ class ErrorLogModel {
   static ErrorLogModel fromJson(Map<String, dynamic> json) {
     return ErrorLogModel(
       type: ErrorType.values.firstWhereOrNull((level) => level.name == json['level']) ?? ErrorType.warning,
-      message: json['message'],
+      message: redactPlayerLog(json['message']),
       stackTrace: json['stackTrace'] != null ? StackTrace.fromString(json['stackTrace']) : null,
       time: DateTime.parse(json['time']),
     );

@@ -64,6 +64,10 @@ class CrashLogNotifier extends StateNotifier<List<ErrorLogModel>> {
 
       final List<dynamic> jsonData = jsonDecode(content);
       state = jsonData.map((json) => ErrorLogModel.fromJson(json)).toList();
+      // Un jeton noté par une version précédente quitte aussi le disque.
+      if (jsonEncode(state.map((log) => log.toJson()).toList()) != content) {
+        await _saveLogsToFile();
+      }
     } catch (e) {
       print('Failed to load crash logs: $e');
     }
