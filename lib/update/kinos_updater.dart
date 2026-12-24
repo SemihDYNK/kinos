@@ -275,8 +275,9 @@ Future<bool> startWindowsUpdater({
     if (await scriptLocked(File(lock))) return true;
     await noteUpdate(log, 'Lancement $via : le script n\'a pas demarre');
   }
-  // Un lancement lent a pu aboutir entre-temps.
-  return File(lock).exists();
+  // Sur une machine lente, PowerShell met plus que ces quelques secondes à
+  // démarrer : l'un des lancements peut encore aboutir.
+  return scriptLocked(File(lock), timeout: const Duration(seconds: 30));
 }
 
 /// Télécharge la version [release] pour ce système, vérifie son empreinte,

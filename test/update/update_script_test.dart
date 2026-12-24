@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -68,6 +69,27 @@ void main() {
     expect(text, contains('Nouvelle version en place'));
   }, skip: Platform.isWindows, timeout: const Timeout(Duration(seconds: 60)));
 
+  // Hors de Windows, aucun lancement n'aboutit : le verrou, posé après leurs
+  // attentes, joue le script d'une machine lente.
+  test('a script slower than every launch still counts as started', () async {
+    final root = await Directory.systemTemp.createTemp('kinos-script-');
+    addTearDown(() => root.delete(recursive: true));
+    final lock = File(p.join(root.path, 'update.lock'));
+    final slowScript = Timer(const Duration(seconds: 8), lock.createSync);
+    addTearDown(slowScript.cancel);
+
+    final started = await startWindowsUpdater(
+      script: p.join(root.path, 'update.ps1'),
+      processId: 0,
+      source: root.path,
+      target: root.path,
+      exe: 'kinos.exe',
+      log: File(p.join(root.path, 'update.log')),
+      lock: lock.path,
+    );
+    expect(started, isTrue);
+  }, skip: Platform.isWindows, timeout: const Timeout(Duration(seconds: 60)));
+
   test(
       'the Windows script starts detached like in Kinos, copies the app, '
       'stops a lingering Kinos, relaunches', () async {
@@ -99,7 +121,7 @@ void main() {
       log: log,
       lock: p.join(root.path, 'update.lock'),
     );
-    expect(started, isTrue);
+    expect(started, isTrue, reason: 'Journal :\n${_read(log)}');
 
     // La dernière ligne du script, puis la trace du Kinos relancé.
     var text = '';
