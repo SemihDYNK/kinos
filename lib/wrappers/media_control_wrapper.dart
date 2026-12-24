@@ -292,7 +292,9 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
         final context = ref.read(localizationContextProvider);
         await (_player as NativePlayer).sendPlaybackDataToNative(context, model, startPosition);
       }
-      _isNewPlayback = play;
+      // Kinos : même ouvert en pause. Sans quoi son début n'était pas rapporté,
+      // et la séance manquait au journal.
+      _isNewPlayback = true;
       await _player?.loadVideo(model.media?.url ?? "", play, startPosition: startPosition);
       if (superseded(request)) return;
       _player?.applySubtitleSettings(ref.read(subtitleSettingsProvider));
