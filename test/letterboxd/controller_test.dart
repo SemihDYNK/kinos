@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinos/models/syncing/database_item.dart';
+import 'package:kinos/letterboxd/friends/letterboxd_diary.dart';
 import 'package:kinos/letterboxd/letterboxd_model.dart';
 import 'package:kinos/letterboxd/letterboxd_store.dart';
 import 'package:kinos/letterboxd/letterboxd_import_controller.dart';
@@ -100,6 +101,79 @@ void main() {
     expect(c.state.ready, isFalse);
     await c.commit();
     expect((await store.read()).records, isEmpty);
+  });
+  group('un export réimporté', () {
+    const header =
+        'Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n';
+    final oldExport = exportZip({
+      'diary.csv': '${header}2026-01-02,A,2000,https://boxd.it/a,4,,,2026-01-01\n'
+    });
+    final synced = [
+      LetterboxdDiaryEntry(
+          id: 'letterboxd-watch-1',
+          slug: 'a',
+          title: 'A',
+          year: 2000,
+          watchedOn: DateTime(2026, 3, 1),
+          rewatch: true),
+      LetterboxdDiaryEntry(
+          id: 'letterboxd-watch-2',
+          slug: 'b',
+          title: 'B',
+          year: 2001,
+          rating: 3.5,
+          watchedOn: DateTime(2026, 3, 2)),
+    ];
+    late LetterboxdImportController c;
+
+    Future<void> syncDiary() async => store.save(mergeLetterboxdDiary(
+        await store.read(), synced, const {},
+        now: DateTime(2026, 3, 3)));
+    Future<List<(String, DateTime)>> seen() async => [
+          for (final record in (await store.read()).records)
+            for (final day in record.film.viewings) (record.film.title, day)
+        ]..sort((a, b) => a.$2.compareTo(b.$2));
+    final everything = [
+      ('A', DateTime(2026, 1, 1)),
+      ('A', DateTime(2026, 3, 1)),
+      ('B', DateTime(2026, 3, 2)),
+    ];
+
+    setUp(() async {
+      c = LetterboxdImportController(
+          store: store, loadLibrary: () async => [], isCurrent: () => true);
+      addTearDown(c.dispose);
+      c.attachView();
+      await c.prepare(oldExport);
+      await c.commit();
+    });
+
+    test('un vieil export garde les séances notées depuis', () async {
+      await syncDiary();
+      await c.prepare(oldExport);
+      await c.commit();
+      expect(c.state.saved, isTrue);
+      expect(await seen(), everything);
+    });
+
+    test('un export à jour ne compte aucune séance deux fois', () async {
+      await syncDiary();
+      await c.prepare(exportZip({
+        'diary.csv': '${header}2026-01-02,A,2000,https://boxd.it/a,4,,,2026-01-01\n'
+            '2026-03-01,A,2000,https://boxd.it/a2,4,Yes,,2026-03-01\n'
+            '2026-03-02,B,2001,https://boxd.it/b,3.5,,,2026-03-02\n'
+      }));
+      await c.commit();
+      expect(await seen(), everything);
+      expect((await store.read()).records, hasLength(2));
+    });
+
+    test('une synchronisation pendant l\'aperçu est gardée', () async {
+      await c.prepare(oldExport);
+      await syncDiary();
+      await c.commit();
+      expect(await seen(), everything);
+    });
   });
   test('failed archive preserves the previous import', () async {
     await store.save(

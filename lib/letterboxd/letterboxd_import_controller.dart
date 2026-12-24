@@ -18,6 +18,7 @@ import 'letterboxd_model.dart';
 import 'letterboxd_matching.dart';
 import 'letterboxd_parser.dart';
 import 'letterboxd_providers.dart';
+import 'letterboxd_reimport.dart';
 import 'letterboxd_store.dart';
 
 Future<List<LetterboxdFilm>> _parseExport(Uint8List bytes) =>
@@ -365,9 +366,14 @@ class LetterboxdImportController extends StateNotifier<LetterboxdImportState> {
     state = LetterboxdImportState(
         busy: true, phase: 'save', ready: true, records: preview.records);
     try {
+      // Relu maintenant : le journal a pu se synchroniser pendant l'aperçu.
+      final saved = await store
+          .read()
+          .catchError((Object _) => const LetterboxdSnapshot());
       await store.save(
           LetterboxdSnapshot(
-              updatedAt: DateTime.now().toUtc(), records: preview.records),
+              updatedAt: DateTime.now().toUtc(),
+              records: withSyncedDiary(preview.records, saved.records)),
           isCurrent: () => _active(generation));
       if (markPlayedInJellyfin && markPlayed != null) {
         try {
