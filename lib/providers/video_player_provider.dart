@@ -188,7 +188,12 @@ class VideoPlayerNotifier extends StateNotifier<MediaControlsWrapper> {
     mediaState.update(
       (state) => state.copyWith(playing: event),
     );
-    ref.read(playBackModel)?.updatePlaybackPosition(currentState.position, event, ref);
+    final model = ref.read(playBackModel);
+    if (model == null) return;
+    // Celle du lecteur : au départ d'une reprise, l'interface est encore à
+    // zéro, et le serveur l'aurait gardé.
+    final position = state.unseenPosition(model) ?? state.lastState?.position ?? currentState.position;
+    model.updatePlaybackPosition(position, event, ref);
   }
 
   Future<void> updatePosition(Duration event) async {
@@ -196,6 +201,8 @@ class VideoPlayerNotifier extends StateNotifier<MediaControlsWrapper> {
     if (playbackState.playing == false) return;
     final currentState = playbackState;
     if (currentState.state == VideoPlayerState.disposed) return;
+    // Rien ne s'est encore affiché : ce zéro n'est pas une position.
+    if (state.awaitedStart != null) return;
     final currentPosition = currentState.position;
 
     if ((currentPosition - event).inSeconds.abs() < 1) return;
@@ -218,12 +225,15 @@ class VideoPlayerNotifier extends StateNotifier<MediaControlsWrapper> {
     }
   }
 
-  Future<bool> loadPlaybackItem(PlaybackModel model, Duration startPosition) async {
+  /// [reload] : le titre ouvert, pour une autre piste ou une autre qualité.
+  Future<bool> loadPlaybackItem(PlaybackModel model, Duration startPosition, {bool reload = false}) async {
     ref.read(playBackModel)?.dispose();
     // Quitté ou remplacé en route, le titre ne doit ni jouer ni reprendre
     // l'écran : vérifié après chaque attente.
-    final request = await state.beginLoad();
+    final request = await state.beginLoad(reload: reload);
     if (request == null) return false;
+    // Le titre a continué pendant que le serveur répondait, ou on y a sauté.
+    final from = reload ? state.titlePosition : startPosition;
     ref.read(playbackRateProvider.notifier).state = 1.0;
 
     final useMinimizedPlayer =
@@ -239,7 +249,7 @@ class VideoPlayerNotifier extends StateNotifier<MediaControlsWrapper> {
 
     final media = model.media;
     PlaybackModel? newPlaybackModel = model;
-    final effectiveStartPosition = await model.resolvedStartPosition(startPosition);
+    final effectiveStartPosition = await model.resolvedStartPosition(from);
     if (state.superseded(request)) return false;
 
     if (media != null) {

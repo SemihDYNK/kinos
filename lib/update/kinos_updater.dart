@@ -288,9 +288,11 @@ class KinosUpdater {
   KinosUpdater({http.Client? client}) : _client = client ?? http.Client();
   final http.Client _client;
 
+  /// [beforeExit] : ce que Kinos doit finir avant de se fermer.
   Future<Never> install(
     ReleaseInfo release, {
     void Function(UpdateStage stage, double? progress)? onProgress,
+    Future<void> Function()? beforeExit,
   }) async {
     final key = updateAssetKey();
     final url = key == null ? null : release.downloads[key];
@@ -401,6 +403,7 @@ class KinosUpdater {
         throw UpdateFailure('Le script de mise à jour n\'a pas démarré '
             '(journal : ${log.path}).');
       }
+      await beforeExit?.call();
       exit(0);
     }
     // Le script note son départ : sans lui, Kinos se fermait pour rien.
@@ -408,6 +411,7 @@ class KinosUpdater {
       throw UpdateFailure('Le script de mise à jour n\'a pas démarré '
           '(journal : ${log.path}).');
     }
+    await beforeExit?.call();
     exit(0);
   }
 

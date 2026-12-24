@@ -8,6 +8,7 @@ import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/models/account_model.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
+import 'package:kinos/playback/jump_target.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
@@ -91,9 +92,9 @@ class VideoPlayerSeekIndicatorState
     _pendingSeek = 0;
     if (pending == 0) return;
     final mediaPlayback = ref.read(mediaPlaybackProvider);
-    final newPosition = (mediaPlayback.position.inSeconds + pending)
-        .clamp(0, mediaPlayback.duration.inSeconds);
-    ref.read(videoPlayerProvider).seek(Duration(seconds: newPosition));
+    final player = ref.read(videoPlayerProvider);
+    player.seek(jumpTarget(player.knownPosition, Duration(seconds: pending),
+        duration: mediaPlayback.duration));
   }
 
   void onSeekStart(int value, {bool seek = true}) {

@@ -16,6 +16,7 @@ import 'package:kinos/models/media_playback_model.dart';
 import 'package:kinos/models/playback/playback_model.dart';
 import 'package:kinos/models/playback/tv_playback_model.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
+import 'package:kinos/playback/jump_target.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
@@ -596,15 +597,15 @@ class _TvPlayerControlsState extends ConsumerState<TvPlayerControls> {
   void seekBack(WidgetRef ref, {int seconds = 15}) {
     final mediaPlayback = ref.read(mediaPlaybackProvider);
     resetTimer();
-    final newPosition = (mediaPlayback.position.inSeconds - seconds).clamp(0, mediaPlayback.duration.inSeconds);
-    ref.read(videoPlayerProvider).seek(Duration(seconds: newPosition));
+    final player = ref.read(videoPlayerProvider);
+    player.seek(jumpTarget(player.knownPosition, Duration(seconds: -seconds), duration: mediaPlayback.duration));
   }
 
   void seekForward(WidgetRef ref, {int seconds = 15}) {
     final mediaPlayback = ref.read(mediaPlaybackProvider);
     resetTimer();
-    final newPosition = (mediaPlayback.position.inSeconds + seconds).clamp(0, mediaPlayback.duration.inSeconds);
-    ref.read(videoPlayerProvider).seek(Duration(seconds: newPosition));
+    final player = ref.read(videoPlayerProvider);
+    player.seek(jumpTarget(player.knownPosition, Duration(seconds: seconds), duration: mediaPlayback.duration));
   }
 
   void toggleOverlay({bool? value}) {
@@ -675,7 +676,7 @@ class _TvPlayerControlsState extends ConsumerState<TvPlayerControls> {
 
   bool _onKey(VideoHotKeys value) {
     final mediaSegments = ref.read(playBackModel.select((value) => value?.mediaSegments));
-    final position = ref.read(mediaPlaybackProvider).position;
+    final position = ref.read(videoPlayerProvider).knownPosition;
 
     MediaSegment? segment = mediaSegments?.atPosition(position);
 

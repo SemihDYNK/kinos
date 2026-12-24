@@ -165,6 +165,21 @@ void main() {
     }
   });
 
+  testWidgets('un saut avant la première image part de la reprise',
+      (tester) async {
+    await open(tester);
+    await container.read(videoPlayerProvider).loadVideo(
+        container.read(playBackModel)!, const Duration(minutes: 40), false);
+    container.read(mediaPlaybackProvider.notifier).update(
+        (s) => s.copyWith(position: Duration.zero, duration: Duration.zero));
+    await tester.pump();
+    await tester.tap(glyph(PlayerGlyph.forward10));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(player.seekCalls, [const Duration(minutes: 40, seconds: 10)]);
+    await tester.pump(const Duration(seconds: 1));
+    await close(tester);
+  });
+
   testWidgets('les sauts rapprochés s’additionnent, au clic et au clavier',
       (tester) async {
     await open(tester);

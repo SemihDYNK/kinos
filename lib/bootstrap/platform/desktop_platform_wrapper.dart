@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/foundation.dart';
 
@@ -62,6 +63,14 @@ class _DesktopAppWrapperState extends BaseAppWrapperState<DesktopAppWrapper> wit
   void dispose() {
     windowManager.removeListener(this);
     super.dispose();
+  }
+
+  /// Quitter par Cmd Q ou par le menu, sous macOS, ne passe pas par la
+  /// fermeture de la fenêtre.
+  @override
+  Future<AppExitResponse> didRequestAppExit() async {
+    await ref.read(closePlaybackProvider)();
+    return AppExitResponse.exit;
   }
 
   @override

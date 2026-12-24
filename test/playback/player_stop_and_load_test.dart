@@ -3,12 +3,16 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'package:chopper/chopper.dart' show Response;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus_platform_interface/wakelock_plus_platform_interface.dart';
 
 import 'package:kinos/bootstrap/close_playback.dart';
+import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart'
+    show MediaSourceInfo, PlaybackInfoDto, PlaybackInfoResponse;
 import 'package:kinos/l10n/generated/app_localizations.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/items/item_shared_models.dart';
@@ -20,11 +24,14 @@ import 'package:kinos/models/playback/playback_queue_source.dart';
 import 'package:kinos/models/playback/playback_queue_state.dart';
 import 'package:kinos/models/video_stream_model.dart';
 import 'package:kinos/playback/title_launch.dart';
+import 'package:kinos/providers/api_provider.dart' show serverUrlProvider;
+import 'package:kinos/providers/service_provider.dart' show JellyService;
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/screens/video_player/components/playback_loading_screen.dart';
 import 'package:kinos/stats/viewing_recorder.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/util/duration_extensions.dart';
 import 'package:kinos/util/item_base_model/play_item_helpers.dart';
 import 'package:kinos/util/localization_helper.dart';
 
@@ -39,9 +46,15 @@ class _NoopWakelockPlatform extends WakelockPlusPlatformInterface {
 
 /// Un titre sans réseau, qui note les arrêts rapportés au serveur.
 class _Title extends PlaybackModel {
-  _Title(String id, this.reports, {this.reportGate, this.stops, bool broken = false})
+  _Title(String id, this.reports,
+      {this.reportGate,
+      this.starts,
+      this.stops,
+      this.progress,
+      Duration saved = Duration.zero,
+      bool broken = false})
       : super(
-          item: _movie(id),
+          item: _movie(id, saved: saved),
           media: broken ? null : Media(url: id),
           playbackInfo: null,
         );
@@ -51,20 +64,35 @@ class _Title extends PlaybackModel {
   /// Retient le rapport d'arrêt, comme un serveur lent.
   final Completer<void>? reportGate;
 
+  /// Les positions annoncées au départ.
+  final List<Duration>? starts;
+
   /// Ce que chaque arrêt a rapporté.
   final List<({Duration position, Duration? total})>? stops;
+
+  /// Les positions rapportées en cours de lecture.
+  final List<Duration>? progress;
 
   @override
   List<SubStreamModel>? get subStreams => const [];
 
   @override
+  List<AudioStreamModel>? get audioStreams => const [];
+
+  @override
   PlaybackModel updatePlaybackQueue(PlaybackQueueState newQueue) => this;
 
   @override
-  Future<PlaybackModel?> playbackStarted(Duration position, Ref ref) async => null;
+  Future<PlaybackModel?> playbackStarted(Duration position, Ref ref) async {
+    starts?.add(position);
+    return null;
+  }
 
   @override
-  Future<PlaybackModel?> updatePlaybackPosition(Duration position, bool isPlaying, Ref ref) async => null;
+  Future<PlaybackModel?> updatePlaybackPosition(Duration position, bool isPlaying, Ref ref) async {
+    progress?.add(position);
+    return null;
+  }
 
   @override
   Future<PlaybackModel?> playbackStopped(Duration position, Duration? totalDuration, Ref ref) async {
@@ -75,7 +103,7 @@ class _Title extends PlaybackModel {
   }
 }
 
-ItemBaseModel _movie(String id) => ItemBaseModel(
+ItemBaseModel _movie(String id, {Duration saved = Duration.zero}) => ItemBaseModel(
       name: id,
       id: id,
       overview: const OverviewModel(genres: [], summary: ''),
@@ -84,7 +112,7 @@ ItemBaseModel _movie(String id) => ItemBaseModel(
       images: null,
       childCount: null,
       primaryRatio: null,
-      userData: const UserData(),
+      userData: UserData(playbackPositionTicks: saved.toRuntimeTicks),
       canDownload: null,
       canDelete: null,
       jellyType: null,
@@ -92,9 +120,12 @@ ItemBaseModel _movie(String id) => ItemBaseModel(
 
 /// La préparation du titre suivant, retenue comme par un serveur lent.
 class _SlowHelper extends PlaybackModelHelper {
-  const _SlowHelper({required super.ref, required this.answer});
+  const _SlowHelper({required super.ref, required this.answer, required this.api});
 
   final Future<PlaybackModel?> Function() answer;
+
+  @override
+  final JellyService api;
 
   @override
   Future<PlaybackModel?> createPlaybackModel(
@@ -108,6 +139,30 @@ class _SlowHelper extends PlaybackModelHelper {
     Duration? startPosition,
   }) =>
       answer();
+}
+
+/// Le serveur d'un changement de piste : retient d'où chacun doit repartir, et
+/// fait attendre ceux de [holds], dans l'ordre.
+class _TrackServer implements JellyService {
+  final starts = <int?>[];
+  final holds = <Completer<void>>[];
+
+  @override
+  dynamic noSuchMethod(Invocation call) {
+    if (call.memberName != #itemsItemIdPlaybackInfoPost) return super.noSuchMethod(call);
+    starts.add((call.namedArguments[#body] as PlaybackInfoDto).startTimeTicks);
+    return _answer(holds.elementAtOrNull(starts.length - 1));
+  }
+
+  Future<Response<PlaybackInfoResponse>> _answer(Completer<void>? hold) async {
+    await hold?.future;
+    return Response(
+      http.Response('', 200),
+      const PlaybackInfoResponse(
+        mediaSources: [MediaSourceInfo(supportsDirectPlay: true, path: 'http://localhost/film.mkv')],
+      ),
+    );
+  }
 }
 
 /// Retient les titres dont la séance a été oubliée.
@@ -130,6 +185,7 @@ void main() {
   late FakeBasePlayer player;
   late List<String> reports;
   late Completer<PlaybackModel?> prepared;
+  late _TrackServer server;
 
   setUp(() async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
@@ -138,11 +194,13 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     reports = [];
     prepared = Completer();
+    server = _TrackServer();
     container = ProviderContainer(overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       videoPlayerProvider.overrideWith((ref) => VideoPlayerNotifier(ref)),
-      playbackModelHelper.overrideWith((ref) => _SlowHelper(ref: ref, answer: () => prepared.future)),
+      playbackModelHelper.overrideWith((ref) => _SlowHelper(ref: ref, answer: () => prepared.future, api: server)),
       viewingRecorderProvider.overrideWith(_Recorder.new),
+      serverUrlProvider.overrideWith((ref) => 'http://localhost'),
     ]);
     addTearDown(container.dispose);
     addTearDown(() => Future.delayed(const Duration(milliseconds: 50)));
@@ -236,6 +294,118 @@ void main() {
     expect(container.read(playBackModel)?.item.id, 'deux');
   });
 
+  test('une touche lecture pendant l\'ouverture : quitter arrête bien le titre', () async {
+    player.loadGate = Completer();
+    final loading = load(_Title('un', reports));
+    await until(() => player.commands.contains('load un'));
+    final wrapper = container.read(videoPlayerProvider);
+    await wrapper.play();
+    await wrapper.stop();
+    player.loadGate!.complete();
+
+    expect(await loading, isFalse);
+    expect(player.commands, ['load un', 'stop']);
+    expect(container.read(playBackModel), isNull);
+  });
+
+  group('une piste changée', () {
+    test('deux fois coup sur coup : le dernier choix l\'emporte', () async {
+      final wrapper = container.read(videoPlayerProvider);
+      final helper = container.read(playbackModelHelper);
+      final title = _Title('un', reports);
+      await load(title);
+      server.holds.addAll([Completer(), Completer()]);
+      final first = helper.shouldReload(title);
+      final second = helper.shouldReload(title);
+      await until(() => server.starts.length == 2);
+      final before = wrapper.playRequest;
+
+      server.holds.first.complete();
+      await first;
+      expect(wrapper.playRequest, before);
+
+      server.holds.last.complete();
+      await second;
+      expect(wrapper.playRequest, before + 1);
+      await wrapper.stop();
+    });
+
+    test('trop tard, un autre titre joue : l\'ancien ne reprend pas sa place', () async {
+      final helper = container.read(playbackModelHelper);
+      final title = _Title('un', reports);
+      await load(title);
+      final found = Completer<PlaybackModel>();
+      final change = helper.applyChange(title, (_) => found.future);
+      await load(_Title('deux', reports));
+      found.complete(title);
+      await change;
+
+      expect(container.read(playBackModel)?.item.id, 'deux');
+      expect(server.starts, isEmpty);
+    });
+
+    test('trop tard, on a quitté le lecteur : le titre ne se rouvre pas', () async {
+      final helper = container.read(playbackModelHelper);
+      final title = _Title('un', reports);
+      await load(title);
+      final found = Completer<PlaybackModel>();
+      final change = helper.applyChange(title, (_) => found.future);
+      final quitting = container.read(videoPlayerProvider).stop();
+      // L'arrêt n'est pas fini : le titre est encore connu.
+      expect(container.read(playBackModel)?.item.id, 'un');
+      found.complete(title);
+      await change;
+      await quitting;
+
+      expect(container.read(playBackModel), isNull);
+      expect(server.starts, isEmpty);
+    });
+
+    test('trop tard, son décalage de sous-titres n\'est pas pour le suivant', () async {
+      final title = _Title('un', reports);
+      await load(title);
+      player.setSubtitleDelayCalls.clear();
+      final change = container.read(videoPlayerProvider).setSubtitleTrack(null, title);
+      final next = load(_Title('deux', reports));
+      await change;
+      expect(player.setSubtitleDelayCalls, isEmpty);
+      expect(await next, isTrue);
+    });
+
+    test('un saut pendant qu\'elle se recharge est gardé', () async {
+      final wrapper = container.read(videoPlayerProvider);
+      await load(_Title('un', reports), start: const Duration(minutes: 40));
+      player.emit(player.lastState.update(position: const Duration(minutes: 41)));
+      await Future<void>.delayed(Duration.zero);
+      final reloading = container
+          .read(videoPlayerProvider.notifier)
+          .loadPlaybackItem(_Title('un', reports), const Duration(minutes: 41), reload: true);
+      // mpv revient à zéro en s'arrêtant.
+      player.emit(player.lastState.update(position: Duration.zero));
+      await wrapper.seek(const Duration(minutes: 50));
+
+      expect(await reloading, isTrue);
+      expect(wrapper.awaitedStart, const Duration(minutes: 50));
+    });
+
+    test('puis l\'épisode suivant demandé : c\'est lui qui part', () async {
+      final helper = container.read(playbackModelHelper);
+      final title = _Title('un', reports);
+      await load(title);
+      server.holds.add(Completer());
+      final track = helper.shouldReload(title);
+      await until(() => server.starts.length == 1);
+      final next = helper.loadNewVideo(_movie('deux'));
+      server.holds.single.complete();
+      await track;
+      prepared.complete(_Title('deux', reports));
+
+      expect((await next)?.item.id, 'deux');
+      await until(() => player.commands.length == 5);
+      expect(player.commands, ['load un', 'play', 'stop', 'load deux', 'play']);
+    });
+  });
+
   group('un titre lancé puis abandonné', () {
     test('annulé pendant son ouverture, puis un autre lancé : l\'autre joue', () async {
       var cancelled = false;
@@ -292,6 +462,18 @@ void main() {
     });
   });
 
+  test('une ouverture qui échoue est une erreur, et ne laisse rien derrière elle', () async {
+    final gate = player.loadGate = Completer();
+    final launching = launch(_Title('un', reports));
+    await until(() => player.commands.contains('load un'));
+    gate.completeError(StateError('fichier illisible'));
+
+    expect(await launching, TitleLaunch.failed);
+    expect(player.commands, ['load un', 'stop']);
+    expect(container.read(playBackModel), isNull);
+    expect(reports, isEmpty);
+  });
+
   group('l\'écran de chargement', () {
     late BuildContext page;
     late WidgetRef ref;
@@ -321,6 +503,10 @@ void main() {
       final gate = player.loadGate = Completer<void>();
       prepared = Completer()..complete(_Title(id, reports));
       unawaited(_movie(id).play(page, ref));
+      await tester.pump();
+      // L'arrêt du titre d'avant passe par audio_service, qui ne finit que
+      // dans le vrai temps.
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump();
       await tester.pump();
       expect(find.byType(PlaybackLoadingScreen), findsOneWidget);
@@ -366,7 +552,11 @@ void main() {
   group('la reprise', () {
     const resume = Duration(minutes: 40);
     late List<({Duration position, Duration? total})> stops;
-    setUp(() => stops = []);
+    late List<Duration> progress;
+    setUp(() {
+      stops = [];
+      progress = [];
+    });
 
     Future<void> reach(Duration position) async {
       player.emit(player.lastState.update(position: position, duration: const Duration(hours: 2)));
@@ -400,6 +590,86 @@ void main() {
       await reach(Duration.zero);
       await quit();
       expect(stops.single.position, Duration.zero);
+    });
+
+    test('relancée du début puis quittée avant la première image : elle reste', () async {
+      await load(_Title('un', reports, stops: stops, saved: resume));
+      await quit();
+      expect(stops.single.position, resume);
+    });
+
+    test('un saut avant la première image la déplace', () async {
+      await load(_Title('un', reports, stops: stops), start: resume);
+      await container.read(videoPlayerProvider).seek(const Duration(minutes: 50));
+      await quit();
+      expect(stops.single.position, const Duration(minutes: 50));
+    });
+
+    test('en pause avant la première image, le serveur ne reçoit pas zéro', () async {
+      await load(_Title('un', reports, progress: progress), start: resume);
+      final wrapper = container.read(videoPlayerProvider);
+      await wrapper.pause();
+      await wrapper.playOrPause();
+      expect(progress, [resume, resume]);
+    });
+
+    test('au départ, le serveur apprend d\'où le titre part, pas sa vieille reprise', () async {
+      final starts = <Duration>[];
+      await load(_Title('un', reports, starts: starts, saved: const Duration(minutes: 5)), start: resume);
+      expect(starts, [resume]);
+    });
+
+    test('au départ, le serveur reçoit la vraie position, jamais zéro', () async {
+      final notifier = container.read(videoPlayerProvider.notifier);
+      await load(_Title('un', reports, progress: progress), start: resume);
+      await notifier.updatePlaying(true);
+      expect(progress, [resume]);
+
+      await notifier.updatePlaying(false);
+      await reach(const Duration(minutes: 41));
+      progress.clear();
+      await notifier.updatePlaying(true);
+      expect(progress, [const Duration(minutes: 41)]);
+    });
+
+    test('un zéro du lecteur avant la première image n\'est pas une position', () async {
+      final notifier = container.read(videoPlayerProvider.notifier);
+      await load(_Title('un', reports, progress: progress), start: resume);
+      // Un titre d'avant, arrêté loin de zéro.
+      container.read(mediaPlaybackProvider.notifier).update((state) => state.copyWith(
+            playing: true,
+            position: const Duration(minutes: 5),
+            lastPosition: const Duration(minutes: 5),
+          ));
+      await notifier.updatePosition(Duration.zero);
+      expect(progress, isEmpty);
+    });
+
+    test('changer de piste avant la première image repart de là', () async {
+      final title = _Title('un', reports);
+      await load(title, start: resume);
+      await container.read(playbackModelHelper).shouldReload(title);
+      expect(server.starts, [resume.toRuntimeTicks]);
+      await container.read(videoPlayerProvider).stop();
+    });
+
+    test('pendant qu\'une piste se recharge, la position n\'est pas perdue', () async {
+      final wrapper = container.read(videoPlayerProvider);
+      await load(_Title('un', reports), start: resume);
+      await wrapper.beginLoad(reload: true);
+      expect(wrapper.knownPosition, resume);
+
+      const further = Duration(minutes: 41);
+      await load(_Title('un', reports), start: resume);
+      await reach(further);
+      // L'interface ne suit pas un titre en pause : le lecteur, si.
+      expect(container.read(mediaPlaybackProvider).position, Duration.zero);
+      expect(wrapper.knownPosition, further);
+      final reloading = wrapper.beginLoad(reload: true);
+      // mpv revient à zéro en s'arrêtant.
+      player.emit(player.lastState.update(position: Duration.zero));
+      await reloading;
+      expect(wrapper.knownPosition, further);
     });
 
     test('la position du titre d\'avant ne passe pas pour la sienne', () async {
