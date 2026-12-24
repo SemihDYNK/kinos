@@ -44,23 +44,18 @@ class VideoPlayerScreenshotIndicatorState
       final playbackModel = ref.watch(playBackModel);
       final player = ref.watch(videoPlayerProvider);
       final selectedSubs = playbackModel?.mediaStreams?.currentSubStream;
-      final noSubsModel =
-          await playbackModel?.setSubtitle(SubStreamModel.no(), player);
-
-      ref.read(playBackModel.notifier).update((state) => noSubsModel);
-
-      if (noSubsModel != null) {
-        await ref.read(playbackModelHelper).shouldReload(noSubsModel);
+      final helper = ref.read(playbackModelHelper);
+      final sameTitle = player.watchTitle();
+      if (playbackModel != null) {
+        await helper.applyChange(playbackModel,
+            (model) => model.setSubtitle(SubStreamModel.no(), player));
       }
 
       result = await ref.read(videoPlayerProvider.notifier).takeScreenshot();
 
-      final restoredModel =
-          await playbackModel?.setSubtitle(selectedSubs, player);
-      ref.read(playBackModel.notifier).update((state) => restoredModel);
-
-      if (restoredModel != null) {
-        await ref.read(playbackModelHelper).shouldReload(restoredModel);
+      if (playbackModel != null && sameTitle()) {
+        await helper.applyChange(playbackModel,
+            (model) => model.setSubtitle(selectedSubs, player));
       }
     } else {
       result = await ref.read(videoPlayerProvider.notifier).takeScreenshot();

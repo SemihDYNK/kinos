@@ -815,13 +815,15 @@ class SyncNotifier extends StateNotifier<SyncSettingsModel> {
     final item = syncedItem.itemModel;
     if (item == null) return;
 
-    final progress = position.inMilliseconds / (item.overview.runTime?.inMilliseconds ?? 0) * 100;
+    final runTime = item.overview.runTime ?? Duration.zero;
+    // Durée inconnue : une division par zéro ferait échouer l'enregistrement.
+    final progress = runTime > Duration.zero ? position.inMilliseconds / runTime.inMilliseconds * 100 : 0.0;
 
     final updatedItem = syncedItem.copyWith(
       userData: syncedItem.userData?.copyWith(
         playbackPositionTicks: position.toRuntimeTicks,
         progress: progress,
-        played: UserData.isPlayed(position, item.overview.runTime ?? Duration.zero),
+        played: UserData.isPlayed(position, runTime),
       ),
     );
     await _db.insertItem(updatedItem);

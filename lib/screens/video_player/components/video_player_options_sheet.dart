@@ -380,13 +380,20 @@ class _VideoOptionsMobileState extends ConsumerState<VideoOptions> {
                     .setAsFavorite(!(currentItem.userData.isFavourite == true),
                         currentItem.id);
                 final newItem = currentItem.copyWith(userData: response?.body);
-                final playbackModel = switch (ref.read(playBackModel)) {
-                  DirectPlaybackModel value => value.copyWith(item: newItem),
-                  TranscodePlaybackModel value => value.copyWith(item: newItem),
-                  OfflinePlaybackModel value => value.copyWith(item: newItem),
-                  _ => null
-                };
-                ref.read(playBackModel.notifier).update((state) => playbackModel);
+                final current = ref.read(playBackModel);
+                // Un autre titre a pu le remplacer entre-temps.
+                if (current?.item.id == currentItem.id) {
+                  final playbackModel = switch (current) {
+                    DirectPlaybackModel value => value.copyWith(item: newItem),
+                    TranscodePlaybackModel value =>
+                      value.copyWith(item: newItem),
+                    OfflinePlaybackModel value => value.copyWith(item: newItem),
+                    _ => null
+                  };
+                  ref
+                      .read(playBackModel.notifier)
+                      .update((state) => playbackModel);
+                }
                 Navigator.of(context).pop();
               },
               title: Text(currentItem.userData.isFavourite == true
@@ -493,18 +500,9 @@ Future<void> showSubSelection(BuildContext context) {
                           opacity: 0.6,
                           child: Text(subModel.language.capitalize()))
                       : null,
-                  onTap: () async {
-                    final newModel =
-                        await playbackModel.setSubtitle(subModel, player);
-                    ref
-                        .read(playBackModel.notifier)
-                        .update((state) => newModel);
-                    if (newModel != null) {
-                      await ref
-                          .read(playbackModelHelper)
-                          .shouldReload(newModel);
-                    }
-                  },
+                  onTap: () => ref.read(playbackModelHelper).applyChange(
+                      playbackModel,
+                      (model) => model.setSubtitle(subModel, player)),
                 );
               },
             ).toList(),
@@ -569,18 +567,9 @@ Future<void> showAudioSelection(BuildContext context) {
                             opacity: 0.6,
                             child: Text(audioStream.language.capitalize()))
                         : null,
-                    onTap: () async {
-                      final newModel =
-                          await playbackModel.setAudio(audioStream, player);
-                      ref
-                          .read(playBackModel.notifier)
-                          .update((state) => newModel);
-                      if (newModel != null) {
-                        await ref
-                            .read(playbackModelHelper)
-                            .shouldReload(newModel);
-                      }
-                    });
+                    onTap: () => ref.read(playbackModelHelper).applyChange(
+                        playbackModel,
+                        (model) => model.setAudio(audioStream, player)));
               },
             ).toList(),
           );

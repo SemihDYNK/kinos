@@ -50,6 +50,7 @@ import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/map_bool_helper.dart';
 import 'package:kinos/util/streams_selection.dart';
 import 'package:kinos/playback/series_track_preferences.dart';
+import 'package:kinos/playback/track_choice.dart';
 import 'package:kinos/wrappers/media_control_wrapper.dart';
 
 class Media {
@@ -220,7 +221,9 @@ class PlaybackModelHelper {
   JellyService get api => ref.read(jellyApiProvider);
 
   Future<PlaybackModel?> loadNewVideo(ItemBaseModel newItem) async {
-    ref.read(videoPlayerProvider).pause();
+    final player = ref.read(videoPlayerProvider);
+    final stillWanted = player.requestTitle();
+    player.pause();
     ref.read(mediaPlaybackProvider.notifier).update((state) => state.copyWith(buffering: true));
     final currentModel = ref.read(playBackModel);
     final newModel = (await createPlaybackModel(
@@ -234,6 +237,8 @@ class PlaybackModelHelper {
           await ref.read(syncProvider.notifier).getSyncedItem(newItem.id),
           oldModel: currentModel,
         );
+    // Kinos : lecteur quitté pendant la préparation, le titre ne part pas.
+    if (!stillWanted()) return null;
     if (newModel == null) {
       // Kinos : le film en cours reste là, sans une roue qui tourne sans fin.
       ref.read(mediaPlaybackProvider.notifier).update((state) => state.copyWith(buffering: false));
@@ -249,7 +254,9 @@ class PlaybackModelHelper {
 
   Future<void> loadTVChannel(ChannelModel? channel) async {
     if (channel == null) return;
-    ref.read(videoPlayerProvider).pause();
+    final player = ref.read(videoPlayerProvider);
+    final stillWanted = player.requestTitle();
+    player.pause();
     ref.read(mediaPlaybackProvider.notifier).update((state) => state.copyWith(buffering: true));
     final currentModel = ref.read(playBackModel);
 
@@ -275,7 +282,12 @@ class PlaybackModelHelper {
           oldModel: currentModel,
         );
 
-    if (newModel == null) return;
+    // Kinos : lecteur quitté pendant la préparation, la chaîne ne part pas.
+    if (!stillWanted()) return;
+    if (newModel == null) {
+      ref.read(mediaPlaybackProvider.notifier).update((state) => state.copyWith(buffering: false));
+      return;
+    }
     ref.read(videoPlayerProvider.notifier).loadPlaybackItem(newModel, Duration.zero);
   }
 
@@ -645,7 +657,62 @@ class PlaybackModelHelper {
     return true;
   }
 
+  /// Kinos : change une piste ou la qualité du titre [current]. Le lecteur peut
+  /// chercher la piste plusieurs secondes : si on l'a quitté ou remplacé
+  /// entre-temps, il ne reprend pas sa place. Refusé par le serveur, le choix
+  /// est défait, et lui seul.
+  Future<void> applyChange(
+    PlaybackModel current,
+    Future<PlaybackModel>? Function(PlaybackModel model) change,
+  ) async {
+    final player = ref.read(videoPlayerProvider);
+    final sameTitle = player.watchTitle();
+    final choice = await player.inTurn<({PlaybackModel before, PlaybackModel after})?>(() async {
+      final asked = await _openModel(sameTitle);
+      if (asked == null || asked.item.id != current.item.id) return null;
+      final chosen = await change(asked);
+      // Un choix d'avant a pu recharger le titre pendant la recherche.
+      final before = await _openModel(sameTitle);
+      if (chosen == null || before == null) return null;
+      final after = identical(before, asked) ? chosen : carryChoice(before, from: asked, to: chosen);
+      ref.read(playBackModel.notifier).update((_) => after);
+      if (!identical(before, asked)) {
+        // La piste a été cherchée dans le flux d'avant : celui-ci ne l'a pas.
+        await player.setAudioTrack(null, after);
+        if (sameTitle()) await player.setSubtitleTrack(null, after);
+      }
+      return (before: before, after: after);
+    });
+    if (choice == null) return;
+    try {
+      await shouldReload(choice.after);
+    } catch (_) {
+      final shown = ref.read(playBackModel);
+      if (shown != null && sameTitle()) {
+        // Un fichier lu tel quel : la piste est déjà changée dans le lecteur.
+        final converted = choice.after is TranscodePlaybackModel;
+        final restored =
+            carryChoice(shown, from: choice.after, to: choice.before, undo: true, tracks: converted);
+        ref.read(playBackModel.notifier).update((_) => restored);
+        if (converted && !identical(restored, shown)) await player.setSubtitleTrack(null, restored);
+      }
+      rethrow;
+    }
+  }
+
+  /// Le titre ouvert, tant que c'est le même : un rechargement passe un
+  /// instant par « rien d'ouvert ».
+  Future<PlaybackModel?> _openModel(bool Function() sameTitle) async {
+    for (var i = 0; i < 100 && sameTitle(); i++) {
+      if (ref.read(playBackModel) case final model?) return model;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    return null;
+  }
+
   Future<void> shouldReload(PlaybackModel playbackModel) async {
+    final player = ref.read(videoPlayerProvider);
+    final stillWanted = player.requestReload();
     // Kinos : un changement de piste pendant un épisode est retenu pour sa
     // série (cf. series_track_preferences.dart).
     await ref.read(seriesTracksProvider).remember(playbackModel.item, playbackModel.mediaStreams);
@@ -659,7 +726,9 @@ class PlaybackModelHelper {
     final userId = ref.read(userProvider)?.id;
     if (userId?.isEmpty == true) return;
 
-    final currentPosition = ref.read(mediaPlaybackProvider.select((value) => value.position));
+    // Kinos : à zéro avant la première image et pendant un premier
+    // rechargement, où le lecteur sait encore d'où repartir.
+    final currentPosition = player.knownPosition;
 
     final audioIndex = selectAudioStream(
         ref.read(userProvider.select((value) => value?.userConfiguration?.rememberAudioSelections ?? true)),
@@ -751,9 +820,9 @@ class PlaybackModelHelper {
         bitRateOptions: playbackModel.bitRateOptions,
       );
     }
-    if (newModel == null) return;
+    if (newModel == null || !stillWanted()) return;
     if (newModel.runtimeType != playbackModel.runtimeType || newModel is TranscodePlaybackModel) {
-      ref.read(videoPlayerProvider.notifier).loadPlaybackItem(newModel, currentPosition);
+      ref.read(videoPlayerProvider.notifier).loadPlaybackItem(newModel, currentPosition, reload: true);
     }
   }
 }

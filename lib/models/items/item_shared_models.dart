@@ -67,6 +67,8 @@ class UserData with UserDataMappable {
 
   // Returns null if unplayed with no progress
   static bool? isPlayed(Duration position, Duration totalDuration) {
+    // Kinos : durée inconnue, le titre est commencé, jamais vu en entier.
+    if (totalDuration <= Duration.zero) return position > Duration.zero ? false : null;
     Duration startBuffer = totalDuration * 0.05;
     Duration endBuffer = totalDuration * 0.90;
 

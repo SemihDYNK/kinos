@@ -22,6 +22,7 @@ import 'package:kinos/models/items/playlist_model.dart';
 import 'package:kinos/models/playback/playback_model.dart';
 import 'package:kinos/models/playback/tv_playback_model.dart';
 import 'package:kinos/models/video_stream_model.dart';
+import 'package:kinos/playback/title_launch.dart';
 import 'package:kinos/plex/plex_access.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/book_viewer_provider.dart';
@@ -820,9 +821,12 @@ final _userCancelled = Expando<bool>('userCancelled');
 
 bool _cancelled(CancelableOperation? op) => op != null && (op.isCanceled || _userCancelled[op] == true);
 
+/// L'écran de chargement de chaque lancement.
+final _loadingScreens = Expando<Route<void>>('loadingScreens');
+
 Future<void> _showLoadingIndicator(BuildContext context, ItemBaseModel? item, CancelableOperation op) {
   final navigator = Navigator.of(context, rootNavigator: true);
-  return showPlaybackLoadingScreen(
+  final screen = playbackLoadingRoute(
     context,
     item: item,
     onCancel: () {
@@ -833,6 +837,8 @@ Future<void> _showLoadingIndicator(BuildContext context, ItemBaseModel? item, Ca
       navigator.pop();
     },
   );
+  _loadingScreens[op] = screen;
+  return navigator.push(screen);
 }
 
 Future<void> _playVideo(
@@ -865,20 +871,23 @@ Future<void> _playVideo(
 
   final actualStartPosition = startPosition ?? await current.startDuration() ?? Duration.zero;
 
-  final loadedCorrectly = await ref.read(videoPlayerProvider.notifier).loadPlaybackItem(
-        current,
-        actualStartPosition,
-      );
-  context = live();
-
   // Annulé pendant que le lecteur chargeait : le film démarrait quand même,
   // son audio derrière l'accueil.
-  if (_cancelled(cancelOperation)) {
-    await ref.read(videoPlayerProvider).stop();
+  final launch = await launchTitle(
+    ref.read,
+    current,
+    actualStartPosition,
+    cancelled: () => _cancelled(cancelOperation),
+  );
+  context = live();
+
+  if (launch == TitleLaunch.dropped) {
+    // Rien à dire, et l'écran du dessus est peut-être celui d'un autre titre.
+    if (cancelOperation != null) closePlaybackLoading(_loadingScreens[cancelOperation]);
     return;
   }
 
-  if (!loadedCorrectly) {
+  if (launch == TitleLaunch.failed) {
     if (context.mounted) {
       try {
         Navigator.of(context, rootNavigator: true).pop();

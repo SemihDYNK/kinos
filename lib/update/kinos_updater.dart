@@ -96,11 +96,13 @@ String get updateLogPath =>
     p.join(Directory.systemTemp.path, 'kinos-update.log');
 
 /// Le script qui, une fois Kinos fermé, remplace l'app macOS et la relance.
-/// Arguments : PID, app installée, nouvelle app, journal. Un Kinos qui ne
-/// se termine pas au bout de 20 s est arrêté ; en cas d'échec, l'ancienne
-/// app est remise en place. Kinos est relancé dans tous les cas.
+/// Arguments : PID, app installée, nouvelle app, journal, verrou. Un Kinos qui
+/// ne se termine pas au bout de 20 s est arrêté ; en cas d'échec, l'ancienne
+/// app est remise en place. Kinos est relancé dans tous les cas, sauf si le
+/// verrou est déjà pris (cf. [abandonScript]).
 const macUpdateScript = r'''#!/bin/sh
-PID="$1"; APP="$2"; NEW="$3"; LOG="$4"
+PID="$1"; APP="$2"; NEW="$3"; LOG="$4"; LOCK="$5"
+if ! (set -C; : > "$LOCK") 2>/dev/null; then exit 0; fi
 exec >>"$LOG" 2>&1
 echo "$(date) Remplacement de $APP par $NEW"
 i=0
@@ -151,7 +153,8 @@ function Note([string]$Message) {
     try { Add-Content -LiteralPath $Log -Value $line -ErrorAction Stop; return } catch { Start-Sleep -Milliseconds 100 }
   }
 }
-# Un seul remplacement, meme si deux lancements ont fini par demarrer.
+# Un seul remplacement, meme si deux lancements ont fini par demarrer, et
+# aucun si Kinos y a renonce.
 try { New-Item -ItemType File -Path $Lock -ErrorAction Stop | Out-Null } catch { exit }
 Note "Remplacement de $Target par $Source (via $Via)"
 try { Wait-Process -Id $ProcessId -Timeout 20 -ErrorAction Stop } catch {}
@@ -190,6 +193,18 @@ Future<bool> scriptLocked(File lock,
     await Future<void>.delayed(const Duration(milliseconds: 200));
   }
   return lock.exists();
+}
+
+/// Renonce au script, qui n'a pas démarré : Kinos prend son verrou, et un
+/// script en retard s'arrête là au lieu de fermer Kinos en pleine lecture. Faux
+/// si le script vient de le prendre : il a démarré.
+Future<bool> abandonScript(File lock) async {
+  try {
+    await lock.create(exclusive: true);
+    return true;
+  } on FileSystemException {
+    return !await lock.exists();
+  }
 }
 
 /// Ajoute [line] au journal [log]. Un journal verrouillé par le script ou
@@ -275,8 +290,10 @@ Future<bool> startWindowsUpdater({
     if (await scriptLocked(File(lock))) return true;
     await noteUpdate(log, 'Lancement $via : le script n\'a pas demarre');
   }
-  // Un lancement lent a pu aboutir entre-temps.
-  return File(lock).exists();
+  // Sur une machine lente, PowerShell met plus que ces quelques secondes à
+  // démarrer : l'un des lancements peut encore aboutir.
+  if (await scriptLocked(File(lock), timeout: const Duration(seconds: 30))) return true;
+  return !await abandonScript(File(lock));
 }
 
 /// Télécharge la version [release] pour ce système, vérifie son empreinte,
@@ -287,9 +304,11 @@ class KinosUpdater {
   KinosUpdater({http.Client? client}) : _client = client ?? http.Client();
   final http.Client _client;
 
+  /// [beforeExit] : ce que Kinos doit finir avant de se fermer.
   Future<Never> install(
     ReleaseInfo release, {
     void Function(UpdateStage stage, double? progress)? onProgress,
+    Future<void> Function()? beforeExit,
   }) async {
     final key = updateAssetKey();
     final url = key == null ? null : release.downloads[key];
@@ -368,6 +387,7 @@ class KinosUpdater {
     // 4. Le script de remplacement, puis la fermeture de Kinos.
     onProgress?.call(UpdateStage.installing, null);
     final log = File(updateLogPath);
+    final lock = File(p.join(work.path, 'update.lock'));
     await log.writeAsString(
         '${DateTime.now().toIso8601String()} Kinos ${release.version} '
         'extrait dans ${extracted.path}\n');
@@ -379,7 +399,8 @@ class KinosUpdater {
       final script = File(p.join(work.path, 'update.sh'));
       await script.writeAsString(macUpdateScript);
       await Process.start(
-          '/bin/sh', [script.path, '$pid', installed, app.path, log.path],
+          '/bin/sh',
+          [script.path, '$pid', installed, app.path, log.path, lock.path],
           mode: ProcessStartMode.detached);
     } else {
       final exeName = p.basename(executable);
@@ -396,17 +417,19 @@ class KinosUpdater {
           target: installed,
           exe: exeName,
           log: log,
-          lock: p.join(work.path, 'update.lock'))) {
+          lock: lock.path)) {
         throw UpdateFailure('Le script de mise à jour n\'a pas démarré '
             '(journal : ${log.path}).');
       }
+      await beforeExit?.call();
       exit(0);
     }
     // Le script note son départ : sans lui, Kinos se fermait pour rien.
-    if (!await _started(log)) {
+    if (!await _started(log) && await abandonScript(lock)) {
       throw UpdateFailure('Le script de mise à jour n\'a pas démarré '
           '(journal : ${log.path}).');
     }
+    await beforeExit?.call();
     exit(0);
   }
 

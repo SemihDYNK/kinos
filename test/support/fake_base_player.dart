@@ -44,6 +44,16 @@ class FakeBasePlayer extends BasePlayer {
   final List<double> setSpeedCalls = [];
   final List<Duration> seekCalls = [];
 
+  /// Ce qui décide de ce qu'on entend, dans l'ordre : `load <url>`, `play`,
+  /// `stop`.
+  final List<String> commands = [];
+
+  /// Les titres dont la piste audio a été réglée.
+  final List<PlaybackModel> audioTrackCalls = [];
+
+  /// Retient l'ouverture d'un titre, comme un serveur lent.
+  Completer<void>? loadGate;
+
   double _preferredVolume = 100;
   Timer? _fadeTimer;
   Timer? _noiseTimer;
@@ -100,7 +110,10 @@ class FakeBasePlayer extends BasePlayer {
 
   @override
   Future<void> loadVideo(String url, bool play,
-      {Duration startPosition = Duration.zero}) async {}
+      {Duration startPosition = Duration.zero}) async {
+    commands.add('load $url');
+    await loadGate?.future;
+  }
 
   @override
   Future<void> seek(Duration position) async {
@@ -112,6 +125,7 @@ class FakeBasePlayer extends BasePlayer {
   /// `_preferredVolume`.
   @override
   Future<void> play() async {
+    commands.add('play');
     _fadeTimer?.cancel();
     emit(lastState.update(playing: true));
     final start = lastState.volume;
@@ -153,7 +167,7 @@ class FakeBasePlayer extends BasePlayer {
   }
 
   @override
-  Future<void> stop() async {}
+  Future<void> stop() async => commands.add('stop');
 
   @override
   Future<void> playOrPause() async {}
@@ -171,6 +185,8 @@ class FakeBasePlayer extends BasePlayer {
 
   @override
   Future<int> setAudioTrack(
-          AudioStreamModel? model, PlaybackModel playbackModel) async =>
-      -1;
+      AudioStreamModel? model, PlaybackModel playbackModel) async {
+    audioTrackCalls.add(playbackModel);
+    return -1;
+  }
 }

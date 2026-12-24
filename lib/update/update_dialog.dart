@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:markdown_widget/widget/markdown.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'package:kinos/bootstrap/close_playback.dart';
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/update_provider.dart';
 import 'package:kinos/screens/shared/media/external_urls.dart';
@@ -103,8 +104,10 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
     });
     final prefs = ref.read(sharedPreferencesProvider);
     await prefs.setString(_pendingKey, widget.release.version);
+    // Un film dans le petit lecteur : sa position et sa séance partent aussi.
+    final closePlayback = ref.read(closePlaybackProvider);
     try {
-      await KinosUpdater().install(widget.release,
+      await KinosUpdater().install(widget.release, beforeExit: closePlayback,
           onProgress: (stage, progress) {
         if (mounted) {
           setState(() {

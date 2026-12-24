@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/foundation.dart';
 
@@ -9,6 +10,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:smtc_windows/smtc_windows.dart' if (dart.library.html) 'package:kinos/stubs/web/smtc_web.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'package:kinos/bootstrap/close_playback.dart';
 import 'package:kinos/bootstrap/platform/base_app_wrapper.dart';
 import 'package:kinos/logic/application_menu.dart';
 import 'package:kinos/providers/arguments_provider.dart';
@@ -63,10 +65,20 @@ class _DesktopAppWrapperState extends BaseAppWrapperState<DesktopAppWrapper> wit
     super.dispose();
   }
 
+  /// Quitter par Cmd Q ou par le menu, sous macOS, ne passe pas par la
+  /// fermeture de la fenêtre.
+  @override
+  Future<AppExitResponse> didRequestAppExit() async {
+    await ref.read(closePlaybackProvider)();
+    return AppExitResponse.exit;
+  }
+
   @override
   Future<void> onWindowClose() async {
-    ref.read(videoPlayerProvider).stop();
     ref.read(clientSettingsProvider.notifier).closeDirectory();
+    // Avant de démonter quoi que ce soit : la position et la séance du film
+    // en cours partent maintenant ou jamais.
+    await ref.read(closePlaybackProvider)();
     // Les aperçus de la barre du lecteur (un mpv chacun) d'abord : détruits
     // avec le moteur Flutter, ils faisaient planter Kinos à la fermeture.
     await Future.wait([

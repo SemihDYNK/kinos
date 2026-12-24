@@ -127,8 +127,9 @@ extension PlaylistModelPlayback on PlaylistModel? {
           .loadAudioPlaybackItem(model, queue, currentIndex, actualStartPosition);
     } else {
       final actualStartPosition = startPosition ?? await model.startDuration() ?? Duration.zero;
-      final loadedCorrectly = await ref.read(videoPlayerProvider.notifier).loadPlaybackItem(model, actualStartPosition);
-      if (!loadedCorrectly) {
+      final launch = await launchTitle(ref.read, model, actualStartPosition);
+      if (launch == TitleLaunch.dropped) return;
+      if (launch == TitleLaunch.failed) {
         if (context.mounted) KinosSnack.show(context.localized.errorOpeningMedia, context: context);
         return;
       }
@@ -224,8 +225,9 @@ Future<void> _playPlaylistVideos(BuildContext context, WidgetRef ref, String pla
 
   final (model, queue) = result;
   final actualStartPosition = await model.startDuration() ?? Duration.zero;
-  final loadedCorrectly = await ref.read(videoPlayerProvider.notifier).loadPlaybackItem(model, actualStartPosition);
-  if (!loadedCorrectly) {
+  final launch = await launchTitle(ref.read, model, actualStartPosition);
+  if (launch == TitleLaunch.dropped) return;
+  if (launch == TitleLaunch.failed) {
     if (context.mounted) KinosSnack.show(context.localized.errorOpeningMedia, context: context);
     return;
   }

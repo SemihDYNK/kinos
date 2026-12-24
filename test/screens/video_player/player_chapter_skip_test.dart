@@ -136,6 +136,18 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     expect(player.seekCalls.last, const Duration(minutes: 22, seconds: 50));
+    // Repris plus loin, sans image encore : zéro n'est pas dans l'intro.
+    await container.read(videoPlayerProvider).loadVideo(
+        container.read(playBackModel)!, const Duration(minutes: 10), false);
+    container
+        .read(mediaPlaybackProvider.notifier)
+        .update((s) => s.copyWith(position: Duration.zero));
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .widget<SkipSegmentButton>(find.byType(SkipSegmentButton))
+            .segment,
+        isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     expect(tester.takeException(), isNull);

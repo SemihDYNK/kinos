@@ -46,14 +46,13 @@ class _QualityOptionsDialogue extends ConsumerWidget {
                         (entry) => RadioGroup(
                             groupValue: true,
                             onChanged: (value) async {
-                              final newModel = await playbackModel?.setQualityOption(
-                                qualityOptions.map(
-                                  (key, value) => MapEntry(key, key == entry.key ? true : false),
-                                ),
-                              );
-                              ref.read(playBackModel.notifier).update((state) => newModel);
-                              if (newModel != null) {
-                                await ref.read(playbackModelHelper).shouldReload(newModel);
+                              if (playbackModel != null) {
+                                await ref.read(playbackModelHelper).applyChange(
+                                      playbackModel,
+                                      (model) => model.setQualityOption(
+                                        qualityOptions.map((key, value) => MapEntry(key, key == entry.key)),
+                                      ),
+                                    );
                               }
                               context.router.maybePop();
                             },

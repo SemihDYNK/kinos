@@ -32,6 +32,7 @@ import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/providers/window_title_provider.dart';
 import 'package:kinos/src/video_player_helper.g.dart' hide PlaybackState;
+import 'package:kinos/stats/viewing_recorder.dart' show viewingRecorderProvider;
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/wrappers/players/base_player.dart';
 import 'package:kinos/wrappers/players/lib_mdk.dart'
@@ -73,6 +74,27 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
 
   bool initializedWrapper = false;
   bool _isStopped = false;
+
+  /// Un titre s'ouvre et n'a pas encore joué.
+  bool _loading = false;
+
+  /// Cf. [awaitedStart].
+  Duration? _awaitedStart;
+
+  /// L'arrêt en cours, partagé par tous ceux qui l'attendent.
+  Future<void>? _stopping;
+
+  /// Change à chaque titre demandé et à chaque arrêt : un chargement plus
+  /// ancien s'y reconnaît dépassé.
+  int _playRequest = 0;
+
+  /// Cf. [requestTitle] et [requestReload].
+  int _titleRequest = 0;
+  int _reloadRequest = 0;
+  int _reloadAccepted = 0;
+
+  /// Le choix de piste en cours (cf. [inTurn]).
+  Future<void> _choosing = Future.value();
   bool _isNewPlayback = false;
   bool _isAudioQueueMode = false;
   bool _audioQueueTransitioning = false;
@@ -158,13 +180,110 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
     if (player == null) return;
 
     _playerStateSubscription = player.stateStream.listen((state) {
+      if (!_isStopped && state.position > Duration.zero) _awaitedStart = null;
       if (!_stateController.isClosed) {
         _stateController.add(state);
       }
     });
   }
 
+  /// Le départ demandé pour le titre, tant que le lecteur n'en a donné aucune
+  /// vraie position : sur un flux lent, il se dit encore à zéro. Null ensuite.
+  Duration? get awaitedStart {
+    final reached = _player?.lastState.position ?? Duration.zero;
+    return reached > Duration.zero ? null : _awaitedStart;
+  }
+
+  /// Ce que le serveur garde d'un titre dont rien n'a encore été vu : son
+  /// départ ou, relancé du début, la reprise qu'il a déjà. Null dès la
+  /// première image.
+  Duration? unseenPosition(PlaybackModel model) {
+    final start = awaitedStart;
+    if (start == null || start > Duration.zero) return start;
+    return model.item.userData.playBackPosition;
+  }
+
+  /// D'où rouvrir le titre pour une autre piste : sa position, son départ tant
+  /// que rien ne s'est affiché, ou là où un premier rechargement l'a arrêté.
+  Duration get titlePosition => awaitedStart ?? _player?.lastState.position ?? Duration.zero;
+
+  /// Où en est le titre ouvert : ce que montre l'interface ou, tant qu'elle est
+  /// à zéro (elle ne suit pas un titre en pause), ce que sait le lecteur.
+  Duration get knownPosition {
+    final shown = ref.read(mediaPlaybackProvider).position;
+    return shown > Duration.zero ? shown : titlePosition;
+  }
+
+  /// Un autre titre se prépare. Rend ce qui dira, une fois prêt, s'il est
+  /// toujours voulu : la personne a pu quitter, ou en choisir un autre.
+  bool Function() requestTitle() {
+    _leaveTitle();
+    return watchTitle();
+  }
+
+  void _leaveTitle() {
+    _titleRequest++;
+    _choosing = Future.value();
+  }
+
+  /// Les choix de piste passent un par un, dans l'ordre des clics : partis
+  /// ensemble, le dernier fini effaçait l'autre.
+  Future<T> inTurn<T>(Future<T> Function() choice) {
+    final turn = _choosing.then((_) => choice());
+    _choosing = turn.then<void>((_) {}, onError: (_) {});
+    return turn;
+  }
+
+  /// Dira si le titre d'aujourd'hui est toujours celui qu'on regarde, même
+  /// pendant qu'il se recharge.
+  bool Function() watchTitle() {
+    final title = _titleRequest;
+    return () => title == _titleRequest;
+  }
+
+  /// Le titre ouvert se recharge, pour une piste ou une qualité. Rend ce qui
+  /// dira, une fois la réponse du serveur venue, s'il faut la suivre : non si
+  /// un choix plus récent, qui contient celui-ci, l'a déjà été. Refusé, ce
+  /// choix plus récent n'écarte rien.
+  bool Function() requestReload() {
+    final sameTitle = watchTitle();
+    final reload = ++_reloadRequest;
+    return () {
+      if (!sameTitle() || reload < _reloadAccepted) return false;
+      _reloadAccepted = reload;
+      return true;
+    };
+  }
+
+  int get playRequest => _playRequest;
+
+  /// Depuis [request], la personne a quitté le lecteur ou choisi un autre
+  /// titre.
+  bool superseded(int request) => request != _playRequest;
+
+  /// Annonce un nouveau titre, une fois le précédent arrêté pour de bon : son
+  /// arrêt, encore en route, effacerait le suivi du nouveau. Null si la
+  /// personne a renoncé entre-temps. [reload] : le même, pour une autre piste.
+  Future<int?> beginLoad({bool reload = false}) async {
+    final request = ++_playRequest;
+    if (!reload) _leaveTitle();
+    try {
+      await stop(forNextTitle: true);
+    } catch (error) {
+      // L'ancien titre ne doit pas empêcher le nouveau de partir.
+      log('Previous title did not stop cleanly: $error');
+    }
+    if (superseded(request)) return null;
+    _loading = true;
+    return request;
+  }
+
   Future<void> loadVideo(PlaybackModel model, Duration startPosition, bool play) async {
+    final request = _playRequest;
+    // Le lecteur garde la position du titre précédent jusqu'à sa première
+    // image : elle passerait pour celle de ce titre-ci.
+    _player?.lastState.update(position: Duration.zero);
+    _awaitedStart = startPosition;
     try {
       if (_player is LibMPV) {
         (_player as LibMPV).setMusicPlaybackMode(false);
@@ -173,8 +292,11 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
         final context = ref.read(localizationContextProvider);
         await (_player as NativePlayer).sendPlaybackDataToNative(context, model, startPosition);
       }
-      _isNewPlayback = play;
+      // Kinos : même ouvert en pause. Sans quoi son début n'était pas rapporté,
+      // et la séance manquait au journal.
+      _isNewPlayback = true;
       await _player?.loadVideo(model.media?.url ?? "", play, startPosition: startPosition);
+      if (superseded(request)) return;
       _player?.applySubtitleSettings(ref.read(subtitleSettingsProvider));
 
       final context = ref.read(localizationContextProvider);
@@ -182,7 +304,7 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
         ref.read(windowTitleProvider.notifier).setPlayTitle(model.item.windowTitle(context.localized));
       }
     } finally {
-      _isStopped = false;
+      if (!superseded(request)) _isStopped = false;
     }
   }
 
@@ -279,14 +401,15 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
     final keepForegroundAlive =
         value.playing || value.buffering || _audioQueueTransitioning || _audioQueueCompletionPending;
 
+    final position = awaitedStart ?? value.position;
     playbackState.add(playbackState.value.copyWith(
       bufferedPosition: value.buffer,
       processingState: value.buffering ? AudioProcessingState.buffering : AudioProcessingState.ready,
-      updatePosition: value.position,
+      updatePosition: position,
       playing: keepForegroundAlive,
     ));
 
-    smtc?.setPosition(value.position);
+    smtc?.setPosition(position);
     smtc?.setPlaybackStatus(keepForegroundAlive ? PlaybackStatus.playing : PlaybackStatus.paused);
 
     return unawaited(_applyWakelock(_shouldKeepScreenOn(keepForegroundAlive)));
@@ -375,7 +498,7 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
     if (model == null || !(_player?.lastState.playing == true)) return;
     await _player?.pause();
     if (_isStopped) return;
-    final position = _player?.lastState.position ?? Duration.zero;
+    final position = titlePosition;
     playbackState.add(playbackState.value.copyWith(
       playing: false,
       updatePosition: position,
@@ -384,7 +507,7 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
     unawaited(_applyWakelock(false));
     final playerState = _player;
     if (playerState != null) {
-      await _updatePositionWithRetry(model, position, false);
+      await _updatePositionWithRetry(model, unseenPosition(model) ?? position, false);
       if (_isStopped) return;
       await _refreshMediaControls(model: model, playing: false);
     }
@@ -393,6 +516,9 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
 
   @override
   Future<void> play() async {
+    // Une touche média pendant l'ouverture : le titre partira de lui-même.
+    if (_loading && _isStopped) return;
+    _loading = false;
     final playBackItem = ref.read(playBackModel.select((value) => value?.item));
     if (playBackItem is AudioModel) {
       _isStopped = false;
@@ -402,7 +528,11 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
     await _player?.play();
     if (_isStopped) return;
 
-    final currentPosition = await ref.read(playBackModel.select((value) => value?.startDuration()));
+    // Kinos : sa vraie position ; celle de la fiche date de son ouverture.
+    final model = ref.read(playBackModel);
+    final currentPosition = model == null || model.isAudioPlayback
+        ? await model?.startDuration()
+        : unseenPosition(model) ?? titlePosition;
     if (_isStopped) return;
     if (_isNewPlayback || !playbackState.value.playing) {
       _isNewPlayback = false;
@@ -427,7 +557,8 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
     final playBackItem = playbackModel.item;
     final poster =
         playBackItem.images?.primary ?? (playBackItem is ItemStreamModel ? playBackItem.parentImages?.primary : null);
-    final currentPosition = _player?.lastState.position ?? await playbackModel.startDuration() ?? Duration.zero;
+    final currentPosition =
+        awaitedStart ?? _player?.lastState.position ?? await playbackModel.startDuration() ?? Duration.zero;
     if (_isStopped) return;
 
     windowSMTCSetup(playBackItem, currentPosition, playing);
@@ -506,9 +637,27 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
     smtc?.setPlaybackStatus(playing ? PlaybackStatus.playing : PlaybackStatus.paused);
   }
 
+  /// [settle] laisse passer le dernier rapport de position avant celui de
+  /// l'arrêt ; la fermeture de Kinos n'en a pas le temps. [forNextTitle] :
+  /// un titre attend cet arrêt pour s'ouvrir (cf. [beginLoad]).
   @override
-  Future<void> stop() async {
-    if (_isStopped) return;
+  Future<void> stop({Duration settle = const Duration(seconds: 1), bool forNextTitle = false}) {
+    if (!forNextTitle) {
+      _playRequest++;
+      _leaveTitle();
+    }
+    if (_stopping case final pending?) return pending;
+    if (_isStopped && !_loading) return Future.value();
+    return _stopping = _stopNow(settle).then<void>((ended) async {
+      if (ended) await super.stop();
+    }).whenComplete(() => _stopping = null);
+  }
+
+  /// Faux si rien n'était ouvert.
+  Future<bool> _stopNow(Duration settle) async {
+    // Jamais parti : sa position, zéro, effacerait la reprise sur le serveur.
+    final played = !_loading;
+    _loading = false;
     _isStopped = true;
 
     if (_player is LibMPV) {
@@ -528,7 +677,7 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
     );
 
     final playbackModel = ref.read(playBackModel);
-    if (playbackModel == null) return;
+    if (playbackModel == null && played) return false;
 
     ref.read(mediaPlaybackProvider.notifier).update((state) => state.copyWith(state: VideoPlayerState.disposed));
     unawaited(_applyWakelock(false));
@@ -536,32 +685,48 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
     _player?.stop();
     ref.read(windowTitleProvider.notifier).setPlayTitle(null);
 
-    final position = _player?.lastState.position;
+    final position = _player?.lastState.position ?? Duration.zero;
     final totalDuration = _player?.lastState.duration;
+    // Quitté avant la première image : zéro effacerait la reprise.
+    final resume = playbackModel == null ? null : unseenPosition(playbackModel);
+    // Gardé pour une piste changée pendant l'arrêt (cf. [titlePosition]).
+    _awaitedStart = titlePosition;
 
-    // Small delay so we don't post right after playback/progress update
-    await Future.delayed(const Duration(seconds: 1));
+    try {
+      if (playbackModel != null && played) {
+        // Small delay so we don't post right after playback/progress update
+        await Future.delayed(settle);
 
-    await playbackModel.playbackStopped(position ?? Duration.zero, totalDuration, ref);
+        if (resume != null) {
+          // Rien n'a été regardé : pas de séance. La durée n'est pas connue
+          // non plus, et à zéro le titre passerait pour vu en entier.
+          ref.read(viewingRecorderProvider).forget(playbackModel.item.id);
+          await playbackModel.playbackStopped(resume, null, ref);
+        } else {
+          await playbackModel.playbackStopped(position, totalDuration, ref);
+        }
+      }
+    } finally {
+      ref.read(playBackModel.notifier).update((_) => null);
 
-    ref.read(playBackModel.notifier).update((_) => null);
+      ref.read(mediaPlaybackProvider.notifier).update((state) => state.copyWith(position: Duration.zero));
 
-    ref.read(mediaPlaybackProvider.notifier).update((state) => state.copyWith(position: Duration.zero));
-
-    if (_isAudioQueueMode) {
-      _isAudioQueueMode = false;
-      _playlistIndexSub?.cancel();
-      _playlistIndexSub = null;
-      _prefetchBuffer?.invalidate();
-      _prefetchBuffer = null;
-      _mpvPlaylistItems = [];
-      _mpvPlaylistCurrentIndex = 0;
-      _syncingPlaylist = false;
-      _syncPlaylistPending = false;
-      await _restorePreviousPlayer();
+      // Même si le rapport a échoué : le film suivant s'ouvrirait en musique.
+      if (_isAudioQueueMode) {
+        _isAudioQueueMode = false;
+        _playlistIndexSub?.cancel();
+        _playlistIndexSub = null;
+        _prefetchBuffer?.invalidate();
+        _prefetchBuffer = null;
+        _mpvPlaylistItems = [];
+        _mpvPlaylistCurrentIndex = 0;
+        _syncingPlaylist = false;
+        _syncPlaylistPending = false;
+        await _restorePreviousPlayer();
+      }
     }
 
-    return super.stop();
+    return true;
   }
 
   Future<void> playOrPause() async {
@@ -572,7 +737,7 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
     final position = _player?.lastState.position ?? Duration.zero;
     playbackState.add(playbackState.value.copyWith(
       playing: playing,
-      updatePosition: position,
+      updatePosition: titlePosition,
       controls: [playing ? MediaControl.pause : MediaControl.play],
     ));
 
@@ -584,7 +749,7 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
 
       final model = ref.read(playBackModel);
       if (model != null) {
-        await _updatePositionWithRetry(model, position, playerState.lastState.playing);
+        await _updatePositionWithRetry(model, unseenPosition(model) ?? position, playerState.lastState.playing);
         if (_isStopped) return;
         await _refreshMediaControls(model: model, playing: playing);
       }
@@ -610,12 +775,15 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
       await _player?.setAudioTrack(model, playbackModel) ?? -1;
 
   Future<int> setSubtitleTrack(SubStreamModel? model, PlaybackModel playbackModel) async {
+    final request = _playRequest;
     final index = await _player?.setSubtitleTrack(model, playbackModel) ?? -1;
+    // Kinos : un autre titre l'a remplacé, son décalage n'est pas pour lui.
+    if (superseded(request)) return index;
     // Kinos : chaque piste a son décalage (cf. subtitle_delay.dart).
     final timing = await ref
         .read(subtitleDelayProvider.notifier)
         .restore(playbackModel.item, model ?? playbackModel.defaultSubStream);
-    await setSubtitleTiming(timing);
+    if (!superseded(request)) await setSubtitleTiming(timing);
     return index;
   }
 
@@ -635,6 +803,7 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
 
   @override
   Future<void> seek(Duration position) {
+    _awaitedStart = _isStopped || awaitedStart != null ? position : null;
     _player?.seek(position);
     if (_player?.lastState.playing == false) {
       ref.read(mediaPlaybackProvider.notifier).update((state) => state.copyWith(position: position));
@@ -669,23 +838,17 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
   @override
   void swapAudioTrack(int value) async {
     final playbackModel = ref.read(playBackModel);
-    final newModel = await playbackModel?.setAudio(
-        playbackModel.audioStreams?.firstWhere((element) => element.index == value), this);
-    ref.read(playBackModel.notifier).update((state) => newModel);
-    if (newModel != null) {
-      await ref.read(playbackModelHelper).shouldReload(newModel);
-    }
+    if (playbackModel == null) return;
+    await ref.read(playbackModelHelper).applyChange(playbackModel,
+        (model) => model.setAudio(model.audioStreams?.firstWhere((element) => element.index == value), this));
   }
 
   @override
   void swapSubtitleTrack(int value) async {
     final playbackModel = ref.read(playBackModel);
-    final newModel = await playbackModel?.setSubtitle(
-        playbackModel.subStreams?.firstWhere((element) => element.index == value), this);
-    ref.read(playBackModel.notifier).update((state) => newModel);
-    if (newModel != null) {
-      await ref.read(playbackModelHelper).shouldReload(newModel);
-    }
+    if (playbackModel == null) return;
+    await ref.read(playbackModelHelper).applyChange(playbackModel,
+        (model) => model.setSubtitle(model.subStreams?.firstWhere((element) => element.index == value), this));
   }
 
   @override

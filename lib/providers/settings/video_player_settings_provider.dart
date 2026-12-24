@@ -152,7 +152,7 @@ class VideoPlayerSettingsProviderNotifier extends StateNotifier<VideoPlayerSetti
     // directement : même raison structurelle que `steppedSpeed`
     // ci-dessus (cycle Riverpod).
     final wrapper = ref.read(activeVideoPlayerHolderProvider).wrapper;
-    final currentPosition = wrapper?.lastState?.position;
+    final currentPosition = wrapper?.awaitedStart ?? wrapper?.lastState?.position;
 
     if (chapters.isNotEmpty && currentPosition != null) {
       final currentChapter = chapters.lastWhereOrNull((element) => element.startPosition <= currentPosition);
@@ -171,7 +171,7 @@ class VideoPlayerSettingsProviderNotifier extends StateNotifier<VideoPlayerSetti
   void prevChapter() {
     final chapters = ref.read(playBackModel)?.chapters ?? [];
     final wrapper = ref.read(activeVideoPlayerHolderProvider).wrapper;
-    final currentPosition = wrapper?.lastState?.position;
+    final currentPosition = wrapper?.awaitedStart ?? wrapper?.lastState?.position;
 
     if (chapters.isNotEmpty && currentPosition != null) {
       final currentChapter = chapters.lastWhereOrNull((element) => element.startPosition <= currentPosition);

@@ -29,6 +29,7 @@ import 'package:kinos/models/items/media_streams_model.dart';
 import 'package:kinos/models/media_playback_model.dart';
 import 'package:kinos/models/playback/playback_model.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
+import 'package:kinos/playback/jump_target.dart';
 import 'package:kinos/providers/arguments_provider.dart';
 import 'package:kinos/providers/pip_provider.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
@@ -317,7 +318,11 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
                       final playback = ref.watch(playBackModel);
                       final timing = ref.watch(mediaPlaybackProvider
                           .select((value) => (value.position, value.duration)));
-                      final position = timing.$1;
+                      // Avant la première image, zéro n'est pas dans l'intro
+                      // d'un titre repris plus loin. Rien ne se passe seul
+                      // d'ici là : le lecteur perdrait ce saut.
+                      final awaited = player.awaitedStart;
+                      final position = player.knownPosition;
                       final skippedSegments = ref.watch(mediaPlaybackProvider
                           .select((value) => value.skippedSegments));
                       final segment = activeSkipSegment(
@@ -343,6 +348,7 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
                           (segmentSkipType == SegmentSkip.skip ||
                               (segmentSkipType == SegmentSkip.skipOnce &&
                                   !wasSkipped)) &&
+                          (awaited ?? Duration.zero) == Duration.zero &&
                           player.lastState?.buffering == false;
 
                       if (autoSkip) {
@@ -885,34 +891,26 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
     final playbackModel = ref.read(playBackModel);
     if (playbackModel == null) return;
     final player = ref.read(videoPlayerProvider);
-    final newModel = await playbackModel.setAudio(stream, player);
-    ref.read(playBackModel.notifier).update((state) => newModel);
-    if (newModel != null) {
-      await ref.read(playbackModelHelper).shouldReload(newModel);
-    }
+    await ref.read(playbackModelHelper).applyChange(
+        playbackModel, (model) => model.setAudio(stream, player));
   }
 
   Future<void> _selectSubtitle(SubStreamModel stream) async {
     final playbackModel = ref.read(playBackModel);
     if (playbackModel == null) return;
     final player = ref.read(videoPlayerProvider);
-    final newModel = await playbackModel.setSubtitle(stream, player);
-    ref.read(playBackModel.notifier).update((state) => newModel);
-    if (newModel != null) {
-      await ref.read(playbackModelHelper).shouldReload(newModel);
-    }
+    await ref.read(playbackModelHelper).applyChange(
+        playbackModel, (model) => model.setSubtitle(stream, player));
   }
 
   Future<void> _selectQuality(
       Map<Bitrate, bool> options, Bitrate chosen) async {
     final playbackModel = ref.read(playBackModel);
-    final newModel = await playbackModel?.setQualityOption(
-      options.map((key, value) => MapEntry(key, key == chosen)),
-    );
-    ref.read(playBackModel.notifier).update((state) => newModel);
-    if (newModel != null) {
-      await ref.read(playbackModelHelper).shouldReload(newModel);
-    }
+    if (playbackModel == null) return;
+    await ref.read(playbackModelHelper).applyChange(
+        playbackModel,
+        (model) => model.setQualityOption(
+            options.map((key, value) => MapEntry(key, key == chosen))));
   }
 
   List<PopoverOption> _audioOptions() {
@@ -1371,9 +1369,9 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
     _seekController.show(seconds);
     _pulses[seconds < 0 ? PlayerGlyph.back10 : PlayerGlyph.forward10]!
         .fire(seconds.abs());
-    final newPosition = (mediaPlayback.position.inSeconds + seconds)
-        .clamp(0, mediaPlayback.duration.inSeconds);
-    ref.read(videoPlayerProvider).seek(Duration(seconds: newPosition));
+    final player = ref.read(videoPlayerProvider);
+    player.seek(jumpTarget(player.knownPosition, Duration(seconds: seconds),
+        duration: mediaPlayback.duration));
   }
 
   void stepBack(WidgetRef ref) {
@@ -1392,9 +1390,9 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
 
     final step = ((1000000.0 / framerate) * frames).round();
     resetTimer();
-    final newPosition = (mediaPlayback.position.inMicroseconds + step)
-        .clamp(0, mediaPlayback.duration.inMicroseconds);
-    ref.read(videoPlayerProvider).seek(Duration(microseconds: newPosition));
+    final player = ref.read(videoPlayerProvider);
+    player.seek(jumpTarget(player.knownPosition, Duration(microseconds: step),
+        duration: mediaPlayback.duration));
   }
 
   void seekBackWithIndicator() {
@@ -1715,17 +1713,14 @@ class _DesktopControlsState extends ConsumerState<DesktopControls> {
   void _setSubtitleTrack(SubStreamModel subModel, PlaybackModel? playbackModel,
       dynamic player) async {
     if (playbackModel == null) return;
-    final newModel = await playbackModel.setSubtitle(subModel, player);
-    ref.read(playBackModel.notifier).update((state) => newModel);
-    if (newModel != null) {
-      await ref.read(playbackModelHelper).shouldReload(newModel);
-    }
+    await ref.read(playbackModelHelper).applyChange(
+        playbackModel, (model) => model.setSubtitle(subModel, player));
   }
 
   bool _onKey(VideoHotKeys value) {
     final playback = ref.read(playBackModel);
     final timing = ref.read(mediaPlaybackProvider);
-    final position = timing.position;
+    final position = ref.read(videoPlayerProvider).knownPosition;
     final playing =
         ref.read(mediaPlaybackProvider.select((value) => value.playing));
 
