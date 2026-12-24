@@ -32,6 +32,7 @@ import 'package:kinos/providers/settings/video_player_settings_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/providers/window_title_provider.dart';
 import 'package:kinos/src/video_player_helper.g.dart' hide PlaybackState;
+import 'package:kinos/stats/viewing_recorder.dart' show viewingRecorderProvider;
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/wrappers/players/base_player.dart';
 import 'package:kinos/wrappers/players/lib_mdk.dart'
@@ -76,6 +77,10 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
 
   /// Un titre s'ouvre et n'a pas encore joué.
   bool _loading = false;
+
+  /// Le départ demandé pour le titre, tant que le lecteur n'en a donné aucune
+  /// vraie position : sur un flux lent, il se dit encore à zéro.
+  Duration? _awaitedStart;
 
   /// L'arrêt en cours, partagé par tous ceux qui l'attendent.
   Future<void>? _stopping;
@@ -168,6 +173,7 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
     if (player == null) return;
 
     _playerStateSubscription = player.stateStream.listen((state) {
+      if (state.position > Duration.zero) _awaitedStart = null;
       if (!_stateController.isClosed) {
         _stateController.add(state);
       }
@@ -198,6 +204,10 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
 
   Future<void> loadVideo(PlaybackModel model, Duration startPosition, bool play) async {
     final request = _playRequest;
+    // Le lecteur garde la position du titre précédent jusqu'à sa première
+    // image : elle passerait pour celle de ce titre-ci.
+    _player?.lastState.update(position: Duration.zero);
+    _awaitedStart = startPosition;
     try {
       if (_player is LibMPV) {
         (_player as LibMPV).setMusicPlaybackMode(false);
@@ -558,7 +568,9 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
   Future<bool> _stopNow(Duration settle) async {
     // Jamais parti : sa position, zéro, effacerait la reprise sur le serveur.
     final played = !_loading;
+    final awaitedStart = _awaitedStart;
     _loading = false;
+    _awaitedStart = null;
     _isStopped = true;
 
     if (_player is LibMPV) {
@@ -586,15 +598,24 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
     _player?.stop();
     ref.read(windowTitleProvider.notifier).setPlayTitle(null);
 
-    final position = _player?.lastState.position;
+    final position = _player?.lastState.position ?? Duration.zero;
     final totalDuration = _player?.lastState.duration;
+    // Quitté avant la première image : zéro effacerait la reprise.
+    final resume = position > Duration.zero ? null : awaitedStart;
 
     try {
       if (playbackModel != null && played) {
         // Small delay so we don't post right after playback/progress update
         await Future.delayed(settle);
 
-        await playbackModel.playbackStopped(position ?? Duration.zero, totalDuration, ref);
+        if (resume != null) {
+          // Rien n'a été regardé : pas de séance. La durée n'est pas connue
+          // non plus, et à zéro le titre passerait pour vu en entier.
+          ref.read(viewingRecorderProvider).forget(playbackModel.item.id);
+          await playbackModel.playbackStopped(resume, null, ref);
+        } else {
+          await playbackModel.playbackStopped(position, totalDuration, ref);
+        }
       }
     } finally {
       ref.read(playBackModel.notifier).update((_) => null);

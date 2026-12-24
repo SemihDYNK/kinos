@@ -329,6 +329,16 @@ void main() {
     expect(server.asked.where((s) => s == mark), hasLength(1));
   });
 
+  test('a film left before its first frame is not noted', () async {
+    await open(onA);
+    final recorder = container.read(viewingRecorderProvider);
+    recorder.sessionForTest('film', DateTime(2026, 5, 4, 21));
+    recorder.forget('film');
+    // L'arrêt porte la reprise, une heure : ce n'est pas une heure regardée.
+    await recorder.stopped('film', 36000000000);
+    expect(await container.read(viewingLogStoreProvider)!.all(), isEmpty);
+  });
+
   test('a film stopped right before leaving is noted', () async {
     await open(onA);
     final recorder = container.read(viewingRecorderProvider);

@@ -14,12 +14,13 @@ import 'package:kinos/util/localization_helper.dart';
 /// chargement.
 ///
 /// Sans titre (file de lecture), seuls le trait et l'annulation restent.
-Future<void> showPlaybackLoadingScreen(BuildContext context,
+///
+/// Rend la page à ouvrir : qui la garde peut la fermer, elle seule (cf.
+/// [closePlaybackLoading]).
+Route<void> playbackLoadingRoute(BuildContext context,
     {required ItemBaseModel? item, required VoidCallback onCancel}) {
   final motion = AppMotion.enabled(context);
-  return showGeneralDialog<void>(
-    context: context,
-    useRootNavigator: true,
+  return RawDialogRoute<void>(
     barrierDismissible: false,
     barrierColor: AppColors.background,
     transitionDuration: motion ? AppDurations.pageTransition : Duration.zero,
@@ -29,6 +30,14 @@ Future<void> showPlaybackLoadingScreen(BuildContext context,
     pageBuilder: (context, _, __) =>
         PlaybackLoadingScreen(item: item, onCancel: onCancel),
   );
+}
+
+/// Ferme cet écran de chargement-là, jamais celui qui l'aurait recouvert.
+void closePlaybackLoading(Route<void>? loading) {
+  if (loading == null || !loading.isActive) return;
+  loading.isCurrent
+      ? loading.navigator?.pop()
+      : loading.navigator?.removeRoute(loading);
 }
 
 class PlaybackLoadingScreen extends StatefulWidget {

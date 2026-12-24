@@ -104,6 +104,10 @@ class ViewingRecorder {
     );
   }
 
+  /// Quitté avant sa première image : rien n'a été regardé, même si l'arrêt
+  /// porte la position de reprise.
+  void forget(String itemId) => _sessions.remove(itemId);
+
   /// Une lecture commencée à [at], pour les tests : une séance de moins de
   /// deux minutes n'est pas notée.
   @visibleForTesting
