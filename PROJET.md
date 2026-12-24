@@ -62,10 +62,8 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
   *Au 2026-11-12 : 156 fichiers de test (dont `test/anilist/` et
   `test/letterboxd/`, 26 fichiers à eux deux) ; le nombre de tests n'a pas
   été recompté.*
-- CI : `.github/workflows/checks.yaml` (lint/format), `build.yml`,
-  `prepare-release.yml`, `validate-fastlane.yml` hérités d'amont
-  (déclenchés sur PR vers `develop`). La chaîne propre à Kinos est
-  `desktop-test.yml` : analyse et tests sur une PR ou `main` ; sur tag `v*`
+- CI : une seule chaîne, `.github/workflows/desktop-test.yml` (celles
+  héritées d'amont ont été retirées le 2026-12-25) : analyse et tests sur une PR ou `main` ; sur tag `v*`
   (ou à la main, sans release), builds Windows/macOS/Linux en plus, puis
   release GitHub avec `kinos-windows-x64-portable.zip`,
   `kinos-macos-universal.zip` et `SHA256SUMS.txt`. Le tarball et

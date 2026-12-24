@@ -9,39 +9,8 @@ import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/screens/video_player/components/player_motion.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/app_icons.dart';
-import 'package:kinos/screens/video_player/components/video_player_chapters.dart';
 import 'package:kinos/screens/video_player/components/video_player_queue.dart';
 import 'package:kinos/util/localization_helper.dart';
-
-class ChapterButton extends ConsumerWidget {
-  final Duration position;
-  const ChapterButton({super.key, required this.position});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final currentChapters =
-        ref.watch(playBackModel.select((value) => value?.chapters));
-    if (currentChapters != null) {
-      return IconButton(
-        onPressed: () {
-          showPlayerChapterDialogue(
-            context,
-            chapters: currentChapters,
-            currentPosition: position,
-            onChapterTapped: (chapter) => ref.read(videoPlayerProvider).seek(
-                  chapter.startPosition,
-                ),
-          );
-        },
-        icon: const Icon(
-          Icons.video_collection_rounded,
-        ),
-      );
-    } else {
-      return Container();
-    }
-  }
-}
 
 class OpenQueueButton extends ConsumerWidget {
   const OpenQueueButton({super.key});
