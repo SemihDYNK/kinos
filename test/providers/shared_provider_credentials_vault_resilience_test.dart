@@ -21,6 +21,9 @@ import '../support/fake_secure_storage_platform.dart';
 /// same [FakeSecureStoragePlatform].
 class _ReadFailingSecureStoragePlatform extends FakeSecureStoragePlatform {
   final Set<String> failingKeys;
+
+  /// The keyring answers "nothing there" instead of an error.
+  bool silent = false;
   _ReadFailingSecureStoragePlatform(this.failingKeys);
 
   static _ReadFailingSecureStoragePlatform install(Set<String> failingKeys) {
@@ -33,6 +36,7 @@ class _ReadFailingSecureStoragePlatform extends FakeSecureStoragePlatform {
   Future<String?> read(
       {required String key, required Map<String, String> options}) async {
     if (failingKeys.contains(key)) {
+      if (silent) return null;
       throw PlatformException(code: 'locked', message: 'Keyring is locked');
     }
     return super.read(key: key, options: options);
@@ -255,6 +259,79 @@ void main() {
           .toList());
       final rehydrated = await jellyfinStore.read('server-1', 'user-1');
       expect(rehydrated?.token, 'rotated');
+    });
+  });
+
+  group('an account read while the vault was locked', () {
+    const keys = {'server-1:user-1', 'seerr:server-1:user-1'};
+    late _ReadFailingSecureStoragePlatform vault;
+    late SharedHelper helper;
+
+    setUp(() async {
+      vault = _ReadFailingSecureStoragePlatform.install({});
+      SharedPreferences.setMockInitialValues({});
+      helper = SharedHelper(
+          sharedPreferences: await SharedPreferences.getInstance());
+      await helper.addAccount(_account(
+          id: 'user-1', serverId: 'server-1', seerrCredentials: _seerrCreds));
+    });
+
+    Future<AccountModel> readLocked() async {
+      vault.failingKeys.addAll(keys);
+      final locked = (await helper.getAccounts()).single;
+      expect(locked.credentials.token, isEmpty);
+      expect(locked.seerrCredentials, isNull);
+      return locked;
+    }
+
+    Future<AccountModel> readUnlocked() async {
+      vault.failingKeys.clear();
+      return (await helper.getAccounts()).single;
+    }
+
+    test('never erases the real secrets once the vault opens', () async {
+      final locked = await readLocked();
+      vault.failingKeys.clear();
+      await helper.updateAccountInfo(locked.copyWith(name: 'Bob'));
+
+      final saved = await readUnlocked();
+      expect(saved.name, 'Bob');
+      expect(saved.credentials.token, 'super-secret-token');
+      expect(saved.seerrCredentials?.apiKey, 'super-secret-api-key');
+    });
+
+    test('signed in again, takes the new token and keeps Seerr', () async {
+      final locked = await readLocked();
+      vault.failingKeys.clear();
+      await helper.updateAccountInfo(locked.copyWith(
+          credentials: locked.credentials.copyWith(token: 'new-token')));
+
+      final saved = await readUnlocked();
+      expect(saved.credentials.token, 'new-token');
+      expect(saved.seerrCredentials?.apiKey, 'super-secret-api-key');
+    });
+
+    test('signed in again while the vault answers nothing, keeps Seerr',
+        () async {
+      vault.silent = true;
+      final locked = await readLocked();
+      await helper.updateAccountInfo(locked.copyWith(
+          credentials: locked.credentials.copyWith(token: 'new-token')));
+
+      final saved = await readUnlocked();
+      expect(saved.credentials.token, 'new-token');
+      expect(saved.seerrCredentials?.apiKey, 'super-secret-api-key');
+    });
+
+    test('a vault that answers nothing, without an error, loses nothing either',
+        () async {
+      vault.silent = true;
+      final locked = await readLocked();
+      await helper.updateAccountInfo(locked);
+
+      final saved = await readUnlocked();
+      expect(saved.credentials.token, 'super-secret-token');
+      expect(saved.seerrCredentials?.apiKey, 'super-secret-api-key');
     });
   });
 

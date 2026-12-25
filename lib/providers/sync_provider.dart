@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide ConnectionState;
 
 import 'package:background_downloader/background_downloader.dart';
+import 'package:chopper/chopper.dart' show ChopperHttpException;
 import 'package:collection/collection.dart';
 import 'package:drift_db_viewer/drift_db_viewer.dart';
 import 'package:file_picker/file_picker.dart';
@@ -36,6 +37,7 @@ import 'package:kinos/models/syncing/transcode_download_model.dart';
 import 'package:kinos/models/syncing/transcode_music_download_model.dart';
 import 'package:kinos/models/video_stream_model.dart';
 import 'package:kinos/profiles/default_profile.dart';
+import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/connectivity_provider.dart';
 import 'package:kinos/providers/database_provider.dart';
@@ -60,6 +62,10 @@ final activeDownloadTasksProvider = StateProvider<List<DownloadTask>>((ref) {
 
 const syncPathKey = "syncPathKey";
 
+/// Kinos : le serveur refuse ce titre, pas les autres. Une session refusée,
+/// trop de demandes ou un serveur en panne valent pour tous.
+bool refusesOnlyThisItem(int status) => status >= 400 && status <= 500 && !const {401, 408, 429}.contains(status);
+
 class SyncNotifier extends StateNotifier<SyncSettingsModel> {
   SyncNotifier(this.ref, this.mobileDirectory)
       : _db = ref.read(appDatabaseProvider),
@@ -74,6 +80,10 @@ class SyncNotifier extends StateNotifier<SyncSettingsModel> {
 
   bool updatingSyncStatus = false;
 
+  /// Kinos : les titres que le serveur a refusés, parce qu'il ne les a plus. Ils
+  /// restent à envoyer, mais ne le sont de nouveau qu'au prochain démarrage.
+  final Set<(String userId, String id)> _refusedItems = {};
+
   StreamSubscription<List<SyncedItem>>? _subscription;
 
   @override
@@ -83,22 +93,48 @@ class SyncNotifier extends StateNotifier<SyncSettingsModel> {
   }
 
   Future<void> updateSyncStates() async {
-    final lastState =
-        (await _db.getAllItems.get()).where((item) => item.unSyncedData && item.userData != null).toList();
-    if (updatingSyncStatus || lastState.isEmpty) return;
+    if (updatingSyncStatus) return;
     updatingSyncStatus = true;
     try {
-      for (final item in lastState) {
-        if (item.userData == null) continue;
-        final updatedItem =
-            await ref.read(jellyApiProvider).userItemsItemIdUserDataPost(itemId: item.id, body: item.userData);
-        if (updatedItem?.isSuccessful == true) {
-          final syncedItem = item.copyWith(unSyncedData: false);
-          await _db.insertItem(syncedItem);
-        } else {
-          break;
+      // Kinos : un identifiant ne vaut que sur son serveur, en changer arrête
+      // l'envoi.
+      await onThisServer(ref, (check) async {
+        final pending = [
+          for (final item in await _db.getAllItems.get())
+            if (item.unSyncedData && item.userData != null && !_refusedItems.contains((item.userId, item.id))) item.id,
+        ];
+        while (pending.isNotEmpty) {
+          final id = pending.removeAt(0);
+          check();
+          // Relu juste avant l'envoi : il a pu changer pendant les précédents.
+          final item = await _db.getItem(id).getSingleOrNull();
+          check();
+          if (item == null || !item.unSyncedData || item.userData == null) continue;
+          try {
+            final updatedItem =
+                await ref.read(jellyApiProvider).userItemsItemIdUserDataPost(itemId: item.id, body: item.userData);
+            if (updatedItem?.isSuccessful != true) break;
+          } on ChopperHttpException catch (error) {
+            if (!refusesOnlyThisItem(error.response.statusCode)) break;
+            // Kinos : un titre retiré du serveur bloquait tous les suivants.
+            _refusedItems.add((item.userId, id));
+            continue;
+          }
+          check();
+          // D'un seul tenant : un changement fait entre la lecture et l'écriture
+          // serait effacé.
+          final changed = await _db.transaction(() async {
+            final current = await _db.getItem(id).getSingleOrNull();
+            check();
+            if (current == null || !current.unSyncedData) return false;
+            if (current.userData?.toJson() != item.userData?.toJson()) return true;
+            await _db.insertItem(current.copyWith(unSyncedData: false));
+            return false;
+          });
+          // Changé pendant l'envoi : c'est son nouvel état qui doit partir.
+          if (changed) pending.add(id);
         }
-      }
+      });
     } catch (e) {
       // log('Error updating sync states: $e');
     } finally {
@@ -836,13 +872,17 @@ class SyncNotifier extends StateNotifier<SyncSettingsModel> {
     final syncedItem = _db.getItem(itemId).getSingleOrNull();
     syncedItem.then((item) async {
       if (item == null) return;
+      final playedAt = datePlayed ?? DateTime.now().toUtc();
       final updatedUserData = item.userData?.copyWith(
         played: played,
         playbackPositionTicks: 0,
         progress: 0.0,
-        lastPlayed: datePlayed ?? DateTime.now().toUtc(),
+        lastPlayed: playedAt,
       );
-      SyncedItem updatedItem = item.copyWith(userData: updatedUserData, unSyncedData: !responseSuccessful);
+      // Kinos : un favori pas encore envoyé attend toujours, même si ceci est
+      // parti.
+      SyncedItem updatedItem =
+          item.copyWith(userData: updatedUserData, unSyncedData: item.unSyncedData || !responseSuccessful);
 
       List<SyncedItem> children = [];
       final shouldUpdateChildren = {KinosItemType.series, KinosItemType.season}.contains(item.itemModel?.type);
@@ -855,7 +895,10 @@ class SyncNotifier extends StateNotifier<SyncSettingsModel> {
                     played: played,
                     playbackPositionTicks: 0,
                     progress: 0.0,
+                    lastPlayed: played && e.userData?.played != true ? playedAt : e.userData?.lastPlayed,
                   ),
+                  // Kinos : envoyer la saison ne marque pas ses épisodes.
+                  unSyncedData: e.unSyncedData || !responseSuccessful,
                 ))
             .toList();
       }
@@ -870,7 +913,8 @@ class SyncNotifier extends StateNotifier<SyncSettingsModel> {
     syncedItem.then((item) async {
       if (item == null) return;
       final updatedUserData = item.userData?.copyWith(isFavourite: isFavorite);
-      final updatedItem = item.copyWith(userData: updatedUserData, unSyncedData: !responseSuccessful);
+      final updatedItem =
+          item.copyWith(userData: updatedUserData, unSyncedData: item.unSyncedData || !responseSuccessful);
       await _db.insertItem(updatedItem);
     });
   }

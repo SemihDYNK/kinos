@@ -78,10 +78,13 @@ class LetterboxdFriendsStore {
 
   /// Entrées du journal déjà reprises (identifiants du flux RSS) : une
   /// entrée n'est appliquée qu'une fois, même si on la démarque ensuite
-  /// dans Jellyfin.
-  Future<({Set<String> seen, DateTime? syncedAt})> diary() async {
+  /// dans Jellyfin. `reread` : un import vient de remplacer les séances, celles
+  /// du flux qui lui manquent sont à y remettre.
+  Future<({Set<String> seen, DateTime? syncedAt, bool reread})> diary() async {
     final json = await _json('diary');
-    if (json is! Map) return (seen: <String>{}, syncedAt: null);
+    if (json is! Map) {
+      return (seen: <String>{}, syncedAt: null, reread: false);
+    }
     final t = json['t'];
     return (
       seen: {
@@ -90,14 +93,23 @@ class LetterboxdFriendsStore {
             if (g is String) g
       },
       syncedAt: t is int ? DateTime.fromMillisecondsSinceEpoch(t) : null,
+      reread: json['r'] == true,
     );
   }
 
-  Future<void> saveDiary(Iterable<String> seen, DateTime syncedAt) =>
+  Future<void> saveDiary(Iterable<String> seen, DateTime syncedAt,
+          {bool reread = false}) =>
       _put('diary', {
         'g': seen.toList(),
         't': syncedAt.millisecondsSinceEpoch,
+        if (reread) 'r': true,
       });
+
+  /// Demande de relire le journal (cf. [diary]).
+  Future<void> rereadDiary() async {
+    final json = await _json('diary');
+    if (json is Map) await _put('diary', {...json, 'r': true});
+  }
 
   /// Pause demandée par Letterboxd, gardée d'un lancement à l'autre.
   Future<DateTime?> pausedUntil() async {

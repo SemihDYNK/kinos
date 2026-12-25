@@ -33,6 +33,7 @@ import 'package:kinos/screens/shared/animated_fade_size.dart';
 import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
 import 'package:kinos/screens/shared/outlined_text_field.dart';
 import 'package:kinos/screens/shared/passcode_input.dart';
+import 'package:kinos/seerr/seerr_sign_in.dart';
 import 'package:kinos/services/local_network_permission.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/auth_service.dart';
@@ -69,6 +70,9 @@ class _LoginScreenCredentialsState
   String? _serverError;
   String? _credentialsError;
   bool _loggingIn = false;
+
+  /// L'adresse Seerr saisie à la main, pas celle proposée d'office.
+  String? _typedSeerrUrl;
 
   @override
   void initState() {
@@ -464,6 +468,7 @@ class _LoginScreenCredentialsState
       initialSeerrUrl: tempSeerrUrl,
     );
     if (result != null) {
+      if (result.trim() != tempSeerrUrl) _typedSeerrUrl = result.trim();
       ref.read(authProvider.notifier).setTempSeerrUrl(result);
     }
   }
@@ -526,19 +531,21 @@ class _LoginScreenCredentialsState
       final username = _usernameController.text.trim();
       final password = _passwordController.text;
 
-      final effectiveSeerrUrl = KinosConfig.seerrBaseUrl ?? seerrUrl;
-      ref.read(userProvider.notifier).setSeerrServerUrl(effectiveSeerrUrl);
-
-      final tempCookie = ref
-          .read(authProvider.select((value) => value.tempSeerrSessionCookie));
-      final cookie = tempCookie ??
-          await ref.read(seerrApiProvider).authenticateJellyfin(
-                username: username,
-                password: password,
-              );
-
-      ref.read(userProvider.notifier).setSeerrSessionCookie(cookie);
-      ref.read(userProvider.notifier).setSeerrApiKey('');
+      final saved = ref.read(userProvider)?.seerrCredentials;
+      final opened = await openSeerrSession(
+        ref.read(userProvider.notifier),
+        url: KinosConfig.seerrBaseUrl ??
+            seerrAddressFor(seerrUrl,
+                typed: seerrUrl == _typedSeerrUrl, saved: saved),
+        saved: saved,
+        cookie: ref
+            .read(authProvider.select((value) => value.tempSeerrSessionCookie)),
+        authenticate: () => ref.read(seerrApiProvider).authenticateJellyfin(
+              username: username,
+              password: password,
+            ),
+      );
+      if (!opened) return;
       ref.read(authProvider.notifier).setTempSeerrSessionCookie(null);
 
       if (context.mounted) {
