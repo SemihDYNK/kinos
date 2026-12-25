@@ -503,6 +503,9 @@ v1.0.3 (23 décembre) ajoute le nouvel essai à la main quand Letterboxd refuse 
 répare la tranche des tickets primés.
 v1.0.4 (23 décembre) répare les pages « Voir tout » vides et ne cherche les mises à
 jour qu'à l'ouverture de Kinos.
+v1.0.5 (25 décembre) répare l'enregistrement des séances (absent depuis la
+v0.18.0), le cache d'images et cinq pertes de données, et suit la cadence de
+l'écran sous Linux.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 
