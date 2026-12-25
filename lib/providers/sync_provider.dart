@@ -121,15 +121,18 @@ class SyncNotifier extends StateNotifier<SyncSettingsModel> {
             continue;
           }
           check();
-          final current = await _db.getItem(id).getSingleOrNull();
-          check();
-          if (current == null || !current.unSyncedData) continue;
-          if (current.userData?.toJson() == item.userData?.toJson()) {
+          // D'un seul tenant : un changement fait entre la lecture et l'écriture
+          // serait effacé.
+          final changed = await _db.transaction(() async {
+            final current = await _db.getItem(id).getSingleOrNull();
+            check();
+            if (current == null || !current.unSyncedData) return false;
+            if (current.userData?.toJson() != item.userData?.toJson()) return true;
             await _db.insertItem(current.copyWith(unSyncedData: false));
-          } else {
-            // Changé pendant l'envoi : c'est son nouvel état qui doit partir.
-            pending.add(id);
-          }
+            return false;
+          });
+          // Changé pendant l'envoi : c'est son nouvel état qui doit partir.
+          if (changed) pending.add(id);
         }
       });
     } catch (e) {

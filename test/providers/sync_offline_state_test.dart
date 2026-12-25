@@ -180,6 +180,8 @@ void main() {
   });
 
   test('un changement envoyé n\'annule pas celui qui attend encore', () async {
+    // Ce qui attend ne part pas : ouvrir Kinos l'enverrait aussitôt.
+    server.status = (_) => 503;
     final sync = container.read(syncProvider.notifier);
     await sync.updateFavoriteItem('a',
         isFavorite: true, responseSuccessful: true);
