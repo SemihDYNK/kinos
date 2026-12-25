@@ -18,6 +18,7 @@ import 'package:kinos/providers/dashboard/hero_items_provider.dart';
 import 'package:kinos/profiles/servers/profile_providers.dart';
 import 'package:kinos/profiles/servers/server_session.dart';
 import 'package:kinos/providers/database_provider.dart';
+import 'package:kinos/providers/sync_provider.dart' show refusesOnlyThisItem;
 import 'package:kinos/providers/user_provider.dart';
 
 import 'package:kinos/ratings/kinos_ratings.dart' show kinosRatingsProvider;
@@ -476,8 +477,10 @@ class LetterboxdDiarySyncController extends StateNotifier<bool> {
     final scope = ref.read(letterboxdScopeProvider);
     final account = await store?.account();
     if (store == null || scope == null || account == null || !mounted) return;
-    final last = (await store.diary()).syncedAt;
+    final diary = await store.diary();
+    final last = diary.syncedAt;
     if (!force &&
+        !diary.reread &&
         last != null &&
         DateTime.now().difference(last) < letterboxdFriendsRefresh) {
       return;
@@ -616,6 +619,9 @@ class _JellyfinDiaryLibrary implements LetterboxdDiaryLibrary {
     final response = await ref
         .read(jellyApiProvider)
         .usersUserIdPlayedItemsItemIdPost(itemId: id, datePlayed: watchedOn);
+    if (refusesOnlyThisItem(response.statusCode)) {
+      throw const LetterboxdFilmRefused();
+    }
     if (!response.isSuccessful) throw StateError('Jellyfin');
   }
 }

@@ -165,8 +165,23 @@ class AuthNotifier extends StateNotifier<LoginScreenModel> {
   }
 
   Future<void> _openAccount(AccountModel newUser) async {
-    await ref.read(sharedUtilityProvider).addAccount(newUser);
-    ref.read(userProvider.notifier).userState = newUser;
+    final shared = ref.read(sharedUtilityProvider);
+    // Kinos : un compte déjà enregistré garde ce que son serveur ignore (PIN,
+    // Seerr, filtres, adresse locale). Ouvert tel que la connexion le décrit,
+    // il les perdait. Les adresses d'un serveur Plex viennent de plex.tv.
+    final saved = (await shared.getAccounts()).firstWhereOrNull((e) => e.sameIdentity(newUser));
+    final credentials = newUser.credentials;
+    final account = saved == null
+        ? newUser
+        : saved.copyWith(
+            name: newUser.name,
+            avatar: newUser.avatar,
+            credentials: isPlexServer(credentials.serverId)
+                ? credentials
+                : credentials.copyWith(localUrl: credentials.localUrl ?? saved.credentials.localUrl),
+          );
+    await shared.addAccount(account);
+    ref.read(userProvider.notifier).userState = account;
     final currentAccounts = await ref.read(authProvider.notifier).getSavedAccounts();
 
     state = state.copyWith(

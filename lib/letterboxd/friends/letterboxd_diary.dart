@@ -1,4 +1,5 @@
 import 'package:kinos/letterboxd/letterboxd_model.dart';
+import 'package:kinos/letterboxd/letterboxd_reimport.dart';
 import 'package:kinos/letterboxd/letterboxd_store.dart';
 
 import 'letterboxd_friends_parser.dart';
@@ -119,15 +120,36 @@ List<LetterboxdDiaryEntry> parseLetterboxdDiary(String xml) {
   return entries;
 }
 
+/// Un film de l'import a déjà la séance de [entry]. [otherName] : sous une
+/// autre adresse que celle du journal, comme dans un ZIP.
+bool _holds(LetterboxdRecord record, LetterboxdDiaryEntry entry,
+        {bool otherName = false}) =>
+    (record.film.uri == entry.uri
+        ? !otherName
+        : sameLetterboxdFilm(
+            record,
+            LetterboxdRecord(
+                LetterboxdFilm(
+                    uri: entry.uri, title: entry.title, year: entry.year),
+                work: entry.tmdbId == null
+                    ? null
+                    : LetterboxdWork(
+                        title: entry.title,
+                        tmdbId: entry.tmdbId,
+                        traits: const [])))) &&
+    letterboxdDays(record.film).contains(entry.watchedOn);
+
 /// Ajoute les nouvelles entrées du journal ([entries], de la plus ancienne
 /// à la plus récente) à l'import Letterboxd. Un film déjà connu gagne un
 /// visionnage, sauf si l'import le comptait déjà (date pas plus récente).
+/// Une séance que le ZIP a sous un autre nom ne s'ajoute pas.
 LetterboxdSnapshot mergeLetterboxdDiary(LetterboxdSnapshot snapshot,
     List<LetterboxdDiaryEntry> entries, Map<int, LetterboxdWork> works,
     {required DateTime now}) {
   final records = [...snapshot.records];
   final index = {for (final (i, r) in records.indexed) r.film.uri: i};
   for (final entry in entries) {
+    if (records.any((r) => _holds(r, entry, otherName: true))) continue;
     final work = entry.tmdbId == null ? null : works[entry.tmdbId];
     final at = index[entry.uri];
     if (at == null) {
@@ -210,7 +232,13 @@ abstract class LetterboxdDiaryLibrary {
   /// Fiches (avec leurs traits, pour le profil de goût) des films [ids].
   Future<List<LetterboxdWork>> works(List<String> ids);
 
+  /// Lève [LetterboxdFilmRefused] si le serveur refuse ce film seulement.
   Future<void> markPlayed(String id, DateTime watchedOn);
+}
+
+/// Le serveur refuse de marquer un film, pas les autres.
+class LetterboxdFilmRefused implements Exception {
+  const LetterboxdFilmRefused();
 }
 
 /// Reprend les films vus depuis la dernière fois (au cinéma, ailleurs) :
@@ -272,13 +300,24 @@ class LetterboxdDiarySync {
     final known = await friends.diary();
     final fresh =
         entries.where((e) => !known.seen.contains(e.id)).toList().reversed;
+    // Après un import, les séances déjà lues qu'il n'a pas : elles y
+    // retournent, sans marquer leur film une seconde fois.
+    final records = known.reread
+        ? (await snapshots.read()).records
+        : const <LetterboxdRecord>[];
+    final added = [
+      for (final e in entries.reversed)
+        if (!known.seen.contains(e.id) ||
+            (known.reread && !records.any((r) => _holds(r, e))))
+          e
+    ];
     final at = now ?? DateTime.now();
     freshEntries = fresh.length;
     if (cancelled()) return 0;
     var marked = 0;
-    if (fresh.isNotEmpty) {
+    if (added.isNotEmpty) {
       final ids = {
-        for (final e in fresh)
+        for (final e in added)
           if (e.tmdbId != null) e.tmdbId!
       };
       final movies = ids.isEmpty
@@ -289,8 +328,12 @@ class LetterboxdDiarySync {
         if (cancelled()) return marked;
         final movie = movies[entry.tmdbId];
         if (movie == null || movie.played || !done.add(movie.id)) continue;
-        await library.markPlayed(movie.id, entry.watchedOn);
-        marked++;
+        try {
+          await library.markPlayed(movie.id, entry.watchedOn);
+          marked++;
+        } on LetterboxdFilmRefused {
+          // Sa séance compte quand même, et les films suivants aussi.
+        }
       }
       final works = <int, LetterboxdWork>{};
       if (movies.isNotEmpty) {
@@ -309,19 +352,21 @@ class LetterboxdDiarySync {
         }
       }
       if (cancelled()) return marked;
-      await snapshots.save(mergeLetterboxdDiary(
-          await snapshots.read(), fresh.toList(), works,
-          now: at));
+      await snapshots.update(
+          (saved) => mergeLetterboxdDiary(saved, added, works, now: at));
     }
     if (cancelled()) return marked;
     await _keepReviews(username, entries);
     final current = {for (final e in entries) e.id};
+    // Un import enregistré entre-temps demande une autre lecture.
+    final again = !known.reread && (await friends.diary()).reread;
     await friends.saveDiary(
         [
           ...current,
           ...known.seen.where((g) => !current.contains(g)),
         ].take(_keep),
-        at);
+        at,
+        reread: again);
     return marked;
   }
 }

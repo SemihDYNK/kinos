@@ -35,6 +35,36 @@ void main() {
     expect((await a.read()).records, isEmpty);
     expect((await a.read()).updatedAt, isNotNull);
   });
+  test('two changes at once both stay, and one failure never blocks the next',
+      () async {
+    LetterboxdSnapshot plus(LetterboxdSnapshot saved, String uri) =>
+        LetterboxdSnapshot(records: [
+          ...saved.records,
+          LetterboxdRecord(LetterboxdFilm(uri: uri, title: 'X'))
+        ]);
+    final failure = LetterboxdStore(db, 'A')
+        .update((_) => throw StateError('refused'))
+        .then((_) => false, onError: (_) => true);
+    await Future.wait([
+      LetterboxdStore(db, 'A').update((s) => plus(s, 'https://boxd.it/a')),
+      LetterboxdStore(db, 'A').update((s) => plus(s, 'https://boxd.it/b')),
+    ]);
+    expect(await failure, isTrue);
+    expect(
+        (await LetterboxdStore(db, 'A').read()).records.map((r) => r.film.uri),
+        ['https://boxd.it/a', 'https://boxd.it/b']);
+  });
+  test('an unreadable import is replaced only when asked', () async {
+    final store = LetterboxdStore(db, 'A');
+    await db.setSetting('snapshot', 'broken', scope: 'A');
+    await expectLater(
+        store.update((_) => snapshot), throwsA(isA<FormatException>()));
+    await store.update((saved) {
+      expect(saved.records, isEmpty);
+      return snapshot;
+    }, orEmpty: true);
+    expect((await store.read()).records, hasLength(1));
+  });
   test('late profile change rolls back the transaction', () async {
     final a = LetterboxdStore(db, 'A');
     await a.save(snapshot);

@@ -39,6 +39,9 @@ class FakeLibrary implements LetterboxdDiaryLibrary {
   final Map<int, LetterboxdLibraryMovie> library;
   final marked = <(String, DateTime)>[];
 
+  /// Les films que le serveur refuse de marquer.
+  final refused = <String>{};
+
   @override
   Future<Map<int, LetterboxdLibraryMovie>> movies(Set<int> tmdbIds) async => {
         for (final e in library.entries)
@@ -57,8 +60,10 @@ class FakeLibrary implements LetterboxdDiaryLibrary {
       ];
 
   @override
-  Future<void> markPlayed(String id, DateTime watchedOn) async =>
-      marked.add((id, watchedOn));
+  Future<void> markPlayed(String id, DateTime watchedOn) async {
+    if (refused.contains(id)) throw const LetterboxdFilmRefused();
+    marked.add((id, watchedOn));
+  }
 }
 
 void main() {
@@ -124,6 +129,42 @@ void main() {
     LetterboxdSnapshot.fromJson(merged.toJson());
   });
 
+  test('a viewing the export has under its short address is not added twice',
+      () {
+    LetterboxdRecord exported(String title, {int? tmdb}) => LetterboxdRecord(
+        LetterboxdFilm(
+            uri: 'https://boxd.it/a',
+            title: title,
+            year: 2025,
+            watchedAt: DateTime(2026, 11, 1),
+            viewings: [DateTime(2026, 11, 1)]),
+        work: tmdb == null
+            ? null
+            : LetterboxdWork(title: title, tmdbId: tmdb, traits: const []));
+    LetterboxdDiaryEntry entry(DateTime on) => LetterboxdDiaryEntry(
+        id: '$on',
+        slug: 'se7en',
+        title: 'Se7en',
+        year: 2025,
+        tmdbId: 807,
+        watchedOn: on);
+    List<LetterboxdRecord> merged(LetterboxdRecord known, DateTime on) =>
+        mergeLetterboxdDiary(LetterboxdSnapshot(records: [known]), [entry(on)],
+                const {},
+                now: DateTime(2026, 11, 18))
+            .records;
+    // Reconnu à son titre, ou à sa fiche si le titre change.
+    expect(merged(exported('Se7en'), DateTime(2026, 11, 1)), hasLength(1));
+    expect(merged(exported('Seven', tmdb: 807), DateTime(2026, 11, 1)),
+        hasLength(1));
+    // Un autre film du même titre, ou un autre jour : une séance de plus.
+    expect(merged(exported('Se7en', tmdb: 9), DateTime(2026, 11, 1)),
+        hasLength(2));
+    final later = merged(exported('Se7en'), DateTime(2026, 11, 9));
+    expect(later, hasLength(2));
+    expect(later.last.film.viewings, [DateTime(2026, 11, 9)]);
+  });
+
   group('sync', () {
     late AppDatabase db;
     late ProviderContainer container;
@@ -186,6 +227,66 @@ void main() {
       final again = await snapshots.read();
       expect(again.records.first.film.watches, 2);
       expect((await friends.diary()).seen, containsAll(['g1', 'g4']));
+    });
+
+    test('a film the server refuses never holds back the diary', () async {
+      final friends = LetterboxdFriendsStore(db, 'P');
+      final snapshots = LetterboxdStore(db, 'P');
+      final library = FakeLibrary({
+        1: (id: 'refused', played: false),
+        2: (id: 'next', played: false),
+      })
+        ..refused.add('refused');
+      final marked = await LetterboxdDiarySync(
+          fetch: (_) async => feed([
+                item('g2', 'next', 'Next', '2026-11-15', tmdb: 2),
+                item('g1', 'refused', 'Refused', '2026-11-14', tmdb: 1),
+              ]),
+          friends: friends,
+          snapshots: snapshots,
+          library: library).run('me', cancelled: () => false);
+      expect(marked, 1);
+      expect(library.marked, [('next', DateTime(2026, 11, 15))]);
+      expect((await snapshots.read()).records.map((r) => r.film.title),
+          ['Refused', 'Next']);
+      expect((await friends.diary()).seen, {'g1', 'g2'});
+    });
+
+    test('after a new import, viewings already read come back, unmarked',
+        () async {
+      final friends = LetterboxdFriendsStore(db, 'P');
+      final snapshots = LetterboxdStore(db, 'P');
+      final library = FakeLibrary({1: (id: 'cinema', played: false)});
+      Future<void> sync() => LetterboxdDiarySync(
+          fetch: (_) async => feed([
+                item('g2', 'other', 'Other', '2026-11-15'),
+                item('g1', 'cinema', 'Cinema', '2026-11-14', tmdb: 1),
+              ]),
+          friends: friends,
+          snapshots: snapshots,
+          library: library).run('me', cancelled: () => false);
+      await sync();
+      // L'import est effacé, puis un vieux ZIP, qui n'a que « Other ».
+      await snapshots.clear();
+      await sync();
+      expect((await snapshots.read()).records, isEmpty);
+      await snapshots.save(LetterboxdSnapshot(records: [
+        LetterboxdRecord(LetterboxdFilm(
+            uri: 'https://boxd.it/o',
+            title: 'Other',
+            year: 2025,
+            watchedAt: DateTime(2026, 11, 15),
+            viewings: [DateTime(2026, 11, 15)]))
+      ]));
+      await friends.rereadDiary();
+      expect((await friends.diary()).reread, isTrue);
+      await sync();
+      expect((await snapshots.read()).records.map((r) => r.film.uri),
+          ['https://boxd.it/o', 'https://letterboxd.com/film/cinema/']);
+      // Démarqué depuis sur le serveur : il le reste.
+      expect(library.marked, hasLength(1));
+      // Une seule fois.
+      expect((await friends.diary()).reread, isFalse);
     });
 
     test('own reviews of the diary are kept at once, with their slug',
