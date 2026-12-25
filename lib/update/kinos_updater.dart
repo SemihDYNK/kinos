@@ -170,18 +170,38 @@ if (Get-Process -Id $ProcessId -ErrorAction SilentlyContinue) {
   Start-Sleep -Seconds 1
 }
 Note "Kinos ferme"
-# /IS et /IT : sans eux, robocopy saute un fichier de meme taille et de meme
-# heure, meme si son contenu a change.
-function Copy-App([string]$From, [string]$To) {
-  & robocopy.exe $From $To /E /IS /IT /R:20 /W:1 /NP /NFL /NDL /NJH /NJS | Out-Null
-  return $LASTEXITCODE
-}
 function Get-Print([string]$Path) {
   try {
     $stream = [IO.File]::Open($Path, 'Open', 'Read', 'ReadWrite')
     try { return [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($stream)) }
     finally { $stream.Dispose() }
   } catch { return $null }
+}
+# Un antivirus peut tenir un fichier un instant : comme robocopy, on insiste.
+function Copy-File([string]$From, [string]$To) {
+  for ($try = 1; $true; $try++) {
+    try { Copy-Item -LiteralPath $From -Destination $To -Force -ErrorAction Stop; return }
+    catch { if ($try -ge 20) { throw }; Start-Sleep -Seconds 1 }
+  }
+}
+# robocopy saute un fichier de meme taille et de meme heure, meme si son
+# contenu a change. /IS et /IT n'y font rien, et un Windows sans /IM refuserait
+# toute la copie :
+# le contenu est donc compare ensuite. 8 et plus : echec, comme robocopy.
+function Copy-App([string]$From, [string]$To) {
+  & robocopy.exe $From $To /E /R:20 /W:1 /NP /NFL /NDL /NJH /NJS | Out-Null
+  $result = $LASTEXITCODE
+  if ($result -ge 8) { return $result }
+  try {
+    foreach ($name in @(Get-ChildItem -LiteralPath $From -Recurse -Force -Name -ErrorAction Stop)) {
+      $file = Join-Path $From $name
+      if (Test-Path -LiteralPath $file -PathType Container) { continue }
+      $print = Get-Print $file
+      if ($print -and $print -eq (Get-Print (Join-Path $To $name))) { continue }
+      Copy-File $file (Join-Path $To $name)
+    }
+  } catch { return 8 }
+  return $result
 }
 $Previous = Join-Path ([IO.Path]::GetDirectoryName($Lock)) 'previous'
 $added = @()
@@ -195,11 +215,7 @@ try {
     if (-not (Test-Path -LiteralPath $old)) { $added += $name; continue }
     $copy = Join-Path $Previous $name
     [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($copy)) | Out-Null
-    # Un antivirus peut tenir le fichier un instant : comme robocopy, on insiste.
-    for ($try = 1; $true; $try++) {
-      try { Copy-Item -LiteralPath $old -Destination $copy -Force -ErrorAction Stop; break }
-      catch { if ($try -ge 20) { throw }; Start-Sleep -Seconds 1 }
-    }
+    Copy-File $old $copy
     $saved += $name
   }
 } catch {

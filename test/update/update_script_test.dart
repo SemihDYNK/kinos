@@ -131,90 +131,97 @@ void main() {
     expect(log.readAsStringSync(), contains('ancienne remise'));
   }, skip: Platform.isWindows, timeout: const Timeout(Duration(seconds: 60)));
 
-  test('the Windows script puts every old file back when one cannot be copied',
-      () async {
-    final root = await Directory.systemTemp.createTemp('kinos-script-');
-    addTearDown(() => _delete(root));
-    final target = Directory(p.join(root.path, 'Kinos'))..createSync();
-    final source = Directory(p.join(root.path, 'extracted'))..createSync();
-    final marker = File(p.join(root.path, 'relaunched'));
-    void write(Directory app, String name, String text) =>
-        File(p.join(app.path, name))
-          ..createSync(recursive: true)
-          ..writeAsStringSync(text)
-          // Même taille, même heure : seul le contenu dit qu'il a changé.
-          ..setLastModifiedSync(DateTime(2026, 12, 1));
-    for (final (app, version) in [(target, 'old'), (source, 'new')]) {
-      write(app, 'a.dll', version);
-      write(app, p.join('data', 'app.so'), version);
-      write(app, 'z.dll', version);
-      write(app, 'relaunch.cmd',
-          '@echo off\r\necho $version> "${marker.path}"\r\n');
-    }
-    write(source, p.join('data', 'added.dll'), 'new');
-    // Un fichier de l'utilisateur, rangé à côté de l'app.
-    write(target, 'mine.txt', 'mine');
-    final script = File(p.join(root.path, 'update.ps1'))
-      ..writeAsStringSync(windowsUpdateScript);
-    final log = File(p.join(root.path, 'update.log'))..writeAsStringSync('');
+  // Le fichier tenu a la même taille que l'ancien, ou une autre : robocopy
+  // saute le premier, que le script compare ensuite, et échoue sur le second.
+  for (final heldText in ['new', 'newer']) {
+    test(
+        'the Windows script puts every old file back when one cannot be copied '
+        '($heldText)',
+        () async {
+      final root = await Directory.systemTemp.createTemp('kinos-script-');
+      addTearDown(() => _delete(root));
+      final target = Directory(p.join(root.path, 'Kinos'))..createSync();
+      final source = Directory(p.join(root.path, 'extracted'))..createSync();
+      final marker = File(p.join(root.path, 'relaunched'));
+      void write(Directory app, String name, String text) =>
+          File(p.join(app.path, name))
+            ..createSync(recursive: true)
+            ..writeAsStringSync(text)
+            // Même taille, même heure : seul le contenu dit qu'il a changé.
+            ..setLastModifiedSync(DateTime(2026, 12, 1));
+      for (final (app, version) in [(target, 'old'), (source, 'new')]) {
+        write(app, 'a.dll', version);
+        write(app, p.join('data', 'app.so'), version);
+        write(app, 'z.dll', version);
+        write(app, 'relaunch.cmd',
+            '@echo off\r\necho $version> "${marker.path}"\r\n');
+      }
+      write(source, p.join('data', 'app.so'), heldText);
+      write(source, p.join('data', 'added.dll'), 'new');
+      // Un fichier de l'utilisateur, rangé à côté de l'app.
+      write(target, 'mine.txt', 'mine');
+      final script = File(p.join(root.path, 'update.ps1'))
+        ..writeAsStringSync(windowsUpdateScript);
+      final log = File(p.join(root.path, 'update.log'))..writeAsStringSync('');
 
-    // Un antivirus tient un fichier de l'app : il se lit, sans s'écrire.
-    final held = p.join(target.path, 'data', 'app.so');
-    final holder = await Process.start('powershell.exe', [
-      '-NoProfile',
-      '-Command',
-      "\$f = [IO.File]::Open('$held', 'Open', 'Read', 'Read'); "
-          "'held'; Start-Sleep -Seconds 150; \$f.Close()"
-    ]);
-    addTearDown(() async {
-      holder.kill();
-      await holder.exitCode;
-    });
-    await holder.stdout.first.timeout(const Duration(seconds: 40));
-    // Un Kinos déjà fermé.
-    final closed = await Process.start('cmd.exe', ['/c', 'exit']);
-    await closed.exitCode;
+      // Un antivirus tient un fichier de l'app : il se lit, sans s'écrire.
+      final held = p.join(target.path, 'data', 'app.so');
+      final holder = await Process.start('powershell.exe', [
+        '-NoProfile',
+        '-Command',
+        "\$f = [IO.File]::Open('$held', 'Open', 'Read', 'Read'); "
+            "'held'; Start-Sleep -Seconds 150; \$f.Close()"
+      ]);
+      addTearDown(() async {
+        holder.kill();
+        await holder.exitCode;
+      });
+      await holder.stdout.first.timeout(const Duration(seconds: 40));
+      // Un Kinos déjà fermé.
+      final closed = await Process.start('cmd.exe', ['/c', 'exit']);
+      await closed.exitCode;
 
-    await Process.run('powershell.exe', [
-      '-NoProfile',
-      '-ExecutionPolicy',
-      'Bypass',
-      '-File',
-      script.path,
-      '-ProcessId',
-      '${closed.pid}',
-      '-Source',
-      source.path,
-      '-Target',
-      target.path,
-      '-Exe',
-      'relaunch.cmd',
-      '-Log',
-      log.path,
-      '-Lock',
-      p.join(root.path, 'update.lock'),
-      '-Via',
-      'test',
-    ]);
-    for (var i = 0; i < 50 && !marker.existsSync(); i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    }
+      await Process.run('powershell.exe', [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        script.path,
+        '-ProcessId',
+        '${closed.pid}',
+        '-Source',
+        source.path,
+        '-Target',
+        target.path,
+        '-Exe',
+        'relaunch.cmd',
+        '-Log',
+        log.path,
+        '-Lock',
+        p.join(root.path, 'update.lock'),
+        '-Via',
+        'test',
+      ]);
+      for (var i = 0; i < 50 && !marker.existsSync(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
 
-    final text = _read(log);
-    // ignore: avoid_print
-    print('Journal final :\n$text');
-    String read(String name) =>
-        File(p.join(target.path, name)).readAsStringSync();
-    expect(read('a.dll'), 'old');
-    expect(read(p.join('data', 'app.so')), 'old');
-    expect(read('z.dll'), 'old');
-    expect(read('mine.txt'), 'mine');
-    expect(File(p.join(target.path, 'data', 'added.dll')).existsSync(), isFalse);
-    expect(text, contains('ancienne version remise'));
-    expect(text, contains('Kinos relance'));
-    expect(marker.existsSync(), isTrue);
-    expect(marker.readAsStringSync().trim(), 'old');
-  }, skip: !Platform.isWindows, timeout: const Timeout(Duration(seconds: 150)));
+      final text = _read(log);
+      // ignore: avoid_print
+      print('Journal final :\n$text');
+      String read(String name) =>
+          File(p.join(target.path, name)).readAsStringSync();
+      expect(read('a.dll'), 'old');
+      expect(read(p.join('data', 'app.so')), 'old');
+      expect(read('z.dll'), 'old');
+      expect(read('mine.txt'), 'mine');
+      expect(File(p.join(target.path, 'data', 'added.dll')).existsSync(), isFalse);
+      expect(text, contains('ancienne version remise'));
+      expect(text, contains('Kinos relance'));
+      expect(marker.existsSync(), isTrue);
+      expect(marker.readAsStringSync().trim(), 'old');
+    }, skip: !Platform.isWindows, timeout: const Timeout(Duration(seconds: 150)));
+  }
 
   test('a script given up on never touches Kinos, however late it starts',
       () async {
