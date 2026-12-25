@@ -2,6 +2,7 @@ import 'package:kinos/routes/auto_router.gr.dart';
 import 'package:kinos/models/items/episode_model.dart';
 import 'package:kinos/screens/shared/media_navigation.dart';
 import 'package:kinos/upcoming/upcoming_follow_dialog.dart';
+import 'package:kinos/upcoming/upcoming_models.dart';
 import 'package:flutter/material.dart';
 
 import 'package:auto_route/auto_route.dart';
@@ -243,7 +244,10 @@ class SeerrDetailsScreen extends ConsumerWidget {
                         child: PeopleRow(
                           people: state.people,
                           contentPadding: padding,
-                          onTap: () {},
+                          onOpen: (person) => context.router.push(EntityRoute(
+                              kind: UpcomingFollowKind.person.name,
+                              id: int.parse(person.id),
+                              name: person.name)),
                         ),
                       ),
                     ),

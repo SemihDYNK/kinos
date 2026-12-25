@@ -159,7 +159,8 @@ class SeerrDetails extends _$SeerrDetails {
 
       people.add(
         Person(
-          id: (id ?? safeName.hashCode).toString(),
+          // Celui de TMDB, ou rien : jamais un numéro inventé.
+          id: id?.toString() ?? '',
           name: safeName,
           role: role ?? '',
           image: image,

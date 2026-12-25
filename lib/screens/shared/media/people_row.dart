@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart';
 import 'package:kinos/models/items/item_shared_models.dart';
-import 'package:kinos/screens/details_screens/person_detail_screen.dart';
 import 'package:kinos/theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/kinos_image.dart';
@@ -17,11 +16,14 @@ import 'package:kinos/widgets/shared/horizontal_list.dart';
 class PeopleRow extends ConsumerWidget {
   final List<Person> people;
   final EdgeInsets contentPadding;
-  final Function()? onTap;
+
+  /// Ouvre la page d'une personne. Sans identifiant, elle n'en a pas : sa
+  /// photo ne se clique pas.
+  final void Function(Person person) onOpen;
   const PeopleRow({
     required this.people,
     required this.contentPadding,
-    this.onTap,
+    required this.onOpen,
     super.key,
   });
 
@@ -56,6 +58,7 @@ class PeopleRow extends ConsumerWidget {
       items: people,
       itemBuilder: (context, index) {
         final person = people[index];
+        final open = person.id.isEmpty ? null : () => onOpen(person);
         return AspectRatio(
           aspectRatio: 0.6,
           child: Column(
@@ -69,14 +72,7 @@ class PeopleRow extends ConsumerWidget {
                   ),
                   foregroundDecoration: KinosTheme.defaultPosterDecoration,
                   child: FocusButton(
-                    onTap: onTap ??
-                        () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (context) => PersonDetailScreen(
-                                  person: person,
-                                ),
-                              ),
-                            ),
+                    onTap: open,
                     child: KinosImage(
                       image: person.image,
                       placeHolder: placeHolder(person.name),
@@ -88,6 +84,7 @@ class PeopleRow extends ConsumerWidget {
               const SizedBox(height: 4),
               ClickableText(
                 text: person.name,
+                onTap: open,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
