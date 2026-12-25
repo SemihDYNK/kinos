@@ -224,6 +224,13 @@ class User extends _$User {
     userState = state;
   }
 
+  /// Kinos : remet d'un coup ce qui était enregistré.
+  void setSeerrCredentials(SeerrCredentialsModel value) {
+    final user = state;
+    if (user == null) return;
+    userState = user.copyWith(seerrCredentials: value);
+  }
+
   void setSeerrServerUrl(String? value) {
     final user = state;
     if (user == null) return;

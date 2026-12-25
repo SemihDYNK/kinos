@@ -525,9 +525,9 @@ class SharedHelper {
   /// configured, its real [SeerrCredentialsModel] goes to [seerrCredentials]
   /// (keyed by `seerr:serverId:userId`) - while SharedPreferences only ever
   /// gets [_stripCredentials]'s and [_stripSeerrCredentials]'s placeholders
-  /// in their place. An account whose Seerr credentials are no longer
-  /// configured (disconnected, or never set up) has its vault entry deleted
-  /// rather than an empty value written - nothing left to protect there.
+  /// in their place. An account disconnected from Seerr has its vault entry
+  /// deleted rather than an empty value written - nothing left to protect
+  /// there.
   ///
   /// An account in [_unhydratedAccountKeys] skips ALL vault writes (both
   /// save and delete) for this call - its in-memory credentials are the
@@ -543,7 +543,7 @@ class SharedHelper {
     for (final account in accounts) {
       if (_unhydratedAccountKeys.contains(_accountKey(account))) continue;
       // Kinos : un trousseau peut aussi ne rien rendre sans signaler d'erreur.
-      // Un compte sans jeton ni adresse n'a rien à y écrire, ni à y effacer.
+      // Un compte sans jeton ni adresse n'a rien à y écrire.
       final blank = account.credentials.token.isEmpty &&
           account.credentials.url.isEmpty;
       if (!blank) {
@@ -553,7 +553,8 @@ class SharedHelper {
       if (account.seerrCredentials?.isConfigured == true) {
         await seerrCredentials.save(account.credentials.serverId, account.id,
             account.seerrCredentials!);
-      } else if (!blank || account.seerrCredentials != null) {
+      } else if (account.seerrCredentials != null) {
+        // Null : jamais relié, ou illisible. Se déconnecter garde l'adresse.
         await seerrCredentials.delete(account.credentials.serverId, account.id);
       }
     }

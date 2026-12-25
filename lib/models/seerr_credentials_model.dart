@@ -21,7 +21,13 @@ abstract class SeerrCredentialsModel with _$SeerrCredentialsModel {
   }
 
   /// Kinos : une clé API est déjà enregistrée pour [url].
-  bool hasApiKeyFor(String url) => apiKey.isNotEmpty && serverUrl == url;
+  bool hasApiKeyFor(String url) => apiKey.isNotEmpty && isFor(url);
+
+  /// Kinos : [url] est ce Seerr, à la barre finale et à la casse près.
+  bool isFor(String url) => _address(serverUrl) == _address(url);
+
+  static String _address(String url) =>
+      '${Uri.tryParse(url.trim()) ?? url.trim()}'.replaceFirst(RegExp(r'/+$'), '');
 
   factory SeerrCredentialsModel.fromJson(Map<String, dynamic> json) => _$SeerrCredentialsModelFromJson(json);
 

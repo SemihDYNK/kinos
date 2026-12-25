@@ -118,6 +118,8 @@ void main() {
     const saved = SeerrCredentialsModel(
         serverUrl: 'https://seerr.test', apiKey: 'essai');
     expect(saved.hasApiKeyFor('https://seerr.test'), isTrue);
+    // La même adresse, écrite autrement.
+    expect(saved.hasApiKeyFor(' https://Seerr.test/ '), isTrue);
     expect(saved.hasApiKeyFor('https://autre.test'), isFalse);
     expect(
         const SeerrCredentialsModel(

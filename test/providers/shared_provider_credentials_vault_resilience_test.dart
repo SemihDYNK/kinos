@@ -311,6 +311,18 @@ void main() {
       expect(saved.seerrCredentials?.apiKey, 'super-secret-api-key');
     });
 
+    test('signed in again while the vault answers nothing, keeps Seerr',
+        () async {
+      vault.silent = true;
+      final locked = await readLocked();
+      await helper.updateAccountInfo(locked.copyWith(
+          credentials: locked.credentials.copyWith(token: 'new-token')));
+
+      final saved = await readUnlocked();
+      expect(saved.credentials.token, 'new-token');
+      expect(saved.seerrCredentials?.apiKey, 'super-secret-api-key');
+    });
+
     test('a vault that answers nothing, without an error, loses nothing either',
         () async {
       vault.silent = true;
