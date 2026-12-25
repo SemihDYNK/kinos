@@ -82,3 +82,6 @@ android/build/reports/problems/
 
 # Generated visual test diagnostics
 /test/widgets/failures/
+
+# Cache de graphify
+lib/graphify-out/
