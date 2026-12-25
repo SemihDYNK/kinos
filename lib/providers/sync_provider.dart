@@ -869,13 +869,17 @@ class SyncNotifier extends StateNotifier<SyncSettingsModel> {
     final syncedItem = _db.getItem(itemId).getSingleOrNull();
     syncedItem.then((item) async {
       if (item == null) return;
+      final playedAt = datePlayed ?? DateTime.now().toUtc();
       final updatedUserData = item.userData?.copyWith(
         played: played,
         playbackPositionTicks: 0,
         progress: 0.0,
-        lastPlayed: datePlayed ?? DateTime.now().toUtc(),
+        lastPlayed: playedAt,
       );
-      SyncedItem updatedItem = item.copyWith(userData: updatedUserData, unSyncedData: !responseSuccessful);
+      // Kinos : un favori pas encore envoyé attend toujours, même si ceci est
+      // parti.
+      SyncedItem updatedItem =
+          item.copyWith(userData: updatedUserData, unSyncedData: item.unSyncedData || !responseSuccessful);
 
       List<SyncedItem> children = [];
       final shouldUpdateChildren = {KinosItemType.series, KinosItemType.season}.contains(item.itemModel?.type);
@@ -888,7 +892,10 @@ class SyncNotifier extends StateNotifier<SyncSettingsModel> {
                     played: played,
                     playbackPositionTicks: 0,
                     progress: 0.0,
+                    lastPlayed: played && e.userData?.played != true ? playedAt : e.userData?.lastPlayed,
                   ),
+                  // Kinos : envoyer la saison ne marque pas ses épisodes.
+                  unSyncedData: e.unSyncedData || !responseSuccessful,
                 ))
             .toList();
       }
@@ -903,7 +910,8 @@ class SyncNotifier extends StateNotifier<SyncSettingsModel> {
     syncedItem.then((item) async {
       if (item == null) return;
       final updatedUserData = item.userData?.copyWith(isFavourite: isFavorite);
-      final updatedItem = item.copyWith(userData: updatedUserData, unSyncedData: !responseSuccessful);
+      final updatedItem =
+          item.copyWith(userData: updatedUserData, unSyncedData: item.unSyncedData || !responseSuccessful);
       await _db.insertItem(updatedItem);
     });
   }

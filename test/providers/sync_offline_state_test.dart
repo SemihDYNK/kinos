@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:chopper/chopper.dart' show ChopperHttpException, Response;
@@ -8,6 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart'
+    show BaseItemKind;
+import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart'
+    show BaseItemDto;
 import 'package:kinos/models/items/item_shared_models.dart';
 import 'package:kinos/models/syncing/database_item.dart';
 import 'package:kinos/models/syncing/sync_item.dart';
@@ -70,9 +75,10 @@ void main() {
   late ProviderContainer container;
   late AppDatabase db;
   late _Server server;
+  late Directory folder;
 
   setUp(() async {
-    final folder = Directory.systemTemp.createTempSync('kinos-sync');
+    folder = Directory.systemTemp.createTempSync('kinos-sync');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
             const MethodChannel('plugins.flutter.io/path_provider'),
@@ -133,6 +139,56 @@ void main() {
     await send();
     expect(await waiting('a'), isFalse);
     expect(await waiting('b'), isFalse);
+  });
+
+  /// Le marquage s'écrit sans qu'on l'attende.
+  Future<void> written() =>
+      Future<void>.delayed(const Duration(milliseconds: 100));
+
+  test('une saison marquée hors ligne envoie aussi ses épisodes', () async {
+    final season = Directory('${folder.path}/saison')..createSync();
+    File('${season.path}/data.json').writeAsStringSync(jsonEncode(
+        const BaseItemDto(id: 's', name: 'Saison 1', type: BaseItemKind.season)
+            .toJson()));
+    await db.insertItem(SyncedItem(
+        id: 's',
+        userId: 'moi',
+        path: season.path,
+        userData: const UserData()));
+    final before = DateTime.utc(2026, 1, 1);
+    for (final (id, data) in [
+      ('s-1', const UserData()),
+      ('s-2', UserData(played: true, lastPlayed: before)),
+    ]) {
+      await db.insertItem(
+          SyncedItem(id: id, parentId: 's', userId: 'moi', userData: data));
+    }
+
+    await container
+        .read(syncProvider.notifier)
+        .updatePlayedItem('s', datePlayed: DateTime.utc(2026, 5), played: true);
+    await written();
+    await send();
+
+    expect(server.sent, containsAll([('s', true), ('s-1', true)]));
+    expect(await waiting('s-1'), isFalse);
+    Future<DateTime?> seenAt(String id) async =>
+        (await db.getItem(id).getSingle()).userData?.lastPlayed?.toUtc();
+    expect(await seenAt('s-1'), DateTime.utc(2026, 5));
+    // Déjà vu avant : il garde sa date.
+    expect(await seenAt('s-2'), before);
+  });
+
+  test('un changement envoyé n\'annule pas celui qui attend encore', () async {
+    final sync = container.read(syncProvider.notifier);
+    await sync.updateFavoriteItem('a',
+        isFavorite: true, responseSuccessful: true);
+    await sync.updatePlayedItem('b', played: false, responseSuccessful: true);
+    await written();
+    expect(await waiting('a'), isTrue);
+    expect(await waiting('b'), isTrue);
+    expect((await db.getItem('a').getSingle()).userData?.isFavourite, isTrue);
+    expect((await db.getItem('b').getSingle()).userData?.played, isFalse);
   });
 
   test('un titre changé pendant son envoi repart avec son nouvel état',
