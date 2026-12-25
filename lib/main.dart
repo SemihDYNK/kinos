@@ -22,6 +22,7 @@ import 'package:kinos/providers/sync_provider.dart';
 import 'package:kinos/providers/theme/app_theme_provider.dart';
 import 'package:kinos/routes/auto_router.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/theme/light_mode.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/application_info.dart';
 import 'package:kinos/util/custom_cache_manager.dart';
@@ -130,13 +131,16 @@ class _KinosApp extends ConsumerWidget {
         builder: (context, child) => AnimatedTheme(
           duration: AppDurations.heroTint,
           data: ref.watch(appThemeProvider),
-          child: MediaQueryScaler(
+          child: LightModeScope(
+            mode: ref.watch(lightModeProvider),
+            child: MediaQueryScaler(
             child: LocalizationContextWrapper(
               child: MotionInputBoundary(
                   child: PipLifecycleController(child: child ?? Container())),
               currentLocale: language,
             ),
-            enable: ref.read(argumentsStateProvider).leanBackMode,
+              enable: ref.read(argumentsStateProvider).leanBackMode,
+            ),
           ),
         ),
         debugShowCheckedModeBanner: false,

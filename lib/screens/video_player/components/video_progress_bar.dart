@@ -13,6 +13,7 @@ import 'package:kinos/util/duration_extensions.dart';
 import 'package:kinos/widgets/shared/kinos_slider.dart';
 import 'package:kinos/widgets/shared/segmented_track.dart';
 import 'package:kinos/widgets/shared/trick_play_image.dart';
+import 'package:kinos/theme/light_mode.dart';
 
 import 'seek_preview.dart';
 
@@ -78,6 +79,8 @@ class _ChapterProgressSliderState extends ConsumerState<VideoProgressBar> {
   void _ensurePreview() {
     final model = ref.read(playBackModel);
     if (model?.trickPlay?.images.isNotEmpty == true) return;
+    // Mode léger : pas de second lecteur qui décode le film à côté.
+    if (ref.read(lightModeProvider).serverPreviewOnly) return;
     final source = SeekPreviewEngine.sourceOf(model);
     if (source == null || source == _previewSource) return;
     _previewSource = source;

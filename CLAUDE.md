@@ -165,6 +165,12 @@ Matière de la 1.0, validée sur maquette le 22 décembre 2026 (conception
   trois couleurs ensemble : la teinte du film reste, et un texte blanc garde
   4,5:1 même sur du blanc. Jamais un gris posé par-dessus. Le flou passe après la couleur, sinon
   Impeller le rend en pavés. 
+- **Mode léger** (Réglages › Apparence › Petit PC, `lib/theme/light_mode.dart`),
+  par paliers, chacun reprend le précédent. Moyen : ni halo ni fond maillé,
+  intro rapide, aperçu de la barre par les vignettes du serveur seulement.
+  Fort : en plus, le verre devient un voile dense sans flou (`AppGlass.flatVeil`),
+  l'ancienne intro, et mpv met l'image à l'échelle au plus simple (`gpu-next`
+  reste). Un effet coûteux nouveau dit à quel palier il s'éteint.
 - **Un seul panneau** (`showGlassPanel`, `glass_panel.dart`) pour les menus,
   confirmations, collections et dates : il s'ouvre où l'on a cliqué, sans
   assombrir la page, et la suite est une page de plus (`PanelPage`,

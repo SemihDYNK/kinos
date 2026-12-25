@@ -12,6 +12,7 @@ import 'package:kinos/theme/palette_service.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/widgets/shared/baked_ground.dart';
 import 'package:kinos/widgets/shared/mesh_spots.dart';
+import 'package:kinos/theme/light_mode.dart';
 
 /// Dégradé limité à la hauteur réelle bandeau + reprise, sans débordement.
 class HomeHeroSection extends ConsumerWidget {
@@ -44,7 +45,10 @@ class HomeHeroSection extends ConsumerWidget {
     }
     final tint =
         ref.watch(heroPaletteProvider.select((palette) => palette.tint));
-    final zones = ref.watch(homeHeroZonesProvider);
+    // Mode léger : la teinte seule, sans maillage.
+    final zones = ref.watch(lightModeProvider).calmImages
+        ? const <MeshZone>[]
+        : ref.watch(homeHeroZonesProvider);
     final motion = AppMotion.enabled(context);
     return SliverStack(children: [
       // Le fond teinté et ses taches changent avec la diapo, en fondu : la

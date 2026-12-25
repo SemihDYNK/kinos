@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' as m;
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/glass_filter.dart';
+import 'package:kinos/theme/light_mode.dart';
 import 'package:kinos/widgets/shared/glass_button.dart';
 import 'package:kinos/widgets/shared/glass_panel.dart';
 import 'package:kinos/widgets/shared/pill_face.dart';
@@ -28,13 +29,17 @@ class FrostedSurface extends m.StatelessWidget {
   @override
   m.Widget build(m.BuildContext context) {
     final opaque = m.MediaQuery.highContrastOf(context);
+    // Mode léger fort : un voile dense, sans flou.
+    final flat = !opaque && LightModeScope.of(context).flatGlass;
     final surface = m.DecoratedBox(
       decoration: m.BoxDecoration(
           color: opaque
               ? AppColors.surfaceHigh
-              : plain
-                  ? AppGlass.plainVeil
-                  : AppGlass.panelVeil),
+              : flat
+                  ? (plain ? AppGlass.flatPlainVeil : AppGlass.flatVeil)
+                  : plain
+                      ? AppGlass.plainVeil
+                      : AppGlass.panelVeil),
       // Ink must paint above the veil rather than on the page's Material.
       child: m.Material(
           type: m.MaterialType.transparency,
@@ -43,7 +48,7 @@ class FrostedSurface extends m.StatelessWidget {
     );
     final panel = m.ClipRRect(
         borderRadius: borderRadius,
-        child: opaque
+        child: opaque || flat
             ? surface
             : m.BackdropFilter(filter: glassFilter(), child: surface));
     if (!depth || opaque) return panel;

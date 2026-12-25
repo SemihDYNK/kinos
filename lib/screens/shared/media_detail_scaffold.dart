@@ -34,6 +34,7 @@ import 'package:kinos/widgets/shared/glass_button.dart';
 import 'package:kinos/widgets/shared/baked_ground.dart';
 import 'package:kinos/widgets/shared/mesh_spots.dart';
 import 'package:kinos/widgets/shared/page_motion.dart';
+import 'package:kinos/theme/light_mode.dart';
 
 /// Écran de détail film/série (et fiche Seerr, cf. `SeerrDetailsScreen`) —
 /// même langage visuel que le tableau de bord : bandeau plein cadre teinté
@@ -717,7 +718,12 @@ class _MeshBackground extends StatelessWidget {
       curve: AppMotion.easeOut,
       builder: (context, t, _) => BakedGround(
           painter: DetailMeshPainter(
-              tint: tint, deep: deep, zones: zones, hold: hold, t: t)),
+              tint: tint,
+              deep: deep,
+              // Mode léger : la descente de la teinte seule.
+              zones: LightModeScope.of(context).calmImages ? const [] : zones,
+              hold: hold,
+              t: t)),
     );
   }
 }

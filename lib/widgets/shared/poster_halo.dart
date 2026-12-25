@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/widgets/shared/halo_image.dart';
+import 'package:kinos/theme/light_mode.dart';
 
 /// Peint la lumière des affiches ([PosterHalo]) derrière toute une rangée,
 /// titre compris. À poser autour de la rangée, jamais dans son défilement :
@@ -256,6 +257,8 @@ class _PosterHaloState extends State<PosterHalo>
   Future<void> _light() async {
     final poster = widget.poster;
     if (poster == null || _layer == null) return;
+    // Mode léger : l'affiche ne diffuse rien.
+    if (LightModeScope.of(context).calmImages) return;
     if (_image == null) {
       // La taille se lit une fois la tuile posée.
       await WidgetsBinding.instance.endOfFrame;

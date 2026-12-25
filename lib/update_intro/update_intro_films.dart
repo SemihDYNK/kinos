@@ -24,6 +24,7 @@ import 'package:kinos/services/startup_session.dart';
 import 'package:kinos/stats/viewing_log.dart';
 import 'package:kinos/stats/viewing_recorder.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/theme/light_mode.dart';
 
 final _log = Logger('UpdateIntro');
 
@@ -441,8 +442,10 @@ String introSeedKey({required bool brief}) =>
 /// fois, bien après l'ouverture. Kinos fermé avant la fin : le tirage d'avant
 /// resservira, ses images sont déjà là.
 final nextIntroFilmsProvider = FutureProvider<void>((ref) async {
-  final ahead = filmsAhead(ref.watch(startupIntroStyleProvider),
-      ref.watch(startupIntroModeProvider));
+  final ahead = filmsAhead(
+      ref.watch(startupIntroStyleProvider),
+      lightIntroMode(
+          ref.watch(startupIntroModeProvider), ref.watch(lightModeProvider)));
   if (ahead.isEmpty) return;
   var gone = false;
   ref.onDispose(() => gone = true);

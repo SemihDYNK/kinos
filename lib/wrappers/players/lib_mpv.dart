@@ -9,6 +9,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart' as mpv;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import 'package:kinos/models/item_base_model.dart';
@@ -27,6 +28,7 @@ import 'package:kinos/wrappers/players/load_retry.dart';
 import 'package:kinos/wrappers/players/start_position.dart';
 import 'package:kinos/wrappers/players/player_log.dart';
 import 'package:kinos/wrappers/players/player_states.dart';
+import 'package:kinos/theme/light_mode.dart';
 
 class LibMPV extends BasePlayer {
   mpv.Player? _player;
@@ -116,6 +118,7 @@ class LibMPV extends BasePlayer {
       await nativePlayer.setProperty('network-timeout', '60');
       await nativePlayer.setProperty('stream-buffer-size', '4M');
       await nativePlayer.setProperty('prefetch-playlist', 'yes');
+      await _applyLightScaling(nativePlayer);
 
       if (defaultTargetPlatform == TargetPlatform.android) {
         await nativePlayer.setProperty('ao', 'audiotrack');
@@ -278,6 +281,30 @@ class LibMPV extends BasePlayer {
       buffer: incomingPlayer.state.buffer,
       completed: false,
     ));
+  }
+
+  /// Mode léger fort : l'image mise à l'échelle au plus simple, comme le
+  /// profil `fast` de mpv. Le rendu reste `gpu-next`.
+  Future<void> _applyLightScaling(dynamic nativePlayer) async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      if (!lightModeOf(preferences).fastScaling) return;
+      for (final (name, value) in const [
+        ('scale', 'bilinear'),
+        ('dscale', 'bilinear'),
+        ('cscale', 'bilinear'),
+        ('dither', 'no'),
+        ('correct-downscaling', 'no'),
+        ('linear-downscaling', 'no'),
+        ('sigmoid-upscaling', 'no'),
+        ('deband', 'no'),
+        ('hdr-compute-peak', 'no'),
+      ]) {
+        await nativePlayer.setProperty(name, value);
+      }
+    } catch (error) {
+      log('Mode léger : mise à l\'échelle simple non appliquée ($error)');
+    }
   }
 
   @override

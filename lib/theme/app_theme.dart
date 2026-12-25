@@ -377,6 +377,13 @@ abstract final class AppGlass {
   /// détache.
   static const plainVeil = Color(0x523A3A3F);
 
+  /// Le verre du mode léger fort, sans flou : un voile assez dense pour qu'un
+  /// texte blanc reste lisible sur n'importe quelle image.
+  static const flatVeil = Color(0xE6141416);
+
+  /// Le même sur une page noire ([plainVeil]).
+  static const flatPlainVeil = Color(0xF02A2A2E);
+
   static const border = Color(0x33FFFFFF);
   static const episodeTargetWidth = 260.0;
 }

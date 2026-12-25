@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/glass_filter.dart';
+import 'package:kinos/theme/light_mode.dart';
 
 /// Le verre nu de la navigation : ni voile, ni ombre, ni contour. Il se
 /// devine à peine sur un fond uni, et n'apparaît vraiment que lorsque des
@@ -26,6 +27,17 @@ class BareGlass extends StatelessWidget {
   Widget build(BuildContext context) {
     final opaque = MediaQuery.highContrastOf(context);
     final level = amount.clamp(0.0, 1.0);
+    if (!opaque && LightModeScope.of(context).flatGlass) {
+      // Mode léger fort : le voile s'allume à la place du flou.
+      return ClipRRect(
+        borderRadius: borderRadius,
+        child: ColoredBox(
+          color:
+              AppGlass.flatVeil.withValues(alpha: AppGlass.flatVeil.a * level),
+          child: Material(type: MaterialType.transparency, child: child),
+        ),
+      );
+    }
     return ClipRRect(
       borderRadius: borderRadius,
       child: BackdropFilter(

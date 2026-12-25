@@ -17,6 +17,7 @@ import 'package:kinos/screens/settings/rows/settings_page.dart';
 import 'package:kinos/services/startup_session.dart';
 import 'package:kinos/services/startup_sounds.dart';
 import 'package:kinos/theme/app_theme.dart';
+import 'package:kinos/theme/light_mode.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/localization_helper.dart';
 
@@ -106,6 +107,20 @@ List<SettingsSection> appearanceSections(BuildContext context, WidgetRef ref) {
             sound: ref.read(startupSoundProvider)),
       ),
     ]),
+    SettingsSection('Petit PC', [
+      SettingRow.choice(
+        label: 'Mode léger',
+        hint: lightModeHint(ref.watch(lightModeProvider)),
+        words: 'performance lent ralentissement fluidité économie effets '
+            'petit pc portable',
+        options: valueOptions(
+            LightMode.values,
+            ref.watch(lightModeProvider),
+            lightModeLabel,
+            (mode) => setLightMode(ref, mode),
+            hint: lightModeHint),
+      ),
+    ]),
     SettingsSection('Affichage', [
       SettingRow.choice(
         label: 'Langue de Kinos',
@@ -165,6 +180,20 @@ String _languageName(Locale locale) {
     return 'English';
   }
 }
+
+String lightModeLabel(LightMode mode) => switch (mode) {
+      LightMode.off => 'Désactivé',
+      LightMode.medium => 'Moyen',
+      LightMode.strong => 'Fort',
+    };
+
+String lightModeHint(LightMode mode) => switch (mode) {
+      LightMode.off => 'Tous les effets',
+      LightMode.medium => 'Sans halo ni fond maillé, intro rapide, aperçu '
+          'de la barre du lecteur par le serveur seulement',
+      LightMode.strong => 'En plus : verre sans flou, intro simple, image '
+          'du lecteur mise à l\'échelle au plus simple',
+    };
 
 String startupIntroModeLabel(BuildContext context, StartupIntroMode mode) =>
     switch (mode) {

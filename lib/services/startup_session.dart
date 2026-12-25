@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:kinos/providers/shared_provider.dart';
+import 'package:kinos/theme/light_mode.dart';
 
 import 'package:kinos/services/startup_uptime/windows_uptime_stub.dart'
     if (dart.library.ffi) 'package:kinos/services/startup_uptime/windows_uptime_io.dart';
@@ -57,6 +58,16 @@ StartupIntroMode startupIntroMode(SharedPreferences preferences) =>
     StartupIntroMode.values
         .asNameMap()[preferences.getString(startupIntroModeKey)] ??
     StartupIntroMode.auto;
+
+/// L'intro que le mode léger laisse jouer : la rapide au palier moyen,
+/// l'ancienne animation (sans projecteur ni sons) au palier fort.
+StartupIntroMode lightIntroMode(StartupIntroMode mode, LightMode light) =>
+    switch (light) {
+      LightMode.off => mode,
+      LightMode.medium =>
+        mode == StartupIntroMode.legacy ? mode : StartupIntroMode.quick,
+      LightMode.strong => StartupIntroMode.legacy,
+    };
 
 /// Le réglage, pour l'écran des réglages.
 final startupIntroModeProvider = StateProvider<StartupIntroMode>(
@@ -150,7 +161,8 @@ StartupIntro resolveStartupIntro(
   if (forced == 'video') return StartupIntro.video;
   if (forced == 'films') return StartupIntro.filmsShort;
   if (forced == 'films-long') return StartupIntro.films;
-  final length = switch (startupIntroMode(preferences)) {
+  final length = switch (lightIntroMode(
+      startupIntroMode(preferences), lightModeOf(preferences))) {
     StartupIntroMode.full => StartupIntro.long,
     StartupIntroMode.quick => StartupIntro.short,
     StartupIntroMode.legacy => StartupIntro.legacy,
