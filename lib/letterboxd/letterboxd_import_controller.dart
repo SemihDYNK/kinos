@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:isolate';
 import 'dart:typed_data';
 import 'dart:io';
@@ -14,6 +15,8 @@ import 'package:kinos/recommendations/seerr/discovery_client.dart';
 import 'package:kinos/util/kinos_config.dart';
 import 'package:kinos/stats/stats_screen.dart' show viewingEventsProvider;
 import 'package:kinos/stats/viewing_backfill.dart' show viewingBackfillProvider;
+import 'friends/letterboxd_friends_providers.dart'
+    show letterboxdDiarySyncProvider, letterboxdFriendsStoreProvider;
 import 'letterboxd_model.dart';
 import 'letterboxd_matching.dart';
 import 'letterboxd_parser.dart';
@@ -57,6 +60,9 @@ class LetterboxdImportController extends StateNotifier<LetterboxdImportState> {
   /// Appelé après chaque enregistrement de l'import (journal de visionnage).
   final void Function()? onSaved;
 
+  /// Un import vient d'être enregistré : le journal est à relire.
+  final Future<void> Function()? onImported;
+
   /// Marque comme vus dans Jellyfin les films de la bibliothèque, à la date
   /// de leur dernier visionnage Letterboxd ; rend le nombre marqué.
   final Future<int> Function(List<(String jellyfinId, DateTime watchedAt)>)?
@@ -90,6 +96,7 @@ class LetterboxdImportController extends StateNotifier<LetterboxdImportState> {
       this.serverKey = '',
       this.createClient,
       this.onSaved,
+      this.onImported,
       this.markPlayed})
       : super(const LetterboxdImportState());
   bool _active(int generation) =>
@@ -350,11 +357,15 @@ class LetterboxdImportController extends StateNotifier<LetterboxdImportState> {
           networkWarning: state.networkWarning);
       return true;
     }
-    final saved = await store.read();
-    if (!isCurrent()) return false;
-    await store.save(LetterboxdSnapshot(
-        updatedAt: DateTime.now().toUtc(),
-        records: [for (final r in saved.records) update(r)]));
+    try {
+      await store.update(
+          (saved) => LetterboxdSnapshot(
+              updatedAt: DateTime.now().toUtc(),
+              records: [for (final r in saved.records) update(r)]),
+          isCurrent: isCurrent);
+    } on LetterboxdCancelled {
+      return false;
+    }
     onSaved?.call();
     return true;
   }
@@ -367,14 +378,17 @@ class LetterboxdImportController extends StateNotifier<LetterboxdImportState> {
         busy: true, phase: 'save', ready: true, records: preview.records);
     try {
       // Relu maintenant : le journal a pu se synchroniser pendant l'aperçu.
-      final saved = await store
-          .read()
-          .catchError((Object _) => const LetterboxdSnapshot());
-      await store.save(
-          LetterboxdSnapshot(
+      await store.update(
+          (saved) => LetterboxdSnapshot(
               updatedAt: DateTime.now().toUtc(),
               records: withSyncedDiary(preview.records, saved.records)),
-          isCurrent: () => _active(generation));
+          isCurrent: () => _active(generation),
+          orEmpty: true);
+      try {
+        await onImported?.call();
+      } catch (_) {
+        // L'import est enregistré ; le journal se relira une autre fois.
+      }
       if (markPlayedInJellyfin && markPlayed != null) {
         try {
           await markPlayed!(playable(preview.records, serverKey: serverKey));
@@ -454,7 +468,11 @@ final letterboxdImportProvider = StateNotifierProvider.autoDispose<
       onSaved: () async {
         await ref.read(viewingBackfillProvider).rebuild();
         ref.invalidate(viewingEventsProvider);
+        // Seulement si le journal est à relire (cf. onImported).
+        unawaited(ref.read(letterboxdDiarySyncProvider.notifier).sync());
       },
+      onImported: () async =>
+          ref.read(letterboxdFriendsStoreProvider)?.rereadDiary(),
       markPlayed: (films) => onThisServer(ref, (_) async {
         // Seulement ce que Jellyfin ne compte pas encore comme vu.
         final api = ref.read(jellyApiProvider);

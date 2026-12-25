@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
 import 'package:kinos/models/syncing/database_item.dart';
@@ -62,7 +63,33 @@ class LetterboxdStore {
     });
   }
 
+  static final _updates = Expando<Map<String, Future<void>>>();
+
+  /// Relit l'import, le change et l'enregistre, un changement à la fois : un
+  /// import et une synchronisation du journal qui se croisent ne s'effacent
+  /// plus l'un l'autre. [orEmpty] : un import illisible se remplace.
+  Future<void> update(LetterboxdSnapshot Function(LetterboxdSnapshot saved) change,
+      {bool Function()? isCurrent, bool orEmpty = false}) async {
+    final updates = _updates[db] ??= {};
+    final before = updates[scope];
+    final done = Completer<void>();
+    updates[scope] = done.future;
+    try {
+      await before;
+      LetterboxdSnapshot saved;
+      try {
+        saved = await read();
+      } on FormatException {
+        if (!orEmpty) rethrow;
+        saved = const LetterboxdSnapshot();
+      }
+      await save(change(saved), isCurrent: isCurrent);
+    } finally {
+      done.complete();
+    }
+  }
+
   Future<void> clear({bool Function()? isCurrent}) =>
-      save(LetterboxdSnapshot(updatedAt: DateTime.now().toUtc()),
-          isCurrent: isCurrent);
+      update((_) => LetterboxdSnapshot(updatedAt: DateTime.now().toUtc()),
+          isCurrent: isCurrent, orEmpty: true);
 }

@@ -13,7 +13,8 @@ const _maxRecords = 20000;
 /// synchronisation ne les relit pas : les écarter les perdait pour de bon.
 ///
 /// Une séance que le ZIP a déjà ne compte pas deux fois. Une entrée retirée
-/// de Letterboxd reste tant que l'import n'a pas été effacé.
+/// de Letterboxd reste tant que l'import n'a pas été effacé. Le film choisi
+/// dans l'aperçu l'emporte, « ne pas utiliser » compris.
 List<LetterboxdRecord> withSyncedDiary(
     List<LetterboxdRecord> imported, List<LetterboxdRecord> saved) {
   final records = [...imported];
@@ -24,18 +25,20 @@ List<LetterboxdRecord> withSyncedDiary(
     if (same >= 0) {
       final known = records[same];
       records[same] = LetterboxdRecord(_joined(known.film, record.film),
-          work: known.work ?? record.work, choices: known.choices);
+          work: known.work, choices: known.choices);
       continue;
     }
     if (records.length >= _maxRecords) break;
     final seen = {
       for (final r in imported)
-        if (_sameFilm(r, record)) ..._days(r.film)
+        if (sameLetterboxdFilm(r, record)) ...letterboxdDays(r.film)
     };
-    final missing =
-        _days(record.film).where((day) => !seen.contains(day)).toList();
-    if (missing.isEmpty && imported.any((r) => _sameFilm(r, record))) continue;
-    records.add(missing.length == _days(record.film).length
+    final days = letterboxdDays(record.film);
+    final missing = days.where((day) => !seen.contains(day)).toList();
+    if (missing.isEmpty && imported.any((r) => sameLetterboxdFilm(r, record))) {
+      continue;
+    }
+    records.add(missing.length == days.length
         ? record
         : LetterboxdRecord(_only(record.film, missing),
             work: record.work, choices: record.choices));
@@ -45,7 +48,7 @@ List<LetterboxdRecord> withSyncedDiary(
 
 /// Deux noms du même film. Sans fiche TMDB des deux côtés, son titre et son
 /// année, que Letterboxd écrit pareil dans l'export et dans le flux.
-bool _sameFilm(LetterboxdRecord a, LetterboxdRecord b) {
+bool sameLetterboxdFilm(LetterboxdRecord a, LetterboxdRecord b) {
   final (one, other) = (a.work?.tmdbIdentity, b.work?.tmdbIdentity);
   if (one != null && other != null) return one == other;
   return a.film.title == b.film.title && a.film.year == b.film.year;
@@ -54,7 +57,7 @@ bool _sameFilm(LetterboxdRecord a, LetterboxdRecord b) {
 DateTime _day(DateTime at) => DateTime(at.year, at.month, at.day);
 
 /// Les jours où le film a été vu, du plus ancien au plus récent.
-List<DateTime> _days(LetterboxdFilm film) => {
+List<DateTime> letterboxdDays(LetterboxdFilm film) => {
       for (final at in film.viewings) _day(at),
       if (film.viewings.isEmpty)
         if (film.watchedAt case final at?) _day(at),
@@ -73,7 +76,8 @@ LetterboxdFilm _only(LetterboxdFilm film, List<DateTime> days) =>
         viewings: days);
 
 LetterboxdFilm _joined(LetterboxdFilm imported, LetterboxdFilm synced) {
-  final days = {..._days(imported), ..._days(synced)}.toList()..sort();
+  final days = {...letterboxdDays(imported), ...letterboxdDays(synced)}.toList()
+    ..sort();
   final newer = synced.rating != null &&
       (imported.rating == null ||
           (synced.ratedAt ?? DateTime(0))

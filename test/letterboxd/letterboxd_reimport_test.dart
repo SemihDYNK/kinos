@@ -80,6 +80,7 @@ void main() {
     expect(record.film.rating, 5);
     expect(record.film.ratedAt, march);
     expect(record.film.watches, 2);
-    expect(record.work?.tmdbId, 7);
+    // « Ne pas utiliser », choisi dans l'aperçu : le film ne revient pas.
+    expect(record.work, isNull);
   });
 }

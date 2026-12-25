@@ -168,6 +168,44 @@ void main() {
       expect((await store.read()).records, hasLength(2));
     });
 
+    test('« ne pas utiliser » s\'enregistre aussi pour un film synchronisé',
+        () async {
+      await syncDiary();
+      const wrong = LetterboxdWork(title: 'B', tmdbId: 9, traits: []);
+      const uri = 'https://letterboxd.com/film/b/';
+      await store.update((saved) => LetterboxdSnapshot(records: [
+            for (final r in saved.records)
+              r.film.uri == uri ? LetterboxdRecord(r.film, work: wrong) : r
+          ]));
+      await c.retrySaved();
+      expect(await c.identify(uri, null), isTrue);
+      await c.commit();
+      expect(
+          (await store.read()).records.firstWhere((r) => r.film.uri == uri).work,
+          isNull);
+      expect(await seen(), everything);
+    });
+
+    test('un import enregistré fait relire le journal, même si cela échoue',
+        () async {
+      var asked = 0;
+      final other = LetterboxdImportController(
+          store: store,
+          loadLibrary: () async => [],
+          isCurrent: () => true,
+          onImported: () async {
+            asked++;
+            throw StateError('base');
+          });
+      addTearDown(other.dispose);
+      other.attachView();
+      await other.prepare(oldExport);
+      expect(asked, 0);
+      await other.commit();
+      expect(asked, 1);
+      expect(other.state.saved, isTrue);
+    });
+
     test('une synchronisation pendant l\'aperçu est gardée', () async {
       await c.prepare(oldExport);
       await syncDiary();
