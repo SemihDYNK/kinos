@@ -141,9 +141,10 @@ void main() {
     void write(Directory app, String name, String text) =>
         File(p.join(app.path, name))
           ..createSync(recursive: true)
-          ..writeAsStringSync(text);
-    // Deux tailles : robocopy saute un fichier de même taille et de même heure.
-    for (final (app, version) in [(target, 'old'), (source, 'newer')]) {
+          ..writeAsStringSync(text)
+          // Même taille, même heure : seul le contenu dit qu'il a changé.
+          ..setLastModifiedSync(DateTime(2026, 12, 1));
+    for (final (app, version) in [(target, 'old'), (source, 'new')]) {
       write(app, 'a.dll', version);
       write(app, p.join('data', 'app.so'), version);
       write(app, 'z.dll', version);
@@ -307,10 +308,14 @@ void main() {
     addTearDown(() => _delete(root));
     final target = Directory(p.join(root.path, 'Kinos'))..createSync();
     Directory(p.join(target.path, 'data')).createSync();
-    File(p.join(target.path, 'data', 'app.so')).writeAsStringSync('old');
     final source = Directory(p.join(root.path, 'extracted'))..createSync();
     Directory(p.join(source.path, 'data')).createSync();
-    File(p.join(source.path, 'data', 'app.so')).writeAsStringSync('new');
+    // Même taille, même heure : robocopy les croit identiques.
+    for (final (app, version) in [(target, 'old'), (source, 'new')]) {
+      File(p.join(app.path, 'data', 'app.so'))
+        ..writeAsStringSync(version)
+        ..setLastModifiedSync(DateTime(2026, 12, 1));
+    }
     final marker = p.join(root.path, 'relaunched');
     // Le « kinos.exe » relancé : un témoin qui laisse une trace.
     File(p.join(source.path, 'relaunch.cmd'))

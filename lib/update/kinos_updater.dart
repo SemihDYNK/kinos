@@ -170,12 +170,22 @@ if (Get-Process -Id $ProcessId -ErrorAction SilentlyContinue) {
   Start-Sleep -Seconds 1
 }
 Note "Kinos ferme"
+# /IS et /IT : sans eux, robocopy saute un fichier de meme taille et de meme
+# heure, meme si son contenu a change.
 function Copy-App([string]$From, [string]$To) {
-  & robocopy.exe $From $To /E /R:20 /W:1 /NP /NFL /NDL /NJH /NJS | Out-Null
+  & robocopy.exe $From $To /E /IS /IT /R:20 /W:1 /NP /NFL /NDL /NJH /NJS | Out-Null
   return $LASTEXITCODE
+}
+function Get-Print([string]$Path) {
+  try {
+    $stream = [IO.File]::Open($Path, 'Open', 'Read', 'ReadWrite')
+    try { return [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($stream)) }
+    finally { $stream.Dispose() }
+  } catch { return $null }
 }
 $Previous = Join-Path ([IO.Path]::GetDirectoryName($Lock)) 'previous'
 $added = @()
+$saved = @()
 $kept = $true
 try {
   [IO.Directory]::CreateDirectory($Previous) | Out-Null
@@ -185,7 +195,12 @@ try {
     if (-not (Test-Path -LiteralPath $old)) { $added += $name; continue }
     $copy = Join-Path $Previous $name
     [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($copy)) | Out-Null
-    Copy-Item -LiteralPath $old -Destination $copy -Force -ErrorAction Stop
+    # Un antivirus peut tenir le fichier un instant : comme robocopy, on insiste.
+    for ($try = 1; $true; $try++) {
+      try { Copy-Item -LiteralPath $old -Destination $copy -Force -ErrorAction Stop; break }
+      catch { if ($try -ge 20) { throw }; Start-Sleep -Seconds 1 }
+    }
+    $saved += $name
   }
 } catch {
   $kept = $false
@@ -199,6 +214,12 @@ if ($kept) {
   } else {
     foreach ($name in $added) {
       Remove-Item -LiteralPath (Join-Path $Target $name) -Force -ErrorAction SilentlyContinue
+    }
+    # Un fichier reste verrouille n'a pas change : il n'est pas a remettre.
+    foreach ($name in $saved) {
+      $copy = Join-Path $Previous $name
+      $now = Get-Print (Join-Path $Target $name)
+      if ($now -and $now -eq (Get-Print $copy)) { Remove-Item -LiteralPath $copy -Force }
     }
     $back = Copy-App $Previous $Target
     if ($back -lt 8) {
