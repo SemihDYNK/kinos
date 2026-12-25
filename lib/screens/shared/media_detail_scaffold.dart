@@ -658,10 +658,12 @@ class _TitleBlock extends ConsumerWidget {
                         if (onMore != null)
                           action(const Icon(AppIcons.more),
                               context.localized.moreOptions, onMore!),
-                        // Les pistes arrivent parfois après la fiche.
-                        if (widget.tracks case final tracks?)
-                          AppearIn(child: tracks),
                       ])),
+              // Les pistes : toujours leur propre ligne, même quand elles
+              // tiendraient à côté des boutons. Elles arrivent parfois après
+              // la fiche.
+              if (widget.tracks case final tracks?)
+                RouteEntrance(step: 1, child: AppearIn(child: tracks)),
               if (widget.heroContent != null) ...[
                 const SizedBox(height: AppSpacing.md),
                 RouteEntrance(

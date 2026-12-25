@@ -110,11 +110,15 @@ class MediaStreamSelectors extends StatelessWidget {
 
     if (selectors.isEmpty) return const SizedBox.shrink();
 
-    return Wrap(
-      spacing: AppSpacing.xs,
-      runSpacing: AppSpacing.xs,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: selectors,
+    // L'écart avec les boutons au-dessus, seulement s'il y a une piste.
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xs),
+      child: Wrap(
+        spacing: AppSpacing.xs,
+        runSpacing: AppSpacing.xs,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: selectors,
+      ),
     );
   }
 }
