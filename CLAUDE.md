@@ -67,6 +67,11 @@ n'est jamais modifié pour autant.
   jamais MDK. Vérifier que `gpu-next` reste actif. mpv est aussi le moteur
   par défaut sous Windows et macOS (MDK y reste sélectionnable, hérité
   d'amont).
+- **Cadence sous Linux.** Le moteur de Flutter y est figé à 60 images par
+  seconde ; `linux/frame_rate.cc` corrige sa constante en mémoire pour suivre
+  l'écran. Après une mise à jour de Flutter, le journal dit si Kinos est revenu
+  à 60 (« Cadence de l'écran non suivie ») ; mesurer avec
+  `tool/diagnostics/home_scroll_probe.dart`.
 - Le `DeviceProfile` natif est volontairement permissif (direct play sans
   restriction de codec). Ne pas y ajouter de `codecProfiles`.
 

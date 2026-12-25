@@ -1,5 +1,7 @@
 #include "my_application.h"
 
+#include "frame_rate.h"
+
 #include <flutter_linux/flutter_linux.h>
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
@@ -60,6 +62,7 @@ static void my_application_activate(GApplication *application)
 	g_autoptr(FlDartProject) project = fl_dart_project_new();
 	fl_dart_project_set_dart_entrypoint_arguments(project, self->dart_entrypoint_arguments);
 
+	kinos_match_frame_rate();
 	FlView *view = fl_view_new(project);
 	gtk_widget_show(GTK_WIDGET(view));
 	gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
