@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:kinos/util/bounded_image.dart';
 import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
 
@@ -274,7 +275,7 @@ class _DetailScaffoldState extends ConsumerState<DetailScaffold> {
                               topFade: topBarPadding > 0 ? 0.1 : 0.0,
                               bottomFade: 0.2,
                               child: FadeInImage(
-                                placeholder: ResizeImage(
+                                placeholder: BoundedImage.resized(
                                   backgroundImage!.imageProvider,
                                   height: maxHeight ~/ 1.5,
                                 ),
@@ -283,7 +284,7 @@ class _DetailScaffoldState extends ConsumerState<DetailScaffold> {
                                 alignment: Alignment.topCenter,
                                 placeholderFit: BoxFit.cover,
                                 excludeFromSemantics: true,
-                                image: ResizeImage(
+                                image: BoundedImage.resized(
                                   backgroundImage!.imageProvider,
                                   height: maxHeight ~/ 1.5,
                                 ),

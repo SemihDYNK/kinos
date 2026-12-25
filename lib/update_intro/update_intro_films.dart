@@ -10,6 +10,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 
+import 'package:kinos/util/bounded_image.dart';
 import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
@@ -509,9 +510,9 @@ Future<IntroImage?> _image(
         BaseItemDto.fromJson(jsonDecode(jsonEncode(json)) as LibraryJson), ref);
     final backdrop = item.getPosters?.backDrop?.firstOrNull;
     if (backdrop == null || backdrop.path.isEmpty) return null;
-    final image = await _resolve(ResizeImage(backdrop.imageProvider,
-            height: AppUpdateIntro.filmImageHeight,
-            policy: ResizeImagePolicy.fit))
+    final image = await _resolve(BoundedImage.resized(
+            backdrop.imageProvider,
+            height: AppUpdateIntro.filmImageHeight))
         .timeout(budget);
     final (:focus, :color) = await _look(image);
     return IntroImage(image, focus, line: line, color: color);

@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 
+import 'package:kinos/util/bounded_image.dart';
 import 'package:kinos/models/items/images_models.dart' show ImageData;
 import 'package:kinos/letterboxd/friends/letterboxd_friends_providers.dart'
     show letterboxdReviewTextProvider;
@@ -1927,7 +1928,7 @@ class _Thumb extends StatelessWidget {
               child: Opacity(
                   opacity: selected ? 1 : .6,
                   child: Image(
-                      image: ResizeImage(image,
+                      image: BoundedImage.resized(image,
                           width: (AppHistoryLayout.thumbHeight * aspect * 2)
                               .round()),
                       fit: BoxFit.cover)),

@@ -74,7 +74,7 @@ class PeopleRow extends ConsumerWidget {
                   child: FocusButton(
                     onTap: open,
                     child: KinosImage(
-                      image: person.image,
+                      image: person.image?.tile,
                       placeHolder: placeHolder(person.name),
                       fit: BoxFit.cover,
                     ),

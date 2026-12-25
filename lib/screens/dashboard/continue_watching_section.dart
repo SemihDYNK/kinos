@@ -240,14 +240,15 @@ class _ContinueWatchingCard extends ConsumerWidget {
   /// Thumb en priorité (déjà en 16:9), repli sur un backdrop, Primary
   /// (portrait) en dernier recours seulement — et dans ce cas on ne la
   /// rogne pas : cf. [_ContinueWatchingThumbnail].
-  ImageData? get _thumbnail =>
-      item.getPosters?.thumb ?? item.getPosters?.randomBackDrop;
+  ImageData? get _thumbnail => item.getPosters?.wide?.tile;
+
+  ImageData? get _artwork => _thumbnail ?? item.getPosters?.primary?.tile;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MediaNavigation(
         focusNode: focusNode,
-        previewImage: _thumbnail ?? item.getPosters?.primary,
+        previewImage: _artwork,
         key: ValueKey(item.id),
         builder: (context) => ItemContextMenuRegion(
             item: item,
@@ -266,7 +267,7 @@ class _ContinueWatchingCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   PosterHalo(
-                      poster: (_thumbnail ?? item.getPosters?.primary)?.imageProvider,
+                      poster: _artwork?.imageProvider,
                       child: AspectRatio(
                     aspectRatio: AppMedia.resumeAspectRatio,
                     child: ClipRRect(

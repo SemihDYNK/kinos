@@ -139,9 +139,9 @@ class _Tile extends StatelessWidget {
     // Les replis (thumb/backdrop, en 16:9) recadreraient lourdement en
     // cover dans une cellule 2:3 — contain sur fond surface, comme la
     // vignette "Continuer à regarder" pour le même cas de figure.
-    final image = item.getPosters?.primary;
+    final image = item.getPosters?.primary?.tile;
     final fallback = image == null
-        ? (item.getPosters?.thumb ?? item.getPosters?.randomBackDrop)
+        ? item.getPosters?.wide?.tile
         : null;
 
     return MediaNavigation(

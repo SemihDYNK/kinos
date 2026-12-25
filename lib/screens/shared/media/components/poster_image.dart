@@ -79,7 +79,7 @@ class PosterImage extends ConsumerWidget {
         _ => null,
       };
 
-      if (image != null) return image;
+      if (image != null) return image.tile;
     }
 
     return null;

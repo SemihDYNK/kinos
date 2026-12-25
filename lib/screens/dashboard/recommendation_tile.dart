@@ -79,9 +79,8 @@ class RecommendationTile {
   factory RecommendationTile.jellyfin({required ItemBaseModel item}) {
     return RecommendationTile(
       identity: ('jellyfin', item.id),
-      previewImage: item.getPosters?.primary ??
-          item.getPosters?.thumb ??
-          item.getPosters?.randomBackDrop,
+      previewImage:
+          (item.getPosters?.primary ?? item.getPosters?.wide)?.tile,
       title: item.name,
       subtitle: item.subText,
       buildPoster: (context) => _jellyfinPoster(item),
@@ -311,9 +310,9 @@ Future<void> _openArrTitle(BuildContext context,
 /// 16:9 (thumb/backdrop) dans une cellule 2:3, cover pour primary (déjà
 /// en 2:3, rien à recadrer).
 Widget _jellyfinPoster(ItemBaseModel item) {
-  final image = item.getPosters?.primary;
+  final image = item.getPosters?.primary?.tile;
   final fallback = image == null
-      ? (item.getPosters?.thumb ?? item.getPosters?.randomBackDrop)
+      ? item.getPosters?.wide?.tile
       : null;
   return KinosImage(
     image: image ?? fallback,

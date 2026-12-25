@@ -203,7 +203,8 @@ class _EpisodeTile extends ConsumerWidget {
     }
 
     return MediaNavigation(
-        previewImage: episode.images?.thumb ?? episode.images?.primary,
+        previewImage:
+            (episode.images?.thumb ?? episode.images?.primary)?.tile,
         key: ValueKey(episode.id),
         builder: (context) => Focus(
             canRequestFocus: false,

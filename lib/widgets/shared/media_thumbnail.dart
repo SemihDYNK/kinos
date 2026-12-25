@@ -19,7 +19,7 @@ class MediaThumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (thumbnail != null) {
-      return KinosImage(image: thumbnail, fit: BoxFit.cover);
+      return KinosImage(image: thumbnail!.tile, fit: BoxFit.cover);
     }
     if (fallback == null) {
       return const ColoredBox(color: AppColors.surface);
@@ -29,7 +29,7 @@ class MediaThumbnail extends StatelessWidget {
       child: Center(
         child: AspectRatio(
           aspectRatio: 2 / 3,
-          child: KinosImage(image: fallback, fit: BoxFit.cover),
+          child: KinosImage(image: fallback!.tile, fit: BoxFit.cover),
         ),
       ),
     );

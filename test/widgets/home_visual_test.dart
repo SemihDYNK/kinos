@@ -1,7 +1,6 @@
 import 'dart:ui' as ui;
 import 'dart:io';
 import 'dart:convert';
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -121,17 +120,7 @@ void main() {
       addTearDown(router.dispose);
       // File decoding is real asynchronous IO; preload it before deterministic pumps.
       await tester.runAsync(() async {
-        final stream =
-            homeArtwork.imageProvider.resolve(const ImageConfiguration());
-        final done = Completer<void>();
-        final listener = ImageStreamListener((_, __) {
-          if (!done.isCompleted) done.complete();
-        }, onError: (Object error, StackTrace? stack) {
-          if (!done.isCompleted) done.completeError(error, stack);
-        });
-        stream.addListener(listener);
-        await done.future;
-        stream.removeListener(listener);
+        await loadHomeArtwork();
       });
       await tester.pumpWidget(RepaintBoundary(
           child: homeVisualFixture(

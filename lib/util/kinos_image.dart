@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinos/util/bounded_image.dart';
 import 'package:kinos/theme/app_theme.dart';
 
 import 'package:flutter_blurhash/flutter_blurhash.dart';
@@ -79,9 +80,8 @@ class KinosImage extends ConsumerWidget {
               alignment: alignment ?? Alignment.center,
               imageErrorBuilder: imageErrorBuilder,
               image: leanBackMode
-                  ? ResizeImage(
+                  ? BoundedImage.resized(
                       imageProvider,
-                      policy: ResizeImagePolicy.fit,
                       height: decodeHeight,
                     )
                   : imageProvider,

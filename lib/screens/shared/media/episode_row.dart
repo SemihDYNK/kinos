@@ -419,7 +419,8 @@ class _RowEpisodeTileState extends ConsumerState<_RowEpisodeTile> {
     );
 
     return MediaNavigation(
-      previewImage: episode.images?.thumb ?? episode.images?.primary,
+      previewImage:
+          (episode.images?.thumb ?? episode.images?.primary)?.tile,
       key: ValueKey(episode.id),
       focusNode: widget.focusNode,
       builder: (context) => Focus(
@@ -460,8 +461,9 @@ class _RowEpisodeTileState extends ConsumerState<_RowEpisodeTile> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     PosterHalo(
-                      poster: thumbnail.thumbnail?.imageProvider ??
-                          thumbnail.fallback?.imageProvider,
+                      poster: (thumbnail.thumbnail ?? thumbnail.fallback)
+                          ?.tile
+                          .imageProvider,
                       child: AspectRatio(
                         aspectRatio: AppMedia.resumeAspectRatio,
                         child: ClipRRect(

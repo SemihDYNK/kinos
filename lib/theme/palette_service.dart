@@ -6,6 +6,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:palette_generator/palette_generator.dart';
 
+import 'package:kinos/util/bounded_image.dart';
+
 import 'app_theme.dart';
 
 /// Extraction de la dominante d'une jaquette pour teinter le bandeau d'accueil.
@@ -428,10 +430,9 @@ class PaletteService {
           }
           return zones;
         }
-        final decoded = await _decode(ResizeImage(image,
+        final decoded = await _decode(BoundedImage.resized(image,
             width: TintLimits.meshSample.width.toInt(),
-            height: TintLimits.meshSample.height.toInt(),
-            policy: ResizeImagePolicy.fit));
+            height: TintLimits.meshSample.height.toInt()));
         final bytes = await decoded.image.toByteData();
         final zones = bytes == null
             ? const <MeshZone>[]
@@ -496,10 +497,9 @@ class PaletteService {
     try {
       var packed = await _cache.read(key);
       if (packed == null) {
-        final decoded = await _decode(ResizeImage(image,
+        final decoded = await _decode(BoundedImage.resized(image,
             width: TintLimits.meshSample.width.toInt(),
-            height: TintLimits.meshSample.height.toInt(),
-            policy: ResizeImagePolicy.fit));
+            height: TintLimits.meshSample.height.toInt()));
         final bytes = await decoded.image.toByteData();
         if (bytes == null) return null;
         final light = edgeLight(bytes.buffer.asUint8List(), decoded.image.width,
@@ -563,10 +563,9 @@ class PaletteService {
   Future<PaletteGenerator> _generate(ImageProvider image) =>
       PaletteGenerator.fromImageProvider(
         // ImageConfiguration.size is only a hint; enforce the decode dimensions.
-        ResizeImage(image,
+        BoundedImage.resized(image,
             width: TintLimits.thumbSize.width.toInt(),
-            height: TintLimits.thumbSize.height.toInt(),
-            policy: ResizeImagePolicy.fit),
+            height: TintLimits.thumbSize.height.toInt()),
         maximumColorCount: TintLimits.maxColorCount,
       );
 

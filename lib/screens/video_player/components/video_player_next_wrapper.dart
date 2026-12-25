@@ -289,7 +289,7 @@ class NextUpTile extends StatelessWidget {
                         width: AppPlayerLayout.nextThumbWidth,
                         child: AspectRatio(
                           aspectRatio: AppMedia.resumeAspectRatio,
-                          child: KinosImage(image: _still),
+                          child: KinosImage(image: _still?.tile),
                         ),
                       ),
                     ),

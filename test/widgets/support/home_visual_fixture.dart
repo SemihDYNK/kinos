@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
@@ -32,6 +33,23 @@ class _ExpandedSettings extends ClientSettingsNotifier {
 final homeArtwork = ImageData(
     path: File('test/widgets/fixtures/home/coast.png').absolute.path,
     key: 'coast');
+
+/// Lit l'image du disque avant les images de test : en grand, et à la taille
+/// des tuiles.
+Future<void> loadHomeArtwork() async {
+  for (final image in [homeArtwork, homeArtwork.tile]) {
+    final done = Completer<void>();
+    final stream = image.imageProvider.resolve(ImageConfiguration.empty);
+    final listener = ImageStreamListener((_, __) {
+      if (!done.isCompleted) done.complete();
+    }, onError: (Object error, StackTrace? stack) {
+      if (!done.isCompleted) done.completeError(error, stack);
+    });
+    stream.addListener(listener);
+    await done.future;
+    stream.removeListener(listener);
+  }
+}
 
 List<MovieModel> fixtureMovies({bool longTitle = false}) => List.generate(
     8,

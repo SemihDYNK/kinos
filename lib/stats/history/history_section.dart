@@ -407,7 +407,7 @@ SeanceVisual watchSeanceVisual(WidgetRef ref, Seance seance,
       item: item,
       origin: origin,
       posters: [if (own != null) own, for (final p in posters) p.imageProvider],
-      backdrops: [for (final b in backdrops) b.imageProvider],
+      backdrops: [for (final b in backdrops) b.fullImageProvider],
       posterKeys: [
         if (own != null) chosenPoster!,
         for (final p in posters) p.path

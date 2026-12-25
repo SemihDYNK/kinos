@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinos/util/bounded_image.dart';
 import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/providers/theme/app_theme_provider.dart';
 import 'package:kinos/screens/dashboard/hero_scroll_depth.dart';
@@ -124,9 +125,8 @@ class _HomeHeroBackdropState extends State<HomeHeroBackdrop> {
               },
               child: Stack(fit: StackFit.expand, children: [
                 Image(
-                  image: ResizeImage(bleed,
-                      width: AppHeroLayout.bleedDecodeWidth,
-                      policy: ResizeImagePolicy.fit),
+                  image: BoundedImage.resized(bleed,
+                      width: AppHeroLayout.bleedDecodeWidth),
                   fit: BoxFit.cover,
                   alignment: AppHeroLayout.imageAlignment,
                   filterQuality: FilterQuality.medium,

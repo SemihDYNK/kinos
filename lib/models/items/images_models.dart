@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show Random;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.enums.swagger.dart' as enums;
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart' as dto;
 import 'package:kinos/providers/image_provider.dart';
+import 'package:kinos/util/bounded_image.dart';
 import 'package:kinos/util/custom_cache_manager.dart';
 
 class ImagesData {
@@ -25,7 +27,19 @@ class ImagesData {
     this.logo,
   });
 
-  ImageData? get randomBackDrop => (backDrop?..shuffle())?.firstOrNull ?? primary;
+  /// Kinos : le même pour toute la session, sans mélanger la liste. La fiche
+  /// ouvre sur le premier fond : le tirage lui en changeait l'ordre.
+  ImageData? get randomBackDrop {
+    final images = backDrop;
+    if (images == null || images.isEmpty) return primary;
+    return images[(images.first.key.hashCode ^ _session) % images.length];
+  }
+
+  static final _session = Random().nextInt(1 << 30);
+
+  /// Kinos : l'image large d'une tuile. Le premier fond, celui de la fiche :
+  /// l'envol ne change pas d'image, et elle est déjà sur le disque.
+  ImageData? get wide => thumb ?? backDrop?.firstOrNull;
 
   static ImagesData? fromBaseItem(
     dto.BaseItemDto item,
@@ -39,6 +53,9 @@ class ImagesData {
     final itemid = item.id;
     if (itemid == null) return null;
     final imageProvider = ref.read(imageUtilityProvider);
+    // Kinos : l'image d'origine n'est pas la réduite. Sous la même clé, la
+    // photo d'un acteur restait celle, petite, de la distribution.
+    final original = getOriginalSize ? '_original' : '';
 
     final newImgesData = ImagesData(
       primary: item.imageTags?['Primary'] != null
@@ -56,7 +73,7 @@ class ImagesData {
                       maxHeight: primary.height.toInt(),
                       maxWidth: primary.width.toInt(),
                     ),
-              key: "${itemid}_primary_${item.imageTags?['Primary']}",
+              key: "${itemid}_primary${original}_${item.imageTags?['Primary']}",
               hash: item.imageBlurHashes?.primary?[item.imageTags?['Primary']] ?? "",
             )
           : null,
@@ -75,7 +92,7 @@ class ImagesData {
                       maxHeight: thumb.height.toInt(),
                       maxWidth: thumb.width.toInt(),
                     ),
-              key: "${itemid}_thumb_${item.imageTags?['Thumb']}",
+              key: "${itemid}_thumb${original}_${item.imageTags?['Thumb']}",
               hash: item.imageBlurHashes?.thumb?[item.imageTags?['Thumb']] ?? "",
             )
           : null,
@@ -94,7 +111,7 @@ class ImagesData {
                   maxHeight: logo.height.toInt(),
                   maxWidth: logo.width.toInt(),
                 ),
-          key: "${itemid}_logo_${item.imageTags?['Logo']}",
+          key: "${itemid}_logo${original}_${item.imageTags?['Logo']}",
           hash: item.imageTags?['Logo'] != null ? (item.imageBlurHashes?.logo?[item.imageTags?['Logo']] ?? "") : ""),
       backDrop: (item.backdropImageTags ?? [])
           .mapIndexed(
@@ -113,7 +130,7 @@ class ImagesData {
                         maxHeight: backDrop.height.toInt(),
                         maxWidth: backDrop.width.toInt(),
                       ),
-                key: "${itemid}_backdrop_${index}_$backdrop",
+                key: "${itemid}_backdrop${original}_${index}_$backdrop",
                 hash: item.imageBlurHashes?.backdrop?[backdrop] ?? "",
               );
               return image;
@@ -289,34 +306,27 @@ class ImageData {
     this.key = '',
   });
 
-  ImageProvider get imageProvider {
-    if (path.startsWith("http")) {
-      return CachedNetworkImageProvider(
-        cacheKey: key,
-        cacheManager: CustomCacheManager.instance,
-        path,
-      );
-    } else {
-      return Image.file(
-        key: Key(key),
-        File(path),
-      ).image;
-    }
-  }
+  // Kinos : décodée au plus à la taille de l'écran (cf. [BoundedImage]).
+  ImageProvider get imageProvider => BoundedImage(_source(key), BoundedImage.screenSide);
 
-  ImageProvider get nonCachedImageProvider {
-    if (path.startsWith("http")) {
-      return CachedNetworkImageProvider(
-        cacheKey: UniqueKey().toString(),
-        cacheManager: CustomCacheManager.instance,
-        path,
-      );
-    } else {
-      return Image.file(
-        key: Key(key),
-        File(path),
-      ).image;
-    }
+  /// Kinos : sans borne, pour ce qui recadre loin dans l'image avant de
+  /// l'exporter (les tickets partagés).
+  ImageProvider get fullImageProvider => _source(key);
+
+  ImageProvider get nonCachedImageProvider => BoundedImage(_source(UniqueKey().toString()), BoundedImage.screenSide);
+
+  /// Kinos : la même image, décodée à la taille d'une tuile. La tuile, son halo
+  /// et l'envol vers la fiche doivent tous prendre celle-ci : sinon elle est
+  /// décodée deux fois.
+  late final ImageData tile = _TileImageData(this);
+
+  ImageProvider _source(String cacheKey) {
+    if (!path.startsWith("http")) return FileImage(File(path));
+    return CachedNetworkImageProvider(
+      cacheKey: cacheKey,
+      cacheManager: CustomCacheManager.instance,
+      path,
+    );
   }
 
   @override
@@ -353,4 +363,18 @@ class ImageData {
   String toJson() => json.encode(toMap());
 
   factory ImageData.fromJson(String source) => ImageData.fromMap(json.decode(source));
+}
+
+class _TileImageData extends ImageData {
+  _TileImageData(this._full) : super(path: _full.path, hash: _full.hash, key: _full.key);
+  final ImageData _full;
+
+  @override
+  ImageData get tile => this;
+
+  @override
+  late final ImageProvider imageProvider = switch (_full.imageProvider) {
+    final BoundedImage image => BoundedImage(image.imageProvider, BoundedImage.tileSide),
+    final image => BoundedImage(image, BoundedImage.tileSide),
+  };
 }

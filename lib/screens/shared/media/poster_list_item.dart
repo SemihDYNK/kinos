@@ -134,7 +134,7 @@ class PosterListItem extends ConsumerWidget {
                               child: Card(
                                 margin: EdgeInsets.zero,
                                 child: KinosImage(
-                                  image: poster.getPosters?.primary ?? poster.getPosters?.backDrop?.lastOrNull,
+                                  image: (poster.getPosters?.primary ?? poster.getPosters?.backDrop?.lastOrNull)?.tile,
                                 ),
                               ),
                             ),

@@ -41,7 +41,8 @@ void main() {
       expect(route.args!.item!.images!.primary, same(homeArtwork));
       expect(tag, (route.args!.tag, false));
       expect(
-          (route.args!.tag as MediaNavigationOrigin).image, same(homeArtwork));
+          (route.args!.tag as MediaNavigationOrigin).image,
+          same(homeArtwork.tile));
       router.returned.complete();
       await tester.pumpAndSettle();
       await tester.pumpWidget(const SizedBox.shrink());

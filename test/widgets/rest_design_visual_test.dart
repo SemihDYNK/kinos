@@ -1,10 +1,9 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'support/home_visual_fixture.dart' show homeArtwork;
+import 'support/home_visual_fixture.dart' show loadHomeArtwork;
 import 'support/rest_visual_fixture.dart';
 import 'seerr_discovery_section_test.dart' show PendingDetailsRouter;
 
@@ -52,15 +51,7 @@ void main() {
         final router = PendingDetailsRouter();
         addTearDown(router.dispose);
         await tester.runAsync(() async {
-          final ready = Completer<void>();
-          final stream =
-              homeArtwork.imageProvider.resolve(const ImageConfiguration());
-          final listener = ImageStreamListener((_, __) {
-            if (!ready.isCompleted) ready.complete();
-          });
-          stream.addListener(listener);
-          await ready.future;
-          stream.removeListener(listener);
+          await loadHomeArtwork();
         });
         await tester.pumpWidget(restVisualFixture(
             screen: screen,
