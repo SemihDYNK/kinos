@@ -81,6 +81,18 @@ densité est prévue, portée par le même code (cf. `AppDensity`).
   Collection, dont le cache est relu une fois (`collection:v2`). Huit Palmes
   manquantes (1972 à 1982) ajoutées à `palmeDor`, qui sert aussi « Du moment ».
 
+## v1.0.6 (25 décembre)
+
+Mode léger (`lib/theme/light_mode.dart`, Réglages › Apparence › Petit PC),
+pour les petits PC et une éventuelle version TV. `LightMode` (off, medium,
+strong) est gardé dans les préférences locales et transmis aux surfaces par
+`LightModeScope`. Moyen : `PosterHalo` ne s'allume pas, les fonds maillés
+de l'accueil et des fiches perdent leurs zones, l'intro passe en rapide
+(`lightIntroMode`), l'aperçu de la barre ne s'ouvre pas sans trickplay du
+serveur. Fort : `FrostedSurface` et `BareGlass` sans `BackdropFilter`
+(`AppGlass.flatVeil`), ancienne intro, mise à l'échelle mpv du profil
+`fast` (`gpu-next` gardé).
+
 ## v1.0.0 : plusieurs serveurs par profil
 
 Un profil Kinos relie plusieurs serveurs Jellyfin, un seul ouvert à la fois.

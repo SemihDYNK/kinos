@@ -512,6 +512,8 @@ jour qu'à l'ouverture de Kinos.
 v1.0.5 (25 décembre) répare l'enregistrement des séances (absent depuis la
 v0.18.0), le cache d'images et cinq pertes de données, et suit la cadence de
 l'écran sous Linux.
+v1.0.6 (25 décembre) ajoute le mode léger à deux paliers, pour les petits PC
+et une éventuelle version TV.
 La vue qBittorrent dédiée et la blocklist Arr sont abandonnées, hors périmètre.
 Les clients et identifiants qBittorrent existants ne sont pas supprimés.
 
