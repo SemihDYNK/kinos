@@ -17,7 +17,6 @@ import 'package:kinos/models/media_playback_model.dart';
 import 'package:kinos/models/playback/playback_model.dart';
 import 'package:kinos/models/settings/video_player_settings.dart';
 import 'package:kinos/providers/settings/video_player_settings_provider.dart';
-import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/screens/shared/default_title_bar.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
@@ -28,6 +27,21 @@ import 'package:kinos/widgets/shared/progress_floating_button.dart';
 
 /// Le compte à rebours avant la lecture de la suite.
 const _countdown = Duration(seconds: 30);
+
+/// Le moment où la tuile de fin se pose : dès le générique de fin s'il est
+/// repéré (« Au générique »), sinon 32 s avant la fin. Un générique repéré
+/// dans la première moitié est une erreur de détection : il ne compte pas.
+/// Il n'a plus à finir avec le fichier : une scène après le générique ne
+/// le fait plus ignorer.
+Duration endTileStart(Duration duration, AutoNextType type,
+    {Duration? creditsStart}) {
+  final lastSeconds = duration - const Duration(seconds: 32);
+  if (type != AutoNextType.smart || creditsStart == null) return lastSeconds;
+  if (creditsStart < duration * .5 || creditsStart >= lastSeconds) {
+    return lastSeconds;
+  }
+  return creditsStart;
+}
 
 class VideoPlayerNextWrapper extends ConsumerStatefulWidget {
   final Widget video;
@@ -114,29 +128,11 @@ class _VideoPlayerNextWrapperState
     }
 
     final credits = ref.read(playBackModel)?.mediaSegments?.outro;
-
-    if (nextType == AutoNextType.static || credits == null) {
-      if ((model.duration - model.position).abs() <
-          const Duration(seconds: 32)) {
-        showNextScreen(model);
-        return;
-      }
-    } else {
-      final maxTime = ref.read(userProvider
-          .select((value) => value?.serverConfiguration?.maxResumePct ?? 90));
-      final resumeDuration = model.duration * (maxTime / 100);
-      final timeLeft = model.duration - credits.end;
-      if (credits.end > resumeDuration &&
-          timeLeft < const Duration(seconds: 30)) {
-        if (model.position >= credits.start) {
-          showNextScreen(model);
-          return;
-        }
-      } else if ((model.duration - model.position).abs() <
-          const Duration(seconds: 32)) {
-        showNextScreen(model);
-        return;
-      }
+    final from =
+        endTileStart(model.duration, nextType, creditsStart: credits?.start);
+    if (model.position >= from) {
+      showNextScreen(model);
+      return;
     }
     setState(() {
       show = false;
