@@ -2,48 +2,11 @@ import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:kinos/widgets/shared/pill_face.dart';
 import 'package:flutter/material.dart';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:kinos/models/items/media_segments_model.dart';
-import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/screens/video_player/components/player_motion.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/theme/app_icons.dart';
-import 'package:kinos/screens/video_player/components/video_player_queue.dart';
 import 'package:kinos/util/localization_helper.dart';
-
-class OpenQueueButton extends ConsumerWidget {
-  const OpenQueueButton({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(playBackModel);
-    return IconButton(
-      onPressed: state?.queue.isNotEmpty == true
-          ? () {
-              ref.read(videoPlayerProvider).pause();
-              showFullScreenItemQueue(
-                context,
-                items: state?.queue ?? [],
-                currentItem: state?.item,
-                onSectionReorder: (section, oldIndex, newIndex) {
-                  return ref
-                      .read(videoPlayerProvider.notifier)
-                      .reorderAudioQueueSection(
-                        section,
-                        oldIndex,
-                        newIndex,
-                      );
-                },
-                playSelected:
-                    ref.read(videoPlayerProvider.notifier).playAudioQueueItem,
-              );
-            }
-          : null,
-      icon: const Icon(Icons.view_list_rounded),
-    );
-  }
-}
 
 class SkipSegmentButton extends StatefulWidget {
   final MediaSegment? segment;

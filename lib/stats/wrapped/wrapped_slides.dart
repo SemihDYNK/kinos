@@ -99,7 +99,6 @@ class WrappedInputs {
       returning: returning,
       userName: name);
 
-  ImageData? backdrop(ViewingEvent e) => art[e.identity]?.backdrop;
   ImageData? poster(ViewingEvent e) => art[e.identity]?.poster;
   ImageData? seriesPoster(String name) => art['series:$name']?.poster;
   Color tint(ViewingEvent? e) =>

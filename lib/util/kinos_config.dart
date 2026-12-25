@@ -3,11 +3,9 @@ class KinosConfig {
   KinosConfig._();
 
   static String? get baseUrl => _instance._baseUrl;
-  static set baseUrl(String? value) => _instance._baseUrl = value;
   String? _baseUrl;
 
   static String? get seerrBaseUrl => _instance._seerrBaseUrl;
-  static set seerrBaseUrl(String? value) => _instance._seerrBaseUrl = value;
   String? _seerrBaseUrl;
 
   static void fromJson(Map<String, dynamic> json) => _instance = KinosConfig._fromJson(json);

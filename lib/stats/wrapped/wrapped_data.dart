@@ -327,8 +327,6 @@ class WrappedData {
   /// Les faits du public par film TMDB (images des films hors
   /// bibliothèque).
   final Map<int, FilmFacts> facts;
-
-  bool get isEmpty => stats.isEmpty;
 }
 
 /// Votes TMDB en dessous desquels la note du public ne compte pas.

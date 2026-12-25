@@ -7,53 +7,6 @@ import 'package:kinos/seerr/seerr_models.dart';
 import 'package:kinos/theme.dart';
 import 'package:kinos/util/localization_helper.dart';
 
-class AutoApproveBanner extends StatelessWidget {
-  final SeerrUserModel? user;
-  final bool isTv;
-
-  const AutoApproveBanner({required this.user, required this.isTv, super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final hasGlobalAutoApprove =
-        user?.hasPermission(SeerrPermission.autoApprove) ?? false;
-    final hasMovieAutoApprove =
-        user?.hasPermission(SeerrPermission.autoApproveMovie) ?? false;
-    final hasSeriesAutoApprove =
-        user?.hasPermission(SeerrPermission.autoApproveTv) ?? false;
-    final hasAutoApprove = hasGlobalAutoApprove ||
-        (isTv ? hasSeriesAutoApprove : hasMovieAutoApprove);
-
-    if (!hasAutoApprove) return const SizedBox.shrink();
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.tertiaryContainer,
-        borderRadius: KinosTheme.smallShape.borderRadius,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          spacing: 8,
-          children: [
-            Icon(IconsaxPlusLinear.tick_circle,
-                color: Theme.of(context).colorScheme.onTertiaryContainer),
-            Expanded(
-              child: Text(
-                context.localized.seerrAutoApproveNotice,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onTertiaryContainer,
-                    ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class PermissionDeniedWarning extends StatelessWidget {
   const PermissionDeniedWarning({super.key});
 

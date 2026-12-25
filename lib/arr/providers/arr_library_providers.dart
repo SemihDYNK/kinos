@@ -101,14 +101,6 @@ class ArrLibraryNotifier extends StateNotifier<ArrLibraryState> {
     }
   }
 
-  /// Recharge explicitement — jamais appelé automatiquement (ni au
-  /// changement d'onglet, ni en tâche de fond) : seulement si
-  /// l'utilisateur le demande depuis la barre d'outils.
-  Future<void> refresh() {
-    state = state.copyWith(loading: true);
-    return _fetch();
-  }
-
   ArrLibraryEntry _updated(ArrLibraryEntry entry, bool monitored) {
     if (entry.isMovie) {
       final movie = entry.movie!;

@@ -456,9 +456,6 @@ class SeriesEnds {
   /// L'identité de la note de la série entière (celle de sa fiche).
   final String ratingIdentity;
 
-  /// Le dernier épisode de la dernière saison, pour « Fin de série ».
-  int get lastSeason => ends.keys.fold(0, math.max);
-
   /// La fin de saison de cet épisode, si c'en est une.
   SeasonEnd? endOf(int? season, int? episode) {
     final end = season == null ? null : ends[season];

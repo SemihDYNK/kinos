@@ -15,20 +15,6 @@ class KinosIcon extends StatelessWidget {
           const ColorFilter.mode(AppColors.textPrimary, BlendMode.srcIn));
 }
 
-class KinosIconOutlined extends StatelessWidget {
-  const KinosIconOutlined({this.size = 100, this.color, super.key});
-  final double size;
-  final Color? color;
-  @override
-  Widget build(BuildContext context) => SvgPicture.asset(
-      'icons/kinos_signature_final.svg',
-      width: size,
-      height: size,
-      semanticsLabel: 'Kinos',
-      colorFilter:
-          ColorFilter.mode(color ?? AppColors.textPrimary, BlendMode.srcIn));
-}
-
 class KinosWordmark extends StatelessWidget {
   const KinosWordmark({this.width = AppBrand.wordmarkWidth, super.key});
   final double width;

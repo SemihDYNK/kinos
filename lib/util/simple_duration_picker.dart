@@ -9,32 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinos/screens/shared/outlined_text_field.dart';
 import 'package:kinos/util/localization_helper.dart';
 
-String timePickerString(BuildContext context, Duration? duration) {
-  if (duration == null) return context.localized.never;
-  if (duration.inSeconds <= 0) return context.localized.immediately;
-
-  final days = duration.inDays;
-  final hours = duration.inHours % 24;
-  final minutes = duration.inMinutes % 60;
-  final seconds = duration.inSeconds % 60;
-
-  final dayString = "$days ${context.localized.days(days)}";
-  final hourString = "$hours ${context.localized.hours(hours)}";
-  final minutesString = "$minutes ${context.localized.minutes(minutes)}";
-  final secondsString = "$seconds ${context.localized.seconds(seconds)}";
-
-  final parts = <String>[];
-  if (days > 0) parts.add(dayString);
-  if (hours > 0) parts.add(hourString);
-  if (minutes > 0) parts.add(minutesString);
-  if (seconds > 0) parts.add(secondsString);
-
-  if (parts.isEmpty) return context.localized.immediately;
-  if (parts.length == 1) return parts.first;
-
-  return parts.reduce((a, b) => context.localized.timeAndAnnotation(a, b));
-}
-
 Future<Duration?> showSimpleDurationPicker({
   required BuildContext context,
   required Duration initialValue,

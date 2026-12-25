@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/models/items/images_models.dart';
-import 'package:kinos/models/seerr/seerr_dashboard_model.dart';
 import 'package:kinos/providers/seerr_dashboard_provider.dart';
 import 'package:kinos/providers/seerr_search_provider.dart';
 import 'package:kinos/providers/settings/client_settings_provider.dart';
@@ -16,7 +15,6 @@ import 'package:kinos/screens/seerr/widgets/seerr_discover_rows.dart';
 import 'package:kinos/screens/seerr/widgets/seerr_filter_chips.dart';
 import 'package:kinos/screens/seerr/widgets/seerr_filter_dialogs.dart';
 import 'package:kinos/screens/seerr/widgets/seerr_poster_card.dart';
-import 'package:kinos/screens/seerr/widgets/seerr_request_popup.dart';
 import 'package:kinos/screens/shared/nested_scaffold.dart';
 import 'package:kinos/screens/shared/outlined_text_field.dart';
 import 'package:kinos/seerr/seerr_models.dart';
@@ -151,12 +149,6 @@ class _SeerrSearchScreenState extends ConsumerState<SeerrSearchScreen> {
     controller.dispose();
     scrollController.dispose();
     super.dispose();
-  }
-
-  Future<void> openRequest(
-      BuildContext context, SeerrDashboardPosterModel poster) async {
-    await openSeerrRequestPopup(context, poster);
-    _triggerSubmitViaRefresh();
   }
 
   @override

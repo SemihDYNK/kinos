@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/routes/auto_router.gr.dart';
-import 'package:kinos/screens/login/lock_screen.dart';
 import 'package:kinos/widgets/navigation_scaffold/components/navigation_body.dart';
 
 const settingsPageRoute = "settings";
@@ -220,24 +219,6 @@ final List<AutoRoute> _controlPanelRoutes = [
   AutoRoute(
       page: ControlLiveTvRoute.page, path: 'live-tv', maintainState: false),
 ];
-
-class LockScreenGuard extends AutoRouteGuard {
-  final WidgetRef ref;
-
-  const LockScreenGuard({required this.ref});
-
-  @override
-  Future<void> onNavigation(
-      NavigationResolver resolver, StackRouter router) async {
-    if (ref.read(lockScreenActiveProvider) &&
-        resolver.routeName != const LockRoute().routeName) {
-      router.replace(const LockRoute());
-      return;
-    } else {
-      return resolver.next(true);
-    }
-  }
-}
 
 class AuthGuard extends AutoRouteGuard {
   final WidgetRef ref;

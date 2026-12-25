@@ -43,8 +43,6 @@ extension ListExtensions<T> on List<T> {
     return false;
   }
 
-  List<T> toggleUnique(T entry) => toggle(entry).toSet().toList();
-
   List<T> random() {
     List<T> tempList = this;
     tempList.shuffle();
@@ -64,28 +62,6 @@ extension ListExtensions<T> on List<T> {
     return uniqueMap.values.toList();
   }
 
-  List<R> mapWithLast<R>(R Function(T value, bool last) mapper) {
-    return mapIndexed((index, e) => mapper(e, index == length - 1)).toList();
-  }
-
-  Iterable<List<T>> chunk(int size) sync* {
-    if (size <= 0) {
-      throw ArgumentError('Chunk size must be greater than zero.');
-    }
-
-    final iterator = this.iterator;
-    while (iterator.moveNext()) {
-      final chunk = <T>[];
-      for (var i = 0; i < size; i++) {
-        if (!iterator.moveNext()) {
-          break;
-        }
-        chunk.add(iterator.current);
-      }
-      yield chunk;
-    }
-  }
-
   T? nextOrNull(T item) {
     final indexOf = this.indexOf(item);
     if (indexOf == -1) return null;
@@ -96,22 +72,6 @@ extension ListExtensions<T> on List<T> {
 
   T? previousOrNull(T item) {
     final indexOf = this.indexOf(item);
-    if (indexOf == -1) return null;
-    final prevIndex = indexOf - 1;
-    if (prevIndex < 0) return null;
-    return elementAtOrNull(prevIndex);
-  }
-
-  T? nextWhereOrNull(bool Function(T element) test) {
-    final indexOf = indexWhere((element) => test(element));
-    if (indexOf == -1) return null;
-    final nextIndex = indexOf + 1;
-    if (nextIndex >= length) return null;
-    return elementAtOrNull(nextIndex);
-  }
-
-  T? previousWhereOrNull(bool Function(T element) test) {
-    final indexOf = indexWhere((element) => test(element));
     if (indexOf == -1) return null;
     final prevIndex = indexOf - 1;
     if (prevIndex < 0) return null;

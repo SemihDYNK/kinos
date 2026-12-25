@@ -27,9 +27,6 @@ class KinosRating {
   final DateTime at;
   final RatingSource source;
 
-  /// 4,5 étoiles pour 9.
-  double get stars => value / 2;
-
   Map<String, Object?> toJson() =>
       {'r': value, 't': at.millisecondsSinceEpoch, 's': source.name};
 

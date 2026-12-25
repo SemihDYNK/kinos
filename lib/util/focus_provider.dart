@@ -29,11 +29,6 @@ class FocusProvider extends InheritedWidget {
     required super.child,
   });
 
-  static bool of(BuildContext context) {
-    final widget = context.dependOnInheritedWidgetOfExactType<FocusProvider>();
-    return widget?.hasFocus ?? false;
-  }
-
   static bool autoFocusOf(BuildContext context) {
     final widget = context.dependOnInheritedWidgetOfExactType<FocusProvider>();
     return widget?.autoFocus ?? false;

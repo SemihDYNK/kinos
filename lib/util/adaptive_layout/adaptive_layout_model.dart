@@ -14,18 +14,6 @@ class LayoutPoints {
     required this.type,
   });
 
-  LayoutPoints copyWith({
-    double? start,
-    double? end,
-    ViewSize? type,
-  }) {
-    return LayoutPoints(
-      start: start ?? this.start,
-      end: end ?? this.end,
-      type: type ?? this.type,
-    );
-  }
-
   @override
   String toString() => 'LayoutPoints(start: $start, end: $end, type: $type)';
 

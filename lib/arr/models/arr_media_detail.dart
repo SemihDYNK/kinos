@@ -315,9 +315,7 @@ class ArrDetailEntry {
   int get qualityProfileId =>
       movie?.qualityProfileId ?? series?.qualityProfileId ?? 0;
   String? get rootFolderPath => movie?.rootFolderPath ?? series?.rootFolderPath;
-  String? get path => movie?.path ?? series?.path;
   int? get sizeOnDisk => movie?.sizeOnDisk ?? series?.sizeOnDisk;
   int? get tmdbId => movie?.tmdbId;
   int? get tvdbId => series?.tvdbId;
-  String? get imdbId => movie?.imdbId ?? series?.imdbId;
 }

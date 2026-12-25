@@ -176,10 +176,6 @@ const _languageNames = <String, String>{
   'mis': 'Inconnu',
 };
 
-/// Nom français d'une langue de piste (« jpn », « ja » → « Japonais »),
-/// ou null si le code est vide.
-String? trackLanguageName(String rawLanguage) => _languageName(rawLanguage);
-
 /// Vrai si deux codes de langue désignent la même langue, quelle que soit
 /// leur forme (« fre »/« fra »/« fr »). Un code vide ou indéterminé
 /// (« und ») ne correspond à rien.

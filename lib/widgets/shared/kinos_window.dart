@@ -246,36 +246,6 @@ class WindowTile extends StatelessWidget {
       );
 }
 
-/// Un raccourci affiché : la touche, puis ce qu'elle fait.
-class KeyHint extends StatelessWidget {
-  const KeyHint(this.keys, this.label, {super.key});
-  final String keys;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border.all(color: AppColors.borderStrong),
-              borderRadius: AppWindow.checkRadius,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-              child: Text(keys, style: AppTypography.meta),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-          Flexible(
-              child: Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.meta)),
-        ],
-      );
-}
-
 /// Une ligne à cocher d'une fenêtre. [value] nul : état pas encore connu.
 class KinosCheckRow extends StatelessWidget {
   const KinosCheckRow({

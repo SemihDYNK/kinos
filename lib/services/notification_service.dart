@@ -100,31 +100,6 @@ class NotificationService {
     return false;
   }
 
-  static Future<void> showNewItemsNotification(String title, String body) async {
-    final androidDetails = const AndroidNotificationDetails(
-      _channelId,
-      _channelName,
-      channelDescription: _channelDesc,
-      importance: Importance.defaultImportance,
-      priority: Priority.defaultPriority,
-    );
-    const iosDetails = DarwinNotificationDetails();
-    final linuxDetails = const LinuxNotificationDetails(defaultActionName: 'Open notification');
-    final windowsDetails = const WindowsNotificationDetails();
-
-    await _plugin.show(
-      id: DateTime.now().millisecondsSinceEpoch.remainder(100000),
-      title: title,
-      body: body,
-      notificationDetails: NotificationDetails(
-        android: androidDetails,
-        iOS: iosDetails,
-        linux: linuxDetails,
-        windows: windowsDetails,
-      ),
-    );
-  }
-
   static Future<void> showGroupedNotifications(
     String groupId,
     String groupTitle,

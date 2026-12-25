@@ -15,7 +15,8 @@ Développé et utilisé d'abord sous Linux (CachyOS/Hyprland, AMD RDNA2) ;
 les versions publiées depuis v0.12.0 visent Windows et macOS. Périmètre : **films et séries
 uniquement** — musique, Live TV, livres, photos, SyncPlay et contrôle à
 distance sont explicitement hors scope, bien que largement présents dans
-le code hérité d'amont (jamais retiré, juste jamais utilisé par ce fork).
+le code hérité d'amont (encore branché, juste jamais utilisé par ce fork ; le
+code mort, lui, a été retiré le 25 décembre 2026).
 Plusieurs profils ; chacun peut relier plusieurs serveurs, Jellyfin ou Plex.
 
 Trois intégrations serveur composent l'app :

@@ -25,8 +25,6 @@ class _Candidate {
   /// Séries d'une chaîne suivie : nouvelles séries et nouvelles saisons
   /// seulement, pas chaque épisode.
   bool seasonsOnly = true;
-
-  String get identity => 'tmdb:$type:$id';
 }
 
 /// Rassemble les titres à venir : ceux des suivis, puis les grandes

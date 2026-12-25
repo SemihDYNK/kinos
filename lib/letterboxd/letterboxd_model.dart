@@ -199,8 +199,6 @@ class LetterboxdSnapshot {
   final DateTime? updatedAt;
   final List<LetterboxdRecord> records;
   const LetterboxdSnapshot({this.updatedAt, this.records = const []});
-  int get matched =>
-      records.where((r) => r.work?.traits.isNotEmpty == true).length;
   Map<String, dynamic> toJson() => {
         'version': 1,
         'updatedAt': updatedAt?.toIso8601String(),

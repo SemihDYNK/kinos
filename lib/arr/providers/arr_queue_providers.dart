@@ -134,9 +134,6 @@ class ArrQueueNotifier extends StateNotifier<ArrQueueState> {
     return const ArrSuccess(null);
   }
 
-  Future<ArrResult<void>> forceImport(int id) =>
-      _act((client) => client.forceImportQueueItem(id));
-
   /// Applique "forcer l'import" à chaque épisode d'un paquet de saison —
   /// l'API *Arr n'a pas d'équivalent groupé, un appel par élément est
   /// nécessaire. Un seul rafraîchissement à la fin plutôt qu'un par

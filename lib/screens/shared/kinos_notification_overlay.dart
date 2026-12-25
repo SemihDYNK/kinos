@@ -167,16 +167,6 @@ class KinosSnack {
     }
   }
 
-  void clearAll() {
-    for (final entry in _notifications) {
-      entry.timer?.cancel();
-      if (entry.overlayEntry.mounted) {
-        entry.overlayEntry.remove();
-      }
-    }
-    _notifications.clear();
-  }
-
   void _updatePositions() {
     for (var i = 0; i < _notifications.length; i++) {
       final entry = _notifications.elementAt(i);

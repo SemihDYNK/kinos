@@ -101,11 +101,6 @@ abstract final class StartupAurora {
   /// Côté le plus long de l'image de l'aurore.
   static const _resolution = 256.0;
 
-  @visibleForTesting
-  static void debugPaintFull(Canvas canvas, Rect rect,
-          {required List<Color> colors, required double intensity}) =>
-      _paintFull(canvas, rect, colors: colors, intensity: intensity);
-
   static void _paintFull(Canvas canvas, Rect rect,
       {required List<Color> colors,
       required double intensity,

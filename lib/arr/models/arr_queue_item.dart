@@ -199,15 +199,11 @@ class ArrQueueGroup {
   int get id => primary.id;
   String get title => primary.title;
   int? get size => primary.size;
-  int? get sizeLeft => primary.sizeLeft;
   String? get timeLeft => primary.timeLeft;
   String? get indexer => primary.indexer;
   String? get qualityName => primary.qualityName;
-  int get customFormatScore => primary.customFormatScore;
   ArrQueueStatus get status => primary.status;
   List<String> get statusMessages => primary.statusMessages;
-  String? get errorMessage => primary.errorMessage;
-  String get protocol => primary.protocol;
   String? get downloadId => primary.downloadId;
   double? get progress => primary.progress;
 

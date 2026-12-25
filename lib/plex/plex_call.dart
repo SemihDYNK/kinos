@@ -9,7 +9,6 @@ class PlexCall {
   final Map<String, List<String>> _parameters;
   final Object? body;
 
-  Iterable<String> get names => _parameters.keys;
   List<String> all(String name) => _parameters[name.toLowerCase()] ?? const [];
   String? one(String name) => all(name).firstOrNull;
   int? number(String name) => int.tryParse(one(name) ?? '');

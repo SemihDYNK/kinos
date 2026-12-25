@@ -588,8 +588,6 @@ class _BladeEdge {
 
     return _BladeEdge(xAt(0), xAt(size.height));
   }
-
-  double xAt(double y, double height) => top + (bottom - top) * y / height;
 }
 
 /// Ce qui est devant l'arête arrière de la lame : la vidéo.

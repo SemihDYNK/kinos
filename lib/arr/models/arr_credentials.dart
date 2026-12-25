@@ -12,11 +12,6 @@ class ArrCredentials {
   bool get isConfigured =>
       baseUrl.trim().isNotEmpty && apiKey.trim().isNotEmpty;
 
-  ArrCredentials copyWith({String? baseUrl, String? apiKey}) => ArrCredentials(
-        baseUrl: baseUrl ?? this.baseUrl,
-        apiKey: apiKey ?? this.apiKey,
-      );
-
   Map<String, dynamic> toJson() => {'baseUrl': baseUrl, 'apiKey': apiKey};
 
   factory ArrCredentials.fromJson(Map<String, dynamic> json) => ArrCredentials(

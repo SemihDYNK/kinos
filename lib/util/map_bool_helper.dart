@@ -1,10 +1,6 @@
 import 'package:collection/collection.dart';
 
 extension MapExtensions<T> on Map<T, bool> {
-  Map<T, bool> toggleKey(T wantedKey) {
-    return map((key, value) => MapEntry(key, wantedKey == key ? !value : value));
-  }
-
   Map<T, bool> setKey(T? wantedKey, bool enable) {
     return map((key, value) => MapEntry(key, wantedKey == key ? enable : value));
   }
@@ -23,10 +19,6 @@ extension MapExtensions<T> on Map<T, bool> {
 
   List<T> get included {
     return entries.where((entry) => entry.value).map((entry) => entry.key).toList();
-  }
-
-  List<T> get notIncluded {
-    return entries.where((entry) => !entry.value).map((entry) => entry.key).toList();
   }
 
   Map<T, bool> get enabledFirst {
@@ -88,13 +80,5 @@ extension MapExtensions<T> on Map<T, bool> {
 extension MapExtensionsGeneric<K, V> on Map<K, V> {
   Map<K, V> setKey(K? wantedKey, V newValue) {
     return map((key, value) => MapEntry(key, key == wantedKey ? newValue : value));
-  }
-
-  Map<K, V> setKeys(Iterable<K?> wantedKey, V value) {
-    var tempMap = map((key, value) => MapEntry(key, value));
-    for (var element in wantedKey) {
-      tempMap = tempMap.setKey(element, value);
-    }
-    return tempMap;
   }
 }

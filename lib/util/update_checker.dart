@@ -24,8 +24,6 @@ class ReleaseInfo {
     this.checksumsUrl,
   });
 
-  String? downloadUrlFor(String platform) => downloads[platform];
-
   Map<String, String> get preferredDownloads {
     final group = _platformGroup();
     final entries = downloads.entries.where((e) => e.key.contains(group));
@@ -138,12 +136,6 @@ class UpdateChecker {
         checksumsUrl: checksumsUrl,
       );
     }).toList();
-  }
-
-  Future<bool> isUpToDate() async {
-    final releases = await fetchRecentReleases(count: 1);
-    if (releases.isEmpty) return true;
-    return !releases.first.isNewerThanCurrent;
   }
 
   static int _compareVersions(String a, String b) {

@@ -137,8 +137,6 @@ class UpcomingController extends StateNotifier<UpcomingState> {
   int _generation = 0;
   Timer? _debounce;
 
-  Future<void> get ready => _ready;
-
   Future<void> _load() async {
     final store = this.store;
     if (store == null) {

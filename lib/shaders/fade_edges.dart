@@ -48,7 +48,6 @@ class RenderFadeEdges extends RenderProxyBox {
         _rightFade = rightFade.clamp(0.0, 0.5);
 
   double _topFade;
-  double get topFade => _topFade;
   set topFade(double value) {
     value = value.clamp(0.0, 0.5);
     if (_topFade == value) return;
@@ -57,7 +56,6 @@ class RenderFadeEdges extends RenderProxyBox {
   }
 
   double _bottomFade;
-  double get bottomFade => _bottomFade;
   set bottomFade(double value) {
     value = value.clamp(0.0, 0.5);
     if (_bottomFade == value) return;
@@ -66,7 +64,6 @@ class RenderFadeEdges extends RenderProxyBox {
   }
 
   double _leftFade;
-  double get leftFade => _leftFade;
   set leftFade(double value) {
     value = value.clamp(0.0, 0.5);
     if (_leftFade == value) return;
@@ -75,7 +72,6 @@ class RenderFadeEdges extends RenderProxyBox {
   }
 
   double _rightFade;
-  double get rightFade => _rightFade;
   set rightFade(double value) {
     value = value.clamp(0.0, 0.5);
     if (_rightFade == value) return;

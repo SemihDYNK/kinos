@@ -96,9 +96,6 @@ class AnchoredPopoverController {
   void hide() => _state?._hide();
   void toggle() => (_state?._open ?? false) ? hide() : show();
   bool get isOpen => _state?._open ?? false;
-
-  /// Vrai tant qu'un [AnchoredPopover] monté utilise ce contrôleur.
-  bool get isAttached => _state != null;
 }
 
 class _AnchoredPopoverState extends State<AnchoredPopover>

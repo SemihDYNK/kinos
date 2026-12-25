@@ -145,7 +145,6 @@ dependencies:
   macos_window_utils: ^1.9.0
 
   # Fix cjk font rendering issue on Windows
-  chinese_font_library: ^1.2.0
   palette_generator: ^0.3.3+7
 
 dependency_overrides:

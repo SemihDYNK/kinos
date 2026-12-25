@@ -76,26 +76,6 @@ extension ItemBaseModelsBooleans on List<ItemBaseModel> {
 
     return counts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
   }
-
-  double? getMostCommonAspectRatio({double tolerance = 0.01}) {
-    final Map<int, List<double>> buckets = {};
-
-    for (final item in this) {
-      final aspectRatio = item.primaryRatio;
-      if (aspectRatio == null) continue;
-
-      final bucketKey = (aspectRatio / tolerance).round();
-
-      buckets.putIfAbsent(bucketKey, () => []).add(aspectRatio);
-    }
-
-    if (buckets.isEmpty) return null;
-
-    final mostCommonBucket = buckets.entries.reduce((a, b) => a.value.length >= b.value.length ? a : b);
-
-    final average = mostCommonBucket.value.reduce((a, b) => a + b) / mostCommonBucket.value.length;
-    return average;
-  }
 }
 
 enum ItemActions {
@@ -544,19 +524,6 @@ extension ItemBaseModelExtensions on ItemBaseModel {
     if (providerIds == null || providerIds.isEmpty) return null;
 
     final value = providerIds['Tmdb'];
-    final parsed = int.tryParse(value.toString());
-    return parsed;
-  }
-
-  int? get tvdbId {
-    final providerIds = this is MovieModel
-        ? (this as MovieModel).providerIds
-        : this is SeriesModel
-            ? (this as SeriesModel).providerIds
-            : null;
-
-    if (providerIds == null || providerIds.isEmpty) return null;
-    final value = providerIds['Tvdb'];
     final parsed = int.tryParse(value.toString());
     return parsed;
   }

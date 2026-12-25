@@ -78,12 +78,4 @@ enum ColorThemes {
 
   final String name;
   final Color color;
-
-  ColorScheme get schemeLight {
-    return ColorScheme.fromSeed(seedColor: color, brightness: Brightness.light);
-  }
-
-  ColorScheme get schemeDark {
-    return ColorScheme.fromSeed(seedColor: color, brightness: Brightness.dark);
-  }
 }

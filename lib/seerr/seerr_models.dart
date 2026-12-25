@@ -332,28 +332,11 @@ class SeerrUsersResponse {
 abstract class SeerrServer {
   int? get id;
   String? get name;
-  String? get hostname;
-  int? get port;
-  String? get apiKey;
-  bool? get useSsl;
-  String? get baseUrl;
   int? get activeProfileId;
-  String? get activeProfileName;
-  int? get activeLanguageProfileId;
   String? get activeDirectory;
-  int? get activeAnimeProfileId;
-  int? get activeAnimeLanguageProfileId;
-  String? get activeAnimeProfileName;
-  String? get activeAnimeDirectory;
   bool? get is4k;
-  bool? get isDefault;
-  String? get externalUrl;
-  bool? get syncEnabled;
-  bool? get preventSearch;
   List<SeerrServiceProfile>? get profiles;
-  List<SeerrServiceTag>? get tags;
   List<SeerrRootFolder>? get rootFolders;
-  List<int>? get activeTags;
 }
 
 @Freezed(copyWith: true, makeCollectionsUnmodifiable: false)
@@ -430,14 +413,6 @@ abstract class SeerrRadarrServer with _$SeerrRadarrServer implements SeerrServer
   }) = _SeerrRadarrServer;
 
   factory SeerrRadarrServer.fromJson(Map<String, dynamic> json) => _$SeerrRadarrServerFromJson(json);
-}
-
-extension SeerrSonarrServerDefaults on SeerrSonarrServer {
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  String? get defaultSeriesPath => activeDirectory;
-
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  String? get defaultAnimePath => activeAnimeDirectory;
 }
 
 @Freezed(copyWith: true, makeCollectionsUnmodifiable: false)
@@ -928,10 +903,6 @@ class SeerrDownloadStatus {
   });
 
   // Calculate download progress percentage
-  double? get progressPercentage {
-    if (size == null || size == 0) return null;
-    return ((size! - (sizeLeft ?? 0)) / size!) * 100;
-  }
 
   factory SeerrDownloadStatus.fromJson(Map<String, dynamic> json) => _$SeerrDownloadStatusFromJson(json);
   Map<String, dynamic> toJson() => _$SeerrDownloadStatusToJson(this);
@@ -1509,22 +1480,6 @@ abstract class SeerrFilterModel with _$SeerrFilterModel {
   }) = _SeerrFilterModel;
 }
 
-extension SeerrFilterModelExtension on SeerrFilterModel {
-  bool get hasActiveFilters =>
-      genres.values.any((v) => v) ||
-      yearGte != null ||
-      yearLte != null ||
-      watchProviders.values.any((v) => v) ||
-      certifications.values.any((v) => v) ||
-      voteAverageGte != null ||
-      voteAverageLte != null ||
-      runtimeGte != null ||
-      runtimeLte != null ||
-      certificationGte != null ||
-      certificationLte != null ||
-      studio != null;
-}
-
 @JsonSerializable()
 class SeerrAuthLocalBody {
   final String email;
@@ -1568,11 +1523,6 @@ class SeerrCompany {
     required this.name,
     String? logoPath,
   }) : _logoPath = logoPath;
-
-  String? get logoUrl {
-    if (_logoPath == null || _logoPath!.isEmpty) return null;
-    return '$_tmdbImageBaseUrl$_logoPath';
-  }
 
   factory SeerrCompany.fromJson(Map<String, dynamic> json) {
     return SeerrCompany(

@@ -147,9 +147,6 @@ class WrappedEntry extends InheritedWidget {
   final String? from;
   final double progress;
 
-  static WrappedEntry? of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<WrappedEntry>();
-
   @override
   bool updateShouldNotify(WrappedEntry old) =>
       old.from != from || old.progress != progress;

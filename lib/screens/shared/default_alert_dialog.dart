@@ -20,19 +20,6 @@ Future<void> showDefaultAlertDialog(
     _show(context, title, content, accept, acceptTitle, decline, declineTitle,
         danger: true, centered: centered);
 
-/// La même, pour une action sans danger.
-Future<void> showDefaultActionDialog(
-  BuildContext context,
-  String title,
-  String? content,
-  FutureOr Function(BuildContext context)? accept,
-  String? acceptTitle,
-  FutureOr Function(BuildContext context)? decline,
-  String declineTitle,
-) =>
-    _show(context, title, content, accept, acceptTitle, decline, declineTitle,
-        danger: false);
-
 Future<void> _show(
   BuildContext context,
   String title,

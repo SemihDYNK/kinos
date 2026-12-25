@@ -56,14 +56,6 @@ enum HomeTabs {
         HomeTabs.seerr => context.router.navigate(const SeerrRoute()),
         HomeTabs.sync => context.router.navigate(const SyncedRoute()),
       };
-
-  String label(BuildContext context) => switch (this) {
-        HomeTabs.dashboard => context.localized.dashboard,
-        HomeTabs.library => context.localized.library(0),
-        HomeTabs.favorites => context.localized.favorites,
-        HomeTabs.seerr => 'Seerr',
-        HomeTabs.sync => context.localized.sync,
-      };
 }
 
 @RoutePage()

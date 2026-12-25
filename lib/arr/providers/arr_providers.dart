@@ -39,12 +39,6 @@ class ArrCredentialsNotifier extends StateNotifier<AsyncValue<ArrCredentials>> {
     await store.save(service, credentials);
     if (mounted) state = AsyncValue.data(credentials);
   }
-
-  Future<void> clear() async {
-    final store = ref.read(arrCredentialsStoreProvider);
-    await store.delete(service);
-    if (mounted) state = const AsyncValue.data(ArrCredentials.empty);
-  }
 }
 
 /// Client prêt à l'emploi pour un service, ou `null` tant qu'il n'est pas

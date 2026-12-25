@@ -1,18 +1,12 @@
-import 'package:kinos/theme/app_icons.dart';
-import 'package:kinos/widgets/shared/frosted_surface.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:overflow_view/overflow_view.dart';
 
-import 'package:kinos/models/media_playback_model.dart';
 import 'package:kinos/providers/video_player_provider.dart';
 import 'package:kinos/screens/shared/flat_button.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
-import 'package:kinos/util/duration_extensions.dart';
 import 'package:kinos/widgets/shared/kinos_slider.dart';
-import 'package:kinos/widgets/shared/item_actions.dart';
 
 const videoPlayerHeroTag = "HeroPlayer";
 
@@ -117,64 +111,6 @@ class FloatingPlayerBarTitle extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-class FloatingPlayerBarActionsRow extends StatelessWidget {
-  const FloatingPlayerBarActionsRow({
-    super.key,
-    required this.constraints,
-    required this.playbackInfo,
-    required this.lastPosition,
-    required this.onPlayPause,
-    required this.itemActions,
-  });
-
-  final BoxConstraints constraints;
-  final MediaPlaybackModel playbackInfo;
-  final Duration lastPosition;
-  final VoidCallback onPlayPause;
-  final List<ItemActionButton> itemActions;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        if (constraints.maxWidth > 500)
-          Flexible(
-            child: Text(
-                "${lastPosition.readAbleDuration} / ${playbackInfo.duration.readAbleDuration}"),
-          ),
-        Flexible(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: IconButton.filledTonal(
-              onPressed: onPlayPause,
-              icon: playbackInfo.playing
-                  ? const Icon(AppIcons.pause)
-                  : const Icon(AppIcons.play),
-            ),
-          ),
-        ),
-        Flexible(
-          child: OverflowView.flexible(
-            builder: (context, remainingItemCount) => GlassPopupMenuButton(
-              iconColor: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.45),
-              padding: EdgeInsets.zero,
-              itemBuilder: (context) => itemActions
-                  .sublist(itemActions.length - remainingItemCount)
-                  .map((e) => e.toPopupMenuItem(useIcons: true))
-                  .toList(),
-            ),
-            children: itemActions.map((e) => e.toButton()).toList(),
-          ),
-        )
-      ],
     );
   }
 }
