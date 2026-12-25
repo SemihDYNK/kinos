@@ -1,7 +1,6 @@
 {
     "@@locale": "nl",
     "nativeName": "Nederlands",
-    "about": "Over",
     "accept": "Accepteren",
     "active": "Actief",
     "actor": "{count, plural, other{Acteurs} one{Acteur}}",
@@ -19,19 +18,9 @@
     "addToPlaylist": "Toevoegen aan afspeellijst",
     "advanced": "Geavanceerd",
     "all": "Alles",
-    "amoledBlack": "Amoled zwart",
     "appLockAutoLogin": "Automatisch inloggen",
     "appLockBiometrics": "Biometrie",
     "appLockPasscode": "Pincode",
-    "appLockTitle": "Stel de inlogmethode in voor {userName}",
-    "@appLockTitle": {
-        "description": "Pop-up om een inlogmethode te kiezen",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "ascending": "Oplopend",
     "audio": "{count, plural, one{Audio} other{Audio}}",
     "autoPlay": "Automatisch afspelen",
@@ -60,7 +49,6 @@
     "code": "Code",
     "collectionFolder": "{count, plural, one{Collectie map} other{Collectie mappen}}",
     "color": "Kleur",
-    "combined": "Gecombineerd",
     "communityRating": "Gemeenschapswaardering",
     "continuePage": "Doorgaan - pagina {page}",
     "@continuePage": {
@@ -71,36 +59,14 @@
             }
         }
     },
-    "controls": "Bediening",
     "dashboard": "Dashboard",
     "dashboardContinue": "Doorgaan",
-    "dashboardContinueListening": "Doorgaan met luisteren",
-    "dashboardContinueReading": "Doorgaan met lezen",
-    "dashboardContinueWatching": "Doorgaan met kijken",
     "dashboardNextUp": "Volgende",
-    "dashboardRecentlyAdded": "Onlangs toegevoegd in {name}",
-    "@dashboardRecentlyAdded": {
-        "description": "Onlangs toegevoegd op startscherm",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "dateAdded": "Datum toegevoegd",
     "dateLastContentAdded": "Datum laatste inhoud toegevoegd",
     "datePlayed": "Datum afgespeeld",
     "days": "{count, plural, one{Dag} other{Dagen}}",
     "delete": "Verwijderen",
-    "deleteFileFromSystem": "Het verwijderen van dit item {item} zal het zowel uit het bestandssysteem als uit je mediatheek verwijderen. Weet je zeker dat je wilt doorgaan?",
-    "@deleteFileFromSystem": {
-        "description": "Bestand uit systeem verwijderen",
-        "placeholders": {
-            "item": {
-                "type": "String"
-            }
-        }
-    },
     "deleteItem": "{item} verwijderen?",
     "@deleteItem": {
         "description": "deleteItem",
@@ -123,14 +89,12 @@
     },
     "disableFilters": "Filters uitschakelen",
     "disabled": "Uitgeschakeld",
-    "discovered": "Ontdekt",
     "displayLanguage": "Weergavetaal",
     "downloadsClearDesc": "Weet je zeker dat je alle gesynchroniseerde gegevens wilt verwijderen? Dit wist alle gegevens voor elke gesynchroniseerde gebruiker, weet je het zeker?",
     "downloadsClearTitle": "Gesynchroniseerde gegevens wissen",
     "downloadsPath": "Pad",
     "downloadsSyncedData": "Gesynchroniseerde gegevens",
     "downloadsTitle": "Downloads",
-    "dynamicText": "Dynamisch",
     "editMetadata": "Metadata bewerken",
     "empty": "Leeg",
     "enabled": "Ingeschakeld",
@@ -174,12 +138,9 @@
             }
         }
     },
-    "goTo": "Ga naar",
     "grid": "Raster",
     "group": "Groeperen",
-    "groupBy": "Groepeer op",
     "heightOffset": "Hoogte-offset",
-    "hide": "Verbergen",
     "hideEmpty": "Verberg leeg",
     "home": "Home",
     "identify": "Identificeren",
@@ -218,7 +179,6 @@
         }
     },
     "libraryFetchNoItemsFound": "Geen items gevonden, probeer andere instellingen.",
-    "libraryPageSizeDesc": "Stel de hoeveelheid in om per keer te laden. 0 schakelt paginering uit.",
     "libraryPageSizeTitle": "Bibliotheek paginagrootte",
     "light": "Licht",
     "list": "Lijst",
@@ -285,7 +245,6 @@
             }
         }
     },
-    "mode": "Modus",
     "moreFrom": "Meer van {info}",
     "@moreFrom": {
         "description": "Meer van",
@@ -313,7 +272,6 @@
     "noSuggestionsFound": "Geen suggesties gevonden",
     "none": "Geen",
     "normal": "Normaal",
-    "notPartOfAlbum": "Maakt geen deel uit van een album",
     "openParent": "Bovenliggende map openen",
     "openShow": "Serie openen",
     "openWebLink": "Weblink openen",
@@ -347,15 +305,6 @@
         }
     },
     "playCount": "Aantal keren afgespeeld",
-    "playFrom": "Speel vanaf {name}",
-    "@playFrom": {
-        "description": "speel vanaf",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playFromStart": "{name} Vanaf het begin afspelen",
     "@playFromStart": {
         "description": "speel vanaf het begin",
@@ -368,7 +317,6 @@
     "playLabel": "Afspelen",
     "playVideos": "Video''s afspelen",
     "played": "Gespeeld",
-    "quickConnectAction": "Voer snelverbind code in voor",
     "quickConnectInputACode": "Voer een code in",
     "quickConnectTitle": "Snel verbinden",
     "quickConnectWrongCode": "Verkeerde code",
@@ -383,7 +331,6 @@
             }
         }
     },
-    "reWatch": "Opnieuw bekijken",
     "read": "{item} Lezen",
     "@read": {
         "description": "lezen",
@@ -405,14 +352,6 @@
     "recursive": "Recursief",
     "refresh": "Vernieuwen",
     "refreshMetadata": "Metadata vernieuwen",
-    "refreshPopup": "Vernieuwen - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "refreshPopupContentMetadata": "Metadata wordt vernieuwd op basis van instellingen en internetdiensten die zijn ingeschakeld in het Dashboard.",
     "related": "Gerelateerd",
     "releaseDate": "Releasedatum",
@@ -433,7 +372,6 @@
             }
         }
     },
-    "retrievePublicListOfUsers": "Publieke lijst van gebruikers ophalen",
     "retry": "Opnieuw proberen",
     "runTime": "Looptijd",
     "save": "Opslaan",
@@ -456,7 +394,6 @@
             }
         }
     },
-    "scrollToTop": "Scroll naar boven",
     "search": "Zoeken",
     "season": "{count, plural, other{Seizoenen} one{Seizoen}}",
     "@season": {
@@ -482,16 +419,6 @@
     "selectTime": "Tijd selecteren",
     "selectViewType": "Selecteer weergavetype",
     "selected": "Geselecteerd",
-    "selectedWith": "Geselecteerd {info}",
-    "@selectedWith": {
-        "description": "geselecteerd",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "separate": "Gescheiden",
     "server": "Server",
     "set": "Instellen",
     "@set": {
@@ -511,46 +438,23 @@
     "settings": "Instellingen",
     "settingsBlurEpisodesDesc": "Vervaag alle komende afleveringen",
     "settingsBlurEpisodesTitle": "Vervagen volgende afleveringen",
-    "settingsBlurredPlaceholderDesc": "Toon vervaagde achtergrond bij het laden van posters",
     "settingsBlurredPlaceholderTitle": "Vervaagde placeholder",
-    "settingsClientDesc": "Algemeen, Time-out, Lay-out, Thema",
-    "settingsClientTitle": "Kinos",
-    "settingsContinue": "Doorgaan",
     "settingsEnableOsMediaControls": "OS media bediening inschakelen",
     "settingsHomeCarouselDesc": "Toont een carrousel op het dashboard scherm",
     "settingsHomeCarouselTitle": "Dashboard carrousel",
-    "settingsHomeNextUpDesc": "Soort posters getoond op het dashboard scherm",
-    "settingsHomeNextUpTitle": "Volgende posters",
     "settingsNextUpCutoffDays": "Volgende cutoff dagen",
-    "settingsPlayerCustomSubtitlesDesc": "Pas grootte, kleur, positie, omtrek aan",
-    "settingsPlayerCustomSubtitlesTitle": "Ondertitels aanpassen",
-    "settingsPlayerDesc": "Beeldverhouding, Geavanceerd",
-    "settingsPlayerMobileWarning": "Hardwareversnelling en native libass ondertitels inschakelen op Android kan ervoor zorgen dat sommige ondertitels niet worden weergegeven.",
-    "settingsPlayerNativeLibassAccelDesc": "Gebruik videospeler libass ondertitel renderer",
     "settingsPlayerNativeLibassAccelTitle": "Native libass ondertiteling",
-    "settingsPlayerTitle": "Speler",
-    "settingsPlayerVideoHWAccelDesc": "Gebruik de gpu om video weer te geven (aanbevolen)",
     "settingsPlayerVideoHWAccelTitle": "Hardwareversnelling",
     "settingsPosterPinch": "Knijp-zoom om posters te schalen",
     "settingsPosterSize": "Poster grootte",
     "settingsPosterSlider": "Toon schaal schuifregelaar",
-    "settingsProfileDesc": "Vergrendelscherm",
-    "settingsProfileTitle": "Profiel",
     "settingsQuickConnectTitle": "Snel verbinden",
-    "settingsSecurity": "Beveiliging",
-    "settingsShowScaleSlider": "Toon posterschaal schuifregelaar",
-    "settingsVisual": "Visueel",
     "shadow": "Schaduw",
     "showAlbum": "Toon album",
     "showDetails": "Toon details",
     "showEmpty": "Toon leeg",
     "shuffleGallery": "Galerij shuffle",
-    "shuffleVideos": "Video''s shuffle",
     "somethingWentWrong": "Er is iets misgegaan",
-    "somethingWentWrongPasswordCheck": "Er is iets misgegaan, controleer je wachtwoord.",
-    "sortBy": "Sorteer op",
-    "sortName": "Naam",
-    "sortOrder": "Sorteervolgorde",
     "start": "Start",
     "studio": "{count, plural, other{Studio''s} one{Studio}}",
     "@studio": {
@@ -562,7 +466,6 @@
             }
         }
     },
-    "subtitleConfigurator": "Ondertitel configurator",
     "subtitleConfiguratorPlaceHolder": "Dit is placeholder tekst, niets te zien hier.",
     "subtitles": "Ondertitels",
     "switchUser": "Wissel gebruiker",
@@ -590,23 +493,6 @@
             "count": {
                 "type": "int",
                 "example": "1"
-            }
-        }
-    },
-    "theme": "Thema",
-    "themeColor": "Thema kleur",
-    "themeModeDark": "Donker",
-    "themeModeLight": "Licht",
-    "themeModeSystem": "Systeem",
-    "timeAndAnnotation": "{minutes} en {seconds}",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
             }
         }
     },
@@ -668,12 +554,7 @@
             }
         }
     },
-    "settingsHomeBannerDescription": "Weergeven als diavoorstelling, carrousel, of de banner verbergen",
     "homeBannerBanner": "Banner",
-    "homeBannerCarousel": "Carrousel",
-    "settingsHomeBannerTitle": "Start banner",
-    "settingsHomeBannerInformationDesc": "Informatie om weer te geven in de home-banner",
-    "settingsHomeBannerInformationTitle": "Bannerinformatie",
     "syncStatusEnqueued": "In wachtrij",
     "syncStatusComplete": "Voltooid",
     "syncStatusNotFound": "Niet gevonden",
@@ -681,7 +562,6 @@
     "syncStatusPartially": "Gedeeltelijk",
     "syncOverlayDeleting": "Gesynchroniseerd item verwijderen",
     "syncOverlaySyncing": "Item details synchroniseren",
-    "homeBannerSlideshow": "Diavoorstelling",
     "syncStatusRunning": "Downloaden",
     "syncStatusFailed": "Mislukt",
     "syncStatusCanceled": "Geannuleerd",
@@ -732,15 +612,6 @@
     },
     "addToNewCollection": "Nieuwe collectie",
     "addToNewPlaylist": "Nieuwe afspeellijst",
-    "aboutVersion": "Versie: {version}",
-    "@aboutVersion": {
-        "placeholders": {
-            "version": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutCreatedBy": "Gemaakt door DonutWare",
     "aboutLicenses": "Licenties",
     "addItemsToCollection": "Voeg {itemLength} item(s) toe aan collectie",
     "@addItemsToCollection": {
@@ -766,15 +637,6 @@
             }
         }
     },
-    "aboutBuild": "Iteratie: {buildNumber}",
-    "@aboutBuild": {
-        "placeholders": {
-            "buildNumber": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutSocials": "Sociaal",
     "subtitle": "Ondertitel",
     "subtitleConfiguration": "Ondertitel instellingen",
     "off": "Uit",
@@ -790,13 +652,10 @@
             }
         }
     },
-    "libraryFiltersLimitReached": "Filterlimiet bereikt (10) verwijder enkele filters",
     "defaultFilterForLibrary": "Standaardfilter voor bibliotheek",
     "updateFilterForLibrary": "Filter updaten",
     "deleteFilterConfirmation": "Weet je zeker dat je deze filter wilt verwijderen?",
-    "libraryFiltersRemoveAll": "Verwijder alle filters",
     "deviceOrientationPortraitUp": "Portret omhoog",
-    "libraryFiltersRemoveAllConfirm": "Hiermee worden alle opgeslagen filters voor elke bibliotheek verwijderd",
     "playerSettingsOrientationTitle": "Oriëntatie van de speler",
     "playerSettingsOrientationDesc": "Forceer de videospeler in een bepaalde richting",
     "deviceOrientationPortraitDown": "Portret naar beneden",
@@ -805,42 +664,23 @@
     "settingsAutoNextTitle": "Volgende preview",
     "settingsAutoNextDesc": "Geeft aan het einde van de video een preview van de volgende video",
     "autoNextOffSmartTitle": "Slim",
-    "autoNextOffSmartDesc": "Toont het volgende scherm wanneer de aftiteling begint als er niet meer dan 10 seconden over zijn na de aftiteling. Anders wordt het volgende scherm weergegeven met nog 30 seconden speeltijd",
     "autoNextOffStaticTitle": "Statisch",
-    "autoNextOffStaticDesc": "Toon het volgende scherm als er nog 30 seconden speeltijd over is",
     "playbackRate": "Afspeel snelheid",
     "speed": "Snelheid",
     "unableToPlayMedia": "Er is een fout opgetreden bij het vinden van een compatibel mediatype",
     "errorOpeningMedia": "Er ging iets miss met het afspelen van deze media",
     "unableToPlayBooksOnWeb": "Boeken worden momenteel niet ondersteund in browsers",
-    "schemeSettingsFidelity": "Fideliteit",
-    "schemeSettingsMonochrome": "Monochrome",
-    "schemeSettingsExpressive": "Expressief",
-    "schemeSettingsContent": "Tevreden",
     "libraryPlayItems": "Items afspelen",
-    "clientSettingsSchemeVariantTitle": "Schema variant",
-    "schemeSettingsTonalSpot": "Tonale vlek",
-    "schemeSettingsNeutral": "Neutraal",
-    "schemeSettingsRainbow": "Regenboog",
-    "schemeSettingsFruitSalad": "Fruit salade",
     "libraryShuffleAndPlayItems": "Items willekeurig afpselen",
     "clientSettingsRequireWifiDesc": "Alleen downloaden wanneer verbonden met een Wi-Fi-netwerk",
     "clientSettingsRequireWifiTitle": "Alleen op Wi-Fi",
-    "schemeSettingsVibrant": "Levendig",
     "clientSettingsShowAllCollectionsTitle": "Toon alle soorten collecties",
-    "clientSettingsShowAllCollectionsDesc": "Als deze optie is ingeschakeld, worden alle bibliotheek types weergegeven, inclusief de types die niet door Kinos worden ondersteund",
-    "closeVideo": "Video sluiten",
-    "playNextVideo": "Volgend video afspelen",
-    "resumeVideo": "Video hervatten",
     "stop": "Stop",
     "playerSettingsBackendTitle": "Videospeler Backend",
-    "noVideoPlayerOptions": "De geselecteerde backend heeft geen instellingen",
-    "playerSettingsBackendDesc": "Kies je mediaspeler backend voor een optimale afspeelervaring",
     "defaultLabel": "Standaard",
     "@defaultLabel": {
         "description": "To indicate a default value, default video player backend"
     },
-    "mdkExperimental": "MDK backend is nog experimenteel",
     "skipButtonLabel": "Skip {segment}",
     "@skipButtonLabel": {
         "placeholders": {
@@ -867,9 +707,7 @@
     },
     "copyStreamUrl": "Stream-URL kopiëren",
     "settingsLayoutSizesTitle": "Lay-out Formaten",
-    "settingsLayoutSizesDesc": "Kies welke lay-outformaten de app mag gebruiken op basis van de venstergrootte",
     "settingsLayoutModesTitle": "Lay-out modi",
-    "settingsLayoutModesDesc": "Bepaal of de app lay-outs met één of twee panelen kan gebruiken",
     "phone": "Telefoon",
     "tablet": "Tablet",
     "desktop": "Desktop",
@@ -884,14 +722,9 @@
     "qualityOptionsOriginal": "Origineel",
     "qualityOptionsAuto": "Auto",
     "version": "Versie",
-    "segmentActionNone": "Geen",
     "internetStreamingQualityTitle": "Internet kwaliteit",
     "mediaSegmentActions": "Media segment acties",
-    "segmentActionAskToSkip": "Vraag om over te slaan",
-    "segmentActionSkip": "Overslaan",
     "loading": "Laden",
-    "internetStreamingQualityDesc": "Maximale streamingkwaliteit via internet (mobiel)",
-    "homeStreamingQualityDesc": "Maximale streamingkwaliteit bij verbinding met het thuisnetwerk",
     "guestActor": "{count, plural, other{Gastacteurs} one{Gastacteur}}",
     "@guestActor": {
         "description": "Guest actors",
@@ -904,12 +737,9 @@
     },
     "castAndCrew": "Cast en crew",
     "settingsPlayerBufferSizeTitle": "Video buffer grootte",
-    "settingsPlayerBufferSizeDesc": "Configureer de buffergrootte voor het afspelen van video's en bepaal de hoeveelheid vooraf geladen data.",
     "maxConcurrentDownloadsTitle": "Maximum gelijktijdige downloads",
-    "maxConcurrentDownloadsDesc": "Stelt het maximumaantal downloads in dat tegelijkertijd kan worden uitgevoerd. Stel in op 0 om de limiet uit te schakelen.",
     "rememberSubtitleSelections": "Ondertitelspoor instellen op basis van vorig item",
     "rememberSubtitleSelectionsDesc": "Probeer het ondertitelspoor in te stellen op de best overeenkomende optie van de vorige video.",
-    "playbackTrackSelection": "Selectie van afspeeltrack",
     "rememberAudioSelections": "Audiotrack instellen op basis van vorig item",
     "rememberAudioSelectionsDesc": "Probeer de audiotrack in te stellen op de best overeenkomende optie van de vorige video.",
     "hasLikedActor": "Heeft dezelfde favorite acteur",
@@ -925,8 +755,6 @@
     "playbackTypeOffline": "Offline",
     "playbackType": "Afspeel type",
     "playbackTypeTranscode": "Transcoderen",
-    "newUpdateFoundOnGithub": "Nieuwe update gevonden op Github",
-    "autoCheckForUpdates": "Regelmatig controleren op updates",
     "newReleaseFoundTitle": "Update {newRelease} beschikbaar!",
     "@newReleaseFoundTitle": {
         "placeholders": {
@@ -936,9 +764,6 @@
         }
     },
     "latestReleases": "Nieuwste releases",
-    "enableBackgroundPostersTitle": "Achtergrondposters inschakelen",
-    "settingsEnableOsMediaControlsDesc": "Afspeelbediening via mediatoetsen en toon de huidige afspeelmedia in het besturingssysteem",
-    "enableBackgroundPostersDesc": "Toon willekeurige posters in toepasselijke schermen",
     "notificationDownloadingDownloading": "Downloads",
     "notificationDownloadingPaused": "Download gepauzeerd",
     "notificationDownloadingFinished": "Download klaar",
@@ -990,10 +815,7 @@
     "syncStopAll": "Alles stoppen",
     "syncDeleteAll": "Alle bestanden verwijderen",
     "syncAllFiles": "All bestanden synchronizeren",
-    "usePostersForLibraryIconsTitle": "Toon posters voor bibliotheekpictogrammen",
-    "usePostersForLibraryIconsDesc": "Toon posters in plaats van pictogrammen voor bibliotheken",
     "offline": "Offline",
-    "shortCuts": "Sneltoetsen",
     "skipForwardLength": "Duur van vooruit spoelen",
     "skipBackLength": "Duur van terugspoelen",
     "playPause": "Afspelen/Pauzeren",
@@ -1017,7 +839,6 @@
             }
         }
     },
-    "blurred": "Vervaagd",
     "volumeIndicator": "Volume: {volume}",
     "@volumeIndicator": {
         "placeholders": {
@@ -1031,20 +852,10 @@
     "exitKinosDesc": "Weet je zeker dat je Kinos wilt sluiten?",
     "speedUp": "Versnellen",
     "speedDown": "Vertragen",
-    "speedIndicator": "Afspeel snelheid: {speed}",
-    "@speedIndicator": {
-        "placeholders": {
-            "speed": {
-                "type": "double"
-            }
-        }
-    },
     "quickConnectPostFailed": "Fout bij het verkrijgen van connect code",
     "quickConnectLoginUsingCode": "Gebruik quick connect",
     "quickConnectEnterCodeDescription": "Voer de code in om in te loggen",
     "showMore": "Meer laten zien",
-    "itemColorsTitle": "Item kleuren",
-    "itemColorsDesc": "Gebruik de primaire kleuren van het item voor de details pagina",
     "mediaTunnelingTitle": "Mediatunneling",
     "mediaTunnelingDesc": "Mediatunneling inschakelen voor native speler",
     "clientSettingsUseSystemIMETitle": "Gebruik systeem toetsenbord",
@@ -1085,8 +896,6 @@
     "settingsLocalUrlSetDesc": "Geef het lokale Jellyfin-adres op. Kinos zal automatisch deze URL gebruiken wanneer je apparaat op hetzelfde netwerk staat.",
     "regenerateTrickplayImages": "Trickplay-afbeeldingen opnieuw genereren",
     "controlPanel": "Controlecentrum",
-    "controlPanelDesc": "Server, Activiteit, Gebruikers, Bibliotheek",
-    "controlDashboard": "Control Dashboard",
     "serverName": "Servernaam",
     "serverVersion": "Serverversie",
     "webVersion": "Webversie",
@@ -1102,7 +911,6 @@
     "scanAllLibraries": "Scan alle bibliotheken",
     "restartServer": "Server opnieuw starten",
     "shutDownServer": "Server afsluiten",
-    "dashboardDesc": "Server, Aantal, Apparaten, Opslag",
     "lastActivity": "Laatste activiteit",
     "activeTasks": "Actieve taken",
     "hours": "{count, plural, one{Uur} other{Uur}}",
@@ -1219,7 +1027,6 @@
     "maxConcurrentLibraryScanDesc": "Maximum aantal parallelle taken tijdens bibliotheekscans. Als je dit leeg laat, wordt een limiet gekozen op basis van het aantal kernen van jouw systeem. WAARSCHUWING: Als je dit aantal te hoog instelt, kunnen problemen optreden met netwerkbestandssystemen. Verlaag dit aantal als je problemen ondervindt.",
     "maxImageDecodingThreadsLabel": "Max afbeelding decoding threads",
     "maxImageDecodingThreadsDesc": "Maximum aantal afbeeldingen decoding dat parallel mag worden uitgevoerd. Als je dit leeg laat, wordt een limiet gekozen op basis van het aantal kernen van jouw systeem.",
-    "controlPanelServerDesc": "Servernaam, Snel verbinden, Prestaties",
     "deleteUserTitle": "Gebruiker {user} verwijderen?",
     "@deleteUserTitle": {
         "placeholders": {
@@ -1375,29 +1182,15 @@
     },
     "selectFolderToAdd": "Map selecteren om toe te voegen",
     "systemRootFolder": "Systeemroot map",
-    "selectedPath": "Geselecteerd pad: {path}",
-    "@selectedPath": {
-        "placeholders": {
-            "path": {
-                "type": "String"
-            }
-        }
-    },
-    "segmentActionSkipOnce": "Eén keer overslaan",
     "recentlyAdded": "Recent toegevoegd",
-    "recentRequests": "Recente verzoeken",
     "trending": "Trending",
     "popularMovies": "Populaire films",
     "expectedMovies": "Verwachte films",
     "expectedSeries": "Verwachte series",
-    "requestConfiguration": "Seerr configuratie",
-    "qualityProfile": "Kwaliteitsprofiel",
     "selectProfile": "Profiel selecteren",
-    "rootFolder": "Basis map",
     "selectFolder": "Map selecteren",
     "tags": "Tags",
     "noTags": "Geen tags",
-    "requestAs": "Verzoek als",
     "requestQuotaTitle": "Verzoekquotum",
     "requestQuotaStatus": "{remaining} van {limit} resterend (reset elke {days} dagen)",
     "@requestQuotaStatus": {
@@ -1421,11 +1214,9 @@
             }
         }
     },
-    "submitRequest": "Verzoek indienen",
     "noOverviewAvailable": "Geen overzicht beschikbaar.",
     "downloading": "downloaden",
     "request": "Verzoek",
-    "viewRequest": "Verzoek bekijken",
     "email": "Email",
     "username": "Gebruikersnaam",
     "ok": "Ok",
@@ -1433,14 +1224,6 @@
     "seerrNotConfigured": "Niet geconfigureerd",
     "seerrLoadingUser": "Gebruiker laden",
     "seerrUnknownUser": "Onbekende gebruiker",
-    "loggedInAs": "Ingelogd als {displayName}",
-    "@loggedInAs": {
-        "placeholders": {
-            "displayName": {
-                "type": "String"
-            }
-        }
-    },
     "seerrSetServerFirst": "Stel eerst de Seerr-server in",
     "seerrLocalLoginTitle": "Seerr Lokale login",
     "seerrJellyfinLoginTitle": "Seerr Jellyfin login",
@@ -1468,7 +1251,6 @@
         }
     },
     "seerrAnimeSeriesNote": "* Deze serie is een anime.",
-    "seerrAutoApproveNotice": "Verzoeken die je indient worden automatisch goedgekeurd.",
     "seerrPermissionDenied": "Je hebt geen toestemming om dit mediatype aan te vragen.",
     "seerrAuthApiKey": "API-sleutel",
     "seerrAuthLocal": "Lokaal",
@@ -1485,32 +1267,9 @@
             }
         }
     },
-    "emailUsername": "Email/Gebruikersnaam",
     "discover": "Ontdekken",
-    "deleteRequestConfirmation": "Weet je zeker dat je dit vezoek wilt verwijderen?",
     "popularity": "Populariteit",
     "contentRating": "Inhoudsclassificatie",
-    "runtimeMinutesTitle": "Duur (minuten)",
-    "runtimeRangeMinutes": "{min} - {max} minuten",
-    "@runtimeRangeMinutes": {
-        "placeholders": {
-            "min": {
-                "type": "int"
-            },
-            "max": {
-                "type": "int"
-            }
-        }
-    },
-    "minutesShort": "{count} min",
-    "@minutesShort": {
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "5"
-            }
-        }
-    },
     "streamingServices": "Streaming ({count})",
     "@streamingServices": {
         "description": "Streaming providers (Netflix,HBO, etc.)",
@@ -1533,10 +1292,6 @@
     "syncplayAccessJoinGroups": "Lid worden",
     "syncplayAccessNone": "Geen",
     "popularSeries": "Populaire series",
-    "sponsor": "Sponsors",
-    "sponsorMessage": "Als je Kinos graag gebruikt, overweeg dan om het project te sponsoren ter ondersteuning van voortdurende ontwikkeling en verbeteringen. Bedankt voor je steun!",
-    "min": "min",
-    "max": "max",
     "seerrRequestStatusPending": "In behandeling",
     "seerrRequestStatusApproved": "Goedgekeurd",
     "seerrRequestStatusDeclined": "Afgewezen",
@@ -1577,20 +1332,9 @@
     "dataDeleted": "Data verwijderd",
     "approve": "Goedkeuren",
     "decline": "Weigeren",
-    "pendingRequests": "{count, plural, other{Geen lopende verzoeken} one{{count} verzoek} two{{count} verzoeken}}",
-    "@pendingRequests": {
-        "description": "pendingRequests",
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "1"
-            }
-        }
-    },
     "processing": "Verwerken",
     "seerrDetails": "Seerr details",
     "updateNotifications": "Update notificaties",
-    "notificationChannelDescription": "Notificaties voor nieuw toegevoegde items",
     "notificationNewEpisodes": "Nieuwe afleveringen toegevoegd",
     "notificationNewItems": "{count, plural, one{{count} nieuw item} other{{count} nieuwe items}}",
     "@notificationNewItems": {
@@ -1601,8 +1345,6 @@
             }
         }
     },
-    "homeBannerDetailed": "Details",
-    "homeBannerTV": "TV",
     "mediaTypeTV": "{count, plural, one{TV Kanaal} other{TV Kanalen}}",
     "@mediaTypeTV": {
         "description": "TV Channel (plural)",
@@ -1618,7 +1360,6 @@
     "enableSpeedBoostTitle": "Speed boost inschakelen",
     "enableSpeedBoostDesc": "Houd het scherm (mobiel) of de spatiebalk (desktop) ingedrukt om de afspeelsnelheid tijdelijk te verhogen",
     "speedBoostRateTitle": "Snelheidsverhoging",
-    "speedBoostRateDesc": "Afspeelsnelheid wanneer de snelheidsboost is geactiveerd",
     "enableDoubleTapSeekTitle": "Dubbeltik om vooruit/achteruit te spoelen/af te spelen/pauzeren",
     "enableDoubleTapSeekDesc": "Tik twee keer op de linker- of rechterkant van het scherm om terug/vooruit te spoelen. Tik twee keer op het midden om af te spelen/pauzeren",
     "showLess": "Minder laten zien",
@@ -1648,20 +1389,7 @@
             }
         }
     },
-    "specialFeature": "{count, plural, other{Speciale Features} one{Speciale Feature} }",
-    "@specialFeature": {
-        "description": "special feature",
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "1"
-            }
-        }
-    },
-    "activeTvChannels": "Actieve TV kanalen",
-    "enableNewTVLayout": "Schakel nieuwe TV-indeling in",
     "liveTV": "Live TV",
-    "liveTvManageTunersEpg": "Beheer tuners en EPG-aanbieders",
     "tunerDevices": "Tuner apparaten",
     "epgGuideProviders": "EPG Gids aanbieders",
     "noTunerDevicesConfigured": "Geen tunerapparaten geconfigureerd",
@@ -1736,15 +1464,12 @@
     "editTunerDevice": "Bewerk tunerapparaat",
     "friendlyName": "Vriendelijke naam",
     "url": "URL",
-    "userAgent": "User Agent",
     "userAgentOptional": "User Agent (optioneel)",
-    "maxConcurrentStreams": "Maximaal aantal gelijktijdige streams",
     "addEpgProvider": "Voeg EPG-aanbieder toe",
     "editEpgProvider": "EPG-aanbieder bewerken",
     "xmltvPathUrl": "XMLTV-pad/URL",
     "enableAllTuners": "Inschakelen voor alle tuners",
     "enabledTuners": "Ingeschakelde tuners",
-    "selectTuners": "Selecteer tuners",
     "moviePrefix": "Filmvoorvoegsel",
     "movieCategories": "Filmcategorieën",
     "newsCategories": "Nieuwscategorieën",
@@ -1765,23 +1490,12 @@
     "detectDevices": "Apparaten detecteren",
     "discoveredDevices": "Ontdekte apparaten",
     "noDevicesFound": "Geen apparaten gevonden",
-    "failedToDiscoverDevices": "Apparaten konden niet worden gevonden: {error}",
-    "@failedToDiscoverDevices": {
-        "placeholders": {
-            "error": {
-                "type": "String"
-            }
-        }
-    },
-    "path": "Pad",
-    "maxConcurrentStreamsLabel": "Maximaal aantal gelijktijdige streams",
     "noCategories": "Geen categorieën",
     "moviePrefixSubLabel": "Als er een voorvoegsel aan filmtitels wordt toegevoegd, typ dit dan hier in zodat de server het correct kan verwerken.",
     "movieCategoriesSubLabel": "Categorieën die moeten worden toegewezen aan kanalen die overeenkomen met het filmvoorvoegsel",
     "newsCategoriesSubLabel": "Categorieën die moeten worden toegewezen aan kanalen die overeenkomen met het nieuwsvoorvoegsel",
     "sportsCategoriesSubLabel": "Categorieën toe te wijzen aan kanalen die overeenkomen met het sportvoorvoegsel",
     "kidsCategoriesSubLabel": "Categorieën toe te wijzen aan kanalen die overeenkomen met het kinderprefix",
-    "enableNewTVLayoutDesc": "Toon grotere banners in tv-stijl op het dashboard. Dit wordt de standaardindeling in een toekomstige release.",
     "notifications": "Meldingen",
     "showNewItemNotificationTitle": "Notificaties voor bibliotheek items",
     "notificationTimerIOSWarning": " iOS bepaalt zelf wanneer/of updates daadwerkelijk worden uitgevoerd; meldingen kunnen vertraagd zijn of helemaal niet verschijnen.",
@@ -1816,8 +1530,6 @@
     },
     "includeHiddenItems": "Inclusief verborgen bibliotheken",
     "includeHiddenItemsDesc": "Inclusief bibliotheken verborgen van dashboard scherm",
-    "settingsBlurEffectsTitle": "Blur effecten aanzetten",
-    "settingsBlurEffectsDesc": "Schakel vervagingseffecten in de gebruikersinterface in. Het uitschakelen hiervan kan de prestaties op minder krachtige apparaten verbeteren.",
     "profileSettingsOpenAuthAtLaunch": "Toon authenticatiemethode bij app-vergrendeling",
     "generateLoginLink": "Code voor {userName}",
     "@generateLoginLink": {
@@ -1829,11 +1541,8 @@
         }
     },
     "shareQRCode": "Deel de QR code",
-    "copyLoginLink": "Link kopiëren",
-    "includePassword": "Wachtwoord includeren",
     "invalidAuthLink": "Ongeldige login link",
     "shareLoginLink": "Deel de login link",
-    "gestures": "Gebaren",
     "enableEdgeGesturesTitle": "Schakel randgebaren in",
     "enableEdgeGesturesDesc": "Regel helderheid en volume door op en neer te schuiven aan de randen van het scherm",
     "reverseEdgeGesturesTitle": "Wissel randgebaren",
@@ -1885,7 +1594,6 @@
     },
     "linkData": "Link gegevens",
     "passwordNotRequired": "Niet verplicht, laat dit veld leeg om het wachtwoord niet in de link op te nemen",
-    "authLinkButtonToolTip": "Open het dialoogvenster voor de authenticatielink",
     "connectWithAuthLink": "Verbinden via authenticatielink",
     "pasteKinosAuthLink": "Plak kinos auth-link kinos:///login?authLink=...",
     "connect": "Verbinden",
@@ -1902,7 +1610,6 @@
     "libraryOrderTitle": "Volgorde startscherm",
     "libraryOrderDescription": "Sleep de bibliotheken om de volgorde te wijzigen op het home scherm. Bibliotheken die niet zijn aangevinkt, worden niet weergegeven als recent toegevoegde items.",
     "hidePlayedInLatestTitle": "Verberg bekeken content",
-    "hidePlayedInLatestDescription": "Verberg bekeken content in 'Recent toegevoegde media'",
     "groupedFoldersTitle": "Gegroepeerde bibliotheken",
     "groupedFoldersDescription": "Automatisch content uit de volgende bibliotheken groeperen in weergaven zoals 'Films', 'Muziek' en 'Tv'.",
     "downloadTranscoded": "Getranscodeerd downloaden",
@@ -1952,7 +1659,6 @@
             }
         }
     },
-    "audioPlayerPlaybackOptionsTitle": "Afspeel opties",
     "audioPlayerRepeatAll": "Herhaal alles",
     "audioPlayerRepeatOff": "Herhalen uit",
     "audioPlayerRepeatOne": "Herhaal een",
@@ -2048,14 +1754,6 @@
             }
         }
     },
-    "playerSettingsReplayGainTitle": "AfpseelGain",
-    "playerSettingsReplayGainDesc": "Normaliseer muziek volume met behulp van ReplayGain-tags.",
-    "playerSettingsReplayGainLevelTitle": "ReplayGain-niveau",
-    "playerSettingsReplayGainLevelDesc": "Stel het streefvolume in voor ReplayGain-normalisatie. Een veelgebruikte standaard is -14 dB, maar je kunt het naar eigen voorkeur aanpassen.",
-    "settingsPlayerCrossfadeTitle": "Crossfade",
-    "settingsPlayerCrossfadeDesc": "Fade tussen nummers die niet opeenvolgend in hetzelfde album staan",
-    "settingsPlayerCrossfadeDurationTitle": "Crossfade-duur",
-    "settingsPlayerCrossfadeDurationDesc": "Duur van de crossfade",
     "quitMultipleWindowsDesc": "Je hebt {count} vensters open. Als je Kinos stopt, sluiten je ze allemaal af. Wil je doorgaan?",
     "@quitMultipleWindowsDesc": {
         "placeholders": {
@@ -2067,8 +1765,6 @@
     },
     "closeWindow": "Venster sluiten",
     "openJellyfinQuickConnect": "Jellyfin QuickConnect openen",
-    "posterColorsTitle": "Gegenereerde poster kleuren",
-    "posterColorsDesc": "Gebruik gegenereerde poster kleuren in plaats van de standaard kleur",
     "toggleSubtitles": "Ondertitels aan of uit zetten",
     "recentlyPlayed": "Recent afgespeeld",
     "recentlyFavorited": "Recente favoriet",
@@ -2087,8 +1783,6 @@
     },
     "removeFromQueue": "Verwijderen uit wachtrij",
     "musicDashboard": "Muziek Dashboard",
-    "quiet": "Still",
-    "loud": "Luid",
     "share": "Delen",
     "setAs": "Instellen als",
     "selectRandom": "Willekeurig selecteren",
@@ -2101,8 +1795,6 @@
             }
         }
     },
-    "playItems": "Items afspelen",
-    "shuffleItems": "Items shuffelen",
     "disc": "Disc {number}",
     "@disc": {
         "description": "disc",
@@ -2114,15 +1806,11 @@
     },
     "incognito": "Incognito",
     "incognitoModeGlobal": "Incognito modus (App)",
-    "incognitoModeLocal": "Incognito modus (Profile)",
     "incognitoModeDesc": "Incognitomodus schakelt het verzenden van afspeelstatus naar de server uit",
     "showInSideBar": "In zijbalk tonen",
     "hideInSideBar": "Verbergen uit zijbalk",
-    "showInSideBarDesc": "Toon deze filter in de zijbalk voor snelle toegang",
     "applyFilter": "Filter toepassen",
     "playerSettingsAmbientBlurTitle": "Ambient blur inschakelen",
-    "playerSettingsAmbientBlurDesc": "Zet ambient blur in de speler aan. Hierdoor vervaagt de achtergrond achter de speler om afleidingen te verminderen.",
-    "playerSettingsAmbientBlurDescWarning": "Ambient blur kan prestatieproblemen veroorzaken bij oudere apparaten.",
     "openSelected": "Geselecteerde items openen",
     "discography": "Discografie",
     "youLiked": "Je vond leuk",

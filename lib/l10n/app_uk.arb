@@ -1,5 +1,4 @@
 {
-    "about": "Про",
     "accept": "Прийняти",
     "active": "Активне",
     "actor": "{count, plural, other{Актори} one{Актор}}",
@@ -41,7 +40,6 @@
     "code": "Код",
     "collectionFolder": "{count, plural, one{Папка колекції} other{Папки колекцій}}",
     "color": "Колір",
-    "combined": "Комбіновано",
     "communityRating": "Рейтинг спільноти",
     "continuePage": "Продовжити - сторінка {page}",
     "@continuePage": {
@@ -52,9 +50,7 @@
             }
         }
     },
-    "controls": "Керування",
     "dashboardContinue": "Продовжити",
-    "dashboardContinueListening": "Продовжити слухати",
     "dashboard": "Інформаційна панель",
     "dashboardNextUp": "Наступне",
     "dateAdded": "Дата додавання",
@@ -83,7 +79,6 @@
     },
     "disableFilters": "Вимкнути фільтри",
     "disabled": "Вимкнено",
-    "discovered": "Виявлено",
     "displayLanguage": "Мова відображення",
     "downloadsClearTitle": "Очистити синхронізовані дані",
     "downloadsTitle": "Завантаження",
@@ -117,9 +112,6 @@
             }
         }
     },
-    "goTo": "Перейти до",
-    "groupBy": "Групувати за",
-    "hide": "Приховати",
     "incorrectPinTryAgain": "Неправильний пін-код. Спробуйте ще раз.",
     "info": "Інформація",
     "invalidUrl": "Невірна URL-адреса",
@@ -133,7 +125,6 @@
             }
         }
     },
-    "libraryPageSizeDesc": "Встановіть кількість, яка буде завантажена за один раз. 0 - вимикає пагінацію.",
     "libraryPageSizeTitle": "Розмір сторінки бібліотеки",
     "loggedIn": "Увійшов",
     "login": "Увійти в систему",
@@ -233,7 +224,6 @@
             }
         }
     },
-    "reWatch": "Передивитися",
     "read": "Читати {item}",
     "@read": {
         "description": "read",
@@ -263,7 +253,6 @@
             }
         }
     },
-    "scrollToTop": "Прокрутити догори",
     "search": "Шукати",
     "season": "{count, plural, other{Сезони} one{Сезон} }",
     "@season": {
@@ -276,16 +265,6 @@
         }
     },
     "selectAll": "Вибрати все",
-    "selectedWith": "Вибране {info}",
-    "@selectedWith": {
-        "description": "selected",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "separate": "Окремо",
     "server": "Сервер",
     "set": "Встановити",
     "@set": {
@@ -295,46 +274,21 @@
     "settings": "Налаштування",
     "settingsBlurEpisodesTitle": "Розмити наступні серії",
     "settingsHomeCarouselDesc": "Показує карусель на екрані інформаційної панелі",
-    "settingsClientDesc": "Загальні, Тайм-аут, Макет, Тема",
-    "settingsClientTitle": "Kinos",
-    "settingsContinue": "Продовжити",
     "settingsEnableOsMediaControls": "Увімкнути засоби керування мультимедіа в ОС",
-    "settingsHomeNextUpTitle": "Постери для \"Наступне\"",
     "settingsNextUpCutoffDays": "Ліміт днів для \"Наступне\"",
-    "settingsPlayerCustomSubtitlesDesc": "Налаштувати розмір, колір, позицію, контур",
     "settingsPlayerNativeLibassAccelTitle": "Нативні libass субтитри",
-    "settingsPlayerTitle": "Програвач",
     "settingsPlayerVideoHWAccelTitle": "Апаратне прискорення",
     "settingsPosterPinch": "Масштабування постерів пальцями",
     "settingsPosterSize": "Розмір постера",
-    "settingsProfileTitle": "Профіль",
     "settingsQuickConnectTitle": "Швидке підключення",
-    "settingsSecurity": "Безпека",
     "showAlbum": "Показати альбом",
-    "shuffleVideos": "Перемішати відео",
     "somethingWentWrong": "Щось пішло не так",
-    "somethingWentWrongPasswordCheck": "Щось пішло не так. Перевір свій пароль.",
-    "sortBy": "Сортувати за",
-    "sortName": "Назва",
     "subtitles": "Субтитри",
     "switchUser": "Змінити користувача",
     "sync": "Синхронізувати",
     "syncDeleteItemTitle": "Видалити синхронізований елемент",
     "syncRemoveDataTitle": "Видалити синхронізовані дані?",
     "syncedItems": "Синхронізовані елементи",
-    "theme": "Тема",
-    "timeAndAnnotation": "{minutes} і {seconds}",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
-            }
-        }
-    },
     "timeOut": "Тайм-аут",
     "unableToConnectHost": "Не вдається з'єднатися з хостом",
     "unableToReverseAction": "Цю дію не можна скасувати. Це призведе до видалення всіх налаштувань.",
@@ -368,46 +322,15 @@
         }
     },
     "addToPlaylist": "Додати до плейлиста",
-    "amoledBlack": "Чорний амолед",
     "appLockAutoLogin": "Автоматичний вхід",
     "appLockPasscode": "Код доступу",
-    "appLockTitle": "Встановити метод входу для {userName}",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "autoPlay": "Автовідтворення",
     "backgroundBlur": "Розмиття фону",
     "backgroundOpacity": "Прозорість фону",
     "biometricsFailedCheckAgain": "Біометрія не пройшла. Перевірте налаштування та спробуйте ще раз.",
-    "dashboardContinueReading": "Продовжити читати",
-    "dashboardContinueWatching": "Продовжити дивитися",
-    "dashboardRecentlyAdded": "Нещодавно додане в {name}",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "dateLastContentAdded": "Дата останнього додавання вмісту",
-    "deleteFileFromSystem": "Видалення цього елемента {item} призведе до видалення його з файлової системи та медіатеки. Ви впевнені, що хочете продовжити?",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
-            }
-        }
-    },
     "downloadsClearDesc": "Видалити всі синхронізовані дані, очистивши всі дані для кожного синхронізованого користувача?",
     "downloadsPath": "Шлях",
-    "dynamicText": "Динамічний",
     "empty": "Порожньо",
     "downloadsSyncedData": "Синхронізовані дані",
     "episode": "{count, plural, other{Серії} one{Серія} }",
@@ -469,19 +392,11 @@
     "mediaTypePhoto": "{count, plural, one{Фото} other{Фотографії}}",
     "mediaTypePhotoAlbum": "{count, plural, one{Фотоальбом} other{Фотоальбоми}}",
     "settingsPosterSlider": "Показати повзунок масштабу",
-    "settingsProfileDesc": "Lockscreen, локальна URL",
     "shadow": "Тінь",
-    "settingsShowScaleSlider": "Показати повзунок розміру постера",
     "showEmpty": "Показати порожнє",
-    "settingsVisual": "Візуальне",
-    "themeModeSystem": "Системний",
     "showDetails": "Показати деталі",
-    "mode": "Стиль",
     "shuffleGallery": "Перемішати галерею",
-    "themeModeDark": "Темний",
     "musicAlbum": "{count, plural, one{Альбом} other{Альбоми}}",
-    "sortOrder": "Порядок сортування",
-    "themeModeLight": "Світлий",
     "start": "Початок",
     "mouseDragSupport": "Перетягування за допомогою миші",
     "studio": "{count, plural, other{Студії} one{Студія}}",
@@ -495,11 +410,9 @@
         }
     },
     "navigation": "Навігація",
-    "subtitleConfigurator": "Налаштування субтитрів",
     "refreshPopupContentMetadata": "Метадані оновлюються на основі налаштувань та інтернет-сервісів, увімкнених на інформаційній панелі.",
     "subtitleConfiguratorPlaceHolder": "Це текст-заповнювач, тут нема на що дивитися.",
     "settingsHomeCarouselTitle": "Карусель інформаційної панелі",
-    "settingsHomeNextUpDesc": "Тип постерів, що відображаються на екрані інформаційної панелі",
     "navigationSync": "Синхронізоване",
     "never": "Ніколи",
     "noServersFound": "Не знайдено нових серверів",
@@ -508,7 +421,6 @@
     "noSuggestionsFound": "Не знайдено жодної пропозиції",
     "none": "Нічого",
     "normal": "Нормально",
-    "notPartOfAlbum": "Не входить до альбому",
     "options": "Параметри",
     "page": "Сторінка {index}",
     "@page": {
@@ -533,15 +445,6 @@
         }
     },
     "playCount": "Кількість відтворень",
-    "playFrom": "Відтворити від {name}",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playFromStart": "Відтворити {name} з самого початку",
     "@playFromStart": {
         "description": "speel vanaf het begin",
@@ -552,7 +455,6 @@
         }
     },
     "removeFromPlaylist": "Видалити з плейлиста",
-    "quickConnectAction": "Введіть код швидкого підключення для",
     "related": "Пов'язане",
     "readFromStart": "Читати {item} з початку",
     "@readFromStart": {
@@ -576,15 +478,6 @@
     },
     "recursive": "Рекурсивно",
     "releaseDate": "Дата виходу",
-    "refreshPopup": "Оновити - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
-    "retrievePublicListOfUsers": "Отримати публічний список користувачів",
     "save": "Зберегти",
     "scanYourFingerprintToAuthenticate": "Відскануйте відбиток пальця для автентифікації {user}",
     "@scanYourFingerprintToAuthenticate": {
@@ -618,13 +511,7 @@
     },
     "settingSecurityApplockTitle": "Блокування програми",
     "settingsBlurEpisodesDesc": "Розмити всі майбутні серії",
-    "settingsBlurredPlaceholderDesc": "Показувати розмитий фон при завантаженні постерів",
     "settingsBlurredPlaceholderTitle": "Розмитий заповнювач",
-    "settingsPlayerDesc": "Співвідношення сторін, розширене",
-    "settingsPlayerCustomSubtitlesTitle": "Налаштувати субтитри",
-    "settingsPlayerMobileWarning": "Увімкнення апаратного прискорення та власних субтитрів libass на Android може призвести до того, що деякі субтитри не відображатимуться.",
-    "settingsPlayerNativeLibassAccelDesc": "Використовувати обробник субтитрів відеопрогравача libass",
-    "settingsPlayerVideoHWAccelDesc": "Використовувати GPU для рендерингу відео (рекомендовано)",
     "syncDeleteItemDesc": "Видалити всі синхронізовані дані для {item}?",
     "@syncDeleteItemDesc": {
         "description": "Sync delete item pop-up window",
@@ -648,7 +535,6 @@
             }
         }
     },
-    "themeColor": "Колір теми",
     "totalSize": "Загальний розмір: {size}",
     "@totalSize": {
         "placeholders": {
@@ -677,12 +563,6 @@
     "viewPhotos": "Переглянути фото",
     "nativeName": "Українська",
     "homeBannerBanner": "Банер",
-    "homeBannerCarousel": "Карусель",
-    "settingsHomeBannerDescription": "Відобразити у вигляді слайд-шоу, каруселі або приховати банер",
-    "settingsHomeBannerTitle": "Банер на головній сторінці",
-    "settingsHomeBannerInformationTitle": "Інформація на банері",
-    "settingsHomeBannerInformationDesc": "Інформація для показу на банері на головній сторінці",
-    "homeBannerSlideshow": "Слайд-шоу",
     "syncStatusEnqueued": "У черзі",
     "syncStatusRunning": "Виконується",
     "syncStatusComplete": "Завершено",
@@ -691,7 +571,6 @@
     "syncStatusCanceled": "Скасовано",
     "syncRemoveUnableToDeleteItem": "Не вдалося видалити синхронізований елемент, щось пішло не так",
     "aboutLicenses": "Ліцензії",
-    "aboutSocials": "Соцмережі",
     "syncStatusPartially": "Частково",
     "syncStatusWaitingToRetry": "Очікує на повторну спробу",
     "syncStatusPaused": "Призупинено",
@@ -758,27 +637,10 @@
             }
         }
     },
-    "aboutVersion": "Версія: {version}",
-    "@aboutVersion": {
-        "placeholders": {
-            "version": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutCreatedBy": "Створено DonutWare",
     "addedToPlaylist": "Додано до плейлиста {playlistName}",
     "@addedToPlaylist": {
         "placeholders": {
             "playlistName": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutBuild": "Збірка: {buildNumber}",
-    "@aboutBuild": {
-        "placeholders": {
-            "buildNumber": {
                 "type": "String"
             }
         }
@@ -790,9 +652,7 @@
     "screenBrightness": "Яскравість екрана",
     "scale": "Масштаб",
     "settingsAutoNextTitle": "Попередній перегляд \"наступного\"",
-    "autoNextOffSmartDesc": "Показує екран \"наступне\" після початку титрів, якщо після них залишилося не більше 10 секунд. В іншому випадку показує екран \"наступне\", коли залишається 30 секунд відтворення",
     "settingsAutoNextDesc": "Відображає попередній перегляд \"наступного\" в кінці, якщо в черзі стоїть інший елемент",
-    "autoNextOffStaticDesc": "Показати екран \"наступне\", коли залишиться 30 секунд до завершення відтворення",
     "autoNextOffStaticTitle": "Статичний",
     "autoNextOffSmartTitle": "Розумний",
     "playbackRate": "Швидкість відтворення",
@@ -801,16 +661,10 @@
     "unableToPlayBooksOnWeb": "Наразі книги не підтримуються на вебі",
     "defaultFilterForLibrary": "Фільтр за замовчуванням для бібліотеки",
     "deleteFilterConfirmation": "Ви впевнені, що хочете видалити цей фільтр?",
-    "libraryFiltersLimitReached": "Досягнуто ліміту фільтрів (10) видаліть деякі фільтри",
     "playerSettingsOrientationDesc": "Примусити відеопрогравач до певної орієнтації",
     "deviceOrientationPortraitUp": "Портретно вгору",
     "deviceOrientationLandscapeLeft": "Горизонтально зліва",
     "deviceOrientationLandscapeRight": "Горизонтально справа",
-    "schemeSettingsTonalSpot": "Тональна пляма",
-    "schemeSettingsFidelity": "Точність",
-    "schemeSettingsVibrant": "Яскравий",
-    "schemeSettingsExpressive": "Виразний",
-    "schemeSettingsContent": "Вміст",
     "libraryShuffleAndPlayItems": "Перемішати та відтворити елементи",
     "libraryPlayItems": "Відтворити елементи",
     "errorOpeningMedia": "Щось пішло не так, при спробі відтворити це медіа",
@@ -824,31 +678,17 @@
             }
         }
     },
-    "libraryFiltersRemoveAll": "Видалити всі фільтри",
-    "libraryFiltersRemoveAllConfirm": "Це призведе до видалення всіх збережених фільтрів для кожної бібліотеки",
     "playerSettingsOrientationTitle": "Орієнтація програвача",
     "deviceOrientationPortraitDown": "Портретно вниз",
-    "clientSettingsSchemeVariantTitle": "Варіант схеми",
-    "schemeSettingsMonochrome": "Монохромний",
-    "schemeSettingsNeutral": "Нейтральний",
-    "schemeSettingsRainbow": "Веселка",
-    "schemeSettingsFruitSalad": "Фруктовий салат",
     "clientSettingsRequireWifiTitle": "Потрібен Wi-Fi",
     "clientSettingsRequireWifiDesc": "Завантажувати тільки при підключенні до мережі Wi-Fi",
     "clientSettingsShowAllCollectionsTitle": "Показати всі типи колекцій",
-    "clientSettingsShowAllCollectionsDesc": "Якщо увімкнено, показувати всі типи колекцій, включно з тими, що не підтримує Kinos",
     "stop": "Зупинити",
-    "closeVideo": "Закрити відео",
-    "resumeVideo": "Відновити відео",
-    "playNextVideo": "Відтворити наступне відео",
     "defaultLabel": "За замовчуванням",
     "@defaultLabel": {
         "description": "To indicate a default value, default video player backend"
     },
-    "mdkExperimental": "MDK все ще перебуває на експериментальній стадії",
     "playerSettingsBackendTitle": "Бекенд відеопрогравача",
-    "playerSettingsBackendDesc": "Виберіть медіапрогравач, який вам подобається, для оптимального відтворення",
-    "noVideoPlayerOptions": "Обраний бекенд не має опцій",
     "skipButtonLabel": "Пропустити {segment}",
     "@skipButtonLabel": {
         "placeholders": {
@@ -874,11 +714,9 @@
         }
     },
     "copyStreamUrl": "Скопіювати URL потоку",
-    "settingsLayoutSizesDesc": "Виберіть, які розміри макета використовуватиме додаток залежно від розміру вікна",
     "layoutModeSingle": "Одинарний",
     "settingsLayoutSizesTitle": "Розміри макета",
     "settingsLayoutModesTitle": "Режими макета",
-    "settingsLayoutModesDesc": "Контролюйте, чи може програма використовувати одно- або двопанельні макети",
     "phone": "Телефон",
     "tablet": "Планшет",
     "desktop": "Комп'ютер",
@@ -888,17 +726,12 @@
     "episodeUnaired": "Непоказана",
     "episodeMissing": "Відсутня",
     "homeStreamingQualityTitle": "Якість вдома",
-    "homeStreamingQualityDesc": "Максимальна якість трансляції при підключенні до домашньої мережі",
-    "internetStreamingQualityDesc": "Максимальна якість трансляції через Інтернет (мобільний)",
     "internetStreamingQualityTitle": "Якість через інтернет",
     "qualityOptionsTitle": "Варіанти якості",
     "qualityOptionsOriginal": "Оригінал",
     "qualityOptionsAuto": "Авто",
     "version": "Версія",
     "mediaSegmentActions": "Дії для медіа сегментів",
-    "segmentActionNone": "Нічого",
-    "segmentActionAskToSkip": "Запитати, чи пропустити",
-    "segmentActionSkip": "Пропустити",
     "loading": "Завантаження",
     "castAndCrew": "Актори та знімальна група",
     "guestActor": "{count, plural, other{Запрошені актори} one{Запрошений актор}}",
@@ -912,10 +745,7 @@
         }
     },
     "settingsPlayerBufferSizeTitle": "Розмір буфера відео",
-    "settingsPlayerBufferSizeDesc": "Налаштуйте розмір буфера для відтворення відео, визначивши, скільки даних буде завантажено в кеш.",
     "maxConcurrentDownloadsTitle": "Максимум одночасних завантажень",
-    "maxConcurrentDownloadsDesc": "Встановлює максимальну кількість завантажень, які можуть виконуватися одночасно. Встановіть значення 0, щоб вимкнути обмеження.",
-    "playbackTrackSelection": "Вибір доріжки відтворення",
     "rememberSubtitleSelectionsDesc": "Спробувати встановити доріжку субтитрів, яка найкраще відповідає останньому відео.",
     "rememberAudioSelections": "Встановити аудіодоріжку на основі попереднього елемента",
     "rememberAudioSelectionsDesc": "Спробувати встановити аудіодоріжку, яка найкраще відповідає останньому відео.",
@@ -934,7 +764,6 @@
     "playbackTypeTranscode": "Перекодування",
     "playbackTypeOffline": "Офлайн",
     "latestReleases": "Останні релізи",
-    "autoCheckForUpdates": "Періодично перевіряти наявність оновлень",
     "newReleaseFoundTitle": "Доступне оновлення {newRelease}!",
     "@newReleaseFoundTitle": {
         "placeholders": {
@@ -943,10 +772,6 @@
             }
         }
     },
-    "newUpdateFoundOnGithub": "Знайдено нове оновлення на Github",
-    "enableBackgroundPostersTitle": "Увімкнути фонові постери",
-    "settingsEnableOsMediaControlsDesc": "Дозволяє керувати відтворенням за допомогою медіа-клавіш та показувати поточний відтворюваний медіафайл в ОС",
-    "enableBackgroundPostersDesc": "Показувати випадкові постери на відповідних екранах",
     "notificationDownloadingDownloading": "Завантаження",
     "notificationDownloadingPaused": "Завантаження призупинено",
     "notificationDownloadingFinished": "Завантаження завершено",
@@ -998,10 +823,7 @@
     "syncStopAll": "Зупинити все",
     "syncDeleteAll": "Видалити всі файли",
     "syncAllFiles": "Синхронізувати всі файли",
-    "usePostersForLibraryIconsTitle": "Показати постери для іконок бібліотеки",
-    "usePostersForLibraryIconsDesc": "Показувати постери замість іконок для бібліотек",
     "offline": "Офлайн",
-    "shortCuts": "Комбінації клавіш",
     "skipForwardLength": "Крок перемотування вперед",
     "skipBackLength": "Крок перемотування назад",
     "playPause": "Відтворення/Пауза",
@@ -1025,7 +847,6 @@
             }
         }
     },
-    "blurred": "Розмитий",
     "volumeIndicator": "Гучність: {volume}",
     "@volumeIndicator": {
         "placeholders": {
@@ -1037,22 +858,12 @@
     "keyboardShortCuts": "Клавіатури клавіатури",
     "speedUp": "Швидкість",
     "speedDown": "Швидкість вниз",
-    "speedIndicator": "Швидкість відтворення: {speed}",
-    "@speedIndicator": {
-        "placeholders": {
-            "speed": {
-                "type": "double"
-            }
-        }
-    },
     "television": "Телебачення",
     "exitKinosDesc": "Ви впевнені, що хочете закрити Kinos?",
     "quickConnectPostFailed": "Не вдалося отримати швидкий код підключення",
     "quickConnectLoginUsingCode": "Використання швидкого підключення",
     "quickConnectEnterCodeDescription": "Введіть код нижче для входу",
     "showMore": "Показати більше",
-    "itemColorsTitle": "Колір",
-    "itemColorsDesc": "Використовуйте основний колір елемента до теми сторінки деталей",
     "mediaTunnelingTitle": "Медіа тунель",
     "mediaTunnelingDesc": "Увімкнути медіа тунель для рідного гравця",
     "clientSettingsUseSystemIMETitle": "Використання клавіатури системи",
@@ -1092,7 +903,6 @@
     "screenshotCleanTaken": "Знімок екрана без субтитри збережених!",
     "errorTakingScreenshot": "Там була помилка знімок",
     "regenerateTrickplayImages": "Regenerate трюкplay зображень",
-    "segmentActionSkipOnce": "Пропустити",
     "syncplay": "Синхронізація",
     "allowMediaDeletion": "Дозволити видалення медіа",
     "allLibraries": "Усі бібліотеки",
@@ -1102,8 +912,6 @@
     "maxParentalRating": "Макс. батьківський рейтинг",
     "accessSchedules": "Розклад доступу",
     "addAccessSchedule": "Додати розклад доступу",
-    "homeBannerDetailed": "Детальніше",
-    "homeBannerTV": "ТЕЛЕВІЗОР",
     "mediaTypeTV": "{count, plural, one{Телевізійний канал} other{Телевізійні канали}}",
     "@mediaTypeTV": {
         "description": "TV Channel (plural)",
@@ -1116,27 +924,6 @@
     },
     "popularity": "Популярність",
     "contentRating": "Рейтинг вмісту",
-    "runtimeMinutesTitle": "Пробіг (хвилини)",
-    "runtimeRangeMinutes": "{min} - {max} хвилини",
-    "@runtimeRangeMinutes": {
-        "placeholders": {
-            "min": {
-                "type": "int"
-            },
-            "max": {
-                "type": "int"
-            }
-        }
-    },
-    "minutesShort": "{count} хв",
-    "@minutesShort": {
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "5"
-            }
-        }
-    },
     "streamingServices": "Постачальники ({count})",
     "@streamingServices": {
         "description": "Streaming providers (Netflix,HBO, etc.)",
@@ -1155,18 +942,14 @@
     "subtitlePlaybackModeNone": "Ні",
     "subtitlePlaybackModeSmart": "Розумний",
     "backgroundColor": "Колір фону",
-    "deleteRequestConfirmation": "Ви впевнені, що ви хочете видалити цей запит?",
     "playbackTypeTV": "ТЕЛЕВІЗОР",
     "enableSpeedBoostTitle": "Увімкнути швидкість",
     "enableSpeedBoostDesc": "Затриманий екран (мобільний) або пробіл (десктоп) для тимчасової швидкості відтворення",
     "speedBoostRateTitle": "Швидкість підвищення швидкості",
-    "speedBoostRateDesc": "Швидкість відтворення при швидкості активується",
     "enableDoubleTapSeekTitle": "Double-tap для пошуку/play/pause",
     "enableDoubleTapSeekDesc": "Двостороння ліва/права сторона екрану, щоб шукати назад/переда. Двосторонній центр для гри/паузи",
     "showLess": "Показати менше",
     "controlPanel": "Панель управління",
-    "controlPanelDesc": "Сервер, Діяльність, Користувачі, Бібліотека",
-    "controlDashboard": "Керування Dashboard",
     "serverName": "Назва сервера",
     "serverVersion": "Статус на сервери",
     "webVersion": "Веб-версія",
@@ -1182,7 +965,6 @@
     "scanAllLibraries": "Сканування всіх бібліотек",
     "restartServer": "Статус на сервери",
     "shutDownServer": "Видалити сервер",
-    "dashboardDesc": "Сервер, облік, пристрої, зберігання",
     "lastActivity": "Остання активність",
     "activeTasks": "Активні завдання",
     "hours": "{count, plural, one{Година} other{Години}}",
@@ -1307,7 +1089,6 @@
     "maxConcurrentLibraryScanDesc": "Максимальна кількість паралельних задач при скануванні бібліотеки. Отримуючи цей порожній буде вибрати ліміт на основі основних показників системи. WARNING: Налаштування цього номера занадто висока може викликати проблеми з файловими системами мережі; якщо ви зіткнулися з проблемами нижче цього числа.",
     "maxImageDecodingThreadsLabel": "Max зображення декодування ниток",
     "maxImageDecodingThreadsDesc": "Максимальна кількість кодувань зображень, які дозволяють виконувати паралельно. Отримуючи цей порожній буде вибрати ліміт на основі основних показників системи.",
-    "controlPanelServerDesc": "Назва сервера, Quick Connect, Продуктивність",
     "deleteUserTitle": "Видалити користувача {user}?",
     "@deleteUserTitle": {
         "description": "deleteUserTitle",
@@ -1396,8 +1177,6 @@
     "seerrEnterServerUrlFirst": "Введіть URL-адресу сервера Seerr",
     "seerrCustomHeaders": "Спеціальні заголовки",
     "seerrHeader": "Заголовок",
-    "sponsorMessage": "Якщо ви користуєтеся Kinos, розгляньте спонсорство проекту для підтримки постійного розвитку та вдосконалення. Дякуємо за підтримку!",
-    "min": "хв",
     "manageRequest": "Вимоги до роботи",
     "requestAll": "Запитати",
     "openInSeerr": "Відкрити в Seerr",
@@ -1433,7 +1212,6 @@
         }
     },
     "liveTV": "Телевізор",
-    "liveTvManageTunersEpg": "Управління пристроями тюнера та постачальниками EPG",
     "tunerDevices": "Пристрої тюнера",
     "epgGuideProviders": "EPG Постачальники",
     "noTunerDevicesConfigured": "Не налаштовані пристрої тюнера",
@@ -1491,15 +1269,12 @@
     "editTunerDevice": "Редагувати пристрій Tuner",
     "friendlyName": "Ім'я",
     "url": "КОНТАКТИ",
-    "userAgent": "Агент користувача",
     "userAgentOptional": "Агент користувача (за бажанням)",
-    "maxConcurrentStreams": "Максимальні струмені",
     "addEpgProvider": "Додати EPG Постачальник",
     "editEpgProvider": "Редагувати EPG Закупівля",
     "xmltvPathUrl": "Веб-сайт Патент/УРЛ",
     "enableAllTuners": "Увімкнути для всіх тюнерів",
     "enabledTuners": "Увімкнути тюнерів",
-    "selectTuners": "Виберіть тюнери",
     "moviePrefix": "Префікс фільму",
     "movieCategories": "Категорії фільмів",
     "newsCategories": "Категорії новин",
@@ -1520,26 +1295,14 @@
     "detectDevices": "Виявлення пристроїв",
     "discoveredDevices": "Виявлені пристрої",
     "noDevicesFound": "Не знайдено пристроїв",
-    "failedToDiscoverDevices": "Вимкнено для виявлення пристроїв: {error}",
-    "@failedToDiscoverDevices": {
-        "placeholders": {
-            "error": {
-                "type": "String"
-            }
-        }
-    },
-    "path": "Доля",
-    "maxConcurrentStreamsLabel": "Максимальні струмені",
     "noCategories": "Немає категорій",
     "moviePrefixSubLabel": "Якщо префікс застосовується до назв фільмів, введіть його тут, щоб сервер був належним чином.",
     "movieCategoriesSubLabel": "Категорії для позначення каналів, що відповідають префіксу фільму",
     "newsCategoriesSubLabel": "Категорії для позначення каналів, що відповідають встановленню новин",
     "sportsCategoriesSubLabel": "Подається згідно з витягом з каналів, що відповідають спортивному префіксу",
     "kidsCategoriesSubLabel": "Категорії, щоб призначити канали, що відповідають встановленню дітей",
-    "enableNewTVLayoutDesc": "Показати більше банерів телевізійного стилю на панелі інструментів. Це стане макетом за замовчуванням в майбутньому релізі.",
     "notifications": "Повідомлення",
     "showNewItemNotificationTitle": "Перевірити нові елементи",
-    "notificationChannelDescription": "Повідомлення про додані товари",
     "seerrRequestNotifications": "Повідомлення про проведення перевірок",
     "notificationNewEpisodes": "Додані нові епізоди",
     "notificationTimerIOSWarning": " iOS вирішить, коли / якщо оновлення дійсно працюють, повідомлення можуть бути затримані або не демонструються.",
@@ -1567,8 +1330,6 @@
     "includeHiddenItems": "Включає приховані бібліотеки",
     "includeHiddenItemsDesc": "Включає бібліотеки, приховані з панелі інструментів",
     "profileSettingsOpenAuthAtLaunch": "Відкрита автентифікація при запуску",
-    "settingsBlurEffectsTitle": "Увімкнути ефекти розмиття",
-    "settingsBlurEffectsDesc": "Увімкнути ефекти розмиття в UI. Відключення цього може підвищити продуктивність на нижніх пристроях.",
     "mediaSegmentProviders": "Постачальники медіа сегмента",
     "enableAndRankMediaSegmentProviders": "Увімкніть та ознайомтеся з кращими медіа-провайдерами, щоб забезпечити пріоритет.",
     "enableTrickplayImageExtraction": "Увімкнути створення ескізів для перемотки",
@@ -1579,7 +1340,6 @@
     "seerrMediaStatusPartiallyAvailable": "Доступно",
     "seerrMediaStatusAvailable": "В наявності",
     "seerrUserFetchFailed": "Переміщений Користувачем з Seerr",
-    "max": "макс",
     "markAllSeasonsAsAvailable": "Позначте всі сезони як доступні",
     "removeSeriesFromSonarrConfirm": "Видалити цю серію з Sonarr? Це дозволить видалити всі файли, які включають дані.",
     "removeMovieFromRadarrConfirm": "Зняти цей фільм від Radarr? Це дозволить видалити всі файли, які включають дані.",
@@ -1596,18 +1356,14 @@
         }
     },
     "now": "Афіша",
-    "activeTvChannels": "Активне телебачення Канали",
-    "enableNewTVLayout": "Увімкнути новий макет телевізора",
     "toggleSidebar": "Виброплоча",
     "subtitleDownloaders": "Завантажувачі субтитрів",
-    "submitRequest": "Подати заявку",
     "seerrLoggedIn": "Увійти в Seerr",
     "trickplay": "Візуальна навігація",
     "downloadLanguages": "Завантажити мови",
     "skipSubtitlesIfAudioMatches": "Пропустити, якщо аудіо доріжки за замовчуванням відповідає мові завантаження",
     "select": "Обрати",
     "popularMovies": "Популярні фільми",
-    "rootFolder": "Папка кореня",
     "selectFolder": "Виберіть папку",
     "tags": "Панчохи",
     "seerr": "Про нас",
@@ -1642,7 +1398,6 @@
     "saveArtWorkNextToMedia": "Заощаджуйте арт-проекти за допомогою медіа файлів",
     "primary": "Головна",
     "seerrHeaderValue": "Ціна",
-    "sponsor": "Партнерство",
     "removeFromSonarr": "Видалити з Sonarr",
     "removeFromRadarr": "Видалити з Ради",
     "skipSubtitlesIfEmbedded": "Перейти до вмісту",
@@ -1653,15 +1408,11 @@
     "saveSubtitlesNextToMedia": "Зберегти субтитри поруч з медіа",
     "discover": "Головна",
     "enableAndRankMetadataFetchers": "Увімкніть та впорядкуйте свої улюблені засоби збору метаданих за пріоритетністю.",
-    "recentRequests": "Останні запити",
     "popularSeries": "Популярні серії",
     "expectedMovies": "Експлуатовані фільми",
     "expectedSeries": "Очікувана серія",
-    "requestConfiguration": "Налаштування запитів",
-    "qualityProfile": "Профіль якості",
     "selectProfile": "Оберіть профіль",
     "noTags": "Немає тегів",
-    "requestAs": "Запитати",
     "requestQuotaStatus": "{remaining} {limit} решта (повіді кожен {days} дні)",
     "@requestQuotaStatus": {
         "placeholders": {
@@ -1687,18 +1438,8 @@
     "noOverviewAvailable": "Не доступний огляд.",
     "downloading": "завантаження",
     "request": "Запитати",
-    "viewRequest": "Переглянути запит",
-    "seerrAutoApproveNotice": "Запити, які ви подаєте, автоматично затверджені.",
     "subtitleDownloads": "Завантаження субтитрів",
     "metadataImageLongPressClick": "Клацніть правою кнопкою миші для видалення зображення",
-    "selectedPath": "Виберіть шлях: {path}",
-    "@selectedPath": {
-        "placeholders": {
-            "path": {
-                "type": "String"
-            }
-        }
-    },
     "chapterImages": "Зображення розділів",
     "saveArtWorkNextToMediaDesc": "Збереження роботи в медіа папки поставить їх у місце, де вони можуть легко редагуватися.",
     "newLibrary": "Нова бібліотека",
@@ -1707,14 +1448,6 @@
     "systemRootFolder": "Папка кореневих систем",
     "trending": "Тенденції",
     "seerrUnknownUser": "Невідомий користувач",
-    "loggedInAs": "Увійти через {displayName}",
-    "@loggedInAs": {
-        "placeholders": {
-            "displayName": {
-                "type": "String"
-            }
-        }
-    },
     "seerrServer": "Статус на сервери",
     "seerrAuthenticateLocal": "Ознайомитися з автентичністю (локально)",
     "rootFolderDefaultLabel": "{folder} (Default)",
@@ -1769,27 +1502,6 @@
     "backdrop": "{count, plural, other{Фони} one{Фон}}",
     "@backdrop": {
         "description": "backdrop",
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "1"
-            }
-        }
-    },
-    "emailUsername": "Пошта/Імʼя користувача",
-    "pendingRequests": "{count, plural, other{Немає запитів в очікувані} one{{count} запит в очікувані} two {{count} запити в очікувані}}",
-    "@pendingRequests": {
-        "description": "pendingRequests",
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "1"
-            }
-        }
-    },
-    "specialFeature": "{count, plural, other{Додаткові функції} one{Додаткова функція} }",
-    "@specialFeature": {
-        "description": "special feature",
         "placeholders": {
             "count": {
                 "type": "int",

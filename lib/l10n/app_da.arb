@@ -1,6 +1,5 @@
 {
     "nativeName": "Dansk",
-    "about": "Om",
     "accept": "Accepter",
     "active": "Aktiv",
     "actor": "{count, plural, other{Skuespillere} one{Skuespiller}}",
@@ -18,19 +17,9 @@
     "addToPlaylist": "Tilføj til spilleliste",
     "advanced": "Avanceret",
     "all": "Alle",
-    "amoledBlack": "AMOLED-sort",
     "appLockAutoLogin": "Auto login",
     "appLockBiometrics": "Biometri",
     "appLockPasscode": "Pinkode",
-    "appLockTitle": "Sæt login metoden for {userName}",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "ascending": "Stigende",
     "audio": "{count, plural, one{Lyd} other{Lyd}}",
     "autoPlay": "Auto-afspil",
@@ -59,7 +48,6 @@
     "code": "Kode",
     "collectionFolder": "{count, plural, one{Samlingsmappe} other{Samlingsmapper}}",
     "color": "Farve",
-    "combined": "Samlet",
     "communityRating": "Brugerbedømmelse",
     "continuePage": "Forsæt - side {page}",
     "@continuePage": {
@@ -70,36 +58,14 @@
             }
         }
     },
-    "controls": "Betjening",
     "dashboard": "Oversigt",
     "dashboardContinue": "Fortsæt",
-    "dashboardContinueListening": "Fortsæt med at lytte",
-    "dashboardContinueReading": "Fortsæt med at læse",
-    "dashboardContinueWatching": "Fortsæt med at se",
     "nextUp": "Næste",
-    "dashboardRecentlyAdded": "Nylig tilføjet i {name}",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "dateAdded": "Dato tilføjet",
     "dateLastContentAdded": "Dato indhold sidst blev tilføjet",
     "datePlayed": "Dato afspillet",
     "days": "{count, plural, one{Dag} other{Dage}}",
     "delete": "Slet",
-    "deleteFileFromSystem": "Hvis du sletter dette element {item} vil det slettes både fra filsystemet og dit mediebibliotek. Er du sikker på du vil fortsætte?",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
-            }
-        }
-    },
     "deleteItem": "Slet {item}?",
     "@deleteItem": {
         "description": "deleteItem",
@@ -122,14 +88,12 @@
     },
     "disableFilters": "Slå filter fra",
     "disabled": "Fra",
-    "discovered": "Opdaget",
     "displayLanguage": "Vis sprog",
     "downloadsClearDesc": "Fjern alle synkroniserede data og ryd alt for alle brugere med synkronisering?",
     "downloadsClearTitle": "Nulstil alle synkroniserede data",
     "downloadsPath": "Sti",
     "downloadsSyncedData": "Synkroniserede data",
     "downloadsTitle": "Overførsler",
-    "dynamicText": "Dynamisk",
     "editMetadata": "Rediger metadata",
     "empty": "Tom",
     "enabled": "Til",
@@ -182,16 +146,11 @@
             }
         }
     },
-    "goTo": "Gå til",
     "grid": "Gitter",
     "group": "Gruppe",
-    "groupBy": "Grupper efter",
     "heightOffset": "Højdeforskydning",
-    "hide": "Skjul",
     "hideEmpty": "Skjul tomme",
     "home": "Hjem",
-    "homeBannerSlideshow": "Diasshow",
-    "homeBannerCarousel": "Karrusel",
     "identify": "Identificér",
     "immediately": "Øjeblikkeligt",
     "incorrectPinTryAgain": "Forket pin. Prøv igen.",
@@ -228,7 +187,6 @@
         }
     },
     "libraryFetchNoItemsFound": "Ingen elementer fundet. Prøv andre indstillinger.",
-    "libraryPageSizeDesc": "Angiv, hvor mange der skal indlæses ad gangen. 0 slår sideskift fra.",
     "libraryPageSizeTitle": "Bibliotekssidestørrelse",
     "light": "Lys",
     "list": "Liste",
@@ -295,7 +253,6 @@
             }
         }
     },
-    "mode": "Tilstand",
     "moreFrom": "Mere fra {info}",
     "@moreFrom": {
         "description": "More from",
@@ -319,7 +276,6 @@
     "noServersFound": "Ingen nye servere fundet",
     "noSuggestionsFound": "Ingen forslag fundet",
     "none": "Ingen",
-    "notPartOfAlbum": "Ikke en del af et album",
     "openParent": "Åben overordnet",
     "openShow": "Åben serie",
     "openWebLink": "Åben web link",
@@ -353,15 +309,6 @@
         }
     },
     "playCount": "Antal afspilninger",
-    "playFrom": "Afspil fra {name}",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playFromStart": "Afspil {name} fra begyndelsen",
     "@playFromStart": {
         "description": "speel vanaf het begin",
@@ -374,7 +321,6 @@
     "playLabel": "Afspil",
     "playVideos": "Afspil videoer",
     "played": "Afspillet",
-    "quickConnectAction": "Indtast hurtig tilkoblingskoden for",
     "quickConnectInputACode": "Indtast en kode",
     "quickConnectWrongCode": "Forkert kode",
     "random": "Tilfældig",
@@ -388,7 +334,6 @@
             }
         }
     },
-    "reWatch": "Se igen",
     "read": "Læs {item}",
     "@read": {
         "description": "read",
@@ -410,14 +355,6 @@
     "recursive": "Rekursiv",
     "refresh": "Genindlæs",
     "refreshMetadata": "Genindlæs metadata",
-    "refreshPopup": "Genindlæs - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "refreshPopupContentMetadata": "Metadata er genindlæst baseret på indstillinger og internet-tjenester, der er aktiveret i kontrolpanelet.",
     "related": "Relateret",
     "releaseDate": "Udgivelsesdato",
@@ -438,11 +375,9 @@
             }
         }
     },
-    "retrievePublicListOfUsers": "Hent offentlig brugerliste",
     "retry": "Prøv igen",
     "runTime": "Spilletid",
     "save": "Gem",
-    "settingsHomeBannerDescription": "Vis som et diasshow, karrusel, eller skjul banneret",
     "musicAlbum": "{count, plural, one{Album} other{Albummer}}",
     "navigation": "Navigation",
     "normal": "Normal",
@@ -466,7 +401,6 @@
             }
         }
     },
-    "scrollToTop": "Rul til toppen",
     "search": "Søg",
     "season": "{count, plural, other{Sæsoner} one{Sæson} }",
     "@season": {
@@ -492,16 +426,6 @@
     "selectTime": "Vælg tid",
     "selectViewType": "Vælg visningstype",
     "selected": "Valgte",
-    "selectedWith": "Valgte {info}",
-    "@selectedWith": {
-        "description": "selected",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "separate": "Adskil",
     "server": "Server",
     "set": "Sæt",
     "@set": {
@@ -521,50 +445,22 @@
     "settings": "Indstillinger",
     "settingsBlurEpisodesDesc": "Slør alle kommende afsnit",
     "settingsBlurEpisodesTitle": "Slør kommende afsnit",
-    "settingsBlurredPlaceholderDesc": "Vis slørret baggrund når plakater indlæses",
     "settingsBlurredPlaceholderTitle": "Slørret pladsholder",
-    "settingsClientDesc": "Generelt, Tidsgrænse, Layout, Tema",
-    "settingsClientTitle": "Kinos",
-    "settingsContinue": "Fortsæt",
     "settingsEnableOsMediaControls": "Slå OS-mediekontroller til",
-    "settingsEnableOsMediaControlsDesc": "Aktivér afspilningskontrol med medietaster og vis nuværende medie i OS",
-    "settingsHomeBannerTitle": "Hjembanner",
-    "settingsHomeBannerInformationDesc": "Information, der vises i hjembanner",
-    "settingsHomeBannerInformationTitle": "Banner information",
-    "settingsHomeNextUpDesc": "Plakattype vist på kontrolpanelskærmen",
-    "settingsHomeNextUpTitle": "Plakat for næste på listen",
     "settingsNextUpCutoffDays": "Grænse for næste på listen i dage",
-    "settingsPlayerCustomSubtitlesDesc": "Tilpas størrelse, Farve, Position, Omrids",
-    "settingsPlayerCustomSubtitlesTitle": "Tilpas undertekster",
-    "settingsPlayerDesc": "Billedformat, Avanceret",
-    "settingsPlayerMobileWarning": "Aktivering af hardwareacceleration og native libass-undertekster på Android kan medføre, at nogle undertekster ikke vises.",
-    "settingsPlayerNativeLibassAccelDesc": "Brug libass-rendering til undertekster",
     "settingsPlayerNativeLibassAccelTitle": "Native libass undertekster",
     "settingsPlayerBufferSizeTitle": "Videobuffer størrelse",
-    "settingsPlayerBufferSizeDesc": "Konfigurer bufferstørrelsen for videoafspilning, som bestemmer, hvor meget data der indlæses i cachen.",
-    "settingsPlayerTitle": "Afspiller",
-    "settingsPlayerVideoHWAccelDesc": "Brug GPU'en til videorendering (anbefalet)",
     "settingsPlayerVideoHWAccelTitle": "Hardwareacceleration",
     "settingsPosterPinch": "Knip-zoom for at skalere plakater",
     "settingsPosterSize": "Plakatstørrelse",
     "settingsPosterSlider": "Vis skaleringsslider",
-    "settingsProfileDesc": "Låseskærm, Lokal URL, Seerr",
-    "settingsProfileTitle": "Profil",
     "settingsQuickConnectTitle": "Hurtigtilslutning",
-    "settingsSecurity": "Sikkerhed",
-    "settingsShowScaleSlider": "Vis plakatstørrelsesslider",
-    "settingsVisual": "Visuelt",
     "shadow": "Skygge",
     "showAlbum": "Vis album",
     "showDetails": "Vis detaljer",
     "showEmpty": "Vis tomme",
     "shuffleGallery": "Bland galleri",
-    "shuffleVideos": "Bland videoer",
     "somethingWentWrong": "Noget gik galt",
-    "somethingWentWrongPasswordCheck": "Noget gik galt. Tjek dit kodeord.",
-    "sortBy": "Sorter efter",
-    "sortName": "Navn",
-    "sortOrder": "Sorteringsrækkefølge",
     "start": "Start",
     "studio": "{count, plural, other{Studier} one{Studio}}",
     "@studio": {
@@ -576,7 +472,6 @@
             }
         }
     },
-    "subtitleConfigurator": "Undertekstkonfigurator",
     "subtitleConfiguratorPlaceHolder": "Dette er en pladsholder tekst, intet at se her.",
     "subtitles": "Undertekster",
     "switchUser": "Skift bruger",
@@ -604,23 +499,6 @@
             "count": {
                 "type": "int",
                 "example": "1"
-            }
-        }
-    },
-    "theme": "Tema",
-    "themeColor": "Temafarve",
-    "themeModeDark": "Mørk",
-    "themeModeLight": "Lys",
-    "themeModeSystem": "System",
-    "timeAndAnnotation": "{minutes} og {seconds}",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
             }
         }
     },
@@ -763,24 +641,6 @@
             }
         }
     },
-    "aboutVersion": "Version: {version}",
-    "@aboutVersion": {
-        "placeholders": {
-            "version": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutBuild": "Byg: {buildNumber}",
-    "@aboutBuild": {
-        "placeholders": {
-            "buildNumber": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutCreatedBy": "Udviklet af DonutWare",
-    "aboutSocials": "Sociale medier",
     "aboutLicenses": "Licenser",
     "subtitle": "Undertekst",
     "subtitleConfiguration": "Undertekstindstillinger",
@@ -791,9 +651,7 @@
     "settingsAutoNextTitle": "Forhåndsvisning af næste på listen",
     "settingsAutoNextDesc": "Vis forhåndsvisning af næste på listen mod slutningen, hvis et andet element i kø",
     "autoNextOffSmartTitle": "Smart",
-    "autoNextOffSmartDesc": "Viser næste-på-listen-skærmen, når rulleteksterne starter, hvis der ikke er mere end 10 sekunder tilbage efter rulleteksterne. Ellers vises næste-på-listen-skærmen med 30 sekunder spilletid tilbage",
     "autoNextOffStaticTitle": "Statisk",
-    "autoNextOffStaticDesc": "Vis næste-på-listen-skærmen med 30 sekunder spilletid tilbage",
     "playbackRate": "Afspilningshastighed",
     "speed": "Hastighed",
     "unableToPlayMedia": "Der opstod en fejl da der skulle findes en kompatibel medietype",
@@ -811,42 +669,23 @@
         }
     },
     "deleteFilterConfirmation": "Er du sikker på du vil fjerne dette filter?",
-    "libraryFiltersLimitReached": "Filter har nået grænsen (10) fjern nogle filtre",
-    "libraryFiltersRemoveAll": "Fjern alle filtre",
-    "libraryFiltersRemoveAllConfirm": "Dette vil slette alle gemte filtre for hvert bibliotek",
     "playerSettingsOrientationTitle": "Afspiller orientering",
     "playerSettingsOrientationDesc": "Tving videoafspilleren til bestemte orienteringer",
     "deviceOrientationPortraitUp": "Portræt opad",
     "deviceOrientationPortraitDown": "Portræt nedad",
     "deviceOrientationLandscapeLeft": "Landskab venstre",
     "deviceOrientationLandscapeRight": "Landskab højre",
-    "clientSettingsSchemeVariantTitle": "Skemavariant",
-    "schemeSettingsFidelity": "Detaljenøjagtighed",
-    "schemeSettingsMonochrome": "Monokrom",
-    "schemeSettingsNeutral": "Neutral",
-    "schemeSettingsVibrant": "Livlig",
-    "schemeSettingsExpressive": "Udtryksfuld",
-    "schemeSettingsContent": "Indholdsbaseret",
-    "schemeSettingsRainbow": "Regnbue",
-    "schemeSettingsFruitSalad": "Frugtsalat",
     "clientSettingsRequireWifiTitle": "Kræv Wi-Fi",
     "clientSettingsRequireWifiDesc": "Kun overfør når forbundet til et Wi-Fi netværk",
     "libraryShuffleAndPlayItems": "Bland og afspil elementer",
     "libraryPlayItems": "Afspil elementer",
     "clientSettingsShowAllCollectionsTitle": "Vis alle samlingstyper",
-    "clientSettingsShowAllCollectionsDesc": "Når slået til, vis alle samlingstyper, også dem der ikke understøttes af Kinos",
     "stop": "Stop",
-    "resumeVideo": "Genoptag video",
-    "closeVideo": "Luk video",
-    "playNextVideo": "Afspil næste video",
     "playerSettingsBackendTitle": "Medieserver",
-    "playerSettingsBackendDesc": "Vælg din foretrukne medieafspiller for optimal afspilningsoplevelse",
     "defaultLabel": "Standard",
     "@defaultLabel": {
         "description": "To indicate a default value, default video player backend"
     },
-    "noVideoPlayerOptions": "Den valgte backend har ingen valgmuligheder",
-    "mdkExperimental": "MDK er i et eksperimentelt stadie",
     "skipButtonLabel": "Spring over {segment}",
     "@skipButtonLabel": {
         "placeholders": {
@@ -873,9 +712,7 @@
     },
     "copyStreamUrl": "Kopier stream url",
     "settingsLayoutSizesTitle": "Layoutstørrelser",
-    "settingsLayoutSizesDesc": "Vælg, hvilke layoutstørrelser appen kan bruge baseret på vinduesstørrelse",
     "settingsLayoutModesTitle": "Layouttilstande",
-    "settingsLayoutModesDesc": "Kontroller, om appen kan bruge enkelt eller dobbeltpanel layouts",
     "phone": "Telefon",
     "tablet": "Tablet",
     "desktop": "Stationær computer",
@@ -887,17 +724,12 @@
     "episodeUnaired": "Usendt",
     "episodeMissing": "Manglende",
     "internetStreamingQualityTitle": "Internetkvalitet",
-    "internetStreamingQualityDesc": "Maksimal streamingkvalitet over mobildata",
     "homeStreamingQualityTitle": "Hjemmekvalitet",
-    "homeStreamingQualityDesc": "Maksimal streamingkvalitet når forbundet til hjemmenetværk",
     "qualityOptionsTitle": "Kvalitetsvalgmuligheder",
     "qualityOptionsOriginal": "Original",
     "qualityOptionsAuto": "Auto",
     "version": "Version",
     "mediaSegmentActions": "Mediesegmenthandlinger",
-    "segmentActionNone": "Ingen",
-    "segmentActionAskToSkip": "Spørg om springe over",
-    "segmentActionSkip": "Spring over",
     "loading": "Indlæser",
     "exitKinosTitle": "Forlad Kinos",
     "exitKinosDesc": "Er du sikker på du vil lukke Kinos?",
@@ -913,8 +745,6 @@
         }
     },
     "maxConcurrentDownloadsTitle": "Maks. samtidige overførsler",
-    "maxConcurrentDownloadsDesc": "Sæt maksimalt antal af overførsler der kan køre på samme tid. Sæt til 0 for at slå grænsen fra.",
-    "playbackTrackSelection": "Valg af afspilningsspor",
     "rememberSubtitleSelections": "Vælg undertekstspor baseret på forrige element",
     "rememberAudioSelections": "Vælg lydspor baseret på forrige element",
     "rememberSubtitleSelectionsDesc": "Forsøg at indstille undertekstsporet til det, der bedst matcher den sidste video.",
@@ -932,7 +762,6 @@
     "playbackTypeTranscode": "Transkoder",
     "playbackTypeOffline": "Offline",
     "latestReleases": "Seneste udgivelser",
-    "autoCheckForUpdates": "Tjek regelmæssigt for opdateringer",
     "newReleaseFoundTitle": "Opdatering {newRelease} tilgængelig!",
     "@newReleaseFoundTitle": {
         "placeholders": {
@@ -941,9 +770,6 @@
             }
         }
     },
-    "newUpdateFoundOnGithub": "Fundet en ny opdatering på GitHub",
-    "enableBackgroundPostersTitle": "Aktivér baggrundsplakater",
-    "enableBackgroundPostersDesc": "Vis tilfældige plakater på relevante skærme",
     "notificationDownloadingDownloading": "Overfører",
     "notificationDownloadingPaused": "Overførsel på pause",
     "notificationDownloadingFinished": "Overførsel færdig",
@@ -995,10 +821,7 @@
     "syncStopAll": "Stop alle",
     "syncDeleteAll": "Slet alle filer",
     "syncAllFiles": "Synkroniser alle filer",
-    "usePostersForLibraryIconsTitle": "Vis plakater for biblioteksikoner",
-    "usePostersForLibraryIconsDesc": "Vis plakater i stedet for ikoner for biblioteker",
     "offline": "Offline",
-    "shortCuts": "Genveje",
     "keyboardShortCuts": "Keyboardgenveje",
     "skipForwardLength": "Spol frem-længde",
     "skipBackLength": "Spol tilbage-længde",
@@ -1025,7 +848,6 @@
             }
         }
     },
-    "blurred": "Slørret",
     "volumeIndicator": "Lydniveau: {volume}",
     "@volumeIndicator": {
         "placeholders": {
@@ -1034,20 +856,10 @@
             }
         }
     },
-    "speedIndicator": "Afspilningshastighed: {speed}",
-    "@speedIndicator": {
-        "placeholders": {
-            "speed": {
-                "type": "double"
-            }
-        }
-    },
     "quickConnectPostFailed": "Kunne ikke hente hurtig tilkoblingskode",
     "quickConnectLoginUsingCode": "Bruger hurtig tilkobling",
     "quickConnectEnterCodeDescription": "Indtast koden nedenfor for at logge ind",
     "showMore": "Vis mere",
-    "itemColorsTitle": "Elementfarver",
-    "itemColorsDesc": "Brug elementets primære farve for temaet på detaljesiden",
     "mediaTunnelingTitle": "Medietunneling",
     "mediaTunnelingDesc": "Aktivér medietunneling for den native afspiller",
     "clientSettingsUseSystemIMETitle": "Brug systemtastatur",
@@ -1086,33 +898,11 @@
     "settingsLocalUrlTitle": "Lokal Jellyfin URL",
     "settingsLocalUrlSetTitle": "Konfigurer lokal Jellyfin URL",
     "settingsLocalUrlSetDesc": "Angiv den lokale Jellyfin serveradresse. Kinos vil automatisk bruge denne URL, når din enhed er på samme netværk.",
-    "schemeSettingsTonalSpot": "Tonalt punkt",
     "subtitlePlaybackModeOnlyForced": "Kun tvunget",
     "subtitlePlaybackModeNone": "Ingen",
     "subtitlePlaybackModeSmart": "Smart",
     "popularity": "Popularitet",
     "contentRating": "Indholdsvurdering",
-    "runtimeMinutesTitle": "Varighed (minutter)",
-    "runtimeRangeMinutes": "{min} - {max} minutter",
-    "@runtimeRangeMinutes": {
-        "placeholders": {
-            "min": {
-                "type": "int"
-            },
-            "max": {
-                "type": "int"
-            }
-        }
-    },
-    "minutesShort": "{count} min",
-    "@minutesShort": {
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "5"
-            }
-        }
-    },
     "streamingServices": "Udbydere ({count})",
     "@streamingServices": {
         "description": "Streaming providers (Netflix,HBO, etc.)",
@@ -1127,12 +917,8 @@
     "settingsProfileSubtitleMode": "Underteksttilstand",
     "subtitlePlaybackModeDefault": "Standard",
     "subtitlePlaybackModeAlways": "Afspil altid",
-    "deleteRequestConfirmation": "Er du sikker på, at du vil slette denne anmodning?",
-    "segmentActionSkipOnce": "Spring over én gang",
     "regenerateTrickplayImages": "Genskab trickplay-billeder",
     "controlPanel": "Kontrolpanel",
-    "controlPanelDesc": "Server, Aktivitet, Brugere, Bibliotek",
-    "controlDashboard": "Kontroloversigt",
     "serverName": "Servernavn",
     "serverVersion": "Serverversion",
     "webVersion": "Webversion",
@@ -1148,7 +934,6 @@
     "scanAllLibraries": "Skan alle biblioteker",
     "restartServer": "Genstart server",
     "shutDownServer": "Sluk server",
-    "dashboardDesc": "Server, Antal, Enheder, Lagring",
     "lastActivity": "Sidste aktivitet",
     "activeTasks": "Aktive opgaver",
     "hours": "{count, plural, one{Time} other{Timer}}",
@@ -1273,7 +1058,6 @@
     "maxConcurrentLibraryScanDesc": "Maksimalt antal parallelle opgaver under biblioteksscanninger. Hvis dette felt efterlades tomt, vælges en grænse baseret på antallet af kerner i dit system. ADVARSEL: Hvis du sætter tallet for højt, kan det medføre problemer med netværksfilsystemer; hvis du oplever problemer, skal du reducere dette tal.",
     "maxImageDecodingThreadsLabel": "Maks. antal tråde til billedafkodning",
     "maxImageDecodingThreadsDesc": "Maksimalt antal billedkodninger, der må køre parallelt. Hvis dette felt efterlades tomt, vælges en grænse baseret på antallet af kerner i dit system.",
-    "controlPanelServerDesc": "Servernavn, Hurtig tilkobling, Ydeevne",
     "deleteUserTitle": "Fjern bruger {user}?",
     "@deleteUserTitle": {
         "description": "deleteUserTitle",
@@ -1347,17 +1131,14 @@
     "contentType": "Indholdstype",
     "metadataImageLongPressClick": "Højreklik for at slette billedet",
     "recentlyAdded": "Senest tilføjet",
-    "recentRequests": "Seneste anmodninger",
     "trending": "Trending",
     "popularMovies": "Populære film",
     "popularSeries": "Populære serier",
     "expectedMovies": "Forventede film",
-    "qualityProfile": "Kvalitetsprofil",
     "selectProfile": "Vælg profil",
     "selectFolder": "Vælg mappe",
     "tags": "Tags",
     "noTags": "Ingen tags",
-    "requestAs": "Anmod som",
     "maxParentalRating": "Maks. aldersmærkning",
     "allowItemsTags": "Tillad elementer med tags",
     "blockItemsTags": "Bloker elementer med tags",
@@ -1442,17 +1223,7 @@
     },
     "selectFolderToAdd": "Vælg mappe, der skal tilføjes",
     "systemRootFolder": "Systemets rodmappe",
-    "selectedPath": "Valgt sti: {path}",
-    "@selectedPath": {
-        "placeholders": {
-            "path": {
-                "type": "String"
-            }
-        }
-    },
     "expectedSeries": "Forventede serier",
-    "requestConfiguration": "Anmodningsindstillinger",
-    "rootFolder": "Rodmappe",
     "requestQuotaStatus": "{remaining} ud af {limit} tilbage (nulstilles hver {days} dag)",
     "@requestQuotaStatus": {
         "placeholders": {
@@ -1475,13 +1246,11 @@
             }
         }
     },
-    "submitRequest": "Send anmodning",
     "noOverviewAvailable": "Ingen oversigt tilgængelig.",
     "downloading": "downloader",
     "request": "Anmod",
     "email": "Email",
     "username": "Brugernavn",
-    "viewRequest": "Vis anmodning",
     "ok": "OK",
     "seerr": "Seerr",
     "seerrNotConfigured": "Ikke konfigureret",
@@ -1497,7 +1266,6 @@
             }
         }
     },
-    "audioPlayerPlaybackOptionsTitle": "Afspilningsmuligheder",
     "audioPlayerRepeatAll": "Gentag alle",
     "audioPlayerRepeatOff": "Gentag slået fra",
     "audioPlayerRepeatOne": "Gentag enkelt",
@@ -1524,10 +1292,7 @@
     },
     "shareLoginLink": "Del login link",
     "shareQRCode": "Del QR-kode",
-    "copyLoginLink": "Kopier link",
-    "includePassword": "Inkluder kodeord",
     "invalidAuthLink": "Ugyldigt login link",
-    "gestures": "Bevægelser",
     "dashboardRecentlyAddedItems": "Senest tilføjet {name}",
     "@dashboardRecentlyAddedItems": {
         "description": "Recently added items on home screen",
@@ -1537,8 +1302,6 @@
             }
         }
     },
-    "homeBannerDetailed": "Detaljeret",
-    "homeBannerTV": "TV",
     "mediaTypeArtists": "{count, plural, one{Artist} other{Artister}}",
     "@mediaTypeArtists": {
         "description": "Artist (plural)",
@@ -1596,14 +1359,6 @@
     "enableEdgeGesturesDesc": "Kontroller lyd- og lysstyrke ved at stryge fingeren op og ned langs kanten af skærmen",
     "reverseEdgeGesturesTitle": "Byt om på kantbevægelser",
     "reverseEdgeGesturesDesc": "Byt sider for lyd- og lysstyrke styring",
-    "playerSettingsReplayGainTitle": "ReplayGain",
-    "playerSettingsReplayGainDesc": "Normaliser musik lydstyrke med ReplayGain tags.",
-    "playerSettingsReplayGainLevelTitle": "ReplayGain niveau",
-    "playerSettingsReplayGainLevelDesc": "Instil ønsket lydstyrke for ReplayGain normalisering. -14 dB er normalt, men du kan justere til dine præferencer.",
-    "settingsPlayerCrossfadeTitle": "Crossfade",
-    "settingsPlayerCrossfadeDesc": "Fade mellem numre som ikke er fortløbende i det samme album",
-    "settingsPlayerCrossfadeDurationTitle": "Crossfade varighed",
-    "settingsPlayerCrossfadeDurationDesc": "Varigheden af crossfade",
     "advancedVideoOptionsTitle": "Avancerede video muligheder",
     "advancedVideoOptionsDesc": "Aktiver HDR, tone mapping og avanceret farvestyring (ustabilt på nogle enheder)",
     "quitMultipleWindowsDesc": "Du her {count} vinduer åbne. Hvis du lukker Kinos lukkes de alle. Vil du fortsætte?",
@@ -1632,7 +1387,6 @@
     "enableSpeedBoostTitle": "Aktiver speed boost",
     "enableSpeedBoostDesc": "Hold nede på din skærm (mobil) eller mellemrumstast (computer) for midlertidigt at øge afspilningshastigheden",
     "speedBoostRateTitle": "Speed boost værdi",
-    "speedBoostRateDesc": "Afspilningshastighed når speed boost er aktiveret",
     "enableDoubleTapSeekTitle": "Dobbeltklik for at spole/afspille/pause",
     "enableDoubleTapSeekDesc": "Dobbeltklik venstre/højre side af skærmen for at spole tilbage/fremad. Dobbeltklik i midten for at afspille/pause",
     "openJellyfinQuickConnect": "Åbn Jellyfin QuickConnect",
@@ -1665,14 +1419,6 @@
     "bitrateLabel": "Bitrate",
     "kbps": "kbps",
     "resolutionLabel": "Opløsning",
-    "loggedInAs": "Logget ind som {displayName}",
-    "@loggedInAs": {
-        "placeholders": {
-            "displayName": {
-                "type": "String"
-            }
-        }
-    },
     "seerrServer": "Seerr server",
     "seerrAuthenticateLocal": "Seerr autentificer (lokalt)",
     "rootFolderDefaultLabel": "{folder} (Standard)",
@@ -1684,7 +1430,6 @@
         }
     },
     "seerrAnimeSeriesNote": "* Dette er en anime-serie.",
-    "seerrAutoApproveNotice": "Forespørgsler du laver bliver automatisk godkendt.",
     "seerrPermissionDenied": "Du har ikke tilladelse til at forespørge denne medietype.",
     "seerrRequestStatusPending": "Venter",
     "seerrRequestStatusApproved": "Godkendt",
@@ -1715,12 +1460,7 @@
     "seerrCustomHeaders": "Tilpassede overskrifter",
     "seerrHeader": "Overskrift",
     "seerrHeaderValue": "Værdi",
-    "emailUsername": "Email/Brugernavn",
     "discover": "Opdag",
-    "sponsor": "Sponsor",
-    "sponsorMessage": "Hvis du nyder at bruge Kinos bør du overveje at sponsorere projektet. Dette hjælper til løbende udvikling og forbedringer. Tak for din støtte!",
-    "min": "minimum",
-    "max": "maksimum",
     "manageRequest": "Håndter forespørgsel",
     "requestAll": "Forespørg alle",
     "openInSeerr": "Åbn i Seerr",
@@ -1760,26 +1500,14 @@
     "detectDevices": "Detekter Enheder",
     "discoveredDevices": "Fundne Enheder",
     "noDevicesFound": "Ingen enheder fundet",
-    "failedToDiscoverDevices": "Detektering af enheder fejlede: {error}",
-    "@failedToDiscoverDevices": {
-        "placeholders": {
-            "error": {
-                "type": "String"
-            }
-        }
-    },
-    "path": "Sti",
-    "maxConcurrentStreamsLabel": "Maksimal antal samtidige streams",
     "noCategories": "Ingen katagorier",
     "moviePrefixSubLabel": "Hvis filmtitlerne har et prefiks skriv det her så serveren kan processere det ordenligt.",
     "movieCategoriesSubLabel": "Kategorier som skal tildeles kanaler som passer til film prefiks",
     "newsCategoriesSubLabel": "Kategorier som skal tildeles kanaler som passer til nyheds prefiks",
     "sportsCategoriesSubLabel": "Kategorier som skal tildeles kanaler som passer til sports prefiks",
     "kidsCategoriesSubLabel": "Kategorier som skal tildeles kanaler som passer til børne prefiks",
-    "enableNewTVLayoutDesc": "Vis større TV-stil bannere på dashboardet. Dette bliver standard indstilling i fremtiden.",
     "notifications": "Notifikationer",
     "showNewItemNotificationTitle": "Notifikation for biblioteksgenstande",
-    "notificationChannelDescription": "Notifikation for nyligt tilføjede genstande",
     "seerrRequestNotifications": "Notifikation for Seerr forespørgsler",
     "notificationNewEpisodes": "Nye episoder tilføjet",
     "notificationNewItems": "{count, plural, one{{count} ny genstand} other{{count} nye genstande}}",
@@ -1821,8 +1549,6 @@
     },
     "includeHiddenItems": "Inkluder skjulte biblioteker",
     "includeHiddenItemsDesc": "Inkluder biblioteker skjult fra dashboardet",
-    "settingsBlurEffectsTitle": "Aktiver sløringseffekter",
-    "settingsBlurEffectsDesc": "Aktiver sløringseffekter i brugerfladen. Det kan forbedre oplevelsen på langsommere enheder at deaktivere sløringseffekter.",
     "profileSettingsOpenAuthAtLaunch": "Vis autentifikationsmetode på app låseskærm",
     "toggleSidebar": "Tænd/sluk sidemenu",
     "requestedSuccessForItem": "Forespørgsel af {itemName} gennemført",
@@ -1836,7 +1562,6 @@
     },
     "linkData": "Linkdata",
     "passwordNotRequired": "Ikke påkrævet. Udfyld ikke for at udelade kodeordet fra linket",
-    "authLinkButtonToolTip": "Åbn autentifikationslink",
     "connectWithAuthLink": "Forbind med autentifikationslink",
     "pasteKinosAuthLink": "Indsæt Kinos autentifikationslink kinos:///login?authLink=...",
     "connect": "Forbind",
@@ -1853,7 +1578,6 @@
     "libraryOrderTitle": "Hovedskærm Rækkefølge",
     "libraryOrderDescription": "Træk for at ændre rækkefølgen af biblioteker på hovedskærmen. Fravalgte biblioteker viser ikke nyligt tilføjede genstande.",
     "hidePlayedInLatestTitle": "Skjul vist indhold",
-    "hidePlayedInLatestDescription": "Skjul vist indhold fra 'Nyligt Tilføjede Medier'",
     "groupedFoldersTitle": "Grupperede Biblioteker",
     "groupedFoldersDescription": "Grupper indhold automatisk fra de følgende biblioteker i visninger, så som 'Film', 'Musik' og 'TV'.",
     "downloadTranscoded": "Hent transcoded",
@@ -1889,19 +1613,7 @@
     "seerrSeries": "Opdag Serier",
     "today": "Idag",
     "musicDashboard": "Musik Dashboard",
-    "quiet": "Stille",
-    "loud": "Højt",
     "share": "Del",
-    "pendingRequests": "{count, plural, other{Ingen afventende forespørgsler} one{{count} afventende forespørgsel} two{{count} afventende forespørgsler}}",
-    "@pendingRequests": {
-        "description": "pendingRequests",
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "1"
-            }
-        }
-    },
     "processing": "Bearbejder",
     "seerrDetails": "Seerr detaljer",
     "viewTrailer": "Se trailer",
@@ -1941,20 +1653,7 @@
             }
         }
     },
-    "specialFeature": "{count, plural, other{Special Udgaver} one{Special Udgave} }",
-    "@specialFeature": {
-        "description": "special feature",
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "1"
-            }
-        }
-    },
-    "activeTvChannels": "Aktive TV-kanaler",
-    "enableNewTVLayout": "Aktiver nyt TV-udseende",
     "liveTV": "Live TV",
-    "liveTvManageTunersEpg": "Håndter tuner enheder og EPG leverandører",
     "tunerDevices": "Tuner Enheder",
     "epgGuideProviders": "EPG Guide Leverandører",
     "noTunerDevicesConfigured": "Ingen tuner enhed konfigureret",
@@ -2029,15 +1728,12 @@
     "editTunerDevice": "Rediger Tuner Enhed",
     "friendlyName": "Kaldenavn",
     "url": "URL",
-    "userAgent": "Brugeragent",
     "userAgentOptional": "Brugeragent (valgfri)",
-    "maxConcurrentStreams": "Maksimalt Samtidige Streams",
     "addEpgProvider": "Tilføj EPG Leverandør",
     "editEpgProvider": "Rediger EPG Leverandør",
     "xmltvPathUrl": "XMLTV Sti/URL",
     "enableAllTuners": "Aktiver for alle tunere",
     "enabledTuners": "Aktiverede tunere",
-    "selectTuners": "Vælg tunere",
     "moviePrefix": "Filmpræfiks",
     "movieCategories": "Filmkatagorier",
     "newsCategories": "Nyhedskatagorier",

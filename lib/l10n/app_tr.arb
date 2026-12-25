@@ -1,6 +1,4 @@
 {
-    "settingsContinue": "Devam Et",
-    "settingsHomeNextUpTitle": "Sıradaki afişleri",
     "settingsPosterSlider": "Ölçek kaydırıcısını göster",
     "subtitles": "Altyazılar",
     "syncRemoveDataDesc": "Eşitlenmiş video verileri silinsin mi? Bu işlem kalıcıdır ve dosyaları yeniden eşitlemeniz gerekecektir",
@@ -16,14 +14,6 @@
         }
     },
     "syncSelectDownloadsFolder": "İndirme klasörünü seç",
-    "aboutBuild": "Yapı: {buildNumber}",
-    "@aboutBuild": {
-        "placeholders": {
-            "buildNumber": {
-                "type": "String"
-            }
-        }
-    },
     "scale": "Ölçek",
     "removeFilterForLibrary": "{filter} kaldırılsın mı?",
     "@removeFilterForLibrary": {
@@ -34,9 +24,6 @@
             }
         }
     },
-    "schemeSettingsVibrant": "Canlı",
-    "schemeSettingsExpressive": "Etkileyici",
-    "schemeSettingsContent": "İçerik",
     "libraryShuffleAndPlayItems": "Öğeleri karıştır ve oynat",
     "libraryPlayItems": "Öğeleri oynat",
     "stop": "Durdur",
@@ -53,7 +40,6 @@
     "playbackTypeDirect": "Doğrudan",
     "playbackTypeOffline": "Çevrimdışı",
     "latestReleases": "En son çıkanlar",
-    "autoCheckForUpdates": "Periyodik olarak güncellemeleri kontrol et",
     "newReleaseFoundTitle": "Güncelleme {newRelease} mevcut!",
     "@newReleaseFoundTitle": {
         "placeholders": {
@@ -68,7 +54,6 @@
     "biometricsFailedCheckAgain": "Biyometrik doğrulama başarısız. Ayarları kontrol edip tekrar deneyin.",
     "advanced": "Gelişmiş",
     "all": "Tümü",
-    "amoledBlack": "AMOLED siyah",
     "appLockAutoLogin": "Otomatik giriş",
     "appLockBiometrics": "Biyometrik",
     "backgroundBlur": "Arka plan bulanıklığı",
@@ -86,38 +71,16 @@
             }
         }
     },
-    "dashboardContinueListening": "Dinlemeye Devam Et",
-    "dashboardContinueReading": "Okumaya Devam Et",
     "clearSelection": "Seçimi temizle",
     "close": "Kapat",
     "code": "Kod",
     "collectionFolder": "{count, plural, one{Koleksiyon Klasörü} other{Koleksiyon Klasörleri}}",
     "color": "Renk",
-    "combined": "Birleşik",
-    "dashboardContinueWatching": "İzlemeye Devam Et",
     "nextUp": "Sırada",
-    "dashboardRecentlyAdded": "{name} kütüphanesine son eklenenler",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "dateAdded": "Eklenme tarihi",
     "dateLastContentAdded": "Son içerik eklenme tarihi",
     "datePlayed": "Oynatılma tarihi",
     "days": "{count, plural, one{Gün} other{Günler}}",
-    "deleteFileFromSystem": "Bu öğeyi ({item}) silmek, onu hem dosya sisteminden hem de kütüphanenizden silecektir. Devam etmek istediğinizden emin misiniz?",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
-            }
-        }
-    },
     "deleteItem": "{item} silinsin mi?",
     "@deleteItem": {
         "description": "deleteItem",
@@ -139,7 +102,6 @@
     },
     "disableFilters": "Filtreleri kapat",
     "disabled": "Kapalı",
-    "discovered": "Keşfedildi",
     "filter": "{count, plural, one{Filtre} other{Filtreler}}",
     "@filter": {
         "description": "filter",
@@ -157,7 +119,6 @@
     "downloadsPath": "Konum",
     "downloadsSyncedData": "Eşitlenmiş veri",
     "downloadsTitle": "İndirilenler",
-    "dynamicText": "Dinamik",
     "editMetadata": "Metaveriyi düzenle",
     "empty": "Boş",
     "enabled": "Açık",
@@ -198,14 +159,9 @@
             }
         }
     },
-    "goTo": "Git",
-    "groupBy": "Gruplama ölçütü",
     "heightOffset": "Yükseklik ofseti",
-    "hide": "Gizle",
     "hideEmpty": "Boş olanları gizle",
     "home": "Anasayfa",
-    "homeBannerSlideshow": "Slayt Gösterisi",
-    "homeBannerCarousel": "Dönen Galeri",
     "identify": "Tanımla",
     "immediately": "Hemen",
     "label": "{count, plural, one{Etiket} other{Etiketler}}",
@@ -253,7 +209,6 @@
     "noServersFound": "Yeni sunucu bulunamadı",
     "noSuggestionsFound": "Öneri bulunamadı",
     "normal": "Normal",
-    "notPartOfAlbum": "Bir albümün parçası değil",
     "openParent": "Üst öğeyi aç",
     "openShow": "Diziyi aç",
     "openWebLink": "Web bağlantısını aç",
@@ -296,23 +251,12 @@
             }
         }
     },
-    "scrollToTop": "Yukarı kaydır",
     "search": "Ara",
     "selectAll": "Tümünü seç",
     "selectTime": "Zaman seç",
     "settingSecurityApplockTitle": "Uygulama kilidi",
     "selectViewType": "Görünüm türünü seç",
     "selected": "Seçildi",
-    "selectedWith": "{info} ile seçildi",
-    "@selectedWith": {
-        "description": "selected",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "separate": "Ayrı",
     "server": "Sunucu",
     "set": "Ayarla",
     "@set": {
@@ -331,49 +275,22 @@
     "settings": "Ayarlar",
     "settingsBlurEpisodesDesc": "Sıradaki tüm bölümleri bulanıklaştır",
     "settingsBlurEpisodesTitle": "Sıradaki bölümleri bulanıklaştır",
-    "settingsBlurredPlaceholderDesc": "Afişler yüklenirken bulanık bir arka plan göster",
     "settingsBlurredPlaceholderTitle": "Bulanık yer tutucu",
-    "settingsClientDesc": "Genel, Zaman Aşımı, Düzen, Tema",
-    "settingsClientTitle": "Kinos",
     "settingsEnableOsMediaControls": "İşletim sistemi medya kontrollerini etkinleştir",
-    "settingsEnableOsMediaControlsDesc": "Medya tuşlarını kullanarak oynatmayı kontrol etmeye ve mevcut oynatılan medyayı işletim sisteminde göstermeye izin ver",
-    "settingsHomeBannerDescription": "Slayt gösterisi, dönen galeri olarak göster veya başlığı gizle",
-    "settingsHomeBannerTitle": "Anasayfa başlığı",
-    "settingsHomeBannerInformationDesc": "Anasayfa başlığında gösterilecek bilgiler",
-    "settingsHomeBannerInformationTitle": "Başlık bilgileri",
-    "settingsHomeNextUpDesc": "Anasayfa ekranında gösterilen afiş türü",
     "settingsNextUpCutoffDays": "Sıradaki için kesinti günleri",
-    "settingsPlayerCustomSubtitlesDesc": "Boyut, Renk, Konum, Dış Çizgi'yi özelleştirin",
-    "settingsPlayerCustomSubtitlesTitle": "Altyazıları özelleştir",
-    "settingsPlayerDesc": "En-boy oranı, Gelişmiş",
-    "settingsPlayerTitle": "Oynatıcı",
-    "settingsPlayerMobileWarning": "Android'de donanım hızlandırmayı ve yerel libass altyazılarını açmak, bazı altyazıların görüntülenmemesine neden olabilir.",
-    "settingsPlayerNativeLibassAccelDesc": "Video oynatıcının libass altyazı oluşturucusunu kullan",
     "settingsPlayerNativeLibassAccelTitle": "Yerel libass altyazıları",
     "settingsPlayerBufferSizeTitle": "Video arabellek boyutu",
-    "settingsPlayerBufferSizeDesc": "Önbelleğe ne kadar veri yükleneceğini belirleyen video oynatma arabellek boyutunu yapılandırın.",
-    "settingsPlayerVideoHWAccelDesc": "Videoyu işlemek için GPU'yu kullan (önerilir)",
     "settingsPlayerVideoHWAccelTitle": "Donanım hızlandırma",
     "settingsPosterPinch": "Afişleri ölçeklendirmek için kıstırıp-yakınlaştırın",
     "settingsPosterSize": "Afiş boyutu",
-    "settingsProfileDesc": "Kilit ekranı, Yerel URL, Seerr",
-    "settingsProfileTitle": "Profil",
     "settingsQuickConnectTitle": "Hızlı bağlantı",
-    "settingsSecurity": "Güvenlik",
-    "settingsShowScaleSlider": "Afiş boyutu kaydırıcısını göster",
-    "settingsVisual": "Görsel",
     "shadow": "Gölge",
     "showAlbum": "Albümü göster",
     "showDetails": "Ayrıntıları göster",
     "showEmpty": "Boş olanları göster",
     "shuffleGallery": "Galeriyi karıştır",
-    "shuffleVideos": "Videoları karıştır",
     "somethingWentWrong": "Bir şeyler ters gitti",
-    "somethingWentWrongPasswordCheck": "Bir şeyler ters gitti. Şifrenizi kontrol edin.",
     "syncDeleteItemTitle": "Eşitlenmiş öğeyi sil",
-    "sortBy": "Sıralama ölçütü",
-    "sortName": "Ad",
-    "sortOrder": "Sıralama düzeni",
     "start": "Başlat",
     "studio": "{count, plural, one{Stüdyo} other{Stüdyolar}}",
     "@studio": {
@@ -385,7 +302,6 @@
             }
         }
     },
-    "subtitleConfigurator": "Altyazı yapılandırıcı",
     "subtitleConfiguratorPlaceHolder": "Bu bir yer tutucu metindir, burada görülecek bir şey yok.",
     "switchUser": "Kullanıcı değiştir",
     "sync": "Eşitle",
@@ -408,23 +324,6 @@
             "count": {
                 "type": "int",
                 "example": "1"
-            }
-        }
-    },
-    "theme": "Tema",
-    "themeColor": "Tema rengi",
-    "themeModeDark": "Karanlık",
-    "themeModeLight": "Açık",
-    "themeModeSystem": "Sistem",
-    "timeAndAnnotation": "{minutes} ve {seconds}",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
             }
         }
     },
@@ -557,16 +456,6 @@
             }
         }
     },
-    "aboutVersion": "Sürüm: {version}",
-    "@aboutVersion": {
-        "placeholders": {
-            "version": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutCreatedBy": "DonutWare tarafından oluşturuldu",
-    "aboutSocials": "Sosyal Medya",
     "settingsAutoNextDesc": "Sırada başka bir öğe varsa, bitime yakın bir sıradaki önizlemesi görüntüler",
     "aboutLicenses": "Lisanslar",
     "subtitle": "Altyazı",
@@ -576,9 +465,7 @@
     "screenBrightness": "Ekran parlaklığı",
     "playBackSettings": "Oynatma Ayarları",
     "settingsAutoNextTitle": "Sıradaki önizlemesi",
-    "autoNextOffSmartDesc": "Jenerik başladıktan sonra 10 saniyeden az süre kalmışsa, sıradaki ekranını gösterir. Aksi takdirde, 30 saniye oynatma süresi kaldığında sıradaki ekranını gösterir.",
     "autoNextOffStaticTitle": "Statik",
-    "autoNextOffStaticDesc": "30 saniye oynatma süresi kaldığında sıradaki ekranını göster",
     "playbackRate": "Oynatma hızı",
     "unableToPlayBooksOnWeb": "Kitaplar şimdilik web üzerinde desteklenmemektedir",
     "speed": "Hız",
@@ -587,37 +474,20 @@
     "defaultFilterForLibrary": "Kütüphane için varsayılan filtre",
     "updateFilterForLibrary": "Filtreyi güncelle",
     "deleteFilterConfirmation": "Bu filtreyi silmek istediğinizden emin misiniz?",
-    "libraryFiltersLimitReached": "Filtre sınırına ulaşıldı (10), bazı filtreleri kaldırın",
-    "libraryFiltersRemoveAll": "Tüm filtreleri kaldır",
-    "libraryFiltersRemoveAllConfirm": "Bu işlem, her kütüphane için kaydedilmiş tüm filtreleri silecektir",
     "playerSettingsOrientationTitle": "Oynatıcı yönü",
     "playerSettingsOrientationDesc": "Video oynatıcıyı belirli yönlere zorla",
     "deviceOrientationPortraitUp": "Dikey Yukarı",
     "deviceOrientationPortraitDown": "Dikey Aşağı",
     "deviceOrientationLandscapeLeft": "Yatay Sol",
     "deviceOrientationLandscapeRight": "Yatay Sağ",
-    "clientSettingsSchemeVariantTitle": "Şema varyantı",
-    "schemeSettingsTonalSpot": "Tonal nokta",
-    "schemeSettingsFidelity": "Aslına uygun",
-    "schemeSettingsMonochrome": "Tek renkli",
-    "schemeSettingsNeutral": "Nötr",
-    "schemeSettingsRainbow": "Gökkuşağı",
-    "schemeSettingsFruitSalad": "Meyve salatası",
     "clientSettingsRequireWifiTitle": "Wi-Fi gerektir",
     "clientSettingsRequireWifiDesc": "Yalnızca bir Wi-Fi ağına bağlıyken indir",
     "clientSettingsShowAllCollectionsTitle": "Tüm koleksiyon türlerini göster",
-    "clientSettingsShowAllCollectionsDesc": "Etkinleştirildiğinde, Kinos tarafından desteklenmeyenler de dahil olmak üzere tüm koleksiyon türlerini göster",
-    "resumeVideo": "Videoya devam et",
-    "closeVideo": "Videoyu kapat",
-    "playNextVideo": "Sıradaki videoyu oynat",
     "playerSettingsBackendTitle": "Video oynatıcı Motoru",
-    "playerSettingsBackendDesc": "Optimum oynatma deneyimi için tercih ettiğiniz medya oynatıcıyı seçin",
     "defaultLabel": "Varsayılan",
     "@defaultLabel": {
         "description": "To indicate a default value, default video player backend"
     },
-    "noVideoPlayerOptions": "Seçilen motorun seçeneği yok",
-    "mdkExperimental": "MDK hala deneysel bir aşamadadır",
     "skipButtonLabel": "{segment} Atla",
     "@skipButtonLabel": {
         "placeholders": {
@@ -644,10 +514,8 @@
         }
     },
     "settingsLayoutSizesTitle": "Düzen Boyutları",
-    "settingsLayoutSizesDesc": "Uygulamanın pencere boyutuna göre hangi düzen boyutlarını kullanabileceğini seçin",
     "settingsLayoutModesTitle": "Düzen Modları",
     "phone": "Telefon",
-    "settingsLayoutModesDesc": "Uygulamanın tek veya çift panelli düzenleri kullanıp kullanamayacağını kontrol edin",
     "tablet": "Tablet",
     "desktop": "Masaüstü",
     "layoutModeDual": "Çift",
@@ -656,17 +524,12 @@
     "episodeUnaired": "Yayınlanmadı",
     "episodeMissing": "Eksik",
     "internetStreamingQualityTitle": "İnternet kalitesi",
-    "internetStreamingQualityDesc": "İnternet üzerinden (mobil) maksimum akış kalitesi",
     "homeStreamingQualityTitle": "Ev ağı kalitesi",
-    "homeStreamingQualityDesc": "Ev ağına bağlıyken maksimum akış kalitesi",
     "qualityOptionsTitle": "Kalite seçenekleri",
     "qualityOptionsOriginal": "Orijinal",
     "qualityOptionsAuto": "Otomatik",
     "version": "Sürüm",
     "mediaSegmentActions": "Medya bölümü eylemleri",
-    "segmentActionNone": "Hiçbiri",
-    "segmentActionAskToSkip": "Atlamayı sor",
-    "segmentActionSkip": "Atla",
     "castAndCrew": "Oyuncular ve Ekip",
     "guestActor": "{count, plural, one{Konuk Oyuncu} other{Konuk Oyuncular}}",
     "@guestActor": {
@@ -679,8 +542,6 @@
         }
     },
     "maxConcurrentDownloadsTitle": "Maksimum eşzamanlı indirme",
-    "maxConcurrentDownloadsDesc": "Aynı anda çalışabilecek maksimum indirme sayısını ayarlar. Limiti devre dışı bırakmak için 0 olarak ayarlayın.",
-    "playbackTrackSelection": "Oynatma kanalı seçimi",
     "rememberSubtitleSelections": "Altyazı kanalını önceki öğeye göre ayarla",
     "rememberAudioSelections": "Ses kanalını önceki öğeye göre ayarla",
     "rememberSubtitleSelectionsDesc": "Altyazı kanalını, son videodakiyle en yakın eşleşecek şekilde ayarlamaya çalışır.",
@@ -688,9 +549,6 @@
     "hasDirectorFromRecentlyPlayed": "Son oynatılanlardan yönetmen içerir",
     "hasActorFromRecentlyPlayed": "Son oynatılanlardan aktör içerir",
     "playbackTypeTranscode": "Dönüştürerek",
-    "newUpdateFoundOnGithub": "GitHub'da yeni bir güncelleme bulundu",
-    "enableBackgroundPostersTitle": "Arka plan afişlerini etkinleştir",
-    "enableBackgroundPostersDesc": "Uygun ekranlarda rastgele afişler göster",
     "logoutUserPopupContent": "Bu işlem, {userName} kullanıcısının çıkış yapmasını ve kullanıcının uygulamadan silinmesini sağlayacaktır. \n{serverName} sunucusunda tekrar giriş yapmanız gerekecektir.",
     "@logoutUserPopupContent": {
         "description": "Pop-up for logging out the user description",
@@ -704,7 +562,6 @@
         }
     },
     "nativeName": "Türkçe",
-    "about": "Hakkında",
     "accept": "Kabul Et",
     "active": "Aktif",
     "actor": "{count, plural, one{Aktör} other{Aktörler}}",
@@ -718,15 +575,6 @@
         }
     },
     "appLockPasscode": "Parola",
-    "appLockTitle": "{userName} için giriş yöntemini ayarla",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "ascending": "Artan",
     "audio": "{count, plural, one{Ses} other{Sesler}}",
     "autoPlay": "Otomatik oynat",
@@ -744,7 +592,6 @@
             }
         }
     },
-    "controls": "Kontroller",
     "dashboard": "Anasayfa",
     "dashboardContinue": "Devam Et",
     "delete": "Sil",
@@ -766,7 +613,6 @@
         }
     },
     "libraryFetchNoItemsFound": "Öğe bulunamadı. Farklı ayarlar deneyin.",
-    "libraryPageSizeDesc": "Tek seferde yüklenecek miktarı ayarlayın. 0, sayfalama özelliğini kapatır.",
     "light": "Açık",
     "logoutUserPopupTitle": "{userName} çıkış yapsın mı?",
     "@logoutUserPopupTitle": {
@@ -804,7 +650,6 @@
             }
         }
     },
-    "mode": "Mod",
     "moreFrom": "{info} koleksiyonundan daha fazla",
     "@moreFrom": {
         "description": "More from",
@@ -845,15 +690,6 @@
         }
     },
     "playCount": "Oynatma sayısı",
-    "playFrom": "{name} konumundan oynat",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playFromStart": "{name} öğesini baştan oynat",
     "@playFromStart": {
         "description": "speel vanaf het begin",
@@ -866,7 +702,6 @@
     "playLabel": "Oynat",
     "playVideos": "Videoları oynat",
     "played": "Oynatıldı",
-    "quickConnectAction": "için hızlı bağlantı kodunu girin",
     "quickConnectInputACode": "Bir kod girin",
     "quickConnectTitle": "Hızlı Bağlantı",
     "quickConnectWrongCode": "Yanlış kod",
@@ -881,7 +716,6 @@
             }
         }
     },
-    "reWatch": "Tekrar izle",
     "read": "{item} oku",
     "@read": {
         "description": "read",
@@ -901,14 +735,6 @@
         }
     },
     "refreshMetadata": "Metaveriyi yenile",
-    "refreshPopup": "Yenile - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "refreshPopupContentMetadata": "Metaveri, ayarlara ve anasayfada açık olan internet hizmetlerine göre yenilenir.",
     "related": "İlgili",
     "releaseDate": "Yayın tarihi",
@@ -919,7 +745,6 @@
     "replaceExistingImages": "Mevcut görselleri değiştir",
     "restart": "Yeniden başlat",
     "result": "Sonuç",
-    "retrievePublicListOfUsers": "Herkese açık kullanıcı listesini al",
     "retry": "Tekrar dene",
     "runTime": "Süre",
     "save": "Kaydet",
@@ -995,9 +820,6 @@
     "syncDeleteAll": "Tüm dosyaları sil",
     "syncAllFiles": "Tüm dosyaları eşitle",
     "offline": "Çevrimdışı",
-    "usePostersForLibraryIconsTitle": "Kütüphane simgeleri için afişleri göster",
-    "usePostersForLibraryIconsDesc": "Kütüphaneler için simge yerine afiş göster",
-    "shortCuts": "Kısayollar",
     "skipForwardLength": "İleri sarma uzunluğu",
     "skipBackLength": "Geri sarma uzunluğu",
     "playPause": "Oynat/Duraklat",
@@ -1021,7 +843,6 @@
             }
         }
     },
-    "blurred": "Bulanık",
     "volumeIndicator": "Ses: {volume}",
     "@volumeIndicator": {
         "placeholders": {
@@ -1055,7 +876,6 @@
             }
         }
     },
-    "audioPlayerPlaybackOptionsTitle": "Oynatma seçenekleri",
     "audioPlayerRepeatAll": "Hepsini tekrar et",
     "audioPlayerRepeatOff": "Tekrarı kapat",
     "audioPlayerRepeatOne": "Bir tanesini tekrarla",
@@ -1082,10 +902,7 @@
     },
     "shareLoginLink": "Giriş linkini paylaş",
     "shareQRCode": "QR kod paylaş",
-    "copyLoginLink": "Linki kopyala",
-    "includePassword": "Şifreyi dahil et",
     "invalidAuthLink": "Geçersiz giriş linki",
-    "gestures": "Hareketler",
     "dashboardRecentlyAddedItems": "{name} yakın zamanda eklendi",
     "@dashboardRecentlyAddedItems": {
         "description": "Recently added items on home screen",
@@ -1095,8 +912,6 @@
             }
         }
     },
-    "homeBannerDetailed": "Detaylı",
-    "homeBannerTV": "TV",
     "mediaTypeArtists": "{count, plural, one{Sanatçı} other{Sanatçılar}}",
     "@mediaTypeArtists": {
         "description": "Artist (plural)",
@@ -1120,27 +935,6 @@
     "playMusic": "Müzik çal",
     "popularity": "Popülerlik",
     "contentRating": "İçerik derecelendirmesi",
-    "runtimeMinutesTitle": "Oynatma süresi (dakikalar)",
-    "runtimeRangeMinutes": "{min} - {max} dakika",
-    "@runtimeRangeMinutes": {
-        "placeholders": {
-            "min": {
-                "type": "int"
-            },
-            "max": {
-                "type": "int"
-            }
-        }
-    },
-    "minutesShort": "{count} dk",
-    "@minutesShort": {
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "5"
-            }
-        }
-    },
     "streamingServices": "Sağlayıcılar ({count})",
     "@streamingServices": {
         "description": "Streaming providers (Netflix,HBO, etc.)",
@@ -1200,22 +994,12 @@
     "@pictureInPictureSubtitle": {
         "description": "Subtitle of the auto-enter Picture-in-Picture setting toggle"
     },
-    "deleteRequestConfirmation": "Bu isteği silmek istediğinize emin misiniz?",
     "enableEdgeGesturesTitle": "Kenar hareketlerini etkinleştir",
     "enableEdgeGesturesDesc": "Parlaklık ve sesi ekranın kenarlarını yukarı ve aşağı kaydırarak kontrol et",
     "reverseEdgeGesturesTitle": "Kenar hareketlerini tersine çevir",
     "reverseEdgeGesturesDesc": "Parlaklık ve ses kontrolü için kenarların yerini değiştir",
-    "playerSettingsReplayGainTitle": "ReplayGain",
-    "playerSettingsReplayGainDesc": "Müzik ses seviyesini ReplayGain etiketlerini kullanarak normalleştirin.",
-    "playerSettingsReplayGainLevelTitle": "ReplayGain seviyesi",
-    "playerSettingsReplayGainLevelDesc": "ReplayGain normalleştirmesi için hedef ses seviyesini belirleyin. Genel standart -14 dB'dir, ancak bunu tercihinize göre ayarlayabilirsiniz.",
-    "settingsPlayerCrossfadeTitle": "Şarkı Geçişi (Crossfade)",
-    "settingsPlayerCrossfadeDesc": "Aynı albümde ardışık olmayan şarkılar arasında çapraz geçiş yap",
-    "settingsPlayerCrossfadeDurationTitle": "Şarkı Geçişi süresi",
-    "settingsPlayerCrossfadeDurationDesc": "Şarkı geçişinin ne kadar süreceği",
     "advancedVideoOptionsTitle": "Gelişmiş video seçenekleri",
     "advancedVideoOptionsDesc": "HDR'ı etkinleştir, ton eşleme ve gelişmiş renk yönetimi (bazı cihazlar için kararsız olabilir)",
-    "segmentActionSkipOnce": "Bir kere atla",
     "quitMultipleWindowsDesc": "{count} tane pencereniz açık. Kinos'dan çıkmak hepsini kapatacak. Devam etmek istiyor musunuz?",
     "@quitMultipleWindowsDesc": {
         "placeholders": {
@@ -1239,26 +1023,15 @@
             }
         }
     },
-    "speedIndicator": "Oynatma hızı: {speed}",
-    "@speedIndicator": {
-        "placeholders": {
-            "speed": {
-                "type": "double"
-            }
-        }
-    },
     "enableSpeedBoostTitle": "Hızlanmayı etkinleştir",
     "enableSpeedBoostDesc": "Oynatma hızını geçici olarak artırmak için ekrana basılı tutun (mobil) veya boşluk tuşuna basın (masaüstü)",
     "speedBoostRateTitle": "Hız artırımı oranı",
-    "speedBoostRateDesc": "Hızlandırma açıkken çalma hızı",
     "enableDoubleTapSeekTitle": "Sarmak/oynatmak/duraklatmak için çift dokunun",
     "enableDoubleTapSeekDesc": "Geri/ileri sarmak için ekranın sol/sağ tarafına çift dokunun. Oynatmak/duraklatmak için ortaya çift dokunun",
     "quickConnectPostFailed": "Hızlı bağlantı kodunu almakta başarısız olundu",
     "quickConnectLoginUsingCode": "Hızlı bağlantı kullanılıyor",
     "openJellyfinQuickConnect": "Jellyfin Hızlı Bağlantı'yı aç",
     "showLess": "Daha az göster",
-    "itemColorsTitle": "Öğe renkleri",
-    "itemColorsDesc": "Detaylar sayfasının temasını öğenin ana rengine göre belirleyin",
     "mediaTunnelingTitle": "Medya tünelleme",
     "mediaTunnelingDesc": "Yerel oynatıcı için medya tünellemeyi etkinleştir",
     "clientSettingsUseSystemIMETitle": "Sistem klavyesini kullan",
@@ -1291,8 +1064,6 @@
     "settingsLocalUrlSetDesc": "Yerel Jellyfin adresini belirtin. Cihazınız aynı ağa bağlı olduğunda Kinos bu bağlantıyı otomatik olarak kullanır.",
     "regenerateTrickplayImages": "Trickplay fotoğraflarını yeniden oluştur",
     "controlPanel": "Kontrol Paneli",
-    "controlPanelDesc": "Sunucu, Aktivite, Kullanıcılar, Kütüphane",
-    "controlDashboard": "Kontrol Panosu",
     "serverName": "Sunucu adı",
     "serverVersion": "Sunucu sürümü",
     "webVersion": "Web sürümü",
@@ -1308,7 +1079,6 @@
     "scanAllLibraries": "Tüm kütüphaneleri tara",
     "restartServer": "Sunucuyu yeniden başlat",
     "shutDownServer": "Sunucuyu kapat",
-    "dashboardDesc": "Sunucu, Sayı, Cihazlar, Depolama",
     "lastActivity": "Son aktivite",
     "activeTasks": "Aktif görevler",
     "hours": "{count, plural, one{Saat} other{Saatler}}",
@@ -1445,7 +1215,6 @@
     "maxConcurrentLibraryScanDesc": "Kütüphane taramaları sırasında yürütülecek maksimum paralel görev sayısı. Bu alanı boş bırakırsanız, sisteminizin çekirdek sayısına göre bir sınır belirlenir. UYARI: Bu sayıyı çok yüksek ayarlamak ağ dosya sistemlerinde sorunlara yol açabilir; sorunla karşılaşırsanız bu sayıyı düşürün.",
     "maxImageDecodingThreadsLabel": "Maksimum resim çözme iş parçacığı",
     "maxImageDecodingThreadsDesc": "Paralel olarak çalışmasına izin verilen maksimum görüntü kodlama işlemi sayısı. Bu alanı boş bırakırsanız, sisteminizin çekirdek sayısına göre bir sınır belirlenir.",
-    "controlPanelServerDesc": "Sunucu ismi, Hızlı Bağlantı, Performans",
     "deleteUserTitle": "{user} kullanıcısını silmek istediğinize emin misiniz?",
     "@deleteUserTitle": {
         "description": "deleteUserTitle",
@@ -1604,32 +1373,19 @@
     },
     "selectFolderToAdd": "Eklenecek klasörü seçin",
     "systemRootFolder": "Sistem kök klasörü",
-    "selectedPath": "Seçilen yol: {path}",
-    "@selectedPath": {
-        "placeholders": {
-            "path": {
-                "type": "String"
-            }
-        }
-    },
     "recentlyAdded": "Son eklenenler",
     "recentlyPlayed": "Son oynatılanlar",
     "recentlyFavorited": "Son favorilenenler",
     "mostPlayed": "En çok oynatılanlar",
-    "recentRequests": "Son istekler",
     "trending": "Trendler",
     "popularMovies": "Popüler filmler",
     "popularSeries": "Popüler diziler",
     "expectedMovies": "Beklenen filmler",
     "expectedSeries": "Beklenen diziler",
-    "requestConfiguration": "İstek yapılandırması",
-    "qualityProfile": "Kalite profili",
     "selectProfile": "Profil seçin",
-    "rootFolder": "Kök klasör",
     "selectFolder": "Klasör seçin",
     "tags": "Etiketler",
     "noTags": "Etiket yok",
-    "requestAs": "Olarak iste",
     "requestQuotaStatus": "{limit} istekten {remaining} kaldı (her {days} günde bir sıfırlanır)",
     "@requestQuotaStatus": {
         "placeholders": {
@@ -1652,12 +1408,10 @@
             }
         }
     },
-    "submitRequest": "İstek gönder",
     "noOverviewAvailable": "Özet bulunmuyor.",
     "downloading": "indiriliyor",
     "request": "İstek",
     "requestMore": "Daha fazla iste",
-    "viewRequest": "İsteği görüntüle",
     "email": "E-posta",
     "username": "Kullanıcı adı",
     "ok": "Tamam",
@@ -1674,14 +1428,6 @@
     "seerrNotConfigured": "Ayarlanmadı",
     "seerrLoadingUser": "Kullanıcı yükleniyor",
     "seerrUnknownUser": "Bilinmeyen kullanıcı",
-    "loggedInAs": "{displayName} olarak giriş yapıldı",
-    "@loggedInAs": {
-        "placeholders": {
-            "displayName": {
-                "type": "String"
-            }
-        }
-    },
     "seerrServer": "Seerr sunucusu",
     "seerrAuthenticateLocal": "Seerr kimlik doğrulaması (yerel)",
     "rootFolderDefaultLabel": "{folder} (Varsayılan)",
@@ -1693,7 +1439,6 @@
         }
     },
     "seerrAnimeSeriesNote": "* Bu dizi bir animedir.",
-    "seerrAutoApproveNotice": "Gönderdiğiniz istekler otomatik olarak onaylanır.",
     "seerrPermissionDenied": "Bu medya türü için istekte bulunma izniniz yok.",
     "seerrRequestStatusPending": "Bekliyor",
     "seerrRequestStatusApproved": "Onaylandı",
@@ -1724,12 +1469,7 @@
     "seerrCustomHeaders": "Özel başlıklar",
     "seerrHeader": "Başlık",
     "seerrHeaderValue": "Değer",
-    "emailUsername": "E-posta/Kullanıcı Adı",
     "discover": "Keşfet",
-    "sponsor": "Sponsor",
-    "sponsorMessage": "Kinos'ı kullanmaktan keyif alıyorsanız, devam eden geliştirmeleri ve iyileştirmeleri desteklemek için projeye sponsor olmayı düşünebilirsiniz. Desteğiniz için teşekkürler!",
-    "min": "min",
-    "max": "maks",
     "manageRequest": "İsteği yönet",
     "requestAll": "Tümünü iste",
     "openInSeerr": "Seerr'de aç",
@@ -1750,8 +1490,6 @@
             }
         }
     },
-    "posterColorsTitle": "Oluşturulan afiş renkleri",
-    "posterColorsDesc": "Afişlerde varsayılan renk yerine oluşturulan renkleri kullan",
     "removeSeriesFromSonarrConfirm": "Bu diziyi Sonarr'dan kaldırmak istiyor musunuz? Bu işlem, dosyalar DAHİL tüm verileri silecektir.",
     "removeMovieFromRadarrConfirm": "Bu filmi Radarr'dan kaldırmak istiyor musunuz? Bu işlem, dosyalar DAHİL tüm verileri silecektir.",
     "removedFromSonarr": "Sonarr'dan kaldırıldı",
@@ -1772,16 +1510,6 @@
     "dataDeleted": "Veriler silindi",
     "approve": "Onayla",
     "decline": "Reddet",
-    "pendingRequests": "{count, plural, one{{count} bekleyen istek} other{{count} bekleyen istek}}",
-    "@pendingRequests": {
-        "description": "pendingRequests",
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "1"
-            }
-        }
-    },
     "processing": "İşleniyor",
     "seerrDetails": "Seerr detayları",
     "viewTrailer": "Fragmanı izle",
@@ -1821,20 +1549,7 @@
             }
         }
     },
-    "specialFeature": "{count, plural, one{Özel İçerik} other{Özel İçerikler}}",
-    "@specialFeature": {
-        "description": "special feature",
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "1"
-            }
-        }
-    },
-    "activeTvChannels": "Aktif TV Kanalları",
-    "enableNewTVLayout": "Yeni TV düzenini etkinleştir",
     "liveTV": "Canlı TV",
-    "liveTvManageTunersEpg": "Tuner cihazlarını ve EPG sağlayıcılarını yönet",
     "tunerDevices": "Tuner Cihazları",
     "epgGuideProviders": "EPG Rehber Sağlayıcıları",
     "noTunerDevicesConfigured": "Yapılandırılmış tuner cihazı yok",
@@ -1909,15 +1624,12 @@
     "editTunerDevice": "Tuner Cihazını Düzenle",
     "friendlyName": "Görünen Ad",
     "url": "URL",
-    "userAgent": "Kullanıcı Aracısı (User Agent)",
     "userAgentOptional": "Kullanıcı Aracısı (User Agent) (isteğe bağlı)",
-    "maxConcurrentStreams": "Maksimum Eşzamanlı Akış",
     "addEpgProvider": "EPG Sağlayıcısı Ekle",
     "editEpgProvider": "EPG Sağlayıcısını Düzenle",
     "xmltvPathUrl": "XMLTV Yolu/URL'si",
     "enableAllTuners": "Tüm tunerler için etkinleştir",
     "enabledTuners": "Etkin tunerlar",
-    "selectTuners": "Tunerları seç",
     "moviePrefix": "Film ön eki",
     "movieCategories": "Film kategorileri",
     "newsCategories": "Haber kategorileri",
@@ -1938,21 +1650,10 @@
     "detectDevices": "Cihazları Algıla",
     "discoveredDevices": "Keşfedilen Cihazlar",
     "noDevicesFound": "Cihaz bulunamadı",
-    "failedToDiscoverDevices": "Cihazlar keşfedilemedi: {error}",
-    "@failedToDiscoverDevices": {
-        "placeholders": {
-            "error": {
-                "type": "String"
-            }
-        }
-    },
-    "path": "Yol",
-    "maxConcurrentStreamsLabel": "Maksimum Eşzamanlı Akış",
     "noCategories": "Kategori yok",
     "moviePrefixSubLabel": "Film adlarına bir ön ek uygulanmışsa, sunucunun bunu düzgün bir şekilde işleyebilmesi için buraya yazın.",
     "movieCategoriesSubLabel": "Film ön ekiyle eşleşen kanallara atanacak kategoriler",
     "newsCategoriesSubLabel": "Haber ön ekiyle eşleşen kanallara atanacak kategoriler",
     "sportsCategoriesSubLabel": "Spor ön ekiyle eşleşen kanallara atanacak kategoriler",
-    "kidsCategoriesSubLabel": "Çocuk ön ekiyle eşleşen kanallara atanacak kategoriler",
-    "enableNewTVLayoutDesc": "Kontrol panelinde daha büyük, TV stili afişler gösterir. Bu, gelecekteki bir sürümde varsayılan düzen olacaktır."
+    "kidsCategoriesSubLabel": "Çocuk ön ekiyle eşleşen kanallara atanacak kategoriler"
 }

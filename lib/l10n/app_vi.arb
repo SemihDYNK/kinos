@@ -1,8 +1,6 @@
 {
     "nativeName": "Tiếng Việt",
     "@nativeName": {},
-    "about": "Giới thiệu",
-    "@about": {},
     "accept": "Đồng ý",
     "@accept": {},
     "active": "Kích hoạt",
@@ -27,23 +25,12 @@
     "@advanced": {},
     "all": "Tất cả",
     "@all": {},
-    "amoledBlack": "Đen amoled",
-    "@amoledBlack": {},
     "appLockAutoLogin": "Tự động đăng nhập",
     "@appLockAutoLogin": {},
     "appLockBiometrics": "Sinh trắc học",
     "@appLockBiometrics": {},
     "appLockPasscode": "Pass-code",
     "@appLockPasscode": {},
-    "appLockTitle": "Đặt phương thức đăng nhập cho {userName}",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "ascending": "Tăng dần",
     "@ascending": {},
     "audio": "Âm thanh",
@@ -90,8 +77,6 @@
     "@collectionFolder": {},
     "color": "Màu",
     "@color": {},
-    "combined": "Gộp",
-    "@combined": {},
     "communityRating": "Đánh giá từ cộng đồng",
     "@communityRating": {},
     "continuePage": "Tiếp tục - trang {page}",
@@ -103,29 +88,12 @@
             }
         }
     },
-    "controls": "Điều khiển",
-    "@controls": {},
     "dashboard": "Tổng quan",
     "@dashboard": {},
     "dashboardContinue": "Tiếp tục",
     "@dashboardContinue": {},
-    "dashboardContinueListening": "Nghe tiếp",
-    "@dashboardContinueListening": {},
-    "dashboardContinueReading": "Đọc tiếp",
-    "@dashboardContinueReading": {},
-    "dashboardContinueWatching": "Xem tiếp",
-    "@dashboardContinueWatching": {},
     "nextUp": "Tiếp theo",
     "@nextUp": {},
-    "dashboardRecentlyAdded": "Mới được thêm vào {name}",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "dateAdded": "Ngày thêm",
     "@dateAdded": {},
     "dateLastContentAdded": "Ngày thêm nội dung gần nhất",
@@ -136,15 +104,6 @@
     "@days": {},
     "delete": "Xoá",
     "@delete": {},
-    "deleteFileFromSystem": "Xóa mục {item} sẽ xóa nó khỏi cả hệ thống tệp và thư viện đa phương tiện của bạn. Bạn có chắc chắn muốn tiếp tục không?",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
-            }
-        }
-    },
     "deleteItem": "Xoá {item}?",
     "@deleteItem": {
         "description": "deleteItem",
@@ -170,8 +129,6 @@
     "@disableFilters": {},
     "disabled": "Tắt",
     "@disabled": {},
-    "discovered": "Đã phát hiện",
-    "@discovered": {},
     "displayLanguage": "Ngôn ngữ hiển thị",
     "@displayLanguage": {},
     "downloadsClearDesc": "Xóa tất cả dữ liệu đã đồng bộ, đồng thời xóa dữ liệu của mọi người dùng đã đồng bộ?",
@@ -184,8 +141,6 @@
     "@downloadsSyncedData": {},
     "downloadsTitle": "Tải về",
     "@downloadsTitle": {},
-    "dynamicText": "Linh hoạt",
-    "@dynamicText": {},
     "editMetadata": "Chỉnh sửa thông tin mô tả",
     "@editMetadata": {},
     "empty": "Trống",
@@ -250,26 +205,16 @@
             }
         }
     },
-    "goTo": "Đi đến",
-    "@goTo": {},
     "grid": "Lưới",
     "@grid": {},
     "group": "Nhóm",
     "@group": {},
-    "groupBy": "Nhóm theo",
-    "@groupBy": {},
     "heightOffset": "Độ lệch chiều cao",
     "@heightOffset": {},
-    "hide": "Ẩn",
-    "@hide": {},
     "hideEmpty": "Ẩn mục trống",
     "@hideEmpty": {},
     "home": "Màn hình chính",
     "@home": {},
-    "homeBannerSlideshow": "Trình chiếu",
-    "@homeBannerSlideshow": {},
-    "homeBannerCarousel": "Thanh cuộn",
-    "@homeBannerCarousel": {},
     "identify": "Nhận diện",
     "@identify": {},
     "immediately": "Lập tức",
@@ -313,8 +258,6 @@
     },
     "libraryFetchNoItemsFound": "Không có mục nào được tìm thấy. Vui lòng thử thiết lập khác.",
     "@libraryFetchNoItemsFound": {},
-    "libraryPageSizeDesc": "Đặt số lượng mục tải mỗi lần. Nhập 0 để tắt phân trang.",
-    "@libraryPageSizeDesc": {},
     "libraryPageSizeTitle": "Kích thước trang thư viện",
     "@libraryPageSizeTitle": {},
     "light": "Sáng",
@@ -407,8 +350,6 @@
             }
         }
     },
-    "mode": "Chế độ",
-    "@mode": {},
     "moreFrom": "Thêm từ {info}",
     "@moreFrom": {
         "description": "More from",
@@ -452,8 +393,6 @@
     "@none": {},
     "normal": "Bình thường",
     "@normal": {},
-    "notPartOfAlbum": "Không thuộc album nào",
-    "@notPartOfAlbum": {},
     "openParent": "Mở mục cha",
     "@openParent": {},
     "openShow": "Mở chương trình",
@@ -502,15 +441,6 @@
     },
     "playCount": "Số lần phát",
     "@playCount": {},
-    "playFrom": "Phát từ {name}",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playFromStart": "Phát {name} từ đầu",
     "@playFromStart": {
         "description": "speel vanaf het begin",
@@ -526,8 +456,6 @@
     "@playVideos": {},
     "played": "Đã phát",
     "@played": {},
-    "quickConnectAction": "Nhập mã kết nối nhanh cho",
-    "@quickConnectAction": {},
     "quickConnectInputACode": "Nhập mã",
     "@quickConnectInputACode": {},
     "quickConnectTitle": "Kết nối nhanh",
@@ -546,8 +474,6 @@
             }
         }
     },
-    "reWatch": "Xem lại",
-    "@reWatch": {},
     "read": "Đọc {item}",
     "@read": {
         "description": "read",
@@ -572,14 +498,6 @@
     "@refresh": {},
     "refreshMetadata": "Làm mới mô tả",
     "@refreshMetadata": {},
-    "refreshPopup": "Làm mới - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "refreshPopupContentMetadata": "Siêu dữ liệu được làm mới dựa trên các cài đặt và dịch vụ Internet đã bật trong trang tổng quan.",
     "@refreshPopupContentMetadata": {},
     "related": "Liên quan",
@@ -611,8 +529,6 @@
             }
         }
     },
-    "retrievePublicListOfUsers": "Tải danh sách người dùng công khai",
-    "@retrievePublicListOfUsers": {},
     "retry": "Thử lại",
     "@retry": {},
     "runTime": "Thời lượng",
@@ -641,8 +557,6 @@
             }
         }
     },
-    "scrollToTop": "Cuộn lên đầu",
-    "@scrollToTop": {},
     "search": "Tìm kiếm",
     "@search": {},
     "season": "{count, plural, other{Mùa} one{Mùa} }",
@@ -673,17 +587,6 @@
     "@selectViewType": {},
     "selected": "Đã chọn",
     "@selected": {},
-    "selectedWith": "Đã chọn {info}",
-    "@selectedWith": {
-        "description": "selected",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "separate": "Riêng",
-    "@separate": {},
     "server": "Máy chủ",
     "@server": {},
     "set": "Đặt",
@@ -708,54 +611,16 @@
     "@settingsBlurEpisodesDesc": {},
     "settingsBlurEpisodesTitle": "Làm mờ các tập tiếp theo",
     "@settingsBlurEpisodesTitle": {},
-    "settingsBlurredPlaceholderDesc": "Làm mờ nền khi tải áp phích",
-    "@settingsBlurredPlaceholderDesc": {},
     "settingsBlurredPlaceholderTitle": "Làm mờ phần giữ chỗ",
     "@settingsBlurredPlaceholderTitle": {},
-    "settingsClientDesc": "Chung, Thời gian chờ, Bố cục, Giao diện",
-    "@settingsClientDesc": {},
-    "settingsClientTitle": "Kinos",
-    "@settingsClientTitle": {},
-    "settingsContinue": "Tiếp tục",
-    "@settingsContinue": {},
     "settingsEnableOsMediaControls": "Bật điều khiển đa phương tiện của hệ thống",
     "@settingsEnableOsMediaControls": {},
-    "settingsEnableOsMediaControlsDesc": "Điều khiển phát lại bằng phím đa phương tiện và hiển thị nội dung đang phát trong hệ thống",
-    "@settingsEnableOsMediaControlsDesc": {},
-    "settingsHomeBannerDescription": "Hiển thị dưới dạng trình chiếu, băng chuyền hoặc ẩn biểu ngữ",
-    "@settingsHomeBannerDescription": {},
-    "settingsHomeBannerTitle": "Biểu ngữ màn hình chính",
-    "@settingsHomeBannerTitle": {},
-    "settingsHomeBannerInformationDesc": "Thông tin trong biểu ngữ màn hình chính",
-    "@settingsHomeBannerInformationDesc": {},
-    "settingsHomeBannerInformationTitle": "Thông tin biểu ngữ",
-    "@settingsHomeBannerInformationTitle": {},
-    "settingsHomeNextUpDesc": "Loại poster hiển thị trong màn hình tổng quan",
-    "@settingsHomeNextUpDesc": {},
-    "settingsHomeNextUpTitle": "Áp phích kế tiếp",
-    "@settingsHomeNextUpTitle": {},
     "settingsNextUpCutoffDays": "Giới hạn ngày cho tập sắp tới",
     "@settingsNextUpCutoffDays": {},
-    "settingsPlayerCustomSubtitlesDesc": "Tùy chỉnh kích thước, màu sắc, vị trí, viền",
-    "@settingsPlayerCustomSubtitlesDesc": {},
-    "settingsPlayerCustomSubtitlesTitle": "Tuỳ chỉnh phụ đề",
-    "@settingsPlayerCustomSubtitlesTitle": {},
-    "settingsPlayerDesc": "Tỷ lệ khung hình, Nâng cao",
-    "@settingsPlayerDesc": {},
-    "settingsPlayerMobileWarning": "Khi bật tăng tốc phần cứng và phụ đề libass gốc trên Android, một số phụ đề có thể không hiển thị đúng.",
-    "@settingsPlayerMobileWarning": {},
-    "settingsPlayerNativeLibassAccelDesc": "Dùng bộ kết xuất phụ đề libass",
-    "@settingsPlayerNativeLibassAccelDesc": {},
     "settingsPlayerNativeLibassAccelTitle": "Phụ đề libass gốc được tích hợp",
     "@settingsPlayerNativeLibassAccelTitle": {},
     "settingsPlayerBufferSizeTitle": "Kích thước bộ đệm video",
     "@settingsPlayerBufferSizeTitle": {},
-    "settingsPlayerBufferSizeDesc": "Thiết lập kích thước bộ đệm video, quyết định lượng dữ liệu nạp vào bộ nhớ đệm.",
-    "@settingsPlayerBufferSizeDesc": {},
-    "settingsPlayerTitle": "Trình phát",
-    "@settingsPlayerTitle": {},
-    "settingsPlayerVideoHWAccelDesc": "Sử dụng GPU để kết xuất video (được đề xuất)",
-    "@settingsPlayerVideoHWAccelDesc": {},
     "settingsPlayerVideoHWAccelTitle": "Tăng tốc phần cứng",
     "@settingsPlayerVideoHWAccelTitle": {},
     "settingsPosterPinch": "Chụm để thay đổi kích thước áp phích",
@@ -764,18 +629,8 @@
     "@settingsPosterSize": {},
     "settingsPosterSlider": "Hiện thanh trượt thu phóng",
     "@settingsPosterSlider": {},
-    "settingsProfileDesc": "Màn hình khóa, URL cục bộ",
-    "@settingsProfileDesc": {},
-    "settingsProfileTitle": "Hồ sơ",
-    "@settingsProfileTitle": {},
     "settingsQuickConnectTitle": "Kết nối nhanh",
     "@settingsQuickConnectTitle": {},
-    "settingsSecurity": "Bảo mật",
-    "@settingsSecurity": {},
-    "settingsShowScaleSlider": "Hiện thanh trượt kích thước áp phích",
-    "@settingsShowScaleSlider": {},
-    "settingsVisual": "Trực quan",
-    "@settingsVisual": {},
     "shadow": "Bóng",
     "@shadow": {},
     "showAlbum": "Hiện album",
@@ -786,18 +641,8 @@
     "@showEmpty": {},
     "shuffleGallery": "Xáo trộn thư viện",
     "@shuffleGallery": {},
-    "shuffleVideos": "Xáo trộn video",
-    "@shuffleVideos": {},
     "somethingWentWrong": "Đã xảy ra lỗi",
     "@somethingWentWrong": {},
-    "somethingWentWrongPasswordCheck": "Đã xảy ra lỗi. Kiểm tra mật khẩu của bạn.",
-    "@somethingWentWrongPasswordCheck": {},
-    "sortBy": "Sắp xếp theo",
-    "@sortBy": {},
-    "sortName": "Tên",
-    "@sortName": {},
-    "sortOrder": "Thứ tự sắp xếp",
-    "@sortOrder": {},
     "start": "Bắt đầu",
     "@start": {},
     "studio": "{count, plural, other{Hãng phim} one{Hãng phim}}",
@@ -810,8 +655,6 @@
             }
         }
     },
-    "subtitleConfigurator": "Cấu hình phụ đề",
-    "@subtitleConfigurator": {},
     "subtitleConfiguratorPlaceHolder": "Đây là văn bản giữ chỗ, không có gì để xem ở đây.",
     "@subtitleConfiguratorPlaceHolder": {},
     "subtitles": "Phụ đề",
@@ -850,28 +693,6 @@
             "count": {
                 "type": "int",
                 "example": "1"
-            }
-        }
-    },
-    "theme": "Chủ đề",
-    "@theme": {},
-    "themeColor": "Màu chủ đề",
-    "@themeColor": {},
-    "themeModeDark": "Tối",
-    "@themeModeDark": {},
-    "themeModeLight": "Sáng",
-    "@themeModeLight": {},
-    "themeModeSystem": "Hệ thống",
-    "@themeModeSystem": {},
-    "timeAndAnnotation": "{minutes} và {seconds}",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
             }
         }
     },
@@ -1051,26 +872,6 @@
             }
         }
     },
-    "aboutVersion": "Phiên bản: {version}",
-    "@aboutVersion": {
-        "placeholders": {
-            "version": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutBuild": "Bản dựng: {buildNumber}",
-    "@aboutBuild": {
-        "placeholders": {
-            "buildNumber": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutCreatedBy": "Được tạo bởi DonutWare",
-    "@aboutCreatedBy": {},
-    "aboutSocials": "Mạng xã hội",
-    "@aboutSocials": {},
     "aboutLicenses": "Giấy phép",
     "@aboutLicenses": {},
     "subtitle": "Phụ đề",
@@ -1091,12 +892,8 @@
     "@settingsAutoNextDesc": {},
     "autoNextOffSmartTitle": "Thông minh",
     "@autoNextOffSmartTitle": {},
-    "autoNextOffSmartDesc": "Khi credit bắt đầu, nếu sau đó còn tối đa 10 giây thì hiển thị màn hình tập sắp tới. Ngược lại, màn hình tập sắp tới sẽ xuất hiện khi còn 30 giây phát lại",
-    "@autoNextOffSmartDesc": {},
     "autoNextOffStaticTitle": "Tĩnh",
     "@autoNextOffStaticTitle": {},
-    "autoNextOffStaticDesc": "Hiển thị màn hình tập sắp tới khi còn 30 giây phát lại",
-    "@autoNextOffStaticDesc": {},
     "playbackRate": "Tốc độ phát",
     "@playbackRate": {},
     "speed": "Tốc độ",
@@ -1122,12 +919,6 @@
     },
     "deleteFilterConfirmation": "Bạn có chắc chắn muốn xoá bộ lọc này không?",
     "@deleteFilterConfirmation": {},
-    "libraryFiltersLimitReached": "Đã đạt đến giới hạn số lượng bộ lọc (10), vui lòng xoá bớt bộ lọc",
-    "@libraryFiltersLimitReached": {},
-    "libraryFiltersRemoveAll": "Xoá tất cả bộ lọc",
-    "@libraryFiltersRemoveAll": {},
-    "libraryFiltersRemoveAllConfirm": "Thao tác này sẽ xóa tất cả bộ lọc đã lưu cho mọi thư viện",
-    "@libraryFiltersRemoveAllConfirm": {},
     "playerSettingsOrientationTitle": "Hướng màn hình của trình phát",
     "@playerSettingsOrientationTitle": {},
     "playerSettingsOrientationDesc": "Buộc trình phát video dùng hướng màn hình cụ thể",
@@ -1140,26 +931,6 @@
     "@deviceOrientationLandscapeLeft": {},
     "deviceOrientationLandscapeRight": "Màn hình ngang (phải)",
     "@deviceOrientationLandscapeRight": {},
-    "clientSettingsSchemeVariantTitle": "Biến thể phối màu",
-    "@clientSettingsSchemeVariantTitle": {},
-    "schemeSettingsTonalSpot": "Tông màu",
-    "@schemeSettingsTonalSpot": {},
-    "schemeSettingsFidelity": "Trung thực",
-    "@schemeSettingsFidelity": {},
-    "schemeSettingsMonochrome": "Đơn sắc",
-    "@schemeSettingsMonochrome": {},
-    "schemeSettingsNeutral": "Trung tính",
-    "@schemeSettingsNeutral": {},
-    "schemeSettingsVibrant": "Rực rỡ",
-    "@schemeSettingsVibrant": {},
-    "schemeSettingsExpressive": "Sinh động",
-    "@schemeSettingsExpressive": {},
-    "schemeSettingsContent": "Nội dung",
-    "@schemeSettingsContent": {},
-    "schemeSettingsRainbow": "Cầu vồng",
-    "@schemeSettingsRainbow": {},
-    "schemeSettingsFruitSalad": "Sặc sỡ",
-    "@schemeSettingsFruitSalad": {},
     "clientSettingsRequireWifiTitle": "Yêu cầu Wi-Fi",
     "@clientSettingsRequireWifiTitle": {},
     "clientSettingsRequireWifiDesc": "Chỉ tải xuống khi kết nối Wi-Fi",
@@ -1170,28 +941,14 @@
     "@libraryPlayItems": {},
     "clientSettingsShowAllCollectionsTitle": "Hiển thị tất cả các loại bộ sưu tập",
     "@clientSettingsShowAllCollectionsTitle": {},
-    "clientSettingsShowAllCollectionsDesc": "Khi bật, hiển thị tất cả loại bộ sưu tập, kể cả những loại Kinos không hỗ trợ",
-    "@clientSettingsShowAllCollectionsDesc": {},
     "stop": "Dừng",
     "@stop": {},
-    "resumeVideo": "Tiếp tục video",
-    "@resumeVideo": {},
-    "closeVideo": "Đóng video",
-    "@closeVideo": {},
-    "playNextVideo": "Phát video tiếp theo",
-    "@playNextVideo": {},
     "playerSettingsBackendTitle": "Trình phát video",
     "@playerSettingsBackendTitle": {},
-    "playerSettingsBackendDesc": "Chọn trình phát media ưa thích để có trải nghiệm phát lại tối ưu",
-    "@playerSettingsBackendDesc": {},
     "defaultLabel": "Mặc định",
     "@defaultLabel": {
         "description": "To indicate a default value, default video player backend"
     },
-    "noVideoPlayerOptions": "Nền tảng đã chọn không có tùy chọn nào",
-    "@noVideoPlayerOptions": {},
-    "mdkExperimental": "MDK vẫn đang ở giai đoạn thử nghiệm",
-    "@mdkExperimental": {},
     "skipButtonLabel": "Bỏ qua {segment}",
     "@skipButtonLabel": {
         "placeholders": {
@@ -1228,12 +985,8 @@
     "@copyStreamUrl": {},
     "settingsLayoutSizesTitle": "Kích thước bố cục",
     "@settingsLayoutSizesTitle": {},
-    "settingsLayoutSizesDesc": "Chọn kích thước bố cục mà ứng dụng có thể dùng dựa trên kích thước cửa sổ",
-    "@settingsLayoutSizesDesc": {},
     "settingsLayoutModesTitle": "Chế độ bố cục",
     "@settingsLayoutModesTitle": {},
-    "settingsLayoutModesDesc": "Điều chỉnh việc ứng dụng có dùng bố cục một hay hai khung",
-    "@settingsLayoutModesDesc": {},
     "phone": "Điện thoại",
     "@phone": {},
     "tablet": "Máy tính bảng",
@@ -1254,12 +1007,8 @@
     "@episodeMissing": {},
     "internetStreamingQualityTitle": "Chất lượng mạng",
     "@internetStreamingQualityTitle": {},
-    "internetStreamingQualityDesc": "Chất lượng phát trực tuyến tối đa qua Internet (di động)",
-    "@internetStreamingQualityDesc": {},
     "homeStreamingQualityTitle": "Chất lượng mạng nhà",
     "@homeStreamingQualityTitle": {},
-    "homeStreamingQualityDesc": "Chất lượng phát trực tuyến tối đa khi kết nối mạng nội bộ",
-    "@homeStreamingQualityDesc": {},
     "qualityOptionsTitle": "Tùy chọn chất lượng",
     "@qualityOptionsTitle": {},
     "qualityOptionsOriginal": "Nguyên bản",
@@ -1270,12 +1019,6 @@
     "@version": {},
     "mediaSegmentActions": "Hành động với đoạn nội dung",
     "@mediaSegmentActions": {},
-    "segmentActionNone": "Không",
-    "@segmentActionNone": {},
-    "segmentActionAskToSkip": "Hỏi để bỏ qua",
-    "@segmentActionAskToSkip": {},
-    "segmentActionSkip": "Bỏ qua",
-    "@segmentActionSkip": {},
     "loading": "Tải",
     "@loading": {},
     "exitKinosTitle": "Thoát Kinos",
@@ -1294,10 +1037,6 @@
     },
     "maxConcurrentDownloadsTitle": "Số lượt tải đồng thời tối đa",
     "@maxConcurrentDownloadsTitle": {},
-    "maxConcurrentDownloadsDesc": "Đặt số lượt tải tối đa có thể chạy cùng lúc. Đặt 0 để bỏ giới hạn.",
-    "@maxConcurrentDownloadsDesc": {},
-    "playbackTrackSelection": "Chọn bản phát lại",
-    "@playbackTrackSelection": {},
     "rememberSubtitleSelections": "Đặt phụ đề dựa trên mục trước đó",
     "@rememberSubtitleSelections": {},
     "rememberAudioSelections": "Đặt âm thanh dựa trên mục trước đó",
@@ -1332,8 +1071,6 @@
     "@playbackTypeOffline": {},
     "latestReleases": "Mới được phát hành",
     "@latestReleases": {},
-    "autoCheckForUpdates": "Tự động kiểm tra cập nhật định kỳ",
-    "@autoCheckForUpdates": {},
     "newReleaseFoundTitle": "Có bản cập nhật {newRelease}!",
     "@newReleaseFoundTitle": {
         "placeholders": {
@@ -1342,12 +1079,6 @@
             }
         }
     },
-    "newUpdateFoundOnGithub": "Tìm thấy bản cập nhật mới trên Github",
-    "@newUpdateFoundOnGithub": {},
-    "enableBackgroundPostersTitle": "Bật áp phích nền",
-    "@enableBackgroundPostersTitle": {},
-    "enableBackgroundPostersDesc": "Hiển thị áp phích ngẫu nhiên trong các màn hình có thể áp dụng",
-    "@enableBackgroundPostersDesc": {},
     "notificationDownloadingDownloading": "Đang tải",
     "@notificationDownloadingDownloading": {},
     "notificationDownloadingPaused": "Đã tạm dừng tải xuống",
@@ -1408,14 +1139,8 @@
     "@syncDeleteAll": {},
     "syncAllFiles": "Đồng bộ tất cả tệp tin",
     "@syncAllFiles": {},
-    "usePostersForLibraryIconsTitle": "Dùng áp phích làm biểu tượng thư viện",
-    "@usePostersForLibraryIconsTitle": {},
-    "usePostersForLibraryIconsDesc": "Dùng áp phích thay biểu tượng thư viện",
-    "@usePostersForLibraryIconsDesc": {},
     "offline": "Ngoại tuyến",
     "@offline": {},
-    "shortCuts": "Lối tắt",
-    "@shortCuts": {},
     "skipForwardLength": "Thời gian tua tới",
     "@skipForwardLength": {},
     "skipBackLength": "Thời gian tua về",
@@ -1454,8 +1179,6 @@
             }
         }
     },
-    "blurred": "Đã làm mờ",
-    "@blurred": {},
     "volumeIndicator": "Âm lượng: {volume}",
     "@volumeIndicator": {
         "placeholders": {
@@ -1470,14 +1193,6 @@
     "@speedUp": {},
     "speedDown": "Giảm tốc",
     "@speedDown": {},
-    "speedIndicator": "Tốc độ phát: {speed}",
-    "@speedIndicator": {
-        "placeholders": {
-            "speed": {
-                "type": "double"
-            }
-        }
-    },
     "television": "Tivi",
     "@television": {},
     "exitKinosDesc": "Bạn có chắc muốn đóng Kinos không?",
@@ -1490,10 +1205,6 @@
     "@quickConnectEnterCodeDescription": {},
     "showMore": "Xem thêm",
     "@showMore": {},
-    "itemColorsTitle": "Màu của mục",
-    "@itemColorsTitle": {},
-    "itemColorsDesc": "Dùng màu chính của mục để tạo giao diện cho trang chi tiết",
-    "@itemColorsDesc": {},
     "mediaTunnelingTitle": "Tăng tốc truyền tải media",
     "@mediaTunnelingTitle": {},
     "mediaTunnelingDesc": "Bật tăng tốc truyền tải media cho trình phát tích hợp",

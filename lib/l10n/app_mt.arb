@@ -36,33 +36,16 @@
             }
         }
     },
-    "deleteFileFromSystem": "It-tħassir ta’ dan l-item {item} se jħassru kemm mis-sistema tal-fajls kif ukoll mil-librerija tal-midja tiegħek. Żgur li tixtieq tkompli?",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
-            }
-        }
-    },
-    "libraryPageSizeDesc": "Issettja l-ammont biex tgħabbi kull darba. 0 titfi l-ippejġjar.",
-    "@libraryPageSizeDesc": {},
-    "homeBannerCarousel": "Karużell",
-    "@homeBannerCarousel": {},
     "metadataRefreshFull": "Ibdel il-metadejta kollha",
     "@metadataRefreshFull": {},
     "parentalRating": "Klassifikazzjoni tal-Ġenituri",
     "@parentalRating": {},
-    "quickConnectAction": "Daħħal kodiċi tal-konnessjoni veloċi għal",
-    "@quickConnectAction": {},
     "other": "Oħrajn",
     "@other": {},
     "markAsWatched": "Immarka li rajtu",
     "@markAsWatched": {},
     "noSuggestionsFound": "Ma nstab l-ebda suġġeriment",
     "@noSuggestionsFound": {},
-    "notPartOfAlbum": "Mhux parti minn album",
-    "@notPartOfAlbum": {},
     "pathEditDesc": "Dan il-post huwa ssettjat għall-utenti kollha, kwalunkwe dejta ssinkronizzata mhux se tibqa’ aċċessibbli. Se jibqa’ fuq l-istorage tiegħek.",
     "@pathEditDesc": {},
     "quickConnectWrongCode": "Kodiċi ħażin",
@@ -162,8 +145,6 @@
     "@mediaTypePhotoAlbum": {},
     "nativeName": "Ingliż",
     "@nativeName": {},
-    "about": "Dwar",
-    "@about": {},
     "addAsFavorite": "Żid bħala favorit",
     "@addAsFavorite": {},
     "addToCollection": "Żid mal-kollezzjoni",
@@ -174,19 +155,8 @@
     "@advanced": {},
     "all": "Kollha",
     "@all": {},
-    "amoledBlack": "Amoled iswed",
-    "@amoledBlack": {},
     "appLockBiometrics": "Bijometrika",
     "@appLockBiometrics": {},
-    "appLockTitle": "Issettja l-metodu log-in għal {userName}",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "ascending": "Telgħin",
     "@ascending": {},
     "audio": "Awdjo",
@@ -218,29 +188,12 @@
             }
         }
     },
-    "controls": "Kontrolli",
-    "@controls": {},
     "dashboard": "Daxxbord",
     "@dashboard": {},
     "dashboardContinue": "Kompli",
     "@dashboardContinue": {},
-    "dashboardContinueListening": "Kompli Isma’",
-    "@dashboardContinueListening": {},
-    "dashboardContinueReading": "Kompli Aqra",
-    "@dashboardContinueReading": {},
-    "dashboardContinueWatching": "Kompli Ara",
-    "@dashboardContinueWatching": {},
     "nextUp": "Li jmiss",
     "@nextUp": {},
-    "dashboardRecentlyAdded": "Riċentement miżjud f ’{name}",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "dateAdded": "Data miżjuda",
     "@dateAdded": {},
     "dateLastContentAdded": "Data tal-aħħar kontenut miżjud",
@@ -266,14 +219,10 @@
     "@disableFilters": {},
     "disabled": "Mitfi",
     "@disabled": {},
-    "discovered": "Skoperti",
-    "@discovered": {},
     "displayLanguage": "Lingwa tal-wiri",
     "@displayLanguage": {},
     "downloadsSyncedData": "Dejta ssinkronizzata",
     "@downloadsSyncedData": {},
-    "dynamicText": "Dinamika",
-    "@dynamicText": {},
     "editMetadata": "Editja l-metadejta",
     "@editMetadata": {},
     "empty": "Vojta",
@@ -310,8 +259,6 @@
             }
         }
     },
-    "groupBy": "Grupp skont",
-    "@groupBy": {},
     "heightOffset": "Offset tal-għoli",
     "@heightOffset": {},
     "home": "Id-dar",
@@ -362,8 +309,6 @@
             }
         }
     },
-    "mode": "Mod",
-    "@mode": {},
     "moreFrom": "Aktar minn {info}",
     "@moreFrom": {
         "description": "More from",
@@ -388,15 +333,6 @@
     },
     "playCount": "Għadd tal-logħob",
     "@playCount": {},
-    "playFrom": "Ibda min {name}",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playVideos": "Ibda l-vidjos",
     "@playVideos": {},
     "played": "Lestejt",
@@ -407,8 +343,6 @@
     "@removeFromCollection": {},
     "removeFromPlaylist": "Neħħi mil-playlist",
     "@removeFromPlaylist": {},
-    "retrievePublicListOfUsers": "Irkupra l-lista pubblika tal-utenti",
-    "@retrievePublicListOfUsers": {},
     "retry": "Erġa ’pprova",
     "@retry": {},
     "runTime": "Ħin użat",
@@ -419,14 +353,8 @@
     "@login": {},
     "collectionFolder": "Fowlder tal-ġbir",
     "@collectionFolder": {},
-    "goTo": "Mur",
-    "@goTo": {},
     "color": "Kulur",
     "@color": {},
-    "combined": "Ikkombinati",
-    "@combined": {},
-    "homeBannerSlideshow": "Preżentazzjoni bis-slajds",
-    "@homeBannerSlideshow": {},
     "mediaTypeBase": "Tip tal-bażi",
     "@mediaTypeBase": {},
     "mediaTypeSeason": "Staġun",
@@ -509,8 +437,6 @@
     "@fetchingLibrary": {},
     "group": "Grupp",
     "@group": {},
-    "hide": "Aħbi",
-    "@hide": {},
     "invalidUrl": "URL Invalidu",
     "@invalidUrl": {},
     "markAsUnwatched": "Immarka li ma rajtux",
@@ -525,8 +451,6 @@
     "@openShow": {},
     "playLabel": "Ibda",
     "@playLabel": {},
-    "reWatch": "Erġa ara",
-    "@reWatch": {},
     "incorrectPinTryAgain": "PIN żbaljat. Erġa ’pprova.",
     "@incorrectPinTryAgain": {},
     "readFromStart": "Aqra {item} mill-bidu",
@@ -569,14 +493,6 @@
     "@openWebLink": {},
     "quickConnectTitle": "Konnesjoni veloċi",
     "@quickConnectTitle": {},
-    "refreshPopup": "Aġġorna - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "refreshPopupContentMetadata": "Il-metadejta tiġi aġġornata abbażi tas-settings u s-servizzi tal-Internet mixgħula fid-daxxbord.",
     "@refreshPopupContentMetadata": {},
     "releaseDate": "Data tar-rilaxx",
@@ -611,8 +527,6 @@
             }
         }
     },
-    "scrollToTop": "Skrollja għal fuq",
-    "@scrollToTop": {},
     "search": "Fittex",
     "@search": {},
     "season": "{count, plural, other{Staġuni} one{Staġun} }",
@@ -625,17 +539,6 @@
             }
         }
     },
-    "selectedWith": "Magħżula {info}",
-    "@selectedWith": {
-        "description": "selected",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "separate": "Issepara",
-    "@separate": {},
     "set": "Issettja",
     "@set": {
         "description": "Use for setting a certain value",
@@ -654,34 +557,16 @@
     "@settingSecurityApplockTitle": {},
     "settingsBlurEpisodesTitle": "Ċajpar l-episodji li jmiss",
     "@settingsBlurEpisodesTitle": {},
-    "settingsBlurredPlaceholderDesc": "Uri l-isfond imċajpar meta tillowdja l-powsters",
-    "@settingsBlurredPlaceholderDesc": {},
-    "settingsHomeBannerInformationDesc": "Informazzjoni li għandha tintwera fl-istrixxun tad-dar",
-    "@settingsHomeBannerInformationDesc": {},
-    "settingsHomeBannerInformationTitle": "Informazzjoni dwar l-istrixxun",
-    "@settingsHomeBannerInformationTitle": {},
-    "settingsHomeNextUpTitle": "Kartelluni ta' li jmiss",
-    "@settingsHomeNextUpTitle": {},
     "settingsNextUpCutoffDays": "Jiem ta’ għeluq li jmiss",
     "@settingsNextUpCutoffDays": {},
-    "settingsPlayerCustomSubtitlesDesc": "Ippersonalizza d-Daqs, il-Kulur, il-Pożizzjoni, il-Kontorn",
-    "@settingsPlayerCustomSubtitlesDesc": {},
-    "settingsPlayerDesc": "Aspect-ratio, Avvanzat",
-    "@settingsPlayerDesc": {},
-    "settingsPlayerNativeLibassAccelDesc": "Uża r-renderer tas-sottotitlu tal-libass tal-vidjoplejer",
-    "@settingsPlayerNativeLibassAccelDesc": {},
     "settingsPlayerNativeLibassAccelTitle": "Sottotitoli tal-libass nattivi",
     "@settingsPlayerNativeLibassAccelTitle": {},
     "settingsPlayerVideoHWAccelTitle": "Aċċellerazzjoni tal-ħardwer",
     "@settingsPlayerVideoHWAccelTitle": {},
     "settingsPosterSlider": "Uri s-slajder tal-iskala",
     "@settingsPosterSlider": {},
-    "settingsProfileTitle": "Profil",
-    "@settingsProfileTitle": {},
     "somethingWentWrong": "Ġrat xi ħaġa ħażina",
     "@somethingWentWrong": {},
-    "somethingWentWrongPasswordCheck": "Ġrat xi ħaġa ħażina. Iċċekkja l-password tiegħek.",
-    "@somethingWentWrongPasswordCheck": {},
     "studio": "{count, plural, other{Studjos} one{Studjo}}",
     "@studio": {
         "description": "studio",
@@ -692,8 +577,6 @@
             }
         }
     },
-    "subtitleConfigurator": "Konfiguratur tas-sottotitlu",
-    "@subtitleConfigurator": {},
     "subtitleConfiguratorPlaceHolder": "Dan huwa kitba tal-placeholder, xejn x’ tara hawnhekk.",
     "@subtitleConfiguratorPlaceHolder": {},
     "subtitles": "Sottotitoli",
@@ -727,12 +610,6 @@
             }
         }
     },
-    "theme": "Tema",
-    "@theme": {},
-    "themeColor": "Kulur tat-tema",
-    "@themeColor": {},
-    "themeModeDark": "Skur",
-    "@themeModeDark": {},
     "totalSize": "Daqs totali: {size}",
     "@totalSize": {
         "placeholders": {
@@ -837,42 +714,22 @@
     },
     "selectAll": "Agħżel kollox",
     "@selectAll": {},
-    "settingsClientDesc": "Ġenerali, Time-out, Tqassim, Tema",
-    "@settingsClientDesc": {},
-    "settingsVisual": "Viżwali",
-    "@settingsVisual": {},
     "selectTime": "Agħżel il-ħin",
     "@selectTime": {},
     "selected": "Magħżula",
     "@selected": {},
-    "settingsHomeBannerTitle": "Strixxun tad-dar",
-    "@settingsHomeBannerTitle": {},
     "settingsBlurEpisodesDesc": "Ċajpar l-episodji kollha li ġejjin",
     "@settingsBlurEpisodesDesc": {},
     "settingsPlayerBufferSizeTitle": "Daqs tal-bafer tal-vidjo",
     "@settingsPlayerBufferSizeTitle": {},
-    "shuffleVideos": "Ħarbat il-vidjows",
-    "@shuffleVideos": {},
-    "settingsPlayerVideoHWAccelDesc": "Uża l-GPU biex turi l-vidjo (rakkomandat)",
-    "@settingsPlayerVideoHWAccelDesc": {},
     "settingsPosterSize": "Daqs tal-kartellun",
     "@settingsPosterSize": {},
     "shadow": "Dell",
     "@shadow": {},
     "showEmpty": "Uri l-vojt",
     "@showEmpty": {},
-    "settingsSecurity": "Sigurta’",
-    "@settingsSecurity": {},
     "showAlbum": "Uri l-album",
     "@showAlbum": {},
-    "themeModeLight": "Ċar",
-    "@themeModeLight": {},
-    "themeModeSystem": "Sistema",
-    "@themeModeSystem": {},
-    "sortName": "Isem",
-    "@sortName": {},
-    "sortOrder": "Issortja l-ordni",
-    "@sortOrder": {},
     "switchUser": "Aqleb l-utent",
     "@switchUser": {},
     "syncStatusWaitingToRetry": "Qed jistenna biex jerġa’ jipprova",
@@ -885,48 +742,20 @@
     "@syncOverlayDeleting": {},
     "syncSelectDownloadsFolder": "Agħżel fowlder tat-tniżżil",
     "@syncSelectDownloadsFolder": {},
-    "settingsContinue": "Kompli",
-    "@settingsContinue": {},
     "selectViewType": "Agħżel it-tip tad-dehra",
     "@selectViewType": {},
     "settingsPosterPinch": "Pinch-zoom għal powsters fuq skala",
     "@settingsPosterPinch": {},
     "shuffleGallery": "Ħarbat il-gallerija",
     "@shuffleGallery": {},
-    "settingsHomeBannerDescription": "Uri bħala slideshow, karużell, jew aħbi l-banner",
-    "@settingsHomeBannerDescription": {},
     "settingsBlurredPlaceholderTitle": "Placeholder imċajpar",
     "@settingsBlurredPlaceholderTitle": {},
     "settingsEnableOsMediaControls": "Attiva l-kontrolli tal-midja tal-OS",
     "@settingsEnableOsMediaControls": {},
-    "settingsPlayerCustomSubtitlesTitle": "Ippersonalizza s-sottotitoli",
-    "@settingsPlayerCustomSubtitlesTitle": {},
-    "settingsPlayerMobileWarning": "Meta tixgħel l-aċċellerazzjoni tal-ħardwer u s-sottotitoli tal-libass nattivi fuq l-Android dan jista’ jikkawża li xi sottotitoli ma jirrendux.",
-    "@settingsPlayerMobileWarning": {},
-    "settingsHomeNextUpDesc": "Tip ta’ posters murija fid-daxxbord",
-    "@settingsHomeNextUpDesc": {},
-    "settingsShowScaleSlider": "Uri s-slajd tad-daqs tal-powster",
-    "@settingsShowScaleSlider": {},
-    "settingsPlayerBufferSizeDesc": "Ikkonfigura d-daqs tal-bafer għad-daqq tal-vidjo, billi tiddetermina kemm titgħabba data fil-cache.",
-    "@settingsPlayerBufferSizeDesc": {},
-    "timeAndAnnotation": "{minutes} u {seconds}",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
-            }
-        }
-    },
     "unableToReverseAction": "Din l-azzjoni ma tistax titreġġa ’lura. Se tneħħi l-issettjar kollu.",
     "@unableToReverseAction": {},
     "syncNoFolderSetup": "Ebda konfigurazzjoni tal-fowlder tas-sinkronizzazzjoni",
     "@syncNoFolderSetup": {},
-    "sortBy": "Issortja skont",
-    "@sortBy": {},
     "syncRemoveDataTitle": "Neħħi d-dejta ssinkronizzata?",
     "@syncRemoveDataTitle": {},
     "syncDetails": "Issinkronizza d-dettalji",
@@ -963,8 +792,6 @@
     },
     "showDetails": "Uri d-dettalji",
     "@showDetails": {},
-    "settingsPlayerTitle": "Plejer",
-    "@settingsPlayerTitle": {},
     "settingsQuickConnectTitle": "Konnesjoni Veloċi",
     "@settingsQuickConnectTitle": {},
     "start": "Ibda",
@@ -989,16 +816,6 @@
     "@watchOn": {},
     "syncStatusCanceled": "Ikkanċellati",
     "@syncStatusCanceled": {},
-    "aboutVersion": "Verżjoni: {version}",
-    "@aboutVersion": {
-        "placeholders": {
-            "version": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutSocials": "Socjali",
-    "@aboutSocials": {},
     "off": "Mitfi",
     "@off": {},
     "screenBrightness": "Dawl tal-iskrin",
@@ -1013,8 +830,6 @@
     "@settingsAutoNextDesc": {},
     "autoNextOffStaticTitle": "Statiku",
     "@autoNextOffStaticTitle": {},
-    "autoNextOffStaticDesc": "Uri l-iskrin li jmiss meta jifdal 30 sekonda ta’ ħin tal-logħob",
-    "@autoNextOffStaticDesc": {},
     "speed": "Ħeffa",
     "@speed": {},
     "unableToPlayMedia": "Kien hemm żball biex jinstab tip ta’ midja kompatibbli",
@@ -1032,10 +847,6 @@
             }
         }
     },
-    "libraryFiltersRemoveAll": "Neħħi l-filtri kollha",
-    "@libraryFiltersRemoveAll": {},
-    "libraryFiltersRemoveAllConfirm": "Dan se jħassar il-filtri kollha ssejvjati għal kull librerija",
-    "@libraryFiltersRemoveAllConfirm": {},
     "playerSettingsOrientationTitle": "Orjentazzjoni tal-plejer",
     "@playerSettingsOrientationTitle": {},
     "playerSettingsOrientationDesc": "Ġiegħel lill-video player f ’ċerti orjentazzjonijiet",
@@ -1056,14 +867,10 @@
     "@subtitleConfiguration": {},
     "playbackRate": "Rata tal-playback",
     "@playbackRate": {},
-    "autoNextOffSmartDesc": "Juri l-iskrin li jmiss meta jibdew il-krediti jekk ma jibqax aktar minn 10 sekondi wara l-krediti. Inkella juri l-iskrin li jmiss bi 30 sekonda ta’ ħin tal-logħob li jifdal",
-    "@autoNextOffSmartDesc": {},
     "deviceOrientationLandscapeLeft": "Stampa Xellug",
     "@deviceOrientationLandscapeLeft": {},
     "deleteFilterConfirmation": "Żgur tixtieq tħassar dan il-filtru?",
     "@deleteFilterConfirmation": {},
-    "libraryFiltersLimitReached": "Il-limitu tal-filtru milħuq (10) neħħi xi filtri",
-    "@libraryFiltersLimitReached": {},
     "unableToSyncItem": "Ma jistax jissinkronizza {item}, ġrat xi ħaġa ħażina",
     "@unableToSyncItem": {
         "placeholders": {
@@ -1074,22 +881,6 @@
     },
     "updateFilterForLibrary": "Aġġorna l-filtru",
     "@updateFilterForLibrary": {},
-    "aboutCreatedBy": "Maħluqa minn DonutWare",
-    "@aboutCreatedBy": {},
-    "clientSettingsSchemeVariantTitle": "Varjant tal-iskema",
-    "@clientSettingsSchemeVariantTitle": {},
-    "schemeSettingsFidelity": "Fidelta’",
-    "@schemeSettingsFidelity": {},
-    "schemeSettingsMonochrome": "Monokromju",
-    "@schemeSettingsMonochrome": {},
-    "schemeSettingsNeutral": "Newtrali",
-    "@schemeSettingsNeutral": {},
-    "schemeSettingsVibrant": "Vibranti",
-    "@schemeSettingsVibrant": {},
-    "schemeSettingsExpressive": "Espressiva",
-    "@schemeSettingsExpressive": {},
-    "schemeSettingsContent": "Kontenut",
-    "@schemeSettingsContent": {},
     "clientSettingsRequireWifiDesc": "Niżżel biss meta tkun imqabbad ma’ netwerk tal-Wi-fi",
     "@clientSettingsRequireWifiDesc": {},
     "libraryShuffleAndPlayItems": "Ħarbat u ilgħab l-oġġetti",
@@ -1100,14 +891,8 @@
     "@clientSettingsShowAllCollectionsTitle": {},
     "stop": "Waqqaf",
     "@stop": {},
-    "resumeVideo": "Kompli l-vidjow",
-    "@resumeVideo": {},
     "playerSettingsBackendTitle": "Backend tal-plejer tal-vidjow",
     "@playerSettingsBackendTitle": {},
-    "noVideoPlayerOptions": "Il-backend magħżul m' għandux għażliet",
-    "@noVideoPlayerOptions": {},
-    "mdkExperimental": "L-MDK għadha fi stadju sperimentali",
-    "@mdkExperimental": {},
     "skipButtonLabel": "(A)qbeż {segment}",
     "@skipButtonLabel": {
         "placeholders": {
@@ -1122,10 +907,6 @@
     "@mediaSegmentRecap": {},
     "settingsLayoutSizesTitle": "Daqsijiet tat-tqassim",
     "@settingsLayoutSizesTitle": {},
-    "settingsLayoutSizesDesc": "Agħżel liema daqsijiet tat-tqassim tista’ tuża l-applikazzjoni abbażi tad-daqs tal-iskrijn",
-    "@settingsLayoutSizesDesc": {},
-    "settingsLayoutModesDesc": "Ikkontrolla jekk l-applikazzjoni tistax tuża tqassim b ’pannell wieħed jew b’ żewġ pannelli",
-    "@settingsLayoutModesDesc": {},
     "phone": "Telefown",
     "@phone": {},
     "layoutModeSingle": "Wieħed",
@@ -1134,16 +915,8 @@
     "@layoutModeDual": {},
     "internetStreamingQualityTitle": "Il-kwalita tal-Internet",
     "@internetStreamingQualityTitle": {},
-    "homeStreamingQualityDesc": "Il-kwalita massima tal-istrimjar meta mqabbda man-netwerk tad-dar",
-    "@homeStreamingQualityDesc": {},
     "qualityOptionsTitle": "Għażliet tal-kwalita",
     "@qualityOptionsTitle": {},
-    "segmentActionNone": "Xejn",
-    "@segmentActionNone": {},
-    "segmentActionAskToSkip": "Itlob biex taqbeż",
-    "@segmentActionAskToSkip": {},
-    "segmentActionSkip": "Aqbeż",
-    "@segmentActionSkip": {},
     "loading": "Tagħbija",
     "@loading": {},
     "exitKinosTitle": "Oħroġ min Kinos",
@@ -1162,10 +935,6 @@
     },
     "maxConcurrentDownloadsTitle": "Massimu ta’ tniżżil fl-istess ħin",
     "@maxConcurrentDownloadsTitle": {},
-    "maxConcurrentDownloadsDesc": "Jistabbilixxi n-numru massimu ta’ tniżżil li jista’ jaħdem fl-istess ħin. Issettja għal 0 biex tneħħi l-limitu.",
-    "@maxConcurrentDownloadsDesc": {},
-    "playbackTrackSelection": "Għażla tat-trekk tad-daqq",
-    "@playbackTrackSelection": {},
     "rememberSubtitleSelections": "Issettja t-trekk tas-sottotitlu bbażat fuq l-oġġett preċedenti",
     "@rememberSubtitleSelections": {},
     "rememberAudioSelections": "Issettja t-trekk tal-awdjo bbażat fuq l-oġġett preċedenti",
@@ -1198,8 +967,6 @@
     "@playbackTypeOffline": {},
     "latestReleases": "L-aħħar ħarġiet",
     "@latestReleases": {},
-    "autoCheckForUpdates": "Iċċekkja perjodikament għall-verżjonijiet ġodda",
-    "@autoCheckForUpdates": {},
     "newReleaseFoundTitle": "Verżjoni {newRelease} disponibbli!",
     "@newReleaseFoundTitle": {
         "placeholders": {
@@ -1208,8 +975,6 @@
             }
         }
     },
-    "newUpdateFoundOnGithub": "Verżjoni ġdid fuq GitHub",
-    "@newUpdateFoundOnGithub": {},
     "errorLogs": "Reġistri tal-iżbalji",
     "@errorLogs": {},
     "mediaSegmentCommercial": "Kummerċjali",
@@ -1220,8 +985,6 @@
     "@episodeMissing": {},
     "copyStreamUrl": "Ikkopja l-URL tal-istrimjar",
     "@copyStreamUrl": {},
-    "clientSettingsShowAllCollectionsDesc": "Meta jkun attivat, uri t-tipi kollha ta' ġbir, inklużi dawk mhux appoġġati minn Kinos",
-    "@clientSettingsShowAllCollectionsDesc": {},
     "qualityOptionsAuto": "Awto",
     "@qualityOptionsAuto": {},
     "mediaSegmentPreview": "Previżjoni",
@@ -1230,8 +993,6 @@
     "@homeStreamingQualityTitle": {},
     "version": "Verżjoni",
     "@version": {},
-    "schemeSettingsFruitSalad": "Insalata tal-frott",
-    "@schemeSettingsFruitSalad": {},
     "downloadFile": "Niżżel {type}",
     "@downloadFile": {
         "placeholders": {
@@ -1240,24 +1001,14 @@
             }
         }
     },
-    "playNextVideo": "Ilgħab il-vidjo li jmiss",
-    "@playNextVideo": {},
     "copiedToClipboard": "Ikkupjat fil-klibbord",
     "@copiedToClipboard": {},
-    "schemeSettingsRainbow": "Qawsalla",
-    "@schemeSettingsRainbow": {},
-    "playerSettingsBackendDesc": "Agħżel il-media plejer preferut tiegħek għall-aħjar esperjenza ta’ playback",
-    "@playerSettingsBackendDesc": {},
     "episodeAvailable": "Disponibbli",
     "@episodeAvailable": {},
     "external": "Esterni",
     "@external": {},
     "settingsLayoutModesTitle": "Modalitajiet tat-Tqassim",
     "@settingsLayoutModesTitle": {},
-    "closeVideo": "Agħlaq il-vidjo",
-    "@closeVideo": {},
-    "internetStreamingQualityDesc": "Il-kwalita massima ta’ streaming fuq l-internet (mobbli)",
-    "@internetStreamingQualityDesc": {},
     "mediaSegmentActions": "Azzjonijiet tas-segment tal-midja",
     "@mediaSegmentActions": {},
     "qualityOptionsOriginal": "Oriġinali",
@@ -1280,10 +1031,6 @@
     "@grid": {},
     "pathClearTitle": "Neħħi l-mogħdija tat-tniżżil",
     "@pathClearTitle": {},
-    "settingsEnableOsMediaControlsDesc": "Ippermetti l-kontroll tal-plejbek bl-użu tal-media-keys u uri l-midja li qed tindaqq bħalissa fl-OS",
-    "@settingsEnableOsMediaControlsDesc": {},
-    "settingsProfileDesc": "Skrin tal-illokkjar, URL Lokali",
-    "@settingsProfileDesc": {},
     "videoScalingCover": "Għata",
     "@videoScalingCover": {},
     "videoScalingFill": "Imla",

@@ -1,7 +1,6 @@
 {
     "@@locale": "ja",
     "nativeName": "日本語 (にほんご)",
-    "about": "情報",
     "accept": "承認",
     "active": "アクティブ",
     "actor": "{count, plural, other{俳優} one{俳優}}",
@@ -19,19 +18,9 @@
     "addToPlaylist": "プレイリストに追加",
     "advanced": "高度な",
     "all": "すべて",
-    "amoledBlack": "アモレッドブラック",
     "appLockAutoLogin": "自動ログイン",
     "appLockBiometrics": "生体認証",
     "appLockPasscode": "パスコード",
-    "appLockTitle": "{userName}のログイン方法を設定",
-    "@appLockTitle": {
-        "description": "ログイン方法を選択するポップアップ",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "ascending": "昇順",
     "audio": "オーディオ",
     "autoPlay": "自動再生",
@@ -60,7 +49,6 @@
     "code": "コード",
     "collectionFolder": "コレクションフォルダ",
     "color": "カラー",
-    "combined": "組み合わせ",
     "communityRating": "コミュニティ評価",
     "continuePage": "続行 - ページ {page}",
     "@continuePage": {
@@ -71,36 +59,14 @@
             }
         }
     },
-    "controls": "コントロール",
     "dashboard": "ダッシュボード",
     "dashboardContinue": "続行",
-    "dashboardContinueListening": "リスニングを続ける",
-    "dashboardContinueReading": "読み続ける",
-    "dashboardContinueWatching": "視聴を続ける",
     "dashboardNextUp": "次へ",
-    "dashboardRecentlyAdded": "{name}に最近追加",
-    "@dashboardRecentlyAdded": {
-        "description": "ホーム画面に最近追加",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "dateAdded": "追加日",
     "dateLastContentAdded": "最後にコンテンツが追加された日",
     "datePlayed": "再生日",
     "days": "日",
     "delete": "削除",
-    "deleteFileFromSystem": "このアイテム {item} を削除すると、ファイルシステムとメディアライブラリの両方から削除されます。続行してもよろしいですか？",
-    "@deleteFileFromSystem": {
-        "description": "システムからファイルを削除",
-        "placeholders": {
-            "item": {
-                "type": "String"
-            }
-        }
-    },
     "deleteItem": "{item}を削除しますか？",
     "@deleteItem": {
         "description": "deleteItem",
@@ -123,14 +89,12 @@
     },
     "disableFilters": "フィルターを無効にする",
     "disabled": "無効",
-    "discovered": "発見済み",
     "displayLanguage": "表示言語",
     "downloadsClearDesc": "すべての同期データを削除してもよろしいですか？",
     "downloadsClearTitle": "同期データをクリア",
     "downloadsPath": "パス",
     "downloadsSyncedData": "同期データ",
     "downloadsTitle": "ダウンロード",
-    "dynamicText": "動的",
     "editMetadata": "メタデータを編集",
     "empty": "空",
     "enabled": "有効",
@@ -174,12 +138,9 @@
             }
         }
     },
-    "goTo": "行く",
     "grid": "グリッド",
     "group": "グループ",
-    "groupBy": "グループ化",
     "heightOffset": "高さのオフセット",
-    "hide": "非表示",
     "hideEmpty": "空を非表示",
     "home": "ホーム",
     "identify": "識別",
@@ -218,7 +179,6 @@
         }
     },
     "libraryFetchNoItemsFound": "アイテムが見つかりませんでした。設定を変更してみてください。",
-    "libraryPageSizeDesc": "一度に読み込む量を設定します。0はページングを無効にします。",
     "libraryPageSizeTitle": "ライブラリページのサイズ",
     "light": "ライト",
     "list": "リスト",
@@ -285,7 +245,6 @@
             }
         }
     },
-    "mode": "モード",
     "moreFrom": "{info}の詳細",
     "@moreFrom": {
         "description": "詳細",
@@ -313,7 +272,6 @@
     "noSuggestionsFound": "提案が見つかりません",
     "none": "なし",
     "normal": "ノーマル",
-    "notPartOfAlbum": "アルバムの一部ではありません",
     "openParent": "親フォルダを開く",
     "openShow": "番組を開く",
     "openWebLink": "ウェブリンクを開く",
@@ -347,15 +305,6 @@
         }
     },
     "playCount": "再生回数",
-    "playFrom": "{name}から再生する",
-    "@playFrom": {
-        "description": "から再生する",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playFromStart": "{name} を最初から再生",
     "@playFromStart": {
         "description": "最初から再生",
@@ -368,7 +317,6 @@
     "playLabel": "再生",
     "playVideos": "ビデオを再生",
     "played": "再生済み",
-    "quickConnectAction": "クイック接続コードを入力",
     "quickConnectInputACode": "コードを入力",
     "quickConnectTitle": "クイック接続",
     "quickConnectWrongCode": "コードが間違っています",
@@ -383,7 +331,6 @@
             }
         }
     },
-    "reWatch": "再視聴",
     "read": "{item}を読む",
     "@read": {
         "description": "読む",
@@ -405,14 +352,6 @@
     "recursive": "再帰的",
     "refresh": "リフレッシュ",
     "refreshMetadata": "メタデータを更新",
-    "refreshPopup": "リフレッシュ - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "refreshPopupContentMetadata": "メタデータはダッシュボードで有効にされた設定とインターネットサービスに基づいて更新されます。",
     "related": "関連",
     "releaseDate": "リリース日",
@@ -433,7 +372,6 @@
             }
         }
     },
-    "retrievePublicListOfUsers": "ユーザーの公開リストを取得",
     "retry": "再試行",
     "runTime": "再生時間",
     "save": "保存",
@@ -456,7 +394,6 @@
             }
         }
     },
-    "scrollToTop": "トップにスクロール",
     "search": "検索",
     "season": "{count, plural, other{シーズン} one{シーズン}}",
     "@season": {
@@ -482,16 +419,6 @@
     "selectTime": "時間を選択",
     "selectViewType": "ビュータイプを選択",
     "selected": "選択済み",
-    "selectedWith": "{info}を選択済み",
-    "@selectedWith": {
-        "description": "選択済み",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "separate": "分離",
     "server": "サーバー",
     "set": "設定",
     "@set": {
@@ -511,46 +438,23 @@
     "settings": "設定",
     "settingsBlurEpisodesDesc": "次のエピソードをすべてぼかす",
     "settingsBlurEpisodesTitle": "次のエピソードをぼかす",
-    "settingsBlurredPlaceholderDesc": "ポスターの読み込み中にぼかし背景を表示",
     "settingsBlurredPlaceholderTitle": "ぼかしプレースホルダー",
-    "settingsClientDesc": "一般, タイムアウト, レイアウト, テーマ",
-    "settingsClientTitle": "Kinos",
-    "settingsContinue": "続行",
     "settingsEnableOsMediaControls": "OSメディアコントロールを有効にする",
     "settingsHomeCarouselDesc": "ダッシュボード画面にカルーセルを表示",
     "settingsHomeCarouselTitle": "ダッシュボードのカルーセル",
-    "settingsHomeNextUpDesc": "ダッシュボード画面に表示されるポスターの種類",
-    "settingsHomeNextUpTitle": "次のポスター",
     "settingsNextUpCutoffDays": "次のカットオフ日",
-    "settingsPlayerCustomSubtitlesDesc": "サイズ、色、位置、アウトラインをカスタマイズする",
-    "settingsPlayerCustomSubtitlesTitle": "字幕のカスタマイズ",
-    "settingsPlayerDesc": "アスペクト比, 高度な",
-    "settingsPlayerMobileWarning": "Androidでハードウェアアクセラレーションとネイティブlibass字幕を有効にすると、一部の字幕がレンダリングされない場合があります。",
-    "settingsPlayerNativeLibassAccelDesc": "ビデオプレーヤーlibass字幕レンダラーを使用する",
     "settingsPlayerNativeLibassAccelTitle": "ネイティブlibass字幕",
-    "settingsPlayerTitle": "プレーヤー",
-    "settingsPlayerVideoHWAccelDesc": "ビデオをレンダリングするためにGPUを使用する（推奨）",
     "settingsPlayerVideoHWAccelTitle": "ハードウェアアクセラレーション",
     "settingsPosterPinch": "ポスターをスケールするためにピンチズーム",
     "settingsPosterSize": "ポスターサイズ",
     "settingsPosterSlider": "スケールスライダーを表示",
-    "settingsProfileDesc": "ロック画面",
-    "settingsProfileTitle": "プロフィール",
     "settingsQuickConnectTitle": "クイック接続",
-    "settingsSecurity": "セキュリティ",
-    "settingsShowScaleSlider": "ポスターサイズスライダーを表示",
-    "settingsVisual": "ビジュアル",
     "shadow": "影",
     "showAlbum": "アルバムを表示",
     "showDetails": "詳細を表示",
     "showEmpty": "空を表示",
     "shuffleGallery": "ギャラリーをシャッフル",
-    "shuffleVideos": "ビデオをシャッフル",
     "somethingWentWrong": "問題が発生しました",
-    "somethingWentWrongPasswordCheck": "何かがうまくいかなかった、パスワードを確認してください",
-    "sortBy": "並び替え",
-    "sortName": "名前",
-    "sortOrder": "並び順",
     "start": "スタート",
     "studio": "{count, plural, other{スタジオ} one{スタジオ}}",
     "@studio": {
@@ -562,7 +466,6 @@
             }
         }
     },
-    "subtitleConfigurator": "字幕コンフィギュレーター",
     "subtitleConfiguratorPlaceHolder": "これはプレースホルダーテキストです。\nここには何もありません。",
     "subtitles": "字幕",
     "switchUser": "ユーザーを切り替える",
@@ -590,23 +493,6 @@
             "count": {
                 "type": "int",
                 "example": "1"
-            }
-        }
-    },
-    "theme": "テーマ",
-    "themeColor": "テーマカラー",
-    "themeModeDark": "ダーク",
-    "themeModeLight": "ライト",
-    "themeModeSystem": "システム",
-    "timeAndAnnotation": "{minutes} と {seconds}",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
             }
         }
     },
@@ -681,7 +567,5 @@
     },
     "shareLoginLink": "ログインリンクをシェア",
     "shareQRCode": "QRコードをスキャン",
-    "copyLoginLink": "リンクをコピー",
-    "invalidAuthLink": "ログインリンクが無効です",
-    "homeBannerSlideshow": "スライドショー"
+    "invalidAuthLink": "ログインリンクが無効です"
 }

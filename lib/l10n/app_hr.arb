@@ -23,23 +23,12 @@
     "@advanced": {},
     "all": "Sve",
     "@all": {},
-    "amoledBlack": "Amoled crna",
-    "@amoledBlack": {},
     "appLockAutoLogin": "Automatska prijava",
     "@appLockAutoLogin": {},
     "appLockBiometrics": "Biometrika",
     "@appLockBiometrics": {},
     "appLockPasscode": "Šifra",
     "@appLockPasscode": {},
-    "appLockTitle": "Postavi metodu prijave za {userName}",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "ascending": "Uzlazno",
     "@ascending": {},
     "audio": "Zvuk",
@@ -84,8 +73,6 @@
     "@collectionFolder": {},
     "color": "Boja",
     "@color": {},
-    "combined": "Kombinirano",
-    "@combined": {},
     "communityRating": "Rating zajednice",
     "@communityRating": {},
     "continuePage": "Nastavi - stranica {page}",
@@ -97,31 +84,12 @@
             }
         }
     },
-    "about": "O",
-    "@about": {},
-    "controls": "Kontrole",
-    "@controls": {},
     "dashboard": "Nadzorna ploča",
     "@dashboard": {},
     "dashboardContinue": "Nastavi",
     "@dashboardContinue": {},
-    "dashboardContinueListening": "Nastavi slušati",
-    "@dashboardContinueListening": {},
-    "dashboardContinueReading": "Nastavi čitati",
-    "@dashboardContinueReading": {},
-    "dashboardContinueWatching": "Nastavi gledati",
-    "@dashboardContinueWatching": {},
     "nextUp": "Slijedi",
     "@nextUp": {},
-    "dashboardRecentlyAdded": "Nedavno dodano u {name}",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "dateAdded": "Datum dodavanja",
     "@dateAdded": {},
     "dateLastContentAdded": "Datum kada je dodan zadnji sadržaj",
@@ -138,16 +106,12 @@
     "@disableFilters": {},
     "disabled": "Isključeno",
     "@disabled": {},
-    "discovered": "Otkriveno",
-    "@discovered": {},
     "displayLanguage": "Jezik prikaza",
     "@displayLanguage": {},
     "downloadsPath": "Putanja",
     "@downloadsPath": {},
     "downloadsTitle": "Preuzimanja",
     "@downloadsTitle": {},
-    "dynamicText": "Dinamički",
-    "@dynamicText": {},
     "editMetadata": "Izmijeni meta podatke",
     "@editMetadata": {},
     "empty": "Prazno",
@@ -174,14 +138,8 @@
     "@fontColor": {},
     "fontSize": "Veličina fonta",
     "@fontSize": {},
-    "goTo": "Idi na",
-    "@goTo": {},
     "group": "Grupiraj",
     "@group": {},
-    "groupBy": "Grupiraj po",
-    "@groupBy": {},
-    "hide": "Sakrij",
-    "@hide": {},
     "hideEmpty": "Sakrij prazno",
     "@hideEmpty": {},
     "home": "Početna",
@@ -278,22 +236,10 @@
     "@forceRefresh": {},
     "grid": "Mreža",
     "@grid": {},
-    "reWatch": "Ponovno gledaj",
-    "@reWatch": {},
     "played": "Reproducirano",
     "@played": {},
     "server": "Server",
     "@server": {},
-    "settingsClientTitle": "Kinos",
-    "@settingsClientTitle": {},
-    "settingsProfileTitle": "Profil",
-    "@settingsProfileTitle": {},
-    "sortBy": "Sortiraj po",
-    "@sortBy": {},
-    "sortName": "Naziv",
-    "@sortName": {},
-    "sortOrder": "Redoslijed sortiranja",
-    "@sortOrder": {},
     "start": "Start",
     "@start": {},
     "subtitles": "Titlovi",
@@ -302,28 +248,10 @@
     "@switchUser": {},
     "sync": "Sinkroniziraj",
     "@sync": {},
-    "theme": "Tema",
-    "@theme": {},
-    "themeColor": "Boja teme",
-    "@themeColor": {},
-    "themeModeDark": "Tamna",
-    "@themeModeDark": {},
-    "themeModeLight": "Svijetla",
-    "@themeModeLight": {},
-    "themeModeSystem": "Sustav",
-    "@themeModeSystem": {},
     "video": "Video",
     "@video": {},
     "watchOn": "Gledaj na",
     "@watchOn": {},
-    "aboutVersion": "Verzija: {version}",
-    "@aboutVersion": {
-        "placeholders": {
-            "version": {
-                "type": "String"
-            }
-        }
-    },
     "speed": "Brzina",
     "@speed": {},
     "deleteItem": "Izbriši {item}?",
@@ -447,8 +375,6 @@
             }
         }
     },
-    "mode": "Mod",
-    "@mode": {},
     "moreOptions": "Više opcija",
     "@moreOptions": {},
     "pathEditSelect": "Odaberi lokaciju za preuzimanje",
@@ -469,8 +395,6 @@
     "@search": {},
     "selected": "Odabrano",
     "@selected": {},
-    "settingsContinue": "Nastavi",
-    "@settingsContinue": {},
     "settings": "Postavke",
     "@settings": {},
     "set": "Postavi",
@@ -482,8 +406,6 @@
     "@shadow": {},
     "settingsPosterSize": "Veličina postera",
     "@settingsPosterSize": {},
-    "settingsSecurity": "Sigurnost",
-    "@settingsSecurity": {},
     "showDetails": "Prikaži detalje",
     "@showDetails": {},
     "showEmpty": "Prikaži prazno",
@@ -498,22 +420,8 @@
             }
         }
     },
-    "subtitleConfigurator": "Konfigurator titlova",
-    "@subtitleConfigurator": {},
     "syncedItems": "Sinkronizirane stavke",
     "@syncedItems": {},
-    "timeAndAnnotation": "{minutes} i {seconds}",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
-            }
-        }
-    },
     "totalSize": "Ukupna veličina: {size}",
     "@totalSize": {
         "placeholders": {
@@ -568,23 +476,10 @@
     "@nativeName": {},
     "biometricsFailedCheckAgain": "Biometrija neuspješna. Provjeri postavke i pokušaj ponovno.",
     "@biometricsFailedCheckAgain": {},
-    "deleteFileFromSystem": "Brisanje ove stavke {item} će ju obrisati i sa datotečnog sustava i iz vaše medijske zbirke. Da li ste sigurni da želite nastaviti?",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
-            }
-        }
-    },
     "downloadsClearDesc": "Obriši sve sinkronizirane podatke, brisanjem svih podataka za sve sinkronizirane korisnike?",
     "@downloadsClearDesc": {},
     "fetchingLibrary": "Dohvaćanje stavki zbirke…",
     "@fetchingLibrary": {},
-    "homeBannerSlideshow": "Prikaz slajdova",
-    "@homeBannerSlideshow": {},
-    "homeBannerCarousel": "Vrtuljak",
-    "@homeBannerCarousel": {},
     "loggedIn": "Prijavljen",
     "@loggedIn": {},
     "metaDataSavedFor": "Meta podaci spremljeni za {item}",
@@ -621,8 +516,6 @@
     "@noItemsToShow": {},
     "none": "Ništa",
     "@none": {},
-    "notPartOfAlbum": "Nije dio albuma",
-    "@notPartOfAlbum": {},
     "openParent": "Otvori glavni",
     "@openParent": {},
     "openShow": "Otvori seriju",
@@ -685,14 +578,6 @@
     "@recursive": {},
     "refreshMetadata": "Osvježi meta podatke",
     "@refreshMetadata": {},
-    "refreshPopup": "Osvježi - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "releaseDate": "Datum izdavanja",
     "@releaseDate": {},
     "resumable": "Moguće nastaviti",
@@ -742,28 +627,8 @@
     },
     "selectTime": "Odaberi vrijeme",
     "@selectTime": {},
-    "selectedWith": "Odabrana {info}",
-    "@selectedWith": {
-        "description": "selected",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "separate": "Odvojeno",
-    "@separate": {},
     "settingSecurityApplockTitle": "Zaključavanje aplikacije",
     "@settingSecurityApplockTitle": {},
-    "playFrom": "Reproduciraj od {name}",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playFromStart": "Reproduciraj {name} od početka",
     "@playFromStart": {
         "description": "speel vanaf het begin",
@@ -773,8 +638,6 @@
             }
         }
     },
-    "quickConnectAction": "Unesi kod za brzo povezivanje za",
-    "@quickConnectAction": {},
     "setIdentityTo": "Promijeni identitet u {name}",
     "@setIdentityTo": {
         "description": "setIdentityTo",

@@ -1,6 +1,5 @@
 {
     "nativeName": "Brezhoneg",
-    "about": "Diwar-benn",
     "accept": "Asantiñ",
     "active": "Oberiant",
     "actor": "{count, plural, other{Aktor} one{Aktor}}",
@@ -18,19 +17,9 @@
     "addToPlaylist": "Ouzhpennañ d'ar roll lenn",
     "advanced": "Araokaet",
     "all": "Pep tra",
-    "amoledBlack": "Du Amoled",
     "appLockAutoLogin": "Emgevreañ",
     "appLockBiometrics": "Biometriezh",
     "appLockPasscode": "Ger-tremen",
-    "appLockTitle": "Termeniñ an hentad kevreañ evit {userName}",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "ascending": "War-bign",
     "audio": "Kleved",
     "autoPlay": "Lenn emgefre",
@@ -59,7 +48,6 @@
     "code": "Kod",
     "collectionFolder": "Teuliad dastum",
     "color": "Liv",
-    "combined": "Kenstrollet",
     "communityRating": "Priziadenn ar gumuniezh",
     "continuePage": "Kenderc'hel - pajenn {page}",
     "@continuePage": {
@@ -70,36 +58,14 @@
             }
         }
     },
-    "controls": "Urzhiadoù",
     "dashboard": "Taolenn-vourzh",
     "dashboardContinue": "Kenderc'hel",
-    "dashboardContinueListening": "Kenderc'hel da selaou",
-    "dashboardContinueReading": "Kenderc'hel da lenn",
-    "dashboardContinueWatching": "Kenderc'hel da sellet",
     "nextUp": "War-lerc'h",
-    "dashboardRecentlyAdded": "Nevez ouzhpennet e {name}",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "dateAdded": "Deiziad ouzhpennañ",
     "dateLastContentAdded": "Deiziad diwezhañ ma'z eus bet ouzhpennet danvez",
     "datePlayed": "Deiziad lenn",
     "days": "Deizioù",
     "delete": "Dilemel",
-    "deleteFileFromSystem": "Dilemel an elfenn-mañ {item} e zilamo a-ziwar ar reizhiad restroù ha, war un dro, a-ziwar ho levraoueg liesvedia. Ha sur oc'h e fell deoc'h kenderc'hel ganti ?",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
-            }
-        }
-    },
     "deleteItem": "Dilemel {item} ?",
     "@deleteItem": {
         "description": "deleteItem",
@@ -122,14 +88,12 @@
     },
     "disableFilters": "Diweredekaat ar siloù",
     "disabled": "Diweredekaet",
-    "discovered": "Dizolo",
     "displayLanguage": "Yezh da ziskwel",
     "downloadsClearDesc": "Dilemel an holl roadennoù sinkronaet a ziverko holl roadennoù an holl implijerien sinkronaet. Ha sur oc'h ?",
     "downloadsClearTitle": "Diverkañ ar roadennoù sinkronaet",
     "downloadsPath": "Hent",
     "downloadsSyncedData": "Roadennoù sinkronaet",
     "downloadsTitle": "Pellgargadennoù",
-    "dynamicText": "Dinamik",
     "editMetadata": "Kemmañ ar metaroadennoù",
     "empty": "Goullo",
     "enabled": "Gweredekaet",
@@ -182,16 +146,11 @@
             }
         }
     },
-    "goTo": "Mont da",
     "grid": "Kael",
     "group": "Strollad",
-    "groupBy": "Strollañ dre",
     "heightOffset": "Rikladur uhelder",
-    "hide": "Kuzhat",
     "hideEmpty": "Kuzhat goullo",
     "home": "Degemer",
-    "homeBannerSlideshow": "Luc'hvannoù",
-    "homeBannerCarousel": "Karousel",
     "identify": "Anaout",
     "immediately": "Diouzhtu",
     "incorrectPinTryAgain": "Fazi PIN, klaskit en-dro.",
@@ -228,7 +187,6 @@
         }
     },
     "libraryFetchNoItemsFound": "Elfenn ebet kavet. Klaskit gant arventennoù all.",
-    "libraryPageSizeDesc": "Termeniñ ar c'hementad da vezañ karget en un taol. 0 a ziweredeka ar pajennaozañ.",
     "libraryPageSizeTitle": "Ment pajenn al levraoueg",
     "light": "Skañv",
     "list": "Roll",
@@ -295,7 +253,6 @@
             }
         }
     },
-    "mode": "Doare",
     "moreFrom": "Muioc'h a-berzh {info}",
     "@moreFrom": {
         "description": "More from",
@@ -322,11 +279,8 @@
     "noSuggestionsFound": "Kinnig ebet kavet",
     "none": "Hini ebet",
     "normal": "Normal",
-    "notPartOfAlbum": "Distag diouzh pep albom",
     "openParent": "Digeriñ an teuliad kar",
     "openShow": "Digeriñ an abadenn",
     "seerrDetails": "Munudoù Seerr",
-    "musicDashboard": "Taolenn-vourzh sonerezh",
-    "quiet": "Sioul",
-    "loud": "Kreñv"
+    "musicDashboard": "Taolenn-vourzh sonerezh"
 }

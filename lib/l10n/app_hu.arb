@@ -1,6 +1,5 @@
 {
     "nativeName": "Magyar",
-    "about": "A Kinosről",
     "actor": "{count, plural, other{Színészek} one{Színész}}",
     "@actor": {
         "description": "actor",
@@ -16,19 +15,9 @@
     "addToPlaylist": "Hozzáadás lejátszási listához",
     "advanced": "Haladó",
     "all": "Mind",
-    "amoledBlack": "AMOLED fekete",
     "appLockAutoLogin": "Automatikus belépés",
     "appLockBiometrics": "Biometria",
     "appLockPasscode": "Belépő kód",
-    "appLockTitle": "Bejelentkezési mód választása {userName} fiókjához",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "ascending": "Növekvő",
     "audio": "{count, plural, one{Hang} other{Hang}}",
     "autoPlay": "Automatikus lejátszás",
@@ -57,7 +46,6 @@
     "code": "Kód",
     "collectionFolder": "{count, plural, one{Gyűjtemény} other{Gyűjtemények}}",
     "color": "Szín",
-    "combined": "Kombinált",
     "communityRating": "Közösségi értékelés",
     "continuePage": "Tovább - {page}. oldal",
     "@continuePage": {
@@ -68,27 +56,14 @@
             }
         }
     },
-    "controls": "Vezérlés",
     "dashboard": "Főoldal",
     "dashboardContinue": "Folytatás",
-    "dashboardContinueListening": "Hallgatás folytatása",
-    "dashboardContinueReading": "Olvasás folytatása",
-    "dashboardContinueWatching": "Megtekintés folytatása",
     "nextUp": "Következő",
     "dateAdded": "Hozzáadás dátuma",
     "dateLastContentAdded": "Legújabb tartalom hozzáadásának dátuma",
     "datePlayed": "Lejátszás dátuma",
     "days": "Napok",
     "delete": "Törlés",
-    "deleteFileFromSystem": "A kiválasztott {item} elem törlése a fájlrendszerből és a médiakönyvtárból is törölni fogja. Biztosan folytatja?",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
-            }
-        }
-    },
     "deleteItem": "{item} törlése?",
     "@deleteItem": {
         "description": "deleteItem",
@@ -111,14 +86,12 @@
     },
     "disableFilters": "Szűrők kikapcsolása",
     "disabled": "Ki",
-    "discovered": "Felfedezett",
     "displayLanguage": "Megjelenítés nyelve",
     "downloadsClearDesc": "Összes szinkronizált adat törlése minden szinkronizált felhasználótól?",
     "downloadsClearTitle": "Szinkronizált adatok törlése",
     "downloadsPath": "Elérési útvonal",
     "downloadsSyncedData": "Szinkronizált adat",
     "downloadsTitle": "Letöltések",
-    "dynamicText": "Dinamikus",
     "editMetadata": "Metaadatok szerkesztése",
     "empty": "Üres",
     "enabled": "Be",
@@ -171,14 +144,10 @@
             }
         }
     },
-    "goTo": "Ugrás",
     "grid": "Rács",
     "group": "Csoport",
-    "groupBy": "Csoportosítás",
     "heightOffset": "Függőleges eltolás",
-    "hide": "Elrejtés",
     "hideEmpty": "Üresek elrejtése",
-    "homeBannerSlideshow": "Diavetítés",
     "identify": "Azonosítás",
     "immediately": "Azonnal",
     "incorrectPinTryAgain": "Hibás PIN. Próbálja újra.",
@@ -215,7 +184,6 @@
         }
     },
     "libraryFetchNoItemsFound": "Ilyen elem nem található. Próbálja újra.",
-    "libraryPageSizeDesc": "Állítsa be az egyszerre mutatott elemek számát. A 0 kikapcsolja az oldalakra bontást.",
     "libraryPageSizeTitle": "Könyvtár oldal mérete",
     "light": "Világos",
     "list": "Lista",
@@ -252,15 +220,6 @@
     "mediaTypeBook": "{count, plural, one{Könyv} other{Könyvek}}",
     "accept": "Elfogadás",
     "active": "Aktív",
-    "dashboardRecentlyAdded": "Nemrég hozzáadott a {name} kategóriában",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "mediaTypeEpisode": "{count, plural, one{Epizód} other{Epizódok}}",
     "mediaTypeFolder": "{count, plural, one{Mappa} other{Mappák}}",
     "mediaTypeMovie": "{count, plural, one{Film} other{Filmek}}",
@@ -292,7 +251,6 @@
             }
         }
     },
-    "mode": "Mód",
     "moreFrom": "Több ettől: {info}",
     "@moreFrom": {
         "description": "More from",
@@ -319,7 +277,6 @@
     "noSuggestionsFound": "Nem található javaslat",
     "none": "Nincs",
     "normal": "Normál",
-    "notPartOfAlbum": "Nem része albumnak",
     "openParent": "Szülő megnyitása",
     "openShow": "Műsor megnyitása",
     "openWebLink": "Web link megnyitása",
@@ -353,15 +310,6 @@
         }
     },
     "playCount": "Lejátszások száma",
-    "playFrom": "Lejátszás innen: {name}",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playFromStart": "{name} lejátszása elölről",
     "@playFromStart": {
         "description": "speel vanaf het begin",
@@ -387,7 +335,6 @@
             }
         }
     },
-    "reWatch": "Újranézés",
     "read": "{item} elolvasása",
     "@read": {
         "description": "read",
@@ -409,16 +356,7 @@
     "recursive": "Rekurzív",
     "refresh": "Frissítés",
     "refreshMetadata": "Metaadatok frissítése",
-    "refreshPopup": "Frissítés - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "home": "Kezdőlap",
-    "homeBannerCarousel": "Galéria",
     "mediaTypeBoxset": "{count, plural, one{Gyűjtemény} other{Gyűjtemények}}",
     "@mediaTypeBoxset": {
         "description": "Boxset (plural)",
@@ -429,7 +367,6 @@
             }
         }
     },
-    "quickConnectAction": "Add meg a gyorscsatlakozási kódot a",
     "quickConnectTitle": "Gyors csatlakozás",
     "popularity": "Népszerűség",
     "refreshPopupContentMetadata": "A metadatok a kezelőpulton bekapcsolt internetes szolgáltatók és a beállítások alapján frissülnek.",
@@ -453,30 +390,8 @@
             }
         }
     },
-    "retrievePublicListOfUsers": "A nyilvános felhasználói lista letöltése",
     "retry": "Újra",
     "runTime": "Lejátszási idő",
-    "runtimeMinutesTitle": "Lejátszási idő (perc)",
-    "runtimeRangeMinutes": "{min} - {max} perc",
-    "@runtimeRangeMinutes": {
-        "placeholders": {
-            "min": {
-                "type": "int"
-            },
-            "max": {
-                "type": "int"
-            }
-        }
-    },
-    "minutesShort": "{count} perc",
-    "@minutesShort": {
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "5"
-            }
-        }
-    },
     "streamingServices": "Szolgáltatók ({count})",
     "@streamingServices": {
         "description": "Streaming providers (Netflix,HBO, etc.)",
@@ -507,7 +422,6 @@
             }
         }
     },
-    "scrollToTop": "List elejére",
     "search": "Keresés",
     "season": "{count, plural, other{Évadok} one{Évad} }",
     "@season": {
@@ -533,16 +447,6 @@
     "selectTime": "Idő kiválasztása",
     "selectViewType": "Lejátszási típus kiválasztása",
     "selected": "Kiválasztva",
-    "selectedWith": "{info} kiválasztva",
-    "@selectedWith": {
-        "description": "selected",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "separate": "Elkülönít",
     "server": "Kiszolgáló",
     "set": "Adja meg",
     "@set": {
@@ -562,35 +466,14 @@
     "settings": "Beállítások",
     "settingsBlurEpisodesDesc": "A várható epizódok elhomályosítása",
     "settingsBlurEpisodesTitle": "A következő epizód elhomályosítása",
-    "settingsBlurredPlaceholderDesc": "Háttér elhomályosítása a poszterek betöltése közben",
     "settingsBlurredPlaceholderTitle": "Elhomályosított helyörző",
-    "settingsClientDesc": "Általános, Idő túllépés, Elrendezés, Téma",
-    "settingsClientTitle": "Kinos",
-    "settingsContinue": "Folytatás",
     "settingsEnableOsMediaControls": "Rendszer média vezérlők bekapcsolása",
-    "settingsEnableOsMediaControlsDesc": "A lejátszás vezérlésének engedélyezése média gombok segítségével és az aktuális lejátszás megjelenítése a rendszerben",
-    "settingsHomeBannerDescription": "Lejátszás diasorként, galériaként vagy a fedőkép elrejtése",
-    "settingsHomeBannerTitle": "Kezdőlap fedőképe",
-    "settingsHomeBannerInformationDesc": "A kezdőlap fedőképén mutatandó információ",
-    "settingsHomeBannerInformationTitle": "Fedőlap információ",
-    "settingsHomeNextUpDesc": "A kezelőfelületen mutatot poszterek típusai",
-    "settingsHomeNextUpTitle": "Következő rész poszterei",
     "settingsNextUpCutoffDays": "Következő rész szükséges napok",
-    "settingsPlayerCustomSubtitlesDesc": "A méret, szín, pozíció és körvonal testre szabása",
-    "settingsPlayerCustomSubtitlesTitle": "A feliratok személyre szabása",
-    "settingsPlayerDesc": "Képarány, haladó",
-    "settingsPlayerMobileWarning": "Néhány felirat nem fog megjelenni, ha Androidon a hardveres gyorsítás vagy a natív libass feliratok bekapcsolásra kerülnek.",
-    "settingsPlayerNativeLibassAccelDesc": "A videó lejátszó libass felirat megjelenítőjének használata",
     "settingsPlayerNativeLibassAccelTitle": "Natív libass feliratok",
     "settingsPlayerBufferSizeTitle": "Videó puffer mérete",
-    "settingsPlayerBufferSizeDesc": "Adja meg, hogy mennyi adat kerüljön a gyorsítótárba, hogy beállíthassa a videó lejátszáshoz szükséges puffer méretet.",
-    "settingsPlayerTitle": "Lejátszó",
-    "settingsPlayerVideoHWAccelDesc": "Használja a videókártyát a videó megjelenítéséhez (ajánlott)",
     "settingsPlayerVideoHWAccelTitle": "Hardveres gyorsítás",
     "settingsPosterPinch": "A poszterek méretezéséhez használja a kétujjas nagyítást",
     "settingsPosterSize": "Poszter mérete",
-    "settingsProfileDesc": "Záróképernyű, helyi elérési út, Seer",
-    "settingsProfileTitle": "Profil",
     "settingsProfileSubtitleLanguage": "Preferált felirat-nyelv",
     "settingsProfileSubtitleMode": "Felirat mód",
     "subtitlePlaybackModeDefault": "Alapértelmezett",
@@ -599,19 +482,11 @@
     "subtitlePlaybackModeNone": "Semelyik",
     "subtitlePlaybackModeSmart": "Okos",
     "settingsQuickConnectTitle": "Gyors csatlakozás",
-    "settingsSecurity": "Biztonság",
-    "settingsShowScaleSlider": "A poszter görgető mutatása",
-    "settingsVisual": "Vizuális",
     "shadow": "Árnyék",
     "showAlbum": "Album megjelenítése",
     "showDetails": "Részletek megjelenítése",
     "showEmpty": "Üres megjelenítése",
-    "shuffleVideos": "Videók keverése",
     "somethingWentWrong": "Valami nem sikerült",
-    "somethingWentWrongPasswordCheck": "Valami nem sikerült. Ellenőrizze a jelszavát.",
-    "sortBy": "Rendezés",
-    "sortName": "Név",
-    "sortOrder": "Rendezési irány",
     "start": "Kezdés",
     "studio": "{count, plural, other{Stúdiók} one{Stúdió}}",
     "@studio": {
@@ -623,7 +498,6 @@
             }
         }
     },
-    "subtitleConfigurator": "Felirat beállítás",
     "subtitleConfiguratorPlaceHolder": "Ez csak egy minta felirat, semmi fontos ...",
     "subtitles": "Feliratok",
     "switchUser": "Felhasználó váltása",
@@ -651,23 +525,6 @@
             "count": {
                 "type": "int",
                 "example": "1"
-            }
-        }
-    },
-    "theme": "Téma",
-    "themeColor": "Téma színe",
-    "themeModeDark": "Sötét",
-    "themeModeLight": "Világos",
-    "themeModeSystem": "Rendszer",
-    "timeAndAnnotation": "{minutes} és {seconds}",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
             }
         }
     },

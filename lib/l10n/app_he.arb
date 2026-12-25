@@ -1,6 +1,5 @@
 {
     "nativeName": "אנגלית",
-    "about": "אודות",
     "accept": "לאשר",
     "active": "פעיל",
     "actor": "{count, plural, one{שחקן} other{שחקנים}}",
@@ -18,19 +17,9 @@
     "addToPlaylist": "הוסף לרשימת השמעה",
     "advanced": "מתקדם",
     "all": "הכל",
-    "amoledBlack": "שחור אמולד",
     "appLockAutoLogin": "כניסה אוטומטית",
     "appLockBiometrics": "ביומטרים",
     "appLockPasscode": "סיסמה",
-    "appLockTitle": "הגדר את שיטת ההתחברות עבור {userName}",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "audio": "{count, plural, one{שמע} other{שמע}}",
     "autoPlay": "ניגון אוטומטי",
     "backgroundOpacity": "שקיפות רקע",
@@ -57,14 +46,9 @@
     "code": "קוד",
     "collectionFolder": "{count, plural, one{תיקיית אוספים} other{תיקיות אוספים}}",
     "color": "צבע",
-    "combined": "מאוחד",
     "communityRating": "דירוג קהילה",
-    "controls": "שליטה",
     "dashboard": "מסך שליטה",
     "dashboardContinue": "להמשיך",
-    "dashboardContinueListening": "להמשיך להאזין",
-    "dashboardContinueReading": "להמשיך לקרוא",
-    "dashboardContinueWatching": "להמשיך לצפות",
     "nextUp": "הבא בתור",
     "dateAdded": "תאריך הוספה",
     "dateLastContentAdded": "תאריך הוספת התוכן האחרון",
@@ -73,14 +57,12 @@
     "delete": "מחיקה",
     "disableFilters": "לכבות את המסננים",
     "disabled": "כבוי",
-    "discovered": "גילוי",
     "displayLanguage": "שפת תצוגה",
     "downloadsClearDesc": "למחוק את כל המידע המסונכרן, לנקות את כל המידע לכל משתמש מסונכרן?",
     "downloadsClearTitle": "לנקות מידע מסונכרן",
     "downloadsPath": "נתיב",
     "downloadsSyncedData": "מידע מסונכרן",
     "downloadsTitle": "הורדות",
-    "dynamicText": "דינאמי",
     "editMetadata": "לערוך מידע צללים",
     "empty": "ריק",
     "enabled": "דלוק",
@@ -93,13 +75,10 @@
     "fontColor": "צבע גופן",
     "fontSize": "גודל גופן",
     "forceRefresh": "ריענון מאולץ",
-    "goTo": "לך אל",
     "grid": "רשת",
     "group": "קבוצה",
-    "groupBy": "לקבץ לפי",
     "addToQueue": "הוסף לתור",
     "ascending": "בסדר עולה",
-    "audioPlayerPlaybackOptionsTitle": "אפשרויות השמעה",
     "audioPlayerRepeatAll": "חזור על הכל",
     "audioPlayerShuffle": "ערבב",
     "showArtist": "הצג אמן",
@@ -125,7 +104,6 @@
     },
     "shareLoginLink": "שתף קישור התחברות",
     "shareQRCode": "שתף קוד QR",
-    "copyLoginLink": "העתק קישור",
     "invalidAuthLink": "קישור התחברות לא תקין",
     "continuePage": "המשך - עמוד {page}",
     "@continuePage": {
@@ -133,25 +111,6 @@
         "placeholders": {
             "page": {
                 "type": "int"
-            }
-        }
-    },
-    "gestures": "מחוות",
-    "dashboardRecentlyAdded": "נוסף לאחרונה ב {name}",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
-    "deleteFileFromSystem": "ביטול פריט {item} ימחק אותו הן ממערכת הקבצים והן בספריית המדיה שלך. אתה בטוח שאתה רוצה להמשיך?",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
             }
         }
     },
@@ -221,11 +180,7 @@
             }
         }
     },
-    "includePassword": "כולל סיסמה",
-    "hide": "הסתר",
     "home": "בית",
-    "homeBannerDetailed": "מפורט",
-    "homeBannerTV": "טלוויזיה",
     "info": "מידע",
     "libraryFetchNoItemsFound": "לא נמצאו פריטים. נסו הגדרות שונות.",
     "list": "רשימה",
@@ -434,7 +389,6 @@
     "noResults": "אין תוצאות",
     "noServersFound": "לא נמצאו שרתים חדשים",
     "noSuggestionsFound": "לא נמצאו המלצות",
-    "notPartOfAlbum": "לא חלק מאלבום",
     "options": "אפשרויות",
     "other": "אחר",
     "outlineColor": "צבע קו המתאר",
@@ -456,15 +410,6 @@
         "description": "Play with",
         "placeholders": {
             "item": {
-                "type": "String"
-            }
-        }
-    },
-    "playFrom": "נגן מ {name}",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
                 "type": "String"
             }
         }
@@ -495,7 +440,6 @@
         }
     },
     "popularity": "פופולריות",
-    "reWatch": "צפה מחדש",
     "read": "קרא {item}",
     "@read": {
         "description": "read",
@@ -524,18 +468,6 @@
     "result": "תוצאה",
     "retry": "נסה שוב",
     "runTime": "זמן ריצה",
-    "runtimeMinutesTitle": "זמן ריצה (דקות)",
-    "runtimeRangeMinutes": "{min} - {max} דקות",
-    "@runtimeRangeMinutes": {
-        "placeholders": {
-            "min": {
-                "type": "int"
-            },
-            "max": {
-                "type": "int"
-            }
-        }
-    },
     "streamingServices": "ספקים ({count})",
     "@streamingServices": {
         "description": "Streaming providers (Netflix,HBO, etc.)",
@@ -557,7 +489,6 @@
             }
         }
     },
-    "scrollToTop": "גלול להתחלה",
     "search": "חפש",
     "season": "{count, plural, other{עונות} one{עונה} }",
     "@season": {
@@ -586,11 +517,7 @@
     "settings": "הגדרות",
     "settingsBlurEpisodesDesc": "טשטש פרקים עתידיים",
     "settingsBlurEpisodesTitle": "טשטש את הפרקים הבאים",
-    "settingsBlurredPlaceholderDesc": "הצג רקע מטושטש בטעינת הכרזות",
-    "settingsContinue": "המשך",
-    "settingsPlayerTitle": "נגן",
     "settingsPosterSize": "גודל כרזה",
-    "settingsProfileTitle": "פרופיל",
     "settingsProfileSubtitleLanguage": "שפת כתוביות מועדפת",
     "anyLanguage": "כל שפה",
     "subtitlePlaybackModeDefault": "ברירת מחדל",
@@ -598,17 +525,11 @@
     "subtitlePlaybackModeNone": "אף פעם",
     "subtitlePlaybackModeSmart": "בחירה חכמה",
     "settingsQuickConnectTitle": "התחברות מהירה",
-    "settingsSecurity": "אבטחה",
-    "settingsVisual": "תצוגה",
     "shadow": "צל",
     "backgroundColor": "צבע רקע",
     "showAlbum": "הצג אלבום",
     "showDetails": "הצג פרטים",
     "somethingWentWrong": "משהו השתבש",
-    "somethingWentWrongPasswordCheck": "משהו השתבש. בדוק את הסיסמה.",
-    "sortBy": "מיין לפי",
-    "sortName": "שם",
-    "sortOrder": "סדר מיון",
     "start": "התחל",
     "subtitles": "כתוביות",
     "switchUser": "החלף משתמש",

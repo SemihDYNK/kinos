@@ -1,6 +1,5 @@
 {
     "nativeName": "Suomi",
-    "about": "Tietoja",
     "accept": "Hyväksy",
     "active": "Aktiivinen",
     "actor": "{count, plural, other{Näyttelijät} one{Näyttelijä}}",
@@ -28,19 +27,9 @@
     },
     "advanced": "Lisäasetukset",
     "all": "Kaikki",
-    "amoledBlack": "Amoled-musta",
     "appLockAutoLogin": "Automaattinen kirjautuminen",
     "appLockBiometrics": "Biometriikka",
     "appLockPasscode": "Pääsykoodi",
-    "appLockTitle": "Aseta kirjautumistapa käyttäjälle {userName}",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "ascending": "Nouseva",
     "audio": "{count, plural, one{Ääni} other{Ääni}}",
     "@audio": {
@@ -52,7 +41,6 @@
             }
         }
     },
-    "audioPlayerPlaybackOptionsTitle": "Toistoasetukset",
     "audioPlayerRepeatAll": "Kertaa kaikki",
     "audioPlayerRepeatOff": "Kertaus pois",
     "audioPlayerRepeatOne": "Kertaa yksi",
@@ -102,8 +90,6 @@
     },
     "shareLoginLink": "Jaa kirjautumislinkki",
     "shareQRCode": "Jaa QR-koodi",
-    "copyLoginLink": "Kopioi linkki",
-    "includePassword": "Sisällytä salasana",
     "invalidAuthLink": "Virheellinen kirjautumislinkki",
     "code": "Koodi",
     "collectionFolder": "{count, plural, one{Kokoelmakansio} other{Kokoelmakansiot}}",
@@ -117,7 +103,6 @@
         }
     },
     "color": "Väri",
-    "combined": "Yhdistetty",
     "communityRating": "Yhteisön arvio",
     "continuePage": "Jatka - sivu {page}",
     "@continuePage": {
@@ -128,23 +113,9 @@
             }
         }
     },
-    "controls": "Ohjaimet",
-    "gestures": "Eleet",
     "dashboard": "Aloitusnäkymä",
     "dashboardContinue": "Jatka",
-    "dashboardContinueListening": "Jatka kuuntelua",
-    "dashboardContinueReading": "Jatka lukemista",
-    "dashboardContinueWatching": "Jatka katselua",
     "nextUp": "Seuraavaksi",
-    "dashboardRecentlyAdded": "Äskettäin lisätty kirjastoon {name}",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "dashboardRecentlyAddedItems": "Äskettäin lisätty {name}",
     "@dashboardRecentlyAddedItems": {
         "description": "Recently added items on home screen",
@@ -158,15 +129,6 @@
     "dateLastContentAdded": "Viimeksi lisätyn sisällön päivä",
     "datePlayed": "Toistopäivä",
     "delete": "Poista",
-    "deleteFileFromSystem": "Tämän kohteen {item} poistaminen poistaa sen sekä tiedostojärjestelmästä että mediakirjastostasi. Haluatko varmasti jatkaa?",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
-            }
-        }
-    },
     "deleteItem": "Poistetaanko {item}?",
     "@deleteItem": {
         "description": "deleteItem",
@@ -189,14 +151,12 @@
     },
     "disableFilters": "Poista suodattimet käytöstä",
     "disabled": "Pois käytöstä",
-    "discovered": "Löydetty",
     "displayLanguage": "Näyttökieli",
     "downloadsClearDesc": "Poistetaanko kaikki synkronoidut tiedot ja tyhjennetäänkö kaikkien synkronoitujen käyttäjien tiedot?",
     "downloadsClearTitle": "Tyhjennä synkronoidut tiedot",
     "downloadsPath": "Polku",
     "downloadsSyncedData": "Synkronoidut tiedot",
     "downloadsTitle": "Lataukset",
-    "dynamicText": "Dynaaminen",
     "editMetadata": "Muokkaa metatietoja",
     "empty": "Tyhjä",
     "enabled": "Käytössä",
@@ -249,18 +209,11 @@
             }
         }
     },
-    "goTo": "Siirry",
     "grid": "Ruudukko",
     "group": "Ryhmä",
-    "groupBy": "Ryhmittele",
     "heightOffset": "Korkeuden siirtymä",
-    "hide": "Piilota",
     "hideEmpty": "Piilota tyhjät",
     "home": "Etusivu",
-    "homeBannerSlideshow": "Diaesitys",
-    "homeBannerCarousel": "Karuselli",
-    "homeBannerDetailed": "Yksityiskohtainen",
-    "homeBannerTV": "TV",
     "identify": "Tunnista",
     "immediately": "Heti",
     "incorrectPinTryAgain": "Väärä PIN. Yritä uudelleen.",
@@ -296,7 +249,6 @@
         }
     },
     "libraryFetchNoItemsFound": "Kohteita ei löytynyt. Kokeile eri asetuksia.",
-    "libraryPageSizeDesc": "Aseta kerralla ladattava määrä. 0 poistaa sivutuksen käytöstä.",
     "libraryPageSizeTitle": "Kirjaston sivukoko",
     "light": "Vaalea",
     "list": "Lista",
@@ -482,7 +434,6 @@
             }
         }
     },
-    "mode": "Tila",
     "moreFrom": "Lisää lähteestä {info}",
     "@moreFrom": {
         "description": "More from",
@@ -518,7 +469,6 @@
     "noSuggestionsFound": "Ehdotuksia ei löytynyt",
     "none": "Ei mitään",
     "normal": "Normaali",
-    "notPartOfAlbum": "Ei osa albumia",
     "openParent": "Avaa ylätaso",
     "openShow": "Avaa sarja",
     "options": "Asetukset",
@@ -551,15 +501,6 @@
         }
     },
     "playCount": "Toistokerrat",
-    "playFrom": "Toista kohdasta {name}",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playFromStart": "Toista {name} alusta",
     "@playFromStart": {
         "description": "speel vanaf het begin",
@@ -573,7 +514,6 @@
     "playVideos": "Toista videot",
     "playMusic": "Toista musiikki",
     "played": "Toistettu",
-    "quickConnectAction": "Syötä pikayhteyskoodi kohteelle",
     "quickConnectInputACode": "Syötä koodi",
     "quickConnectTitle": "Pikayhteys",
     "quickConnectWrongCode": "Väärä koodi",
@@ -589,7 +529,6 @@
         }
     },
     "popularity": "Suosio",
-    "reWatch": "Katso uudelleen",
     "read": "Lue {item}",
     "@read": {
         "description": "read",
@@ -611,14 +550,6 @@
     "recursive": "Rekursiivinen",
     "refresh": "Päivitä",
     "refreshMetadata": "Päivitä metatiedot",
-    "refreshPopup": "Päivitä - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "refreshPopupContentMetadata": "Metatiedot päivitetään hallintapaneelissa käyttöön otettujen asetusten ja internetpalveluiden perusteella.",
     "related": "Liittyvät",
     "releaseDate": "Julkaisupäivä",
@@ -640,30 +571,8 @@
             }
         }
     },
-    "retrievePublicListOfUsers": "Hae julkinen käyttäjäluettelo",
     "retry": "Yritä uudelleen",
     "runTime": "Kesto",
-    "runtimeMinutesTitle": "Kesto (minuuttia)",
-    "runtimeRangeMinutes": "{min} - {max} minuuttia",
-    "@runtimeRangeMinutes": {
-        "placeholders": {
-            "min": {
-                "type": "int"
-            },
-            "max": {
-                "type": "int"
-            }
-        }
-    },
-    "minutesShort": "{count} min",
-    "@minutesShort": {
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "5"
-            }
-        }
-    },
     "streamingServices": "Palveluntarjoajat ({count})",
     "@streamingServices": {
         "description": "Streaming providers (Netflix,HBO, etc.)",
@@ -696,7 +605,6 @@
             }
         }
     },
-    "scrollToTop": "Vieritä ylös",
     "search": "Hae",
     "season": "{count, plural, other{Kaudet} one{Kausi} }",
     "@season": {
@@ -722,16 +630,6 @@
     "selectTime": "Valitse aika",
     "selectViewType": "Valitse näkymätyyppi",
     "selected": "Valittu",
-    "selectedWith": "Valittu {info}",
-    "@selectedWith": {
-        "description": "selected",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "separate": "Erillinen",
     "server": "Palvelin",
     "set": "Aseta",
     "@set": {
@@ -751,37 +649,16 @@
     "settings": "Asetukset",
     "settingsBlurEpisodesDesc": "Sumenna kaikki tulevat jaksot",
     "settingsBlurEpisodesTitle": "Sumenna seuraavaksi-jaksot",
-    "settingsBlurredPlaceholderDesc": "Näytä sumennettu tausta julisteita ladattaessa",
     "settingsBlurredPlaceholderTitle": "Sumennettu paikkamerkki",
-    "settingsClientDesc": "Yleiset, Aikakatkaisu, Asettelu, Teema",
-    "settingsClientTitle": "Kinos",
-    "settingsContinue": "Jatka",
     "settingsEnableOsMediaControls": "Ota käyttöön käyttöjärjestelmän mediaohjaimet",
-    "settingsEnableOsMediaControlsDesc": "Salli toiston ohjaus medianäppäimillä ja näytä parhaillaan toistettava media käyttöjärjestelmässä",
-    "settingsHomeBannerDescription": "Näytä diaesityksenä tai karusellina tai piilota banneri",
-    "settingsHomeBannerTitle": "Etusivun banneri",
-    "settingsHomeBannerInformationDesc": "Etusivun bannerissa näytettävät tiedot",
-    "settingsHomeBannerInformationTitle": "Bannerin tiedot",
-    "settingsHomeNextUpDesc": "Etusivulla näytettävien julisteiden tyyppi",
-    "settingsHomeNextUpTitle": "Seuraavaksi-julisteet",
     "settingsNextUpCutoffDays": "Seuraavaksi-raja päivinä",
-    "settingsPlayerCustomSubtitlesDesc": "Mukauta kokoa, väriä, sijaintia ja reunaviivaa",
-    "settingsPlayerCustomSubtitlesTitle": "Mukauta tekstityksiä",
-    "settingsPlayerDesc": "Kuvasuhde, Lisäasetukset",
-    "settingsPlayerMobileWarning": "Laitteistokiihdytyksen ja natiivien libass-tekstitysten käyttäminen Androidilla saattaa estää joidenkin tekstitysten näkymisen.",
-    "settingsPlayerNativeLibassAccelDesc": "Käytä videosoittimen libass-tekstitysten piirtoa",
     "settingsPlayerNativeLibassAccelTitle": "Natiivit libass-tekstitykset",
     "settingsPlayerBufferSizeTitle": "Videon puskurin koko",
     "settingsPlayerPlayPauseFadeTitle": "Toiston ja tauon äänenvoimakkuuden häivytys",
     "settingsPlayerPlayPauseFadeDesc": "Häivytä äänenvoimakkuus toistettaessa tai keskeytettäessä",
-    "settingsPlayerBufferSizeDesc": "Määritä videotoiston puskurin koko, joka määrää kuinka paljon dataa ladataan välimuistiin.",
-    "settingsPlayerTitle": "Soitin",
-    "settingsPlayerVideoHWAccelDesc": "Käytä näytönohjainta videon piirtoon (suositus)",
     "settingsPlayerVideoHWAccelTitle": "Laitteistokiihdytys",
     "settingsPosterPinch": "Skaalaa julisteita nipistyszoomilla",
     "settingsPosterSize": "Julisteen koko",
-    "settingsProfileDesc": "Lukitusnäyttö, Paikallinen URL, Seerr",
-    "settingsProfileTitle": "Profiili",
     "settingsProfileSubtitleLanguage": "Ensisijainen tekstityskieli",
     "anyLanguage": "Mikä tahansa kieli",
     "settingsProfileSubtitleMode": "Tekstitystila",
@@ -791,20 +668,12 @@
     "subtitlePlaybackModeNone": "Ei mitään",
     "subtitlePlaybackModeSmart": "Älykäs",
     "settingsQuickConnectTitle": "Pikayhteys",
-    "settingsSecurity": "Suojaus",
-    "settingsShowScaleSlider": "Näytä julisteen koon liukusäädin",
-    "settingsVisual": "Ulkoasu",
     "shadow": "Varjo",
     "backgroundColor": "Taustaväri",
     "showAlbum": "Näytä albumi",
     "showDetails": "Näytä tiedot",
     "showEmpty": "Näytä tyhjät",
-    "shuffleVideos": "Sekoita videot",
     "somethingWentWrong": "Jokin meni vikaan",
-    "somethingWentWrongPasswordCheck": "Jokin meni vikaan. Tarkista salasanasi.",
-    "sortBy": "Lajitteluperuste",
-    "sortName": "Nimi",
-    "sortOrder": "Lajittelujärjestys",
     "start": "Aloita",
     "studio": "{count, plural, other{Studiot} one{Studio}}",
     "@studio": {
@@ -816,7 +685,6 @@
             }
         }
     },
-    "subtitleConfigurator": "Tekstitysten määritys",
     "subtitleConfiguratorPlaceHolder": "Tämä on paikkamerkkiteksti, täällä ei ole mitään nähtävää.",
     "subtitles": "Tekstitykset",
     "switchUser": "Vaihda käyttäjää",
@@ -848,23 +716,6 @@
             "count": {
                 "type": "int",
                 "example": "1"
-            }
-        }
-    },
-    "theme": "Teema",
-    "themeColor": "Teeman väri",
-    "themeModeDark": "Tumma",
-    "themeModeLight": "Vaalea",
-    "themeModeSystem": "Järjestelmä",
-    "timeAndAnnotation": "{minutes} ja {seconds}",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
             }
         }
     },
@@ -1037,24 +888,6 @@
             }
         }
     },
-    "aboutVersion": "Versio: {version}",
-    "@aboutVersion": {
-        "placeholders": {
-            "version": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutBuild": "Koontiversio: {buildNumber}",
-    "@aboutBuild": {
-        "placeholders": {
-            "buildNumber": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutCreatedBy": "Tekijä DonutWare",
-    "aboutSocials": "Sosiaalinen media",
     "aboutLicenses": "Lisenssit",
     "subtitle": "Tekstitys",
     "subtitleConfiguration": "Tekstityksen määritykset",
@@ -1069,9 +902,7 @@
     "settingsAutoNextTitle": "Seuraavaksi-esikatselu",
     "settingsAutoNextDesc": "Näyttää seuraavaksi-esikatselun lopun lähestyessä, jos jonossa on toinen kohde",
     "autoNextOffSmartTitle": "Älykäs",
-    "autoNextOffSmartDesc": "Näyttää seuraavaksi-näkymän lopputekstien alkaessa, jos niiden jälkeen on jäljellä enintään 10 sekuntia. Muuten näkymä näytetään, kun toistoaikaa on jäljellä 30 sekuntia",
     "autoNextOffStaticTitle": "Staattinen",
-    "autoNextOffStaticDesc": "Näytä seuraavaksi-näkymä, kun toistoaikaa on jäljellä 30 sekuntia",
     "playbackRate": "Toistonopeus",
     "speed": "Nopeus",
     "unableToPlayMedia": "Yhteensopivan mediatyypin etsinnässä tapahtui virhe",
@@ -1089,52 +920,23 @@
         }
     },
     "deleteFilterConfirmation": "Haluatko varmasti poistaa tämän suodattimen?",
-    "deleteRequestConfirmation": "Haluatko varmasti poistaa tämän pyynnön?",
-    "libraryFiltersLimitReached": "Suodattimien yläraja saavutettu (10), poista joitakin suodattimia",
-    "libraryFiltersRemoveAll": "Poista kaikki suodattimet",
-    "libraryFiltersRemoveAllConfirm": "Tämä poistaa kaikki tallennetut suodattimet jokaisesta kirjastosta",
     "playerSettingsOrientationTitle": "Soittimen suunta",
     "playerSettingsOrientationDesc": "Pakota videosoitin tiettyihin suuntiin",
     "deviceOrientationPortraitUp": "Pystysuunta ylös",
     "deviceOrientationPortraitDown": "Pystysuunta alas",
     "deviceOrientationLandscapeLeft": "Vaakasuunta vasemmalle",
     "deviceOrientationLandscapeRight": "Vaakasuunta oikealle",
-    "clientSettingsSchemeVariantTitle": "Väriteeman muunnelma",
-    "schemeSettingsTonalSpot": "Sävypiste",
-    "schemeSettingsFidelity": "Tarkkuus",
-    "schemeSettingsMonochrome": "Yksivärinen",
-    "schemeSettingsNeutral": "Neutraali",
-    "schemeSettingsVibrant": "Eloisa",
-    "schemeSettingsExpressive": "Ilmeikäs",
-    "schemeSettingsContent": "Sisältö",
-    "schemeSettingsRainbow": "Sateenkaari",
-    "schemeSettingsFruitSalad": "Hedelmäsalaatti",
     "clientSettingsRequireWifiTitle": "Vaadi Wi-Fi",
     "clientSettingsRequireWifiDesc": "Lataa vain, kun yhteydessä Wi-Fi-verkkoon",
     "libraryShuffleAndPlayItems": "Sekoita ja toista kohteet",
     "libraryPlayItems": "Toista kohteet",
     "clientSettingsShowAllCollectionsTitle": "Näytä kaikki kokoelmatyypit",
-    "clientSettingsShowAllCollectionsDesc": "Näyttää kaikki kokoelmatyypit, myös ne, joita Kinos ei tue",
     "stop": "Pysäytä",
-    "resumeVideo": "Jatka videota",
-    "closeVideo": "Sulje video",
-    "playNextVideo": "Toista seuraava video",
     "playerSettingsBackendTitle": "Mediasoittimen taustajärjestelmä",
-    "playerSettingsBackendDesc": "Valitse haluamasi mediasoitin parasta toistokokemusta varten",
-    "playerSettingsReplayGainTitle": "ReplayGain-asetukset",
-    "playerSettingsReplayGainDesc": "Normalisoi musiikin äänenvoimakkuus ReplayGain-tunnisteiden avulla.",
-    "playerSettingsReplayGainLevelTitle": "ReplayGain-taso",
-    "playerSettingsReplayGainLevelDesc": "Aseta ReplayGain-normalisoinnin tavoiteäänenvoimakkuus. Yleinen standardi on -14 dB, mutta voit säätää sen mieltymyksesi mukaan.",
-    "settingsPlayerCrossfadeTitle": "Ristihäivytys",
-    "settingsPlayerCrossfadeDesc": "Häivytä kappaleiden välillä, jotka eivät ole peräkkäin samalla albumilla",
-    "settingsPlayerCrossfadeDurationTitle": "Ristihäivytyksen kesto",
-    "settingsPlayerCrossfadeDurationDesc": "Ristihäivytyksen kesto",
     "defaultLabel": "Oletus",
     "@defaultLabel": {
         "description": "To indicate a default value, default media player backend"
     },
-    "noVideoPlayerOptions": "Valitulla taustajärjestelmällä ei ole asetuksia",
-    "mdkExperimental": "MDK on edelleen kokeellisessa vaiheessa",
     "skipButtonLabel": "Ohita {segment}",
     "@skipButtonLabel": {
         "placeholders": {
@@ -1161,9 +963,7 @@
     },
     "copyStreamUrl": "Kopioi stream-linkki",
     "settingsLayoutSizesTitle": "Asettelukoot",
-    "settingsLayoutSizesDesc": "Valitse, mitä asettelukokoja sovellus voi käyttää ikkunan koon perusteella",
     "settingsLayoutModesTitle": "Asettelutilat",
-    "settingsLayoutModesDesc": "Määritä, voiko sovellus käyttää yhden vai kahden paneelin asetteluja",
     "phone": "Puhelin",
     "tablet": "Tabletti",
     "desktop": "Työpöytä",
@@ -1175,9 +975,7 @@
     "episodeUnaired": "Esittämättä",
     "episodeMissing": "Puuttuu",
     "internetStreamingQualityTitle": "Internet-laatu",
-    "internetStreamingQualityDesc": "Suurin suoratoistolaatu internetin yli (mobiili)",
     "homeStreamingQualityTitle": "Kotiverkon laatu",
-    "homeStreamingQualityDesc": "Suurin suoratoistolaatu kotiverkkoon yhdistettäessä",
     "qualityOptionsTitle": "Laatuasetukset",
     "qualityOptionsOriginal": "Alkuperäinen",
     "qualityOptionsAuto": "Automaattinen",
@@ -1185,10 +983,6 @@
     "advancedVideoOptionsDesc": "Ota käyttöön HDR, sävykartoitus ja edistynyt värinkäsittely (epävakaa joillakin laitteilla)",
     "version": "Versio",
     "mediaSegmentActions": "Mediasegmenttien toiminnot",
-    "segmentActionNone": "Ei mitään",
-    "segmentActionAskToSkip": "Kysy ohittamista",
-    "segmentActionSkipOnce": "Ohita kerran",
-    "segmentActionSkip": "Ohita",
     "loading": "Ladataan",
     "exitKinosTitle": "Sulje Kinos",
     "exitKinosDesc": "Haluatko varmasti sulkea Kinosin?",
@@ -1214,8 +1008,6 @@
         }
     },
     "maxConcurrentDownloadsTitle": "Samanaikaisten latausten enimmäismäärä",
-    "maxConcurrentDownloadsDesc": "Määrittää, kuinka monta latausta voi olla käynnissä samanaikaisesti. Poista rajoitus käytöstä asettamalla arvoksi 0.",
-    "playbackTrackSelection": "Toiston raitavalinta",
     "rememberSubtitleSelections": "Aseta tekstitysraita edellisen kohteen perusteella",
     "rememberAudioSelections": "Aseta ääniraita edellisen kohteen perusteella",
     "rememberSubtitleSelectionsDesc": "Yritä asettaa tekstitysraidaksi edellistä videota lähinnä vastaava.",
@@ -1234,7 +1026,6 @@
     "playbackTypeOffline": "Offline-tila",
     "playbackTypeTV": "TV",
     "latestReleases": "Uusimmat julkaisut",
-    "autoCheckForUpdates": "Tarkista päivitykset säännöllisesti",
     "newReleaseFoundTitle": "Päivitys {newRelease} saatavilla!",
     "@newReleaseFoundTitle": {
         "placeholders": {
@@ -1243,9 +1034,6 @@
             }
         }
     },
-    "newUpdateFoundOnGithub": "Githubista löytyi uusi päivitys",
-    "enableBackgroundPostersTitle": "Ota taustajulisteet käyttöön",
-    "enableBackgroundPostersDesc": "Näytä satunnaisia julisteita soveltuvilla näytöillä",
     "notificationDownloadingDownloading": "Ladataan",
     "notificationDownloadingPaused": "Lataus keskeytetty",
     "notificationDownloadingFinished": "Lataus valmis",
@@ -1297,10 +1085,7 @@
     "syncStopAll": "Pysäytä kaikki",
     "syncDeleteAll": "Poista kaikki tiedostot",
     "syncAllFiles": "Synkronoi kaikki tiedostot",
-    "usePostersForLibraryIconsTitle": "Näytä julisteet kirjastokuvakkeina",
-    "usePostersForLibraryIconsDesc": "Näytä kirjastoille julisteet kuvakkeiden sijaan",
     "offline": "Offline-tila",
-    "shortCuts": "Pikanäppäimet",
     "keyboardShortCuts": "Näppäimistön pikanäppäimet",
     "skipForwardLength": "Eteenpäin hypyn pituus",
     "skipBackLength": "Taaksepäin hypyn pituus",
@@ -1331,7 +1116,6 @@
             }
         }
     },
-    "blurred": "Sumennettu",
     "volumeIndicator": "Äänenvoimakkuus: {volume}",
     "@volumeIndicator": {
         "placeholders": {
@@ -1348,18 +1132,9 @@
             }
         }
     },
-    "speedIndicator": "Toistonopeus: {speed}",
-    "@speedIndicator": {
-        "placeholders": {
-            "speed": {
-                "type": "double"
-            }
-        }
-    },
     "enableSpeedBoostTitle": "Ota nopeustehostus käyttöön",
     "enableSpeedBoostDesc": "Pidä näyttöä (mobiili) tai välilyöntiä (työpöytä) painettuna nostaaksesi toistonopeutta tilapäisesti",
     "speedBoostRateTitle": "Nopeustehostuksen nopeus",
-    "speedBoostRateDesc": "Toistonopeus, kun nopeustehostus on aktiivinen",
     "enableDoubleTapSeekTitle": "Kaksoisnapauta kelataksesi/toistaaksesi/keskeyttääksesi",
     "enableDoubleTapSeekDesc": "Kaksoisnapauta näytön vasenta/oikeaa reunaa kelataksesi taakse-/eteenpäin. Kaksoisnapauta keskeltä toistaaksesi/keskeyttääksesi",
     "quickConnectPostFailed": "Pikayhteyskoodin haku epäonnistui",
@@ -1368,8 +1143,6 @@
     "openJellyfinQuickConnect": "Avaa Jellyfin QuickConnect",
     "showMore": "Näytä lisää",
     "showLess": "Näytä vähemmän",
-    "itemColorsTitle": "Kohteen värit",
-    "itemColorsDesc": "Käytä kohteen pääväriä tietosivun teemana",
     "mediaTunnelingTitle": "Median tunnelointi",
     "mediaTunnelingDesc": "Ota median tunnelointi käyttöön natiivisoittimessa",
     "clientSettingsUseSystemIMETitle": "Käytä järjestelmän näppäimistöä",
@@ -1410,8 +1183,6 @@
     "settingsLocalUrlSetDesc": "Määritä paikallinen Jellyfin-osoite. Kinos käyttää tätä osoitetta automaattisesti, kun laitteesi on samassa verkossa.",
     "regenerateTrickplayImages": "Luo trickplay-kuvat uudelleen",
     "controlPanel": "Hallintapaneeli",
-    "controlPanelDesc": "Palvelin, aktiviteetti, käyttäjät, kirjasto",
-    "controlDashboard": "Hallintanäkymä",
     "serverName": "Palvelimen nimi",
     "serverVersion": "Palvelimen versio",
     "webVersion": "Web-versio",
@@ -1427,7 +1198,6 @@
     "scanAllLibraries": "Tarkista kaikki kirjastot",
     "restartServer": "Käynnistä palvelin uudelleen",
     "shutDownServer": "Sammuta palvelin",
-    "dashboardDesc": "Palvelin, määrä, laitteet, tallennustila",
     "lastActivity": "Viimeisin aktiviteetti",
     "activeTasks": "Aktiiviset tehtävät",
     "hours": "{count, plural, one{Tunti} other{Tuntia}}",
@@ -1576,7 +1346,6 @@
     "maxConcurrentLibraryScanDesc": "Rinnakkaisten tehtävien enimmäismäärä kirjastotarkistusten aikana. Jos jätät tämän tyhjäksi, raja valitaan järjestelmäsi ydinmäärän perusteella. VAROITUS: Liian suuri arvo voi aiheuttaa ongelmia verkkotiedostojärjestelmissä; jos kohtaat ongelmia, pienennä tätä lukua.",
     "maxImageDecodingThreadsLabel": "Kuvien purkusäikeiden enimmäismäärä",
     "maxImageDecodingThreadsDesc": "Rinnakkain suoritettavien kuvakoodausten enimmäismäärä. Jos jätät tämän tyhjäksi, raja valitaan järjestelmäsi ydinmäärän perusteella.",
-    "controlPanelServerDesc": "Palvelimen nimi, Quick Connect, suorituskyky",
     "deleteUserTitle": "Poistetaanko käyttäjä {user}?",
     "@deleteUserTitle": {
         "description": "deleteUserTitle",
@@ -1733,32 +1502,19 @@
     },
     "selectFolderToAdd": "Valitse lisättävä kansio",
     "systemRootFolder": "Järjestelmän juurikansio",
-    "selectedPath": "Valittu polku: {path}",
-    "@selectedPath": {
-        "placeholders": {
-            "path": {
-                "type": "String"
-            }
-        }
-    },
     "recentlyAdded": "Äskettäin lisätyt",
     "recentlyPlayed": "Äskettäin toistetut",
     "recentlyFavorited": "Äskettäin suosikkeihin lisätyt",
     "mostPlayed": "Eniten toistetut",
-    "recentRequests": "Viimeisimmät pyynnöt",
     "trending": "Suosittua",
     "popularMovies": "Suositut elokuvat",
     "popularSeries": "Suositut sarjat",
     "expectedMovies": "Odotetut elokuvat",
     "expectedSeries": "Odotetut sarjat",
-    "requestConfiguration": "Pyynnön määritykset",
-    "qualityProfile": "Laatuprofiili",
     "selectProfile": "Valitse profiili",
-    "rootFolder": "Juurikansio",
     "selectFolder": "Valitse kansio",
     "tags": "Tunnisteet",
     "noTags": "Ei tunnisteita",
-    "requestAs": "Pyydä käyttäjänä",
     "requestQuotaStatus": "{remaining}/{limit} jäljellä (nollautuu {days} päivän välein)",
     "@requestQuotaStatus": {
         "placeholders": {
@@ -1781,12 +1537,10 @@
             }
         }
     },
-    "submitRequest": "Lähetä pyyntö",
     "noOverviewAvailable": "Yhteenvetoa ei ole saatavilla.",
     "downloading": "ladataan",
     "request": "Pyydä",
     "requestMore": "Pyydä lisää",
-    "viewRequest": "Näytä pyyntö",
     "email": "Sähköposti",
     "username": "Käyttäjänimi",
     "ok": "OK",
@@ -1803,14 +1557,6 @@
     "seerrNotConfigured": "Ei määritetty",
     "seerrLoadingUser": "Ladataan käyttäjää",
     "seerrUnknownUser": "Tuntematon käyttäjä",
-    "loggedInAs": "Kirjautuneena käyttäjänä {displayName}",
-    "@loggedInAs": {
-        "placeholders": {
-            "displayName": {
-                "type": "String"
-            }
-        }
-    },
     "seerrServer": "Seerr-palvelin",
     "seerrAuthenticateLocal": "Seerr-todennus (paikallinen)",
     "rootFolderDefaultLabel": "{folder} (oletus)",
@@ -1822,7 +1568,6 @@
         }
     },
     "seerrAnimeSeriesNote": "* Tämä sarja on anime.",
-    "seerrAutoApproveNotice": "Lähettämäsi pyynnöt hyväksytään automaattisesti.",
     "seerrPermissionDenied": "Sinulla ei ole oikeutta pyytää tätä mediatyyppiä.",
     "seerrRequestStatusPending": "Odottaa",
     "seerrRequestStatusApproved": "Hyväksytty",
@@ -1853,12 +1598,7 @@
     "seerrCustomHeaders": "Mukautetut otsakkeet",
     "seerrHeader": "Otsake",
     "seerrHeaderValue": "Arvo",
-    "emailUsername": "Sähköposti/käyttäjänimi",
     "discover": "Löydä",
-    "sponsor": "Tue projektia",
-    "sponsorMessage": "Jos pidät Kinosin käytöstä, harkitse projektin tukemista jatkuvan kehityksen ja parannusten ylläpitämiseksi. Kiitos tuestasi!",
-    "min": "min",
-    "max": "max",
     "manageRequest": "Hallinnoi pyyntöä",
     "requestAll": "Pyydä kaikki",
     "openInSeerr": "Avaa Seerrissä",
@@ -1889,16 +1629,6 @@
     "dataDeleted": "Tiedot poistettu",
     "approve": "Hyväksy",
     "decline": "Hylkää",
-    "pendingRequests": "{count, plural, other{Ei odottavia pyyntöjä} one{{count} odottava pyyntö} two{{count} odottavaa pyyntöä}}",
-    "@pendingRequests": {
-        "description": "pendingRequests",
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "1"
-            }
-        }
-    },
     "processing": "Käsitellään",
     "seerrDetails": "Seerr-tiedot",
     "viewTrailer": "Katso traileri",
@@ -1938,20 +1668,7 @@
             }
         }
     },
-    "specialFeature": "{count, plural, other{Lisämateriaalit} one{Lisämateriaali} }",
-    "@specialFeature": {
-        "description": "special feature",
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "1"
-            }
-        }
-    },
-    "activeTvChannels": "Aktiiviset TV-kanavat",
-    "enableNewTVLayout": "Ota käyttöön uusi TV-asettelu",
     "liveTV": "Live-TV",
-    "liveTvManageTunersEpg": "Hallinnoi viritinlaitteita ja EPG-palveluntarjoajia",
     "tunerDevices": "Viritinlaitteet",
     "epgGuideProviders": "EPG-opaspalveluntarjoajat",
     "noTunerDevicesConfigured": "Viritinlaitteita ei ole määritetty",
@@ -2026,15 +1743,12 @@
     "editTunerDevice": "Muokkaa viritinlaitetta",
     "friendlyName": "Selkonimi",
     "url": "URL",
-    "userAgent": "User Agent",
     "userAgentOptional": "User Agent (valinnainen)",
-    "maxConcurrentStreams": "Samanaikaisten suoratoistojen enimmäismäärä",
     "addEpgProvider": "Lisää EPG-palveluntarjoaja",
     "editEpgProvider": "Muokkaa EPG-palveluntarjoajaa",
     "xmltvPathUrl": "XMLTV-polku/URL",
     "enableAllTuners": "Ota käyttöön kaikille virittimille",
     "enabledTuners": "Käytössä olevat virittimet",
-    "selectTuners": "Valitse virittimet",
     "moviePrefix": "Elokuvan etuliite",
     "movieCategories": "Elokuvakategoriat",
     "newsCategories": "Uutiskategoriat",
@@ -2055,26 +1769,14 @@
     "detectDevices": "Tunnista laitteet",
     "discoveredDevices": "Löydetyt laitteet",
     "noDevicesFound": "Laitteita ei löytynyt",
-    "failedToDiscoverDevices": "Laitteiden tunnistus epäonnistui: {error}",
-    "@failedToDiscoverDevices": {
-        "placeholders": {
-            "error": {
-                "type": "String"
-            }
-        }
-    },
-    "path": "Polku",
-    "maxConcurrentStreamsLabel": "Samanaikaisten suoratoistojen enimmäismäärä",
     "noCategories": "Ei kategorioita",
     "moviePrefixSubLabel": "Jos elokuvien nimiin lisätään etuliite, kirjoita se tähän, jotta palvelin voi käsitellä sen oikein.",
     "movieCategoriesSubLabel": "Kategoriat, jotka liitetään elokuvan etuliitettä vastaaviin kanaviin",
     "newsCategoriesSubLabel": "Kategoriat, jotka liitetään uutisten etuliitettä vastaaviin kanaviin",
     "sportsCategoriesSubLabel": "Kategoriat, jotka liitetään urheilun etuliitettä vastaaviin kanaviin",
     "kidsCategoriesSubLabel": "Kategoriat, jotka liitetään lastensisällön etuliitettä vastaaviin kanaviin",
-    "enableNewTVLayoutDesc": "Näytä suuremmat TV-tyyliset bannerit kojelaudalla. Tästä tulee oletusasettelu tulevassa julkaisussa.",
     "notifications": "Ilmoitukset",
     "showNewItemNotificationTitle": "Kirjaston kohteiden ilmoitukset",
-    "notificationChannelDescription": "Ilmoitukset uusista lisätyistä kohteista",
     "seerrRequestNotifications": "Seerr-pyyntöjen ilmoitukset",
     "notificationNewEpisodes": "Uusia jaksoja lisätty",
     "notificationNewItems": "{count, plural, one{{count} uusi kohde} other{{count} uutta kohdetta}}",
@@ -2116,8 +1818,6 @@
     },
     "includeHiddenItems": "Sisällytä piilotetut kirjastot",
     "includeHiddenItemsDesc": "Sisällytä kojelaudalta piilotetut kirjastot",
-    "settingsBlurEffectsTitle": "Ota sumennustehosteet käyttöön",
-    "settingsBlurEffectsDesc": "Ota sumennustehosteet käyttöön käyttöliittymässä. Tämän poistaminen käytöstä voi parantaa suorituskykyä heikkotehoisemmilla laitteilla.",
     "profileSettingsOpenAuthAtLaunch": "Näytä todennustapa sovelluslukituksessa",
     "toggleSidebar": "Näytä tai piilota sivupalkki",
     "requestedSuccessForItem": "Kohde {itemName} pyydettiin onnistuneesti",
@@ -2131,7 +1831,6 @@
     },
     "linkData": "Linkin tiedot",
     "passwordNotRequired": "Ei pakollinen, jätä tyhjäksi jos et halua sisällyttää salasanaa linkkiin",
-    "authLinkButtonToolTip": "Avaa todennuslinkin valintaikkuna",
     "connectWithAuthLink": "Yhdistä todennuslinkillä",
     "pasteKinosAuthLink": "Liitä Kinos-todennuslinkki kinos:///login?authLink=...",
     "connect": "Yhdistä",
@@ -2148,7 +1847,6 @@
     "libraryOrderTitle": "Etusivun järjestys",
     "libraryOrderDescription": "Vedä järjestääksesi kirjastot etusivulla uudelleen. Valitsemattomat kirjastot eivät näytä äskettäin lisättyjä kohteita.",
     "hidePlayedInLatestTitle": "Piilota katsottu sisältö",
-    "hidePlayedInLatestDescription": "Piilota katsottu sisältö kohdasta 'Äskettäin lisätty media'",
     "groupedFoldersTitle": "Ryhmitellyt kirjastot",
     "groupedFoldersDescription": "Ryhmittele seuraavien kirjastojen sisältö automaattisesti näkymiin, kuten 'Elokuvat', 'Musiikki' ja 'TV'.",
     "downloadTranscoded": "Lataa transkoodattuna",
@@ -2184,8 +1882,6 @@
     "seerrSeries": "Löydä sarjoja",
     "today": "Tänään",
     "musicDashboard": "Musiikkikojelauta",
-    "quiet": "Hiljainen",
-    "loud": "Voimakas",
     "share": "Jaa",
     "setAs": "Aseta"
 }

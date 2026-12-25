@@ -2,18 +2,7 @@
     "nativeName": "انگلیسی",
     "requestMore": "درخواست بیشتر",
     "ok": "OK",
-    "loggedInAs": "به عنوان {displayName}",
-    "@loggedInAs": {
-        "placeholders": {
-            "displayName": {
-                "type": "String"
-            }
-        }
-    },
-    "seerrAutoApproveNotice": "درخواست هایی که شما ارسال می کنید، تایید خودکار هستند.",
-    "sponsor": "حمایت مالی",
     "deleteData": "حذف داده ها",
-    "activeTvChannels": "تلویزیون فعال کانال ها",
     "tunerDevices": "دستگاه های Tuner",
     "deleteTunerHost": "دانلود سریال Leave Tuner",
     "deleteTunerHostConfirm": "آیا می خواهید \"{name} را حذف کنید؟?",
@@ -95,7 +84,6 @@
     "contentType": "Content Type",
     "selectFolderToAdd": "انتخاب پوشه برای اضافه کردن",
     "recentlyAdded": "اخیرا اضافه شده",
-    "qualityProfile": "مشخصات کیفیت",
     "noOverviewAvailable": "در دسترس نیست.",
     "email": "ایمیل",
     "transcodeInfoNoMetadata": "در دسترس نیست.",
@@ -109,7 +97,6 @@
         }
     },
     "seerrAnimeSeriesNote": "* این مجموعه یک انیمه است.",
-    "about": "درباره",
     "epgProviderDeletedSuccessfully": "ارائه دهنده EPG با موفقیت حذف شد",
     "failedToDeleteEpgProvider": "شکست برای حذف ارائه دهنده EPG: {error}",
     "@failedToDeleteEpgProvider": {
@@ -129,7 +116,6 @@
     "resolutionLabel": "قطعنامه",
     "seerrEnterServerUrlFirst": "اولین URL سرور Seerr را وارد کنید",
     "seerrCustomHeaders": "هدرهای سفارشی",
-    "emailUsername": "ایمیل / نام کاربری",
     "discover": "کشف",
     "openInSeerr": "باز در Seerr",
     "openInSonarr": "باز در Sonarr",
@@ -150,17 +136,13 @@
     "tunerHostAddedSuccessfully": "میزبان Tuner با موفقیت اضافه کرد",
     "tunerHostDeletedSuccessfully": "میزبان تونس با موفقیت حذف شد",
     "deleteEpgProviderConfirm": "آیا مطمئن هستید که می خواهید این ارائه دهنده را حذف کنید؟?",
-    "userAgent": "User Agent",
     "newsCategories": "دسته های خبری",
-    "settingsBlurEffectsTitle": "فعال کردن اثرات تار",
     "profileSettingsOpenAuthAtLaunch": "اعتبار باز در راه اندازی",
     "passwordNotRequired": "لازم نیست، خالی بگذارید تا شامل رمز عبور در لینک نباشد",
     "libraryOrderDescription": "سعی کنید کتابخانه ها را در صفحه نمایش خانه دوباره سفارش دهید. کتابخانه های چک شده اخیرا موارد اضافه شده را نشان نمی دهند.",
     "hidePlayedInLatestTitle": "دانلود فیلم Hide Watch Content",
-    "max": "حداکثر",
     "dataDeleted": "داده های حذف شده",
     "liveTV": "تلویزیون زنده",
-    "liveTvManageTunersEpg": "مدیریت دستگاه های هماهنگ کننده و ارائه دهندگان EPG",
     "noTunerDevicesConfigured": "هیچ دستگاه تنظیم نشده",
     "noEpgProvidersConfigured": "No EPG Provider",
     "addProvider": "Add",
@@ -175,21 +157,15 @@
     "pasteKinosAuthLink": "یک لینک جعلی را به کار ببرید؟authLink=.",
     "connect": "اتصال Connect",
     "groupedFoldersTitle": "کتابخانه های گروهی",
-    "homeBannerDetailed": "دقیق",
     "libraryFetchNoItemsFound": "هیچ آیتمی پیدا نشد. تنظیمات مختلف را امتحان کنید.",
     "list": "فهرست",
     "password": "Password",
     "refreshPopupContentMetadata": "Metadata بر اساس تنظیمات و خدمات اینترنت در داشبورد تازه شده است.",
     "related": "مرتبط",
     "releaseDate": "تاریخ انتشار",
-    "separate": "جداگانه",
     "server": "سرور",
     "settingsPosterSize": "اندازه پوستر",
-    "settingsProfileDesc": "Lockscreen، Local URL، Seerr",
-    "settingsProfileTitle": "پروفایل",
-    "sortBy": "سوگند",
     "syncDeletePopupPermanent": "این اقدام دائمی است و تمام فایل های همگام سازی محلی را حذف خواهد کرد",
-    "themeColor": "رنگ موضوع",
     "videoScalingFillScreenTitle": "Full Screen",
     "syncSelectDownloadsFolder": "گزینه Download folder",
     "syncNoFolderSetup": "تنظیمات پوشه",
@@ -203,7 +179,6 @@
     "external": "خارجی",
     "rememberSubtitleSelectionsDesc": "سعی کنید مسیر زیرنویس را به نزدیک ترین بازی به آخرین ویدیو تنظیم کنید.",
     "rememberAudioSelectionsDesc": "سعی کنید مسیر صوتی را به نزدیک ترین بازی به آخرین ویدیو تنظیم کنید.",
-    "usePostersForLibraryIconsTitle": "نمایش پوستر برای آیکون های کتابخانه",
     "speedUp": "سرعت بالا",
     "cache": "پنهان کردن",
     "timeAgo": "{time}",
@@ -225,7 +200,6 @@
     "seerrApiKeySaved": "کلید API Save",
     "processing": "پردازش",
     "seerrDetails": "جزئیات",
-    "enableNewTVLayout": "گزینه های جدید TV",
     "accept": "پذیرش",
     "active": "فعال",
     "addAsFavorite": "اضافه کردن به عنوان مورد علاقه",
@@ -233,7 +207,6 @@
     "addToPlaylist": "اضافه کردن به لیست پخش",
     "advanced": "پیشرفته",
     "all": "همه چیز",
-    "amoledBlack": "سیاه سفید",
     "appLockAutoLogin": "لاگین خودکار",
     "appLockPasscode": "کد عبور",
     "backgroundBlur": "پس زمینه",
@@ -249,14 +222,9 @@
     "close": "بستن",
     "code": "کد",
     "color": "رنگ رنگی",
-    "combined": "ترکیب ترکیبی",
     "communityRating": "رتبه بندی جامعه",
-    "controls": "کنترل",
     "dashboard": "داشبورد",
     "dashboardContinue": "ادامه",
-    "dashboardContinueListening": "ادامه گوش دادن",
-    "dashboardContinueReading": "ادامه خواندن",
-    "dashboardContinueWatching": "ادامه تماشای",
     "dateLastContentAdded": "آخرین محتوای اضافه شده",
     "datePlayed": "تاریخ بازی",
     "delete": "حذف",
@@ -270,7 +238,6 @@
     "fontColor": "فونت رنگی",
     "fontSize": "اندازه فونت",
     "forceRefresh": "نیروی تازه سازی",
-    "groupBy": "گروه",
     "heightOffset": "ارتفاع",
     "loggedIn": "ورود-in",
     "login": "ورود در",
@@ -341,34 +308,17 @@
     "scanLibrary": "کتابخانه اسکن",
     "settingsBlurEpisodesDesc": "Blur تمام قسمت های آینده",
     "settingsBlurEpisodesTitle": "قسمت های بعدی Blur Next-up",
-    "settingsContinue": "ادامه",
     "settingsEnableOsMediaControls": "کنترل رسانه های سیستم عامل",
-    "settingsEnableOsMediaControlsDesc": "اجازه دهید برای کنترل پخش با استفاده از کلید رسانه ها و نشان دادن رسانه های بازی فعلی در سیستم عامل",
-    "settingsHomeBannerDescription": "نمایش به عنوان یک اسلاید، carousel یا پنهان کردن بنر",
-    "settingsHomeBannerTitle": "پرچم خانه",
-    "settingsHomeBannerInformationDesc": "اطلاعات برای نشان دادن در بنر خانگی",
-    "settingsHomeBannerInformationTitle": "اطلاعات بنر",
-    "settingsHomeNextUpDesc": "نوع پوستر نشان داده شده در صفحه نمایش داشبورد",
-    "settingsHomeNextUpTitle": "پوسترهای بعدی",
     "settingsNextUpCutoffDays": "روزهای کاهش بعدی",
-    "settingsPlayerMobileWarning": "تبدیل شدن به شتاب سخت افزاری و زیرنویس آزاد بومی در آندروید ممکن است برخی از زیرنویس ها را برای رندر نکردن ایجاد کند.",
-    "settingsPlayerNativeLibassAccelDesc": "استفاده از Video Player libass subtitle رندرer",
     "settingsPlayerNativeLibassAccelTitle": "نام انگلیسی: Native libass",
     "settingsPlayerBufferSizeTitle": "اندازه ویدئو بافر",
-    "settingsPlayerBufferSizeDesc": "اندازه بافر را برای پخش ویدئو تنظیم کنید، تعیین کنید که چه مقدار داده در حافظه بارگذاری می شود.",
-    "settingsPlayerTitle": "بازیگران Player",
-    "settingsPlayerVideoHWAccelDesc": "از GPU برای ارائه ویدیو (recommend) استفاده کنید",
     "settingsPlayerVideoHWAccelTitle": "شتاب سخت افزاری",
     "subtitlePlaybackModeAlways": "بازی همیشه",
     "subtitlePlaybackModeOnlyForced": "فقط اجباری",
     "subtitlePlaybackModeNone": "هیچ",
     "subtitlePlaybackModeSmart": "هوشمند",
     "settingsQuickConnectTitle": "اتصال سریع",
-    "settingsSecurity": "امنیت امنیتی",
-    "settingsShowScaleSlider": "نشان دادن اندازه اسلاید",
     "start": "شروع کار",
-    "subtitleConfigurator": "Configurator",
-    "themeModeLight": "نور",
     "unableToReverseAction": "این عمل را نمی توان معکوس کرد. تمام تنظیمات را حذف خواهد کرد.",
     "videoScalingCover": "پوشش",
     "videoScalingFill": "پر کردن",
@@ -391,24 +341,6 @@
             }
         }
     },
-    "aboutVersion": "نسخه: {version}",
-    "@aboutVersion": {
-        "placeholders": {
-            "version": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutBuild": "ساخت: {buildNumber}",
-    "@aboutBuild": {
-        "placeholders": {
-            "buildNumber": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutCreatedBy": "سازنده: DonutWare",
-    "aboutSocials": "اجتماعی",
     "aboutLicenses": "مجوز",
     "subtitle": "زیرنویس",
     "subtitleConfiguration": "پیکربندی",
@@ -417,20 +349,13 @@
     "playBackSettings": "گزینه Playback Settings",
     "settingsAutoNextDesc": "یک پیش نمایش بعدی در نزدیکی پایان را نشان می دهد اگر یک مورد دیگر صف شده باشد",
     "autoNextOffSmartTitle": "هوشمند",
-    "autoNextOffSmartDesc": "صفحه نمایش بعدی را نشان می دهد زمانی که اعتبارات شروع می شوند اگر 10 ثانیه بعد از اعتبارات باقی بمانند. علاوه بر این، صفحه نمایش بعدی را با 30 ثانیه باقیمانده نمایش می دهد",
     "deviceOrientationPortraitDown": "پرتره Down",
     "deviceOrientationLandscapeLeft": "چشم چپ",
     "deviceOrientationLandscapeRight": "چشم انداز صحیح",
-    "schemeSettingsTonalSpot": "برای",
-    "schemeSettingsFruitSalad": "سالاد میوه",
     "clientSettingsRequireWifiTitle": "Wi-Fi",
     "clientSettingsRequireWifiDesc": "فقط دانلود زمانی که به یک شبکه Wi-Fi متصل می شود",
     "libraryShuffleAndPlayItems": "شل و بازی آیتم ها",
-    "clientSettingsShowAllCollectionsDesc": "هنگامی که فعال می شود، همه انواع جمع آوری را نشان دهید، از جمله کسانی که توسط Kinos پشتیبانی نمی شوند",
     "stop": "توقف",
-    "noVideoPlayerOptions": "Backend انتخاب شده هیچ گزینه ای ندارد",
-    "mdkExperimental": "MDK هنوز در مرحله آزمایشی است",
-    "settingsLayoutModesDesc": "کنترل اینکه آیا برنامه می تواند از طرح های تک یا دوگانه استفاده کند",
     "phone": "تلفن همراه",
     "tablet": "قرص",
     "desktop": "Desktop",
@@ -441,15 +366,11 @@
     "episodeAvailable": "در دسترس",
     "episodeMissing": "گمشده",
     "internetStreamingQualityTitle": "کیفیت اینترنت",
-    "internetStreamingQualityDesc": "حداکثر کیفیت جریان در اینترنت (mobile)",
     "homeStreamingQualityTitle": "کیفیت خانه",
     "qualityOptionsOriginal": "نسخه اصلی",
     "qualityOptionsAuto": "Auto",
     "version": "نسخه Version",
     "mediaSegmentActions": "فعالیت های رسانه ای",
-    "segmentActionNone": "هیچ",
-    "segmentActionAskToSkip": "درخواست برای رفتن",
-    "segmentActionSkipOnce": "پرش یک بار",
     "exitKinosTitle": "خروجی Kinos",
     "exitKinosDesc": "آیا مطمئن هستید که می خواهید Kinos را ببندید؟?",
     "castAndCrew": "بازیگران",
@@ -462,10 +383,6 @@
     "playbackType": "نوع Playback",
     "playbackTypeOffline": "Offline",
     "latestReleases": "آخرین نسخه ها",
-    "autoCheckForUpdates": "بررسی دوره ای برای به روز رسانی",
-    "newUpdateFoundOnGithub": "یک روز رسانی جدید در Github",
-    "enableBackgroundPostersTitle": "گزینه background",
-    "enableBackgroundPostersDesc": "نمایش پوسترهای تصادفی در صفحه نمایش های قابل اجرا",
     "notificationDownloadingPaused": "دانلود بازی Silent",
     "notificationDownloadingFinished": "دانلود بازی End",
     "notificationDownloadingError": "دانلود بازی Error",
@@ -476,7 +393,6 @@
     "screensaverDvd": "DVD",
     "settingsLocalUrlSetTitle": "URL محلی Configure Local URL",
     "settingsLocalUrlSetDesc": "آدرس سرور محلی را مشخص کنید. Kinos به طور خودکار از این URL زمانی استفاده می کند که دستگاه شما در همان شبکه قرار دارد.",
-    "controlDashboard": "کنترل داشبورد",
     "serverName": "نام سرور",
     "serverVersion": "نسخه Server",
     "webVersion": "Web version",
@@ -485,7 +401,6 @@
     "scanAllLibraries": "بررسی همه کتابخانه ها",
     "restartServer": "Restart server",
     "shutDownServer": "خاموش کردن سرور",
-    "controlPanelServerDesc": "نام سرور، Quick Connect، Performance",
     "userInformation": "User Information",
     "allowManageServer": "اجازه دهید این کاربر برای مدیریت سرور",
     "allowCollections": "اجازه دهید این کاربر به مجموعه",
@@ -511,13 +426,11 @@
     "select": "گزینه Select",
     "primary": "مقدماتی",
     "selectProfile": "انتخاب پروفایل",
-    "rootFolder": "پوشه root",
     "selectFolder": "انتخاب پوشه",
     "tags": "Tags",
     "noTags": "برچسب ها No tags",
     "downloading": "دانلود",
     "request": "درخواست",
-    "viewRequest": "درخواست View Request",
     "seerr": "ببین",
     "seerrServer": "مشاهده سرور",
     "seerrRequestStatusDeclined": "دسامبر",
@@ -538,12 +451,8 @@
         }
     },
     "shareQRCode": "کد QR Share",
-    "copyLoginLink": "کپی لینک",
-    "includePassword": "شامل password",
-    "goTo": "رفتن به",
     "group": "گروه Group",
     "hideEmpty": "پنهان کردن خالی",
-    "homeBannerSlideshow": "Slideshow",
     "invalidUrl": "URL Invalid",
     "itemCount": "تعداد: {count}",
     "@itemCount": {
@@ -555,7 +464,6 @@
         }
     },
     "playVideos": "فیلم های Play",
-    "quickConnectAction": "کد اتصال سریع را وارد کنید",
     "readFromStart": "{item} را از ابتدا بخوانید",
     "@readFromStart": {
         "description": "Read book from start",
@@ -566,7 +474,6 @@
         }
     },
     "recursive": "بازگشت",
-    "libraryFiltersRemoveAll": "حذف تمام فیلترها",
     "mediaSegmentCommercial": "تجاری",
     "formattedTime": "{time}",
     "@formattedTime": {
@@ -595,7 +502,6 @@
     "regenerateTrickplayImages": "Regenerate Trickplay Images",
     "controlPanel": "کنترل پنل",
     "count": "شمارش",
-    "dashboardDesc": "سرور، شمارش، دستگاه ها، ذخیره سازی",
     "lastActivity": "آخرین فعالیت",
     "activeTasks": "وظایف فعال",
     "metadataPath": "مسیر Metadata Path",
@@ -612,28 +518,16 @@
     "seerrMediaStatusDeleted": "حذف",
     "importFavoritesOnly": "واردات تنها کانال های مورد علاقه",
     "nextUp": "Next-up",
-    "dashboardRecentlyAdded": "اضافه شده در {name}",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "dateAdded": "تاریخ اضافه شده",
     "descending": "امتناع",
     "disableFilters": "خاموش کردن فیلتر",
-    "discovered": "کشف",
     "displayLanguage": "نمایش زبان",
     "downloadsClearDesc": "حذف تمام داده های همگام، پاک کردن تمام داده ها برای هر کاربر همگام?",
     "downloadsSyncedData": "داده های Synced",
     "downloadsTitle": "دانلود",
-    "dynamicText": "دینامیک",
     "editMetadata": "Edit meta",
     "empty": "خالی",
     "enabled": "On",
-    "homeBannerTV": "تلویزیون",
     "identify": "شناسایی",
     "immediately": "بلافاصله",
     "incorrectPinTryAgain": "PIN صحیح دوباره امتحان کنید.",
@@ -649,15 +543,6 @@
         }
     },
     "appLockBiometrics": "احراز هویت بیومتریک",
-    "appLockTitle": "تنظیم روش ورود برای {userName}",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "ascending": "صعودی",
     "audio": "{count, plural, one{صدا} other{صداها}}",
     "@audio": {
@@ -699,16 +584,6 @@
         "placeholders": {
             "page": {
                 "type": "int"
-            }
-        }
-    },
-    "gestures": "ژست‌ها",
-    "deleteFileFromSystem": "حذف این مورد {item} باعث حذف آن از سیستم فایل و کتابخانه رسانه شما می‌شود. آیا از ادامه مطمئن هستید؟",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
             }
         }
     },
@@ -774,9 +649,7 @@
         }
     },
     "grid": "شبکه‌ای",
-    "hide": "پنهان کردن",
     "home": "خانه",
-    "homeBannerCarousel": "کاروسل",
     "label": "{count, plural, other{برچسب‌ها} one{برچسب}}",
     "@label": {
         "description": "label",
@@ -949,7 +822,6 @@
             }
         }
     },
-    "mode": "حالت",
     "musicAlbum": "{count, plural, one{آلبوم موسیقی} other{آلبوم‌های موسیقی}}",
     "@musicAlbum": {
         "description": "Music album (plural)",
@@ -979,15 +851,6 @@
             }
         }
     },
-    "playFrom": "پخش از {name}",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playFromStart": "پخش {name} از ابتدا",
     "@playFromStart": {
         "description": "speel vanaf het begin",
@@ -1007,27 +870,7 @@
             }
         }
     },
-    "reWatch": "مشاهده مجدد",
-    "refreshPopup": "به‌روزرسانی - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "retry": "تلاش مجدد",
-    "runtimeRangeMinutes": "از {min} تا {max} دقیقه",
-    "@runtimeRangeMinutes": {
-        "placeholders": {
-            "min": {
-                "type": "int"
-            },
-            "max": {
-                "type": "int"
-            }
-        }
-    },
     "save": "ذخیره",
     "scanYourFingerprintToAuthenticate": "اثر انگشت خود را برای تأیید هویت {user} اسکن کنید",
     "@scanYourFingerprintToAuthenticate": {
@@ -1065,17 +908,6 @@
             }
         }
     },
-    "selectedWith": "{info} انتخاب شده",
-    "@selectedWith": {
-        "description": "selected",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "settingsClientDesc": "عمومی، مهلت، چیدمان، پوسته",
-    "settingsVisual": "بصری",
     "studio": "{count, plural, other{استودیوها} one{استودیو}}",
     "@studio": {
         "description": "studio",
@@ -1193,11 +1025,6 @@
             }
         }
     },
-    "schemeSettingsFidelity": "دقت",
-    "schemeSettingsMonochrome": "تک‌رنگ",
-    "schemeSettingsExpressive": "رسا",
-    "schemeSettingsContent": "محتوا",
-    "schemeSettingsRainbow": "رنگین‌کمان",
     "skipButtonLabel": "رد کردن {segment}",
     "@skipButtonLabel": {
         "placeholders": {
@@ -1241,7 +1068,6 @@
         }
     },
     "mute": "بی‌صدا",
-    "blurred": "تار",
     "logs": "لاگ‌ها",
     "hours": "{count, plural, one{ساعت} other{ساعت}}",
     "@hours": {
@@ -1393,14 +1219,6 @@
             }
         }
     },
-    "selectedPath": "مسیر انتخاب شده: {path}",
-    "@selectedPath": {
-        "placeholders": {
-            "path": {
-                "type": "String"
-            }
-        }
-    },
     "requestQuotaStatus": "باقیمانده {remaining} از {limit} (بازنشانی هر {days} روز)",
     "@requestQuotaStatus": {
         "placeholders": {
@@ -1442,16 +1260,6 @@
             }
         }
     },
-    "specialFeature": "{count, plural, one{ویژگی خاص} other{ویژگی‌های خاص}}",
-    "@specialFeature": {
-        "description": "special feature",
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "1"
-            }
-        }
-    },
     "epgGuideProviders": "ارائه‌دهندگان راهنمای برنامه‌ها (EPG)",
     "addTunerDevice": "افزودن تیونر",
     "failedToDeleteTunerHost": "حذف تیونر ناموفق بود: {error}",
@@ -1462,18 +1270,8 @@
             }
         }
     },
-    "maxConcurrentStreams": "حداکثر استریم‌های همزمان",
     "addEpgProvider": "افزودن ارائه‌دهنده راهنمای برنامه",
     "concurrentStreams": "حداکثر استریم‌های همزمان",
-    "failedToDiscoverDevices": "شناسایی دستگاه‌ها ناموفق بود: {error}",
-    "@failedToDiscoverDevices": {
-        "placeholders": {
-            "error": {
-                "type": "String"
-            }
-        }
-    },
-    "maxConcurrentStreamsLabel": "حداکثر استریم‌های همزمان",
     "notificationNewItems": "{count, plural, one{{count} مورد جدید} other{{count} مورد جدید}}",
     "@notificationNewItems": {
         "description": "Plural for number of new items in a notification",
@@ -1502,14 +1300,12 @@
         }
     },
     "libraryOrderTitle": "ترتیب صفحه اصلی",
-    "libraryPageSizeDesc": "مقدار بارگذاری را در یک زمان تنظیم کنید. 0 خاموش کردن.",
     "libraryPageSizeTitle": "اندازه صفحه کتابخانه",
     "light": "نور",
     "metadataRefreshValidation": "جستجو برای Lost meta",
     "never": "هرگز",
     "noItemsSynced": "هیچ آیتم همگام سازی نشده",
     "noItemsToShow": "هیچ آیتمی برای نمایش",
-    "notPartOfAlbum": "نه بخشی از آلبوم",
     "openParent": "والدین باز",
     "openShow": "Open Show",
     "parentalRating": "رتبه بندی والدین",
@@ -1543,19 +1339,7 @@
             }
         }
     },
-    "retrievePublicListOfUsers": "لیست عمومی کاربران Retrieve",
     "runTime": "زمان دویدن",
-    "runtimeMinutesTitle": "زمان ( دقیقه)",
-    "minutesShort": "{count}",
-    "@minutesShort": {
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "5"
-            }
-        }
-    },
-    "scrollToTop": "دانلود بازی The High",
     "search": "جستجو",
     "selectAll": "انتخاب همه",
     "selectTime": "انتخاب زمان",
@@ -1577,18 +1361,12 @@
     },
     "settingSecurityApplockTitle": "App Lock",
     "settings": "تنظیمات",
-    "settingsBlurredPlaceholderDesc": "نشان دادن پس زمینه مبهم هنگام بارگیری پوستر",
     "settingsBlurredPlaceholderTitle": "دانلود بازی Blurred Placeholder",
-    "settingsClientTitle": "Kinos",
-    "settingsPlayerCustomSubtitlesDesc": "سفارشی سازی اندازه، رنگ، موقعیت، Outline",
-    "settingsPlayerCustomSubtitlesTitle": "سفارشی کردن زیرنویسs",
-    "settingsPlayerDesc": "ویژگی های کلیدی-ratio، Advanced",
     "settingsPosterPinch": "Pinch-zoom برای اندازه گیری پوستر",
     "settingsProfileSubtitleLanguage": "زبان زیرنویس فارسی",
     "settingsProfileSubtitleMode": "حالت",
     "subtitlePlaybackModeDefault": "شکست",
     "shadow": "سایه",
-    "sortName": "نام",
     "speed": "سرعت",
     "syncplayAccessNone": "هیچ",
     "passwordResetFailed": "شکست برای تنظیم رمز عبور",
@@ -1626,25 +1404,14 @@
             }
         }
     },
-    "speedIndicator": "نرخ بازگشت: {speed}",
-    "@speedIndicator": {
-        "placeholders": {
-            "speed": {
-                "type": "double"
-            }
-        }
-    },
     "enableSpeedBoostTitle": "افزایش سرعت",
     "enableSpeedBoostDesc": "نگه داشتن صفحه نمایش (mobile) یا نوار فضایی (desktop) برای افزایش موقت سرعت پخش",
     "speedBoostRateTitle": "سرعت افزایش سرعت",
-    "speedBoostRateDesc": "سرعت بازی در هنگام افزایش سرعت فعال می شود",
     "enableDoubleTapSeekTitle": "دو ضربه برای جستجو / بازی / یائسگی",
     "enableDoubleTapSeekDesc": "سمت چپ / راست صفحه برای جستجوی عقب / جلو. مرکز دو ضربه برای بازی / یائسگی",
     "quickConnectEnterCodeDescription": "وارد کردن کد زیر برای ورود",
     "showMore": "نمایش بیشتر",
     "showLess": "نمایش کمتر",
-    "itemColorsTitle": "رنگ های ماده",
-    "itemColorsDesc": "استفاده از رنگ اصلی مورد برای قالب بندی صفحه جزئیات",
     "mediaTunnelingTitle": "تونل های رسانه ای",
     "errorTakingScreenshot": "خطایی وجود داشت که عکس را گرفت",
     "screensaverLogo": "لوگو",
@@ -1652,7 +1419,6 @@
     "screensaverBlack": "سیاه",
     "playerSettingsScreensaverDesc": "گزینه ScreenSaver را انتخاب کنید که پس از هیچ فعالیت بازیکنی نشان داده خواهد شد",
     "settingsLocalUrlTitle": "Local Server URL",
-    "controlPanelDesc": "سرور، فعالیت، کاربران، کتابخانه",
     "storagePaths": "راه های ذخیره سازی",
     "programData": "برنامه Data",
     "web": "وب سایت Web",
@@ -1697,14 +1463,11 @@
     "metadataImageLongPressTouch": "مطبوعات طولانی برای حذف تصویر",
     "metadataImageLongPressClick": "کلیک راست برای حذف تصویر",
     "systemRootFolder": "سیستم root folder",
-    "recentRequests": "درخواست های اخیر",
     "trending": "روند",
     "popularMovies": "فیلم های محبوب",
     "popularSeries": "سریال محبوب",
     "expectedMovies": "فیلم های مورد انتظار",
     "expectedSeries": "سریال های مورد انتظار",
-    "requestConfiguration": "تنظیمات Request Configuration",
-    "requestAs": "درخواست",
     "requestQuotaLimitReached": "محدودیت تقاضا برای {mediaType}.",
     "@requestQuotaLimitReached": {
         "placeholders": {
@@ -1713,14 +1476,12 @@
             }
         }
     },
-    "submitRequest": "ارسال درخواست",
     "videoCodecLabel": "کد ویدئو",
     "audioCodecLabel": "کد صوتی",
     "seerrAuthenticateLocal": "مشاهده معتبر (local)",
     "seerrPermissionDenied": "شما اجازه ندارید که این نوع رسانه را درخواست کنید.",
     "seerrAuthLocal": "محلی",
     "seerrLoggedIn": "ثبت نام برای Seerr",
-    "sponsorMessage": "اگر از استفاده از Kinos لذت می برید، پروژه را برای حمایت از توسعه و پیشرفت های مداوم در نظر بگیرید. ممنون از حمایتتون!",
     "manageRequest": "مدیریت درخواست",
     "requestAll": "درخواست همه",
     "removeSeriesFromSonarrConfirm": "این سریال را از Sonarr حذف کنید؟ این کار تمام فایل های INCLUDING را حذف می کند.",
@@ -1731,16 +1492,6 @@
             "service": {
                 "type": "String",
                 "example": "Sonarr/Radarr"
-            }
-        }
-    },
-    "pendingRequests": "(شماره، جمع و جور دیگر (بدون درخواست در انتظار) یکی {count} در انتظار درخواست دو {count}",
-    "@pendingRequests": {
-        "description": "pendingRequests",
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "1"
             }
         }
     },
@@ -1776,13 +1527,10 @@
     "url": "URL",
     "userAgentOptional": "User Agent (اختیاری)",
     "detectDevices": "دستگاه های Detect",
-    "path": "مسیر راه",
     "showNewItemNotificationTitle": "اعلان برای اقلام کتابخانه",
-    "notificationChannelDescription": "اعلان برای موارد جدید اضافه شده",
     "notificationNewEpisodes": "قسمت های جدید اضافه شده",
     "notificationTimerIOSWarning": " iOS تصمیم می گیرد که چه زمانی / اگر به روز رسانی در واقع اجرا شود، اعلان ها ممکن است به تأخیر افتاده باشند یا اصلا نشان داده نشوند.",
     "batteryOptimizationDesc": "بهینه سازی باتری ممکن است اعلان های پس زمینه را برای Kinos به تاخیر بیاندازد.\nبرای باز کردن تنظیمات سیستم و غیرفعال کردن بهینه سازی برای Kinos برای بهبود قابلیت اطلاع رسانی ضربه بزنید.",
-    "settingsBlurEffectsDesc": "فعال کردن اثرات مبهم در UI جدا کردن این می تواند عملکرد را در دستگاه های پایین تر بهبود بخشد.",
     "toggleSidebar": "برچسب ها: sidebar",
     "requestedSuccessForItem": "درخواست موفقیت آمیز {itemName}",
     "@requestedSuccessForItem": {
@@ -1794,7 +1542,6 @@
         }
     },
     "linkData": "لینک داده ها",
-    "authLinkButtonToolTip": "باز کردن یک گفتگوی لینک",
     "connectWithAuthLink": "ارتباط با لینک Auth",
     "personBirthPlace": "متولد شده در {place}",
     "@personBirthPlace": {
@@ -1807,13 +1554,10 @@
     "seerrSeries": "سری کشف",
     "today": "امروز",
     "backgroundColor": "پیشینه رنگ",
-    "somethingWentWrongPasswordCheck": "چیزی اشتباه کرد. رمز عبور خود را بررسی کنید.",
     "subtitleConfiguratorPlaceHolder": "این متن محلی است، هیچ چیز برای دیدن در اینجا.",
     "switchUser": "سوئیچ کاربر",
     "syncRemoveDataDesc": "حذف داده های ویدئویی همگام؟ این دائمی است و شما باید فایل ها را دوباره تنظیم کنید",
     "syncRemoveDataTitle": "داده های همگام را حذف کنید؟?",
-    "themeModeDark": "تاریکی تاریک",
-    "libraryFiltersRemoveAllConfirm": "این کار تمام فیلترهای ذخیره شده را برای هر کتابخانه حذف می کند",
     "playerSettingsOrientationTitle": "Player جهت گیری",
     "libraryPlayItems": "ویژگی های بازی",
     "syncAllItemsDesc": "این امر به وسیله ی شما ({itemCount} به وسیله ی شما، از «[itemName]» استفاده می کند.\nاین می تواند در حالی که بسته به مقدار موارد.",
@@ -1858,28 +1602,12 @@
     "showAlbum": "آلبوم Show",
     "showDetails": "جزئیات نمایش",
     "showEmpty": "نمایش خالی",
-    "shuffleVideos": "فیلم های Shddle",
     "somethingWentWrong": "چیزی اشتباه کرد",
-    "sortOrder": "سفارش",
     "subtitles": "زیرنویسs",
     "syncDeleteItemTitle": "حذف آیتم همگام",
     "syncDetails": "جزئیات Sync",
     "syncOpenParent": "والدین باز",
     "syncedItems": "آیتم های Synced",
-    "theme": "Theme",
-    "themeModeSystem": "سیستم",
-    "timeAndAnnotation": "{minutes} و {seconds}",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
-            }
-        }
-    },
     "timeOut": "زمان خروج",
     "totalSize": "اندازه کل: {size}",
     "@totalSize": {
@@ -1928,23 +1656,13 @@
     "enableEdgeGesturesDesc": "کنترل روشنایی و حجم با کشویی و پایین در لبه های صفحه نمایش",
     "reverseEdgeGesturesTitle": "تغییر حرکات لبه",
     "reverseEdgeGesturesDesc": "تغییر جهت روشنایی و کنترل حجم",
-    "autoNextOffStaticDesc": "نمایش صفحه نمایش بعدی زمانی که 30 ثانیه از زمان بازی باقی می ماند",
     "playbackRate": "نرخ بازی",
     "errorOpeningMedia": "چیزی اشتباه بود که سعی کرد این رسانه ها را بازی کند",
     "unableToPlayBooksOnWeb": "کتاب ها فعلا در وب پشتیبانی نمی شوند",
     "updateFilterForLibrary": "Update Filter",
-    "deleteRequestConfirmation": "آیا مطمئن هستید که می خواهید این درخواست را حذف کنید؟?",
-    "libraryFiltersLimitReached": "حد فیلتر رسیدن به برخی از فیلترها",
     "playerSettingsOrientationDesc": "پخش کننده ویدیو را به جهت گیری های خاصی وادار کنید",
     "deviceOrientationPortraitUp": "پرتره Up",
-    "clientSettingsSchemeVariantTitle": "نوع طرح",
-    "schemeSettingsNeutral": "خنثی کننده",
-    "schemeSettingsVibrant": "هشدار",
     "clientSettingsShowAllCollectionsTitle": "نمایش همه انواع جمع آوری",
-    "resumeVideo": "Next post video",
-    "closeVideo": "نزدیک ویدئو",
-    "playNextVideo": "بازی بعدی",
-    "playerSettingsBackendDesc": "بازیکن رسانه ای ترجیحی خود را برای تجربه پخش بهینه انتخاب کنید",
     "defaultLabel": "شکست",
     "@defaultLabel": {
         "description": "To indicate a default value, default video player backend"
@@ -1960,16 +1678,11 @@
     },
     "copyStreamUrl": "کپی جریان url",
     "settingsLayoutSizesTitle": "اندازه ها",
-    "settingsLayoutSizesDesc": "انتخاب کنید که کدام طرح اندازه برنامه می تواند بر اساس اندازه پنجره استفاده کند",
     "settingsLayoutModesTitle": "تنظیمات Modes",
-    "homeStreamingQualityDesc": "حداکثر کیفیت جریان زمانی که به شبکه خانگی متصل می شود",
     "qualityOptionsTitle": "گزینه های کیفیت",
     "advancedVideoOptionsTitle": "گزینه های ویدئویی پیشرفته",
     "advancedVideoOptionsDesc": "فعال کردن HDR، نقشه برداری تن و کنترل رنگ پیشرفته (برای برخی از دستگاه ها غیر قابل تنظیم)",
-    "segmentActionSkip": "پرش",
     "loading": "بارگیری",
-    "maxConcurrentDownloadsDesc": "حداکثر تعداد دانلودهایی که می توانند در همان زمان اجرا شوند را تنظیم کنید. 0 را برای غیرفعال کردن محدودیت تنظیم کنید.",
-    "playbackTrackSelection": "انتخاب مسیر Playback",
     "rememberSubtitleSelections": "مسیر Subtitle را بر اساس آیتم قبلی تنظیم کنید",
     "rememberAudioSelections": "تنظیم مسیر صوتی بر اساس آیتم قبلی",
     "similarToRecentlyPlayed": "مشابه بازی های اخیر",
@@ -1990,9 +1703,7 @@
     "syncStopAll": "متوقف کردن همه",
     "syncDeleteAll": "حذف تمام فایل ها",
     "syncAllFiles": "Sync تمام فایل ها",
-    "usePostersForLibraryIconsDesc": "نمایش پوستر به جای آیکون برای کتابخانه ها",
     "offline": "Offline",
-    "shortCuts": "میانبرهای کوتاه",
     "keyboardShortCuts": "صفحه کلید میانبر",
     "skipForwardLength": "پرش به جلو",
     "skipBackLength": "بازگشت به طول",
@@ -2012,8 +1723,6 @@
     "onlyPerfectSubtitleMatch": "فقط زیرنویس دانلود که کاملا با رسانه ها مطابقت دارد",
     "skipSubtitlesIfAudioMatches": "پرش اگر مسیر صوتی پیش فرض مطابقت با زبان دانلود",
     "seerrUrlSchemeWarning": "نمی تواند طرح URL خودکار را شناسایی کند. شکست در HTTPS:// با http:// تنظیم کنید اگر سرور شما از HTTPS استفاده نکند.",
-    "min": "دقیقه ها",
-    "hidePlayedInLatestDescription": "دانلود موسیقی متن فیلم Hide Watch Content از Recently Add Media \"\"",
     "groupedFoldersDescription": "محتوای گروه به طور خودکار از کتابخانه های زیر به دیدگاه هایی مانند “فیلم”، “موسیقی” و “TV” می پردازد.",
     "downloadOriginal": "دانلود نسخه اصلی",
     "personBirthday": "تولد: {date}",
@@ -2040,7 +1749,6 @@
     "xmltvPathUrl": "XMLTV مسیر/URL",
     "enableAllTuners": "امکان پذیر برای همه تنظیم کنندگان",
     "enabledTuners": "قابلیت های فعال",
-    "selectTuners": "انتخاب پوشه",
     "moviePrefix": "پیشوند فیلم",
     "concurrentStreamsHint": "0 = نامحدود",
     "allowFmp4Container": "اجازه دهید fMP4 trans code container",
@@ -2053,6 +1761,5 @@
     "movieCategoriesSubLabel": "دسته بندی ها برای اختصاص به کانال های تطبیق پیشوند فیلم",
     "newsCategoriesSubLabel": "دسته بندی ها برای اختصاص به کانال ها مطابق با پیشوند اخبار",
     "sportsCategoriesSubLabel": "دسته بندی برای اختصاص به کانال های تطبیق پیشوند ورزشی",
-    "kidsCategoriesSubLabel": "دسته بندی برای اختصاص دادن به کانال های تطبیق پیشوند کودکان",
-    "enableNewTVLayoutDesc": "بنر های سبک تلویزیون بزرگتر را در داشبورد نشان دهید. این تبدیل به طرح پیش فرض در یک انتشار آینده خواهد شد."
+    "kidsCategoriesSubLabel": "دسته بندی برای اختصاص دادن به کانال های تطبیق پیشوند کودکان"
 }

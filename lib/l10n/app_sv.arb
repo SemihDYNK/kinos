@@ -1,12 +1,10 @@
 {
-    "about": "Om",
     "accept": "Acceptera",
     "active": "Aktiv",
     "nativeName": "Svenska",
     "addAsFavorite": "Lägg till som favorit",
     "advanced": "Avancerad",
     "all": "Alla",
-    "amoledBlack": "Amoled svart",
     "appLockAutoLogin": "Automatisk inloggning",
     "appLockBiometrics": "Biometri",
     "actor": "{count, plural, other{Skådespelare} one{Skådespelare}}",
@@ -40,7 +38,6 @@
     },
     "descending": "Fallande",
     "disabled": "Av",
-    "discovered": "Upptäckt",
     "disableFilters": "Stäng av filter",
     "editMetadata": "Redigera metadata",
     "downloadFile": "Ladda ner {type}",
@@ -79,15 +76,6 @@
     "notificationDownloadingError": "Nedladdningsfel",
     "addToCollection": "Lägg till i samling",
     "addToPlaylist": "Lägg till i spellista",
-    "appLockTitle": "Välj inloggningsmetod för {userName}",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "audio": "{count, plural, one{Ljud} other{Ljud}}",
     "ascending": "Ökande",
     "bold": "Fetstil",
@@ -97,7 +85,6 @@
     "close": "Stäng",
     "code": "Kod",
     "color": "Färg",
-    "combined": "Kombinerad",
     "communityRating": "Gemenskapsbetyg",
     "continuePage": "Fortsätt - sida {page}",
     "@continuePage": {
@@ -108,29 +95,15 @@
             }
         }
     },
-    "controls": "Kontroller",
     "dashboard": "Kontrollpanel",
     "dashboardContinue": "Fortsätt",
-    "dashboardContinueListening": "Fortsätt lyssna",
-    "dashboardContinueReading": "Fortsätt läsa",
     "nextUp": "Nästa",
-    "dashboardRecentlyAdded": "Nyligen lagts till i {name}",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "dateAdded": "Datum tillagt",
     "dateLastContentAdded": "Datum innehåll senast blev tillagt",
     "datePlayed": "Datum spelat",
     "delete": "Ta bort",
     "heightOffset": "Höjdförskjutning",
-    "hide": "Göm",
     "hideEmpty": "Göm tomma",
-    "homeBannerCarousel": "Karusell",
     "immediately": "Omedelbart",
     "incorrectPinTryAgain": "Fel PIN. Försök igen.",
     "label": "{count, plural, other{Etiketter} one{Etikett}}",
@@ -153,7 +126,6 @@
             }
         }
     },
-    "libraryPageSizeDesc": "Sätt antal att ladda åt gången. 0 stänger av sidindelning.",
     "libraryPageSizeTitle": "Sidstorlek för bibliotek",
     "logout": "Logga ut",
     "logoutUserPopupContent": "Detta kommer att logga ut {userName} och ta bort användaren från appen.\nDu kommer att behöva logga in igen på {serverName}.",
@@ -240,10 +212,8 @@
             }
         }
     },
-    "goTo": "Gå till",
     "grid": "Rutnät",
     "group": "Grupp",
-    "groupBy": "Gruppera efter",
     "never": "Aldrig",
     "page": "Sida {index}",
     "@page": {
@@ -256,14 +226,6 @@
     },
     "parentalRating": "Åldersgräns",
     "password": "Lösenord",
-    "refreshPopup": "Uppdatera - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "refreshPopupContentMetadata": "Metadata uppdateras beroende på inställningar och om internet tjänster är aktiverat i kontrollpanelen.",
     "related": "Relaterat",
     "releaseDate": "Utgivningsdatum",
@@ -284,30 +246,8 @@
             }
         }
     },
-    "retrievePublicListOfUsers": "Hämta offentlig lista över användare",
     "retry": "Försök igen",
     "runTime": "Speltid",
-    "runtimeMinutesTitle": "Speltid (minuter)",
-    "runtimeRangeMinutes": "{min} - {max} minuter",
-    "@runtimeRangeMinutes": {
-        "placeholders": {
-            "min": {
-                "type": "int"
-            },
-            "max": {
-                "type": "int"
-            }
-        }
-    },
-    "minutesShort": "{count} min",
-    "@minutesShort": {
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "5"
-            }
-        }
-    },
     "streamingServices": "Streamingtjänster ({count})",
     "@streamingServices": {
         "description": "Streaming providers (Netflix,HBO, etc.)",
@@ -363,16 +303,6 @@
     "selectTime": "Välj tid",
     "selectViewType": "Välj visningstyp",
     "selected": "Vald",
-    "selectedWith": "Valde {info}",
-    "@selectedWith": {
-        "description": "selected",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "separate": "Separera",
     "server": "Server",
     "set": "Sätt",
     "@set": {
@@ -394,7 +324,6 @@
     "navigationSync": "Synkroniserat",
     "random": "Slumpmässig",
     "popularity": "Popularitet",
-    "reWatch": "Se igen",
     "read": "Läs {item}",
     "@read": {
         "description": "read",
@@ -416,7 +345,6 @@
     "recursive": "Rekursivt",
     "refresh": "Uppdatera",
     "refreshMetadata": "Uppdatera metadata",
-    "settingsProfileTitle": "Profil",
     "settingsProfileSubtitleLanguage": "Föredraget undertextsspråk",
     "settingsProfileSubtitleMode": "Undertextsläge",
     "backgroundBlur": "Bakgrundsskärpa",
@@ -424,14 +352,10 @@
     "clear": "Rensa",
     "clearAllSettings": "Återställ alla inställningar",
     "invalidAuthLink": "Ogiltig inloggningslänk",
-    "dashboardContinueWatching": "Fortsätt titta",
     "downloadsPath": "Sökväg",
     "fetchingLibrary": "Hämtar biblioteksobjekt…",
-    "homeBannerSlideshow": "Bildspel",
-    "homeBannerTV": "TV",
     "libraryFetchNoItemsFound": "Inga objekt hittades. Prova ändra dina inställningar.",
     "pathClearTitle": "Rensa nerladdningssökväg",
-    "mode": "Läge",
     "lastUpdateAt": "Senast uppdaterad den {date} vid {time}",
     "@lastUpdateAt": {
         "description": "lastUpdateAt",
@@ -460,8 +384,6 @@
     "today": "Idag",
     "quickConnectInputACode": "Mata in en kod",
     "quickConnectWrongCode": "Fel kod",
-    "settingsClientDesc": "Allmän, Time-out, Layout, Tema",
-    "settingsClientTitle": "Kinos",
     "biometricsFailedCheckAgain": "Biometri misslyckades. Kontrollera inställningar och försök igen.",
     "generateLoginLink": "Kod för {userName}",
     "@generateLoginLink": {
@@ -474,11 +396,6 @@
     },
     "shareLoginLink": "Dela inloggningslänk",
     "shareQRCode": "Dela QR-kod",
-    "copyLoginLink": "Kopiera länk",
-    "includePassword": "Inkludera lösenord",
-    "gestures": "Gester",
-    "dynamicText": "Dynamisk",
-    "homeBannerDetailed": "Detaljerad",
     "other": "Andra",
     "overview": "Översikt",
     "pathEditTitle": "Ändra plats",
@@ -511,7 +428,6 @@
     "noSuggestionsFound": "Inga förslag hittades",
     "none": "Ingen",
     "normal": "Normal",
-    "notPartOfAlbum": "Inte en del av ett album",
     "options": "Alternativ",
     "includeHiddenItems": "Inkludera dolda bibliotek",
     "linkData": "Länk data",
@@ -547,15 +463,6 @@
         }
     },
     "seerrMovies": "Upptäck filmer",
-    "playFrom": "Spela från {name}",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playFromStart": "Spela {name} från början",
     "@playFromStart": {
         "description": "speel vanaf het begin",
@@ -567,10 +474,6 @@
     },
     "playLabel": "Spela",
     "playVideos": "Spela videor",
-    "quickConnectAction": "Ange snabb anslutningskod för",
     "quickConnectTitle": "Snabbanslutning",
-    "contentRating": "Innehållsbetyg",
-    "settingsBlurredPlaceholderDesc": "Visa suddig bakgrund när du laddar affischer",
-    "settingsContinue": "Fortsätt",
-    "settingsHomeBannerDescription": "Visa som en bildspel, karusell eller dölja bannern"
+    "contentRating": "Innehållsbetyg"
 }

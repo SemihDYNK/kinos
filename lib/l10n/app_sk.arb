@@ -1,6 +1,5 @@
 {
     "active": "Aktívne",
-    "amoledBlack": "Amoled čierna",
     "actor": "{count, plural, other{Herci} one{Herec/Herečka}}",
     "@actor": {
         "description": "actor",
@@ -20,16 +19,6 @@
     "appLockBiometrics": "Biometrika",
     "appLockPasscode": "Prístupový kód",
     "accept": "Prijať",
-    "about": "O appke",
-    "appLockTitle": "Nastavenie metódy prihlásenia pre {userName}",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "ascending": "Vzostupne",
     "audio": "Zvuk",
     "autoPlay": "Automatické prehrávanie",
@@ -47,7 +36,6 @@
     "code": "Kód",
     "collectionFolder": "Zložka kolekcie",
     "color": "Farba",
-    "combined": "Kombinované",
     "communityRating": "Hodnotenie komunity",
     "continuePage": "Pokračovať - strana {page}",
     "@continuePage": {
@@ -58,22 +46,9 @@
             }
         }
     },
-    "controls": "Ovládanie",
     "dashboard": "Ovládací panel",
     "dashboardContinue": "Pokračovať",
-    "dashboardContinueListening": "Pokračovať v počúvaní",
-    "dashboardContinueReading": "Pokračovať v čítaní",
-    "dashboardContinueWatching": "Pokračovať v sledovaní",
     "nextUp": "Ďalej",
-    "dashboardRecentlyAdded": "Nedávno pridané v {name}",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "dateAdded": "Dátum pridania",
     "dateLastContentAdded": "Dátum posledného pridania obsahu",
     "datePlayed": "Dátum prehrania",
@@ -91,15 +66,6 @@
         }
     },
     "nativeName": "Slovenčina",
-    "deleteFileFromSystem": "Odstránením tejto položky {item} ju vymažete zo súborového systému aj z vašej knižnice médií. Naozaj chcete pokračovať?",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
-            }
-        }
-    },
     "deleteItem": "Odstrániť {item}?",
     "@deleteItem": {
         "description": "deleteItem",
@@ -122,14 +88,12 @@
     },
     "disableFilters": "Vypnúť filtre",
     "disabled": "Vypnuté",
-    "discovered": "Objavené",
     "displayLanguage": "Jazyk zobrazenia",
     "downloadsClearDesc": "Odstrániť všetky synchronizované dáta a vymazať všetky dáta pre každého synchronizovaného používateľa?",
     "downloadsClearTitle": "Vymazať synchronizované dáta",
     "downloadsPath": "Cesta",
     "downloadsSyncedData": "Synchronizované dáta",
     "downloadsTitle": "Stiahnuté",
-    "dynamicText": "Dynamický",
     "editMetadata": "Upraviť metadata",
     "empty": "Prázdne",
     "enabled": "Zapnuté",
@@ -182,16 +146,11 @@
             }
         }
     },
-    "goTo": "Prejsť na",
     "grid": "Mriežka",
     "group": "Skupina",
-    "groupBy": "Zoskupuť podľa",
     "heightOffset": "Výškový posun",
-    "hide": "Skryť",
     "hideEmpty": "Skryť prázdne",
     "home": "Domov",
-    "homeBannerSlideshow": "Prezentácia",
-    "homeBannerCarousel": "Kolotoč",
     "identify": "Identifikovať",
     "immediately": "Ihneď",
     "incorrectPinTryAgain": "Nesprávny PIN. Skúste to znova.",
@@ -228,7 +187,6 @@
         }
     },
     "libraryFetchNoItemsFound": "Nenašli sa žiadne položky. Skúste iné nastavenia.",
-    "libraryPageSizeDesc": "Nastavte množstvo položiek, ktoré sa majú načítať naraz. Hodnota 0 vypne stránkovanie.",
     "libraryPageSizeTitle": "Veľkosť stránky knižnice",
     "light": "Svetlý",
     "list": "List",
@@ -295,7 +253,6 @@
             }
         }
     },
-    "mode": "Mód",
     "moreFrom": "Viac od {info}",
     "@moreFrom": {
         "description": "More from",
@@ -322,7 +279,6 @@
     "noSuggestionsFound": "Nenájdené žiadne návrhy",
     "none": "Žiadny",
     "normal": "Normálny",
-    "notPartOfAlbum": "Nie je súčasťou albumu",
     "openParent": "Otvoriť rodiča",
     "openShow": "Otvoriť seriál",
     "openWebLink": "Otvoriť webový odkaz",
@@ -356,15 +312,6 @@
         }
     },
     "playCount": "Počet prehratí",
-    "playFrom": "Prehrať z {name}",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playFromStart": "Prehrať {name} od začiatku",
     "@playFromStart": {
         "description": "speel vanaf het begin",
@@ -377,7 +324,6 @@
     "playLabel": "Prehrať",
     "playVideos": "Prehrať videá",
     "played": "Prehrané",
-    "quickConnectAction": "Zadajte kód rýchleho pripojenia pre",
     "quickConnectInputACode": "Zadejte kód",
     "quickConnectTitle": "Rýchle pripojenie",
     "quickConnectWrongCode": "Zlý kód",
@@ -392,7 +338,6 @@
             }
         }
     },
-    "reWatch": "Znovu pozrieť",
     "read": "Prečítať {item}",
     "@read": {
         "description": "read",
@@ -414,14 +359,6 @@
     "recursive": "Rekurzívne",
     "refresh": "Obnoviť",
     "refreshMetadata": "Obnoviť metadáta",
-    "refreshPopup": "Obnoviť - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "refreshPopupContentMetadata": "Metadáta sa obnovujú podľa nastavení a internetových služieb zapnutých v dashboarde.",
     "related": "Súvisiace",
     "releaseDate": "Dátum vydania",
@@ -459,7 +396,6 @@
             }
         }
     },
-    "retrievePublicListOfUsers": "Načítať verejný zoznam používateľov",
     "retry": "Skúsiť znova",
     "runTime": "Dĺžka trvania",
     "save": "Uložiť",
@@ -482,7 +418,6 @@
             }
         }
     },
-    "scrollToTop": "Prejsť hore",
     "search": "Hľadať",
     "season": "{count, plural, other{Série} one{Séria} }",
     "@season": {
@@ -508,16 +443,6 @@
     "selectTime": "Vyber čas",
     "selectViewType": "Vyber typ zobrazenia",
     "selected": "Označené",
-    "selectedWith": "Označené {info}",
-    "@selectedWith": {
-        "description": "selected",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "separate": "Oddelený",
     "server": "Server",
     "set": "Nastaviť",
     "@set": {
@@ -537,51 +462,22 @@
     "settings": "Nastavenia",
     "settingsBlurEpisodesDesc": "Rozmazať všetky nasledujúce epizódy",
     "settingsBlurEpisodesTitle": "Rozmazať nasledujúce epizódy",
-    "settingsBlurredPlaceholderDesc": "Zobraziť rozmazané pozadie pri načítavaní plagátov",
     "settingsBlurredPlaceholderTitle": "Rozmazané placeholdery",
-    "settingsClientDesc": "Všeobecné, Časový limit, Rozloženie, Téma",
-    "settingsClientTitle": "Kinos",
-    "settingsContinue": "Pokračovať",
     "settingsEnableOsMediaControls": "Povoliť systémové ovládanie médií",
-    "settingsEnableOsMediaControlsDesc": "Povoliť ovládanie prehrávania pomocou mediálnych tlačidiel a ukázať aktuálne prehrávané v systéme",
-    "settingsHomeBannerDescription": "Zobraziť ako prezentáciu, kolotoč alebo skryť baner",
-    "settingsHomeBannerTitle": "Domovský baner",
-    "settingsHomeBannerInformationDesc": "Informácie, které sa majú zobraziť na domovskom baneri",
-    "settingsHomeBannerInformationTitle": "Informácie na baneri",
-    "settingsHomeNextUpDesc": "Typ plagátov zobrazených na dashboarde",
-    "settingsHomeNextUpTitle": "Nasledujúce plagáty",
     "settingsNextUpCutoffDays": "Limit dní pre „Ďalšie“",
-    "settingsPlayerCustomSubtitlesDesc": "Prispôsobiť veľkosť, farbu, polohu, obrys",
-    "settingsPlayerCustomSubtitlesTitle": "Prispôsobenie titulkov",
-    "settingsPlayerDesc": "Pomer strán, Pokročilý",
-    "settingsPlayerMobileWarning": "Zapnutie hardvérovej akcelerácie a natívnych titulkov libass v systéme Android môže spôsobiť, že niektoré titulky sa nebudú zobrazovať.",
-    "settingsPlayerNativeLibassAccelDesc": "Použiť vykresľovanie titulkov libass z video prehrávača",
     "settingsPlayerNativeLibassAccelTitle": "Natívne libass titulky",
     "settingsPlayerBufferSizeTitle": "Veľkosť vyrovnávacej pamäti videa",
-    "settingsPlayerBufferSizeDesc": "Nakonfigurovať veľkosť vyrovnávacej pamäte pre prehrávanie videa a určiť, koľko údajov sa načíta do medzipamäte.",
-    "settingsPlayerTitle": "Prehrávač",
-    "settingsPlayerVideoHWAccelDesc": "Použiť GPU na vykresľovanie videa (odporúčané)",
     "settingsPlayerVideoHWAccelTitle": "Hardwarová akcelerácia",
     "settingsPosterPinch": "Zväčšenie plagátov pomocou priblíženia prstami",
     "settingsPosterSize": "Veľkosť plagátu",
     "settingsPosterSlider": "Zobraziť posúvač mierky",
-    "settingsProfileDesc": "Obrazovka uzamknutia",
-    "settingsProfileTitle": "Profil",
     "settingsQuickConnectTitle": "Rýchle pripojenie",
-    "settingsSecurity": "Bezpečnosť",
-    "settingsShowScaleSlider": "Zobraziť posúvač na zmenu veľkosti plagátu",
-    "settingsVisual": "Vizuál",
     "shadow": "Tieň",
     "showAlbum": "Zobraziť album",
     "showDetails": "Zobraziť detaily",
     "showEmpty": "Zobraziť prázdne",
     "shuffleGallery": "Zamiešaj galériu",
-    "shuffleVideos": "Zamiešaj videá",
     "somethingWentWrong": "Niečo sa pokazilo",
-    "somethingWentWrongPasswordCheck": "Niečo sa pokazilo. Skontroluj si heslo.",
-    "sortBy": "Zoradiť podľa",
-    "sortName": "Názov",
-    "sortOrder": "Poradie zoradenia",
     "start": "Začiatok",
     "studio": "{count, plural, other{Štúdia} one{Štúdio}}",
     "@studio": {
@@ -593,7 +489,6 @@
             }
         }
     },
-    "subtitleConfigurator": "Konfigurátor titulkov",
     "subtitleConfiguratorPlaceHolder": "Nie je tu nič, len placeholder",
     "subtitles": "Titulky",
     "switchUser": "Prepnúť používateľa",
@@ -621,23 +516,6 @@
             "count": {
                 "type": "int",
                 "example": "1"
-            }
-        }
-    },
-    "theme": "Téma",
-    "themeColor": "Farba témy",
-    "themeModeDark": "Tmavé",
-    "themeModeLight": "Svetlé",
-    "themeModeSystem": "Systémové",
-    "timeAndAnnotation": "{minutes} a {seconds}",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
             }
         }
     },
@@ -690,13 +568,9 @@
     "shareQRCode": "Zdieľať QR kód",
     "addToQueue": "Pridať do poradia",
     "instantMix": "Okamžitý mix",
-    "audioPlayerPlaybackOptionsTitle": "Nastavenia prehrávania",
     "audioPlayerRepeatAll": "Zopakovať všetky",
     "audioPlayerRepeatOff": "Vypnúť opakovanie",
     "audioPlayerRepeatOne": "Opakovať jedno",
     "showArtist": "Ukázať interpreta",
-    "copyLoginLink": "Kopírovať link",
-    "includePassword": "Zahrnúť heslo",
-    "invalidAuthLink": "Nesprávna adresa prihlásenia",
-    "gestures": "Gestá"
+    "invalidAuthLink": "Nesprávna adresa prihlásenia"
 }

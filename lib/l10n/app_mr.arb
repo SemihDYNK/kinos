@@ -1,10 +1,8 @@
 {
-    "about": "Kinos विषयी",
     "accept": "स्वीकारा",
     "addToCollection": "संग्रहात जोडा",
     "advanced": "प्रगत",
     "all": "सर्व",
-    "amoledBlack": "AMOLED काळा",
     "appLockBiometrics": "बायोमेट्रिक्स",
     "appLockPasscode": "पास-कोड",
     "autoPlay": "आपोआप-प्ले",
@@ -14,9 +12,6 @@
     "clearAllSettingsQuestion": "सर्व सेटिंग साफ करायचे का?",
     "clearChanges": "बदल साफ करा",
     "color": "रंग",
-    "combined": "मिळून",
-    "controls": "कंट्रोल",
-    "dashboardContinueReading": "वाचणे चालू ठेवा",
     "nextUp": "यापुढे",
     "dateAdded": "जोडण्याचा दिनांक",
     "days": "दिवस",
@@ -29,10 +24,8 @@
     "failedToLoadImage": "चित्र लोड करता आले नाही",
     "folders": "फोल्डर",
     "forceRefresh": "जबरदस्ती रिफ्रेश करा",
-    "goTo": "येथे जा",
     "grid": "ग्रिड",
     "group": "गट",
-    "hide": "लपवा",
     "hideEmpty": "रिकाम्या लपवा",
     "immediately": "ताबडतोब",
     "info": "माहिती",
@@ -48,13 +41,11 @@
     "mediaTypePhotoAlbum": "फोटो अल्बम",
     "mediaTypeSeason": "सीझन",
     "mediaTypeSeries": "मालिका",
-    "mode": "मोड",
     "musicAlbum": "अल्बम",
     "name": "नाव",
     "noResults": "निकाल नाहीत",
     "noServersFound": "कोणतेही नवीन सर्व्हर सापडले नाहीत",
     "none": "कोणतीही नाही",
-    "notPartOfAlbum": "अल्बमचा भाग नाही",
     "openWebLink": "वेब लिंक उघडा",
     "password": "पासवर्ड",
     "pathEditTitle": "स्थान बदला",
@@ -71,7 +62,6 @@
     "playVideos": "व्हिडिओ प्ले करा",
     "quickConnectInputACode": "कोड प्रविष्ट करा",
     "quickConnectTitle": "जलद-कनेक्ट",
-    "quickConnectAction": "यासाठी जलद-कनेक्ट कोड प्रविष्ट करा",
     "read": "{item} वाचा",
     "@read": {
         "description": "read",
@@ -92,14 +82,9 @@
     "search": "शोध घ्या",
     "selectAll": "सर्व निवडा",
     "selectViewType": "दृश्य प्रकार निवडा",
-    "separate": "विभाजित",
-    "settingsClientTitle": "फ्लॅडर",
-    "settingsContinue": "चालू ठेवा",
     "showAlbum": "अल्बम दाखवा",
     "showEmpty": "रिकामे दाखवा",
-    "sortName": "नाव",
     "start": "सुरू करा",
-    "themeModeDark": "गडद",
     "unPlayed": "प्ले न केलेले",
     "totalSize": "एकूण आकार: {size}",
     "@totalSize": {
@@ -160,9 +145,7 @@
     },
     "mouseDragSupport": "माउसने खेचणे",
     "playLabel": "प्ले करा",
-    "themeModeSystem": "सिस्टम",
     "dashboard": "मुख्य पान",
-    "dashboardContinueListening": "ऐकणे चालू ठेवा",
     "removeFromCollection": "संग्रहातून काढून टाका",
     "datePlayed": "प्ले केलेल्याचा दिनांक",
     "displayLanguage": "दर्शनाची भाषा",
@@ -172,14 +155,6 @@
     "selected": "निवडलेले",
     "mediaTypeFolder": "फोल्डर",
     "navigationSync": "सिंक केले",
-    "refreshPopup": "रिफ्रेश करा - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "invalidUrlDesc": "URL ची सुरुवात http(s):// अशी झाली पाहिजे",
     "list": "यादी",
     "syncStatusComplete": "पूर्ण",
@@ -203,17 +178,7 @@
         }
     },
     "options": "पर्याय",
-    "playFrom": "{name} पासून प्ले करा",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "removeFromPlaylist": "प्लेलिस्टमधून काढून टाका",
-    "themeModeLight": "हलका",
     "resume": "{item} चालू ठेवा",
     "@resume": {
         "description": "resume",
@@ -223,23 +188,11 @@
             }
         }
     },
-    "settingsProfileDesc": "लॉकस्क्रीन",
     "addToNewCollection": "नवीन संग्रह",
-    "selectedWith": "{info} निवडलेले",
-    "@selectedWith": {
-        "description": "selected",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
     "settings": "सेटिंग",
-    "settingsProfileTitle": "प्रोफाइल",
     "settingsQuickConnectTitle": "जलद-कनेक्ट",
     "switchUser": "वापरकर्ता बदला",
     "sync": "सिंक करा",
-    "theme": "थीम",
     "addItemsToPlaylist": "{itemLength} वस्तू प्लेसिस्टमध्ये जोडा",
     "@addItemsToPlaylist": {
         "placeholders": {
@@ -249,18 +202,6 @@
         }
     },
     "syncStatusFailed": "अपयशी",
-    "timeAndAnnotation": "{minutes} आणि {seconds}",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
-            }
-        }
-    },
     "viewPhotos": "फोटो पाहा",
     "watchOn": "यावर पाहा",
     "syncStatusPaused": "पॉझ केले",
@@ -285,11 +226,8 @@
         }
     },
     "fontColor": "फाँटचा रंग",
-    "homeBannerSlideshow": "स्लाइडशो",
-    "reWatch": "पुन्हा-पाहणे",
     "shadow": "सावली",
     "showDetails": "तपशील दाखवा",
-    "themeColor": "थीमचा रंग",
     "video": "व्हिडिओ",
     "addedToCollection": "{collectionName} या संग्रहात जोडले गेले",
     "@addedToCollection": {
@@ -364,8 +302,6 @@
         }
     },
     "disableFilters": "गाळण्या बंद करा",
-    "groupBy": "असा गट बनवा",
-    "homeBannerCarousel": "कॅरूझेल",
     "navigationDashboard": "मुख्य पान",
     "never": "कधीच नाही",
     "page": "पान {index}",
@@ -378,7 +314,6 @@
         }
     },
     "quickConnectWrongCode": "चुकीचा कोड",
-    "dashboardContinueWatching": "पाहणे चालू ठेवा",
     "logoutUserPopupTitle": "{userName} यांना लॉगआउट करायचे का?",
     "@logoutUserPopupTitle": {
         "description": "Pop-up for logging out the user",
@@ -391,27 +326,19 @@
     "refreshMetadata": "मेटाडेटा रिफ्रेश करा",
     "settingsPosterSize": "पोस्टरांचा आकार",
     "syncStatusRunning": "चालू",
-    "aboutSocials": "सोशल मीडियावर",
     "playBackSettings": "प्लेबॅक सेटिंग",
     "unableToPlayBooksOnWeb": "पुस्तके सध्या वेब आवृत्तीत समर्थित नाहीत",
-    "libraryFiltersRemoveAll": "सर्व गाळण्या काढून टाका",
-    "schemeSettingsRainbow": "इंद्रधनुष्य",
-    "schemeSettingsFruitSalad": "फ्रुट सॅलड",
     "clientSettingsShowAllCollectionsTitle": "सर्व संग्रह प्रकार दाखवा",
     "stop": "थांबवा",
-    "playNextVideo": "पुढचा व्हिडिओ प्ले करा",
     "external": "बाह्य दुवा",
     "errorLogs": "त्रुटींची नोंदवही",
     "tablet": "टॅबलेट",
     "desktop": "डेस्कटॉप",
     "internetStreamingQualityTitle": "इंटरनेट गुणवत्ता",
     "qualityOptionsTitle": "गुणवत्ता पर्याय",
-    "segmentActionAskToSkip": "स्किप करण्यास विचारा",
     "libraryPlayItems": "वस्तू प्ले करा",
-    "closeVideo": "व्हिडिओ बंद करा",
     "layoutModeDual": "दुहेरी",
     "phone": "फोन",
-    "segmentActionSkip": "स्किप करा",
     "playbackRate": "प्लेबॅक दर",
     "defaultLabel": "डिफॉल्ट",
     "@defaultLabel": {
@@ -422,12 +349,9 @@
     "playerSettingsBackendTitle": "व्हिडिओ प्लेयर बॅकएंड",
     "layoutModeSingle": "एकेरी",
     "clientSettingsRequireWifiTitle": "वाय-फाय आवश्यक असणे",
-    "aboutCreatedBy": "DonutWare द्वारा निर्मित",
     "copiedToClipboard": "क्लिपबोर्डवर कॉपी केले",
     "version": "आवृत्ती",
     "homeStreamingQualityTitle": "घरातील गुणवत्ता",
-    "resumeVideo": "व्हिडिओ चालू ठेवा",
-    "noVideoPlayerOptions": "निवडलेल्या बॅकएंडमध्ये कोणतेही पर्याय नाहीत",
     "qualityOptionsOriginal": "मूळ",
     "loading": "लोड करत आहे",
     "removeFilterForLibrary": "{filter} काढून टाकायची का?",
@@ -448,7 +372,6 @@
         }
     },
     "qualityOptionsAuto": "आपोआप",
-    "segmentActionNone": "स्किप करू नका",
     "unableToSyncItem": "{item} सिंक करता आले नाही, काहीतरी गडबड झाली",
     "@unableToSyncItem": {
         "placeholders": {
@@ -458,26 +381,10 @@
         }
     },
     "deleteFilterConfirmation": "तुम्हाला ही गाळणी नक्की डिलीट करायची आहे का?",
-    "aboutVersion": "आवृत्ती: {version}",
-    "@aboutVersion": {
-        "placeholders": {
-            "version": {
-                "type": "String"
-            }
-        }
-    },
     "speed": "गती",
     "off": "बंद",
     "screenBrightness": "पडद्याचा तेजस्वीपणा",
     "subtitle": "सबटायटल",
-    "aboutBuild": "बिल्ड: {buildNumber}",
-    "@aboutBuild": {
-        "placeholders": {
-            "buildNumber": {
-                "type": "String"
-            }
-        }
-    },
     "startedSyncingItem": "{item} सिंक करणे सुरू केले",
     "@startedSyncingItem": {
         "placeholders": {
@@ -504,15 +411,6 @@
             "count": {
                 "type": "int",
                 "example": "1"
-            }
-        }
-    },
-    "deleteFileFromSystem": "{item} ही वस्तू डिलिट केल्याने ती फाईल सिस्टम आणि मीडिया लायब्ररी दोघांमधून डिलिट केली जाईल. तुम्हाला नक्की असे करायचे आहे का?",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
             }
         }
     },
@@ -571,9 +469,7 @@
     "releaseDate": "प्रदर्शन दिनांक",
     "replaceExistingImages": "अस्तित्वातील चित्रे बदलून घ्या",
     "replaceAllImages": "सर्व चित्रे बदलून घ्या",
-    "retrievePublicListOfUsers": "प्रयोक्त्यांची सार्वजनिक यादी मिळवा",
     "scanLibrary": "लायब्ररी स्कॅन करा",
-    "scrollToTop": "वरपर्यंत स्क्रोल करा",
     "season": "{count, plural, other{सीझन} one{सीझन} }",
     "@season": {
         "description": "season",
@@ -591,14 +487,8 @@
     },
     "settingSecurityApplockTitle": "ॲप लॉक",
     "settingsEnableOsMediaControls": "OS मिडिया कंट्रोल सक्षम करा",
-    "settingsHomeBannerInformationTitle": "बॅनर माहिती",
-    "settingsPlayerTitle": "प्लेयर",
-    "settingsPlayerCustomSubtitlesTitle": "सबटायटल सानुकूलित करा",
     "settingsPlayerNativeLibassAccelTitle": "नेटिव्ह libass सबटायटल",
-    "settingsSecurity": "सुरक्षता",
     "somethingWentWrong": "काहीतरी गडबड झाली",
-    "somethingWentWrongPasswordCheck": "काहीतरी गडबड झाली. आपला पासवर्ड तपासा.",
-    "settingsVisual": "दृश्य संबंधित",
     "studio": "{count, plural, other{स्टुडियो} one{स्टुडियो}}",
     "@studio": {
         "description": "studio",
@@ -640,7 +530,6 @@
     "aboutLicenses": "लायसंस",
     "errorOpeningMedia": "हा मिडिया प्ले करताना काहीतरी गडबड झाली",
     "defaultFilterForLibrary": "या लायब्ररीसाठी डिफॉल्ट गाळणी करा",
-    "libraryFiltersLimitReached": "गाळण्यांची सीमा गाठली (10) काही गाळण्या काढून टाका",
     "skipButtonLabel": "{segment} स्किप करा (S)",
     "@skipButtonLabel": {
         "placeholders": {
@@ -657,12 +546,10 @@
     "latest": "अलीकडील",
     "playbackTypeOffline": "ऑफलाईन",
     "latestReleases": "अलीकडील प्रदर्शित",
-    "newUpdateFoundOnGithub": "Github वर नवीन आवृत्ती सापडली",
     "exitKinosTitle": "Kinos बंद करा",
     "playbackTypeTranscode": "ट्रान्सकोड",
     "hasLikedActor": "आवडीचा अभिनेता असलेला",
     "fetchingLibrary": "लायब्ररीतील वस्तू मिळवत आहे…",
-    "libraryPageSizeDesc": "एका वेळी लोड करायची संख्या सेट करा. 0 असे सेट केल्याने पाने केली जाणार नाहीत.",
     "moreFrom": "{info} यांच्याकडून अजून",
     "@moreFrom": {
         "description": "More from",
@@ -673,7 +560,6 @@
         }
     },
     "outlineSize": "बाह्यरेखेचा आकार",
-    "settingsHomeBannerTitle": "मुख्य पानाचा बॅनर",
     "newReleaseFoundTitle": "नवीन आवृत्ती {newRelease} उपलब्ध आहे!",
     "@newReleaseFoundTitle": {
         "placeholders": {
@@ -684,16 +570,6 @@
     },
     "communityRating": "सामाजिक रेटिंग",
     "random": "यादृच्छिक",
-    "settingsHomeBannerInformationDesc": "मुख्य पानाच्या बॅनरमध्ये दाखवायची माहिती",
-    "dashboardRecentlyAdded": "{name} मध्ये अलीकडील जोडलेले",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playbackType": "प्लेबॅक प्रकार",
     "library": "{count, plural, other{लायब्ररी} one{लायब्ररी}}",
     "@library": {
@@ -755,7 +631,6 @@
             }
         }
     },
-    "settingsPlayerCustomSubtitlesDesc": "आकार, रंग, स्थान, बाह्यरेखा सानुकूलित करा",
     "rating": "{count, plural, other{रेटिंग} one{रेटिंग}}",
     "@rating": {
         "description": "rating",
@@ -776,16 +651,12 @@
             }
         }
     },
-    "libraryFiltersRemoveAllConfirm": "याने प्रत्येक लायब्ररीसाठी सेव्ह केलेल्या गाळण्या डिलिट केल्या जातील",
-    "playbackTrackSelection": "प्लेबॅक ट्रॅक निवड",
     "rememberSubtitleSelections": "आधीच्या वस्तूनुसार सबटायटल ट्रॅक सेट करा",
     "rememberAudioSelections": "आधीच्या वस्तूनुसार ऑडियो ट्रॅक सेट करा",
     "clientSettingsRequireWifiDesc": "केवळ वाय-फाय नेटवर्कवर कनेक्टेड असताना डाउनलोड करा",
     "settingsPlayerVideoHWAccelTitle": "हार्डवेअर अ‍ॅक्सेलेरेशन",
-    "autoCheckForUpdates": "वेळोवेळी अपडेट असल्याचे तपासा",
     "dateLastContentAdded": "शेवटची सामग्री जोडण्याचा दिनांक",
     "downloadsClearDesc": "प्रत्येक सिंक केलेल्या वापरकर्त्याचे डेटा साफ करून सर्व सिंक केलेला डेटा काढून टाकायचा का?",
-    "dynamicText": "गतिक",
     "heightOffset": "उंची ऑफसेट",
     "loop": "लूप",
     "mediaTypeBase": "मूळ प्रकार",
@@ -797,17 +668,9 @@
     "scanBiometricHint": "ओळख पडताळा",
     "settingsBlurEpisodesDesc": "पुढील येणारे सर्व भाग अस्पष्ट करा",
     "settingsBlurEpisodesTitle": "पुढचे भाग अस्पष्ट करा",
-    "settingsBlurredPlaceholderDesc": "पोस्टर लोड करताना अस्पष्ट केलेली पार्श्वभूमी दाखवा",
-    "settingsClientDesc": "साधारण, टाइम-आउट, मांडणी, थीम",
-    "settingsHomeBannerDescription": "स्लाइडशो किंवा कॅरूझेल म्हणून दाखवा, किंवा बॅनर लपवा",
-    "settingsHomeNextUpDesc": "मुख्य पानाच्या पडद्यावर दाखवायच्या पोस्टरांचा प्रकार",
-    "settingsHomeNextUpTitle": "पुढील येणार्‍यांचे पोस्टर",
     "syncDeleteItemTitle": "सिंक केलेली वस्तू डिलीट करा",
     "timeOut": "टाइम-आउट",
-    "discovered": "सापडले",
-    "settingsPlayerDesc": "अ‍ॅस्पेक्ट रेशो, प्रगत पर्याय",
     "settingsPlayerBufferSizeTitle": "व्हिडियो बफर आकार",
-    "settingsPlayerVideoHWAccelDesc": "व्हिडयो रेंडर करण्यासाठी GPU चा वापर करा (सुचवलेले)",
     "logoutUserPopupContent": "याने {userName} यांना लॉग आउट केले जाईल व अ‍ॅपवरून या प्रयोक्त्याला डिलीट करून टाकले जाईल.\nतुम्हाला {serverName} वर पुन्हा लॉग इन करावे लागेल.",
     "@logoutUserPopupContent": {
         "description": "Pop-up for logging out the user description",
@@ -829,16 +692,6 @@
             }
         }
     },
-    "settingsPlayerBufferSizeDesc": "व्हिडियो प्लेबॅकसाठी बफर आकार ठरवा. याने कॅशमध्ये किती डेटा लोड केली जाते हे निर्धारित होते.",
-    "appLockTitle": "{userName} यांच्यासाठी लॉगइन पद्धत सेट करा",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "syncDetails": "तपशील सिंक करा",
     "light": "हलका",
     "notificationDownloadingDownloading": "डाउनलोड करत आहे",
@@ -853,12 +706,10 @@
     "playPause": "प्ले/पॉझ",
     "prevVideo": "मागचा व्हिडियो",
     "syncResumeAll": "सर्व चालू ठेवा",
-    "shortCuts": "शॉर्टकट",
     "seekBack": "मागे सीक करा",
     "seekForward": "पुढे सीक करा",
     "similarToLikedItem": "आवडीच्या वस्तूसारखे",
     "similarToRecentlyPlayed": "अलीकडील प्ले केल्यासारखे",
-    "sortBy": "क्रमवारी",
     "syncStopAll": "सर्व थांबवा",
     "syncAllFiles": "सर्व फायली सिंक करा",
     "syncAllItemsTitle": "{itemName} च्या सर्व वस्तू सिंक करायच्या का?",
@@ -880,10 +731,6 @@
             }
         }
     },
-    "copyLoginLink": "लिंक कॉपी करा",
-    "includePassword": "पासवर्ड समाविष्ट करा",
-    "homeBannerDetailed": "तपशीलवार",
-    "homeBannerTV": "टीव्ही",
     "mediaTypeTV": "{count, plural, one{टीव्ही वाहिनी} other{टीव्ही वाहिन्या}}",
     "@mediaTypeTV": {
         "description": "TV Channel (plural)",
@@ -895,26 +742,6 @@
         }
     },
     "popularity": "लोकप्रियता",
-    "runtimeRangeMinutes": "{min} - {max} मिनिट",
-    "@runtimeRangeMinutes": {
-        "placeholders": {
-            "min": {
-                "type": "int"
-            },
-            "max": {
-                "type": "int"
-            }
-        }
-    },
-    "minutesShort": "{count} मि",
-    "@minutesShort": {
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "5"
-            }
-        }
-    },
     "settingsProfileSubtitleLanguage": "पसंतीची सबटायटल भाषा",
     "subtitlePlaybackModeNone": "नको",
     "backgroundColor": "पार्श्वभूमीचा रंग",
@@ -929,7 +756,6 @@
     "screenshotTaken": "स्क्रीनशॉट सेव्ह झाला!",
     "screenshotCleanTaken": "सबटायटल शिवायचा स्क्रीनशॉट सेव्ह झाला!",
     "errorTakingScreenshot": "स्क्रीनशॉट घेण्यात त्रुटी आढळली",
-    "segmentActionSkipOnce": "एकदा स्किप करा",
     "serverName": "सरव्हरचे नाव",
     "serverVersion": "सरव्हरची आवृत्ती",
     "webVersion": "वेब आवृत्ती",
@@ -1109,24 +935,12 @@
     },
     "selectFolderToAdd": "जोडायचा फोल्डर निवडा",
     "systemRootFolder": "सिस्टम रूट फोल्डर",
-    "selectedPath": "निवडलेला मार्ग: {path}",
-    "@selectedPath": {
-        "placeholders": {
-            "path": {
-                "type": "String"
-            }
-        }
-    },
-    "deleteRequestConfirmation": "तुम्हाला नक्की ही विनंती डिलीट करायची आहे का?",
     "recentlyAdded": "अलीकडील जोडलेले",
-    "recentRequests": "अलीकडील विनंत्या",
     "trending": "ट्रेंडिंग",
     "popularMovies": "लोकप्रिय चित्रपट",
     "expectedMovies": "अपेक्षित चित्रपट",
     "expectedSeries": "अपेक्षित मालिका",
-    "qualityProfile": "गुणवत्ता प्रोफाइल",
     "selectProfile": "प्रोफाइल निवडा",
-    "rootFolder": "रूट फोल्डर",
     "selectFolder": "फोल्डर निवडा",
     "tags": "टॅग",
     "noTags": "टॅग नाहीत",
@@ -1138,21 +952,11 @@
             }
         }
     },
-    "submitRequest": "विनंती सादर करा",
     "downloading": "डाउनलोड करत आहे",
     "request": "विनंती",
-    "viewRequest": "विनंती पाहा",
     "email": "ईमेल",
     "ok": "ठीक आहे",
     "seerr": "Seerr",
-    "loggedInAs": "{displayName} म्हणून लॉगइन केले आहे",
-    "@loggedInAs": {
-        "placeholders": {
-            "displayName": {
-                "type": "String"
-            }
-        }
-    },
     "seerrServer": "Seerr सरव्हर",
     "rootFolderDefaultLabel": "{folder} (डिफॉल्ट)",
     "@rootFolderDefaultLabel": {
@@ -1163,14 +967,11 @@
         }
     },
     "seerrAnimeSeriesNote": "* ही मालिका आनिमे आहे.",
-    "seerrAutoApproveNotice": "तुम्ही सादर केलेल्या विनंत्या आपोआप स्वीकारल्या जातात.",
     "seerrAuthApiKey": "API की",
     "seerrAuthJellyfin": "जेलिफिन",
     "seerrApiKeySaved": "API की सेव्ह केली",
     "seerrLoggedIn": "Seerr मध्ये लॉगइन केले",
     "discover": "शोध लावा",
-    "min": "किमान",
-    "max": "कमाल",
     "manageRequest": "विनंती सांभाळा",
     "openInSeerr": "Seerr मध्ये उघडा",
     "openInSonarr": "Sonarr मध्ये उघडा",
@@ -1243,15 +1044,6 @@
     "detectDevices": "उपकरणे शोधून काढा",
     "discoveredDevices": "सापडलेली उपकरणे",
     "noDevicesFound": "कोणतीही उपकरणे सापडली नाहीत",
-    "failedToDiscoverDevices": "उपकरणे शोधून काढण्यात अपयशी: {error}",
-    "@failedToDiscoverDevices": {
-        "placeholders": {
-            "error": {
-                "type": "String"
-            }
-        }
-    },
-    "path": "मार्ग",
     "noCategories": "वर्ग नाहीत",
     "notificationNewEpisodes": "नवीन भाग जोडले आहेत",
     "requestMore": "अजून विनंती करा",

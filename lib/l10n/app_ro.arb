@@ -32,8 +32,6 @@
     "@advanced": {},
     "all": "Toate",
     "@all": {},
-    "amoledBlack": "Negru Amoled",
-    "@amoledBlack": {},
     "appLockAutoLogin": "Autentificare automată",
     "@appLockAutoLogin": {},
     "appLockPasscode": "PIN-ul de acces",
@@ -48,35 +46,14 @@
     "@change": {},
     "clear": "Ștergeți",
     "@clear": {},
-    "combined": "Combinat",
-    "@combined": {},
-    "controls": "Controale",
-    "@controls": {},
-    "dashboardContinueListening": "Continua Ascultarea",
-    "@dashboardContinueListening": {},
-    "dashboardContinueWatching": "Continuă Vizionarea",
-    "@dashboardContinueWatching": {},
-    "dashboardRecentlyAdded": "Adăugat recent în {name}",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "dateAdded": "Data adăugării",
     "@dateAdded": {},
     "datePlayed": "Data redării",
     "@datePlayed": {},
     "days": "Zile",
     "@days": {},
-    "about": "Despre",
-    "@about": {},
     "close": "Închideți",
     "@close": {},
-    "dashboardContinueReading": "Continua Cititul",
-    "@dashboardContinueReading": {},
     "autoPlay": "Redare automată",
     "@autoPlay": {},
     "active": "Activ",
@@ -90,15 +67,6 @@
             "count": {
                 "type": "int",
                 "example": "1"
-            }
-        }
-    },
-    "appLockTitle": "Setați modalitatea de autentificare pentru {userName}",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
             }
         }
     },
@@ -155,15 +123,6 @@
     "@favorite": {},
     "favorites": "Favorite",
     "@favorites": {},
-    "deleteFileFromSystem": "Ștergând acest articol {item} îl va șterge din sistemul de fișiere și din biblioteca media. Sunteți sigur că vreți să continuați?",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
-            }
-        }
-    },
     "director": "{count, plural, other{Directoare} one{Director}}",
     "@director": {
         "description": "director",
@@ -178,8 +137,6 @@
     "@disableFilters": {},
     "disabled": "Oprit",
     "@disabled": {},
-    "discovered": "Descoperit",
-    "@discovered": {},
     "displayLanguage": "Limba de afișare",
     "@displayLanguage": {},
     "downloadsClearDesc": "Eliminați toate datele sincronizate, ștergând toate datele pentru toți utilizatorii sincronizați?",
@@ -192,8 +149,6 @@
     "@downloadsSyncedData": {},
     "downloadsTitle": "Descărcări",
     "@downloadsTitle": {},
-    "dynamicText": "Dinamic",
-    "@dynamicText": {},
     "editMetadata": "Editați metadata",
     "@editMetadata": {},
     "empty": "Gol",
@@ -250,26 +205,16 @@
             }
         }
     },
-    "goTo": "Mergeți La",
-    "@goTo": {},
     "grid": "Grilă",
     "@grid": {},
     "group": "Grup",
     "@group": {},
-    "groupBy": "Grupați după",
-    "@groupBy": {},
     "heightOffset": "Ofsetul înălțimii",
     "@heightOffset": {},
-    "hide": "Ascundeți",
-    "@hide": {},
     "hideEmpty": "Ascundeți articolele goale",
     "@hideEmpty": {},
     "home": "Acasă",
     "@home": {},
-    "homeBannerSlideshow": "Prezentare",
-    "@homeBannerSlideshow": {},
-    "homeBannerCarousel": "Carusel",
-    "@homeBannerCarousel": {},
     "identify": "Identificați",
     "@identify": {},
     "immediately": "Imediat",
@@ -405,8 +350,6 @@
             }
         }
     },
-    "mode": "Mod",
-    "@mode": {},
     "moreFrom": "Mai multe de la {info}",
     "@moreFrom": {
         "description": "More from",
@@ -450,8 +393,6 @@
     "@none": {},
     "normal": "Normal",
     "@normal": {},
-    "notPartOfAlbum": "Nu face parte dintr-un album",
-    "@notPartOfAlbum": {},
     "openParent": "Deschideți părintele",
     "@openParent": {},
     "openShow": "Deschideți serialul",
@@ -477,8 +418,6 @@
             }
         }
     },
-    "libraryPageSizeDesc": "Selectați numărul care să fie încărcat o dată. 0 oprește paginarea.",
-    "@libraryPageSizeDesc": {},
     "parentalRating": "Clasificare Parentală",
     "@parentalRating": {},
     "password": "Parolă",
@@ -502,15 +441,6 @@
     },
     "playCount": "Numărul redărilor",
     "@playCount": {},
-    "playFrom": "Redați din {name}",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playFromStart": "Redați {name} de la început",
     "@playFromStart": {
         "description": "speel vanaf het begin",
@@ -526,8 +456,6 @@
     "@playVideos": {},
     "played": "Redat",
     "@played": {},
-    "quickConnectAction": "Introduceți codul de conectare rapidă pentru",
-    "@quickConnectAction": {},
     "quickConnectInputACode": "Introduceți un cod",
     "@quickConnectInputACode": {},
     "quickConnectTitle": "Conectare rapidă",
@@ -546,8 +474,6 @@
             }
         }
     },
-    "reWatch": "Revizionați",
-    "@reWatch": {},
     "read": "Citiți {item}",
     "@read": {
         "description": "read",
@@ -572,14 +498,6 @@
     "@refresh": {},
     "refreshMetadata": "Reîmprospătați metadata",
     "@refreshMetadata": {},
-    "refreshPopup": "Reîmprospătați - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "refreshPopupContentMetadata": "Metadata este reîmprospătată pe baza setărilor și serviciilor de Internet pornite în tabloul de bord.",
     "@refreshPopupContentMetadata": {},
     "related": "Asociat",
@@ -611,8 +529,6 @@
             }
         }
     },
-    "retrievePublicListOfUsers": "Preluați lista publică de utilizatori",
-    "@retrievePublicListOfUsers": {},
     "retry": "Reîncercați",
     "@retry": {},
     "runTime": "Timp de redare",
@@ -641,8 +557,6 @@
             }
         }
     },
-    "scrollToTop": "Derulați până sus",
-    "@scrollToTop": {},
     "search": "Căutați",
     "@search": {},
     "season": "{count, plural, other{Sezoane} one{Sezon}}",
@@ -673,17 +587,6 @@
     "@selectViewType": {},
     "selected": "Selectat",
     "@selected": {},
-    "selectedWith": "Selectat {info}",
-    "@selectedWith": {
-        "description": "selected",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "separate": "Separați",
-    "@separate": {},
     "server": "Server",
     "@server": {},
     "set": "Setați",
@@ -710,54 +613,16 @@
     "@settingsBlurEpisodesTitle": {},
     "syncDeletePopupPermanent": "Această acțiune e permanentă și va elimina toate fișierele sincronizate local",
     "@syncDeletePopupPermanent": {},
-    "settingsBlurredPlaceholderDesc": "Arată fundalul blurat când posterele se incarcă",
-    "@settingsBlurredPlaceholderDesc": {},
     "settingsBlurredPlaceholderTitle": "Substituent blurat",
     "@settingsBlurredPlaceholderTitle": {},
-    "settingsClientDesc": "General, Time-out, Afișaj, Temă",
-    "@settingsClientDesc": {},
-    "settingsClientTitle": "Kinos",
-    "@settingsClientTitle": {},
-    "settingsContinue": "Continuați",
-    "@settingsContinue": {},
     "settingsEnableOsMediaControls": "Activați controalele media ale sistemului de operare",
     "@settingsEnableOsMediaControls": {},
-    "settingsEnableOsMediaControlsDesc": "Permiteți controlul redării utilizând taste media și arătați media în derulare în sistemul de operare",
-    "@settingsEnableOsMediaControlsDesc": {},
-    "settingsHomeBannerDescription": "Afișați ca și o prezentare, carusel sau ascundeți banner-ul",
-    "@settingsHomeBannerDescription": {},
-    "settingsHomeBannerTitle": "Banner-ul acasă",
-    "@settingsHomeBannerTitle": {},
-    "settingsHomeBannerInformationDesc": "Informații de afișat în banner-ul acasă",
-    "@settingsHomeBannerInformationDesc": {},
-    "settingsHomeBannerInformationTitle": "Informațiile banner-ului",
-    "@settingsHomeBannerInformationTitle": {},
-    "settingsHomeNextUpDesc": "Tipul de postere afișate în ecranul de bord",
-    "@settingsHomeNextUpDesc": {},
-    "settingsHomeNextUpTitle": "Postere următoare",
-    "@settingsHomeNextUpTitle": {},
     "settingsNextUpCutoffDays": "Zile limită următoare",
     "@settingsNextUpCutoffDays": {},
-    "settingsPlayerCustomSubtitlesDesc": "Personalizați Mărimea, Culoarea, Poziția, Conturul",
-    "@settingsPlayerCustomSubtitlesDesc": {},
-    "settingsPlayerCustomSubtitlesTitle": "Personalizați subtitrările",
-    "@settingsPlayerCustomSubtitlesTitle": {},
-    "settingsPlayerDesc": "Aspect-ratio, Avansat",
-    "@settingsPlayerDesc": {},
-    "settingsPlayerMobileWarning": "Pornind accelerarea hardware și subtitrările native libass pe Android pot cauza unele subtitrări să nu fie redate.",
-    "@settingsPlayerMobileWarning": {},
-    "settingsPlayerNativeLibassAccelDesc": "Utilizați redarea subtitrărilor libass în player-ul video",
-    "@settingsPlayerNativeLibassAccelDesc": {},
     "settingsPlayerNativeLibassAccelTitle": "Subtitrări native libass",
     "@settingsPlayerNativeLibassAccelTitle": {},
     "settingsPlayerBufferSizeTitle": "Mărimea buffer-ului video",
     "@settingsPlayerBufferSizeTitle": {},
-    "settingsPlayerBufferSizeDesc": "Configurați mărimea buffer-ului pentru redarea video, determinând câte date sunt încărcate în cache.",
-    "@settingsPlayerBufferSizeDesc": {},
-    "settingsPlayerTitle": "Player",
-    "@settingsPlayerTitle": {},
-    "settingsPlayerVideoHWAccelDesc": "Utilizați GPU-ul pentru redarea video (recomandat)",
-    "@settingsPlayerVideoHWAccelDesc": {},
     "settingsPlayerVideoHWAccelTitle": "Accelerare hardware",
     "@settingsPlayerVideoHWAccelTitle": {},
     "settingsPosterPinch": "Dați Zoom prin ciupire pentru a scala posterele",
@@ -766,18 +631,8 @@
     "@settingsPosterSize": {},
     "settingsPosterSlider": "Afișați slider-ul pentru scalare",
     "@settingsPosterSlider": {},
-    "settingsProfileDesc": "Ecran de blocare",
-    "@settingsProfileDesc": {},
-    "settingsProfileTitle": "Profil",
-    "@settingsProfileTitle": {},
     "settingsQuickConnectTitle": "Conectare-rapidă",
     "@settingsQuickConnectTitle": {},
-    "settingsSecurity": "Securitate",
-    "@settingsSecurity": {},
-    "settingsShowScaleSlider": "Afișați slider-ul de mărime al posterelor",
-    "@settingsShowScaleSlider": {},
-    "settingsVisual": "Vizual",
-    "@settingsVisual": {},
     "shadow": "Umbră",
     "@shadow": {},
     "showAlbum": "Afișați albumul",
@@ -788,18 +643,8 @@
     "@showEmpty": {},
     "shuffleGallery": "Amestecați galeria",
     "@shuffleGallery": {},
-    "shuffleVideos": "Amestecați videoclipurile",
-    "@shuffleVideos": {},
     "somethingWentWrong": "Ceva nu a funcționat",
     "@somethingWentWrong": {},
-    "somethingWentWrongPasswordCheck": "Ceva nu a funcționat. Verificați-vă parola.",
-    "@somethingWentWrongPasswordCheck": {},
-    "sortBy": "Sortați după",
-    "@sortBy": {},
-    "sortName": "Nume",
-    "@sortName": {},
-    "sortOrder": "Ordine de sortare",
-    "@sortOrder": {},
     "start": "Porniți",
     "@start": {},
     "studio": "{count, plural, other{Studiouri} one{Studio}}",
@@ -812,8 +657,6 @@
             }
         }
     },
-    "subtitleConfigurator": "Configurator de subtitrări",
-    "@subtitleConfigurator": {},
     "subtitleConfiguratorPlaceHolder": "Acesta este un text substituent, nimic de văzut aici.",
     "@subtitleConfiguratorPlaceHolder": {},
     "subtitles": "Subtitrări",
@@ -850,28 +693,6 @@
             "count": {
                 "type": "int",
                 "example": "1"
-            }
-        }
-    },
-    "theme": "Temă",
-    "@theme": {},
-    "themeColor": "Culoarea temei",
-    "@themeColor": {},
-    "themeModeDark": "Întunecat",
-    "@themeModeDark": {},
-    "themeModeLight": "Luminos",
-    "@themeModeLight": {},
-    "themeModeSystem": "Sistem",
-    "@themeModeSystem": {},
-    "timeAndAnnotation": "{minutes}și{seconds}",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
             }
         }
     },
@@ -1051,26 +872,6 @@
             }
         }
     },
-    "aboutVersion": "Versiune: {version}",
-    "@aboutVersion": {
-        "placeholders": {
-            "version": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutBuild": "Build: {buildNumber}",
-    "@aboutBuild": {
-        "placeholders": {
-            "buildNumber": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutCreatedBy": "Creat de DonutWare",
-    "@aboutCreatedBy": {},
-    "aboutSocials": "Rețele sociale",
-    "@aboutSocials": {},
     "aboutLicenses": "Licențe",
     "@aboutLicenses": {},
     "subtitle": "Subtitrare",
@@ -1091,12 +892,8 @@
     "@settingsAutoNextDesc": {},
     "autoNextOffSmartTitle": "Inteligent",
     "@autoNextOffSmartTitle": {},
-    "autoNextOffSmartDesc": "Afișează ecranul pentru următorul articol când încep creditele dacă rămân mai puțin de 10 secunde după derularea creditelor. Altfel arată ecranul pentru următorul articol când mai rămân 30 de secunde de redare",
-    "@autoNextOffSmartDesc": {},
     "autoNextOffStaticTitle": "Static",
     "@autoNextOffStaticTitle": {},
-    "autoNextOffStaticDesc": "Afișează ecranul pentru următorul articol când mai rămân 30 de secunde de redare",
-    "@autoNextOffStaticDesc": {},
     "playbackRate": "Rata de redare",
     "@playbackRate": {},
     "speed": "Viteză",
@@ -1122,12 +919,6 @@
     },
     "deleteFilterConfirmation": "Sunteți sigur că vreți să ștergeți acest filtru?",
     "@deleteFilterConfirmation": {},
-    "libraryFiltersLimitReached": "Limita de filtre a fost atinsă (10) eliminați filtre",
-    "@libraryFiltersLimitReached": {},
-    "libraryFiltersRemoveAll": "Eliminați toate filtrele",
-    "@libraryFiltersRemoveAll": {},
-    "libraryFiltersRemoveAllConfirm": "Această acțiune va șterge toate filtrele salvate pentru toate bibliotecile",
-    "@libraryFiltersRemoveAllConfirm": {},
     "playerSettingsOrientationTitle": "Orientarea player-ului",
     "@playerSettingsOrientationTitle": {},
     "playerSettingsOrientationDesc": "Forțați player-ul video în orientări anume",
@@ -1140,26 +931,6 @@
     "@deviceOrientationLandscapeLeft": {},
     "deviceOrientationLandscapeRight": "Tablou Dreapta",
     "@deviceOrientationLandscapeRight": {},
-    "clientSettingsSchemeVariantTitle": "Varianta planului",
-    "@clientSettingsSchemeVariantTitle": {},
-    "schemeSettingsTonalSpot": "Pată tonală",
-    "@schemeSettingsTonalSpot": {},
-    "schemeSettingsFidelity": "Fidelitate",
-    "@schemeSettingsFidelity": {},
-    "schemeSettingsMonochrome": "Monocrom",
-    "@schemeSettingsMonochrome": {},
-    "schemeSettingsNeutral": "Neutru",
-    "@schemeSettingsNeutral": {},
-    "schemeSettingsVibrant": "Vibrant",
-    "@schemeSettingsVibrant": {},
-    "schemeSettingsExpressive": "Expresiv",
-    "@schemeSettingsExpressive": {},
-    "schemeSettingsContent": "Conținut",
-    "@schemeSettingsContent": {},
-    "schemeSettingsRainbow": "Curcubeu",
-    "@schemeSettingsRainbow": {},
-    "schemeSettingsFruitSalad": "Salată de fructe",
-    "@schemeSettingsFruitSalad": {},
     "clientSettingsRequireWifiTitle": "Necesită Wi-Fi",
     "@clientSettingsRequireWifiTitle": {},
     "clientSettingsRequireWifiDesc": "Descarcă doar când este conectat la o rețea Wi-Fi",
@@ -1170,26 +941,12 @@
     "@libraryPlayItems": {},
     "clientSettingsShowAllCollectionsTitle": "Afișează toate tipurile de colecție",
     "@clientSettingsShowAllCollectionsTitle": {},
-    "clientSettingsShowAllCollectionsDesc": "Când este activat, arată toate tipurile de colecții, inclusiv cele care nu sunt suportate de Kinos",
-    "@clientSettingsShowAllCollectionsDesc": {},
     "stop": "Stop",
     "@stop": {},
-    "resumeVideo": "Reia videoclipul",
-    "@resumeVideo": {},
-    "closeVideo": "Închide videoclipul",
-    "@closeVideo": {},
-    "playNextVideo": "Redă următorul videoclip",
-    "@playNextVideo": {},
-    "playerSettingsBackendDesc": "Alege playerul video preferat pentru o experiență de redare optimă",
-    "@playerSettingsBackendDesc": {},
     "defaultLabel": "Implicit",
     "@defaultLabel": {
         "description": "To indicate a default value, default video player backend"
     },
-    "noVideoPlayerOptions": "Backendul selectat nu are nicio opțiune",
-    "@noVideoPlayerOptions": {},
-    "mdkExperimental": "MDK este încă într-un stadiu experimental",
-    "@mdkExperimental": {},
     "skipButtonLabel": "Sari {segment}",
     "@skipButtonLabel": {
         "placeholders": {

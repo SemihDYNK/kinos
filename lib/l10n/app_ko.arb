@@ -37,15 +37,6 @@
             }
         }
     },
-    "deleteFileFromSystem": "이 아이템 {item}이 파일 시스템과 미디어 라이브러리 모두에서 삭제될 거예요. 계속할까요?",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
-            }
-        }
-    },
     "nativeName": "한국어",
     "mediaTypePlaylist": "{count, plural, one{플레이리스트} other{플레이리스트}}",
     "chapter": "{count, plural, other{챕터} one{챕터}}",
@@ -58,27 +49,15 @@
             }
         }
     },
-    "controls": "컨트롤",
     "cancel": "취소",
-    "about": "정보",
     "active": "활성화",
     "addAsFavorite": "즐겨찾기에 추가",
     "addToCollection": "컬렉션에 추가",
     "addToPlaylist": "플레이리스트에 추가",
     "all": "전체",
-    "amoledBlack": "AMOLED 블랙",
     "appLockAutoLogin": "자동 로그인",
     "appLockBiometrics": "생체인증",
     "appLockPasscode": "암호",
-    "appLockTitle": "{userName}의 로그인 방식 선택",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "ascending": "오름차순",
     "autoPlay": "자동 재생",
     "backgroundBlur": "배경 블러",
@@ -115,31 +94,18 @@
         }
     },
     "dashboardContinue": "이어보기",
-    "dashboardContinueListening": "이어서 듣기",
-    "dashboardContinueReading": "이어서 읽기",
     "nextUp": "다음",
-    "dashboardRecentlyAdded": "최근 {name}에 추가된 작품",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "dateAdded": "추가된 날짜",
     "dateLastContentAdded": "마지막으로 콘텐츠가 추가된 날짜",
     "datePlayed": "재생된 날짜",
     "days": "{count, plural, one{일} other{일}}",
     "disabled": "꺼짐",
-    "discovered": "검색됨",
     "displayLanguage": "표시 언어",
     "downloadsClearDesc": "모든 동기화 데이터를 삭제하여 동기화된 모든 사용자의 데이터를 지우시겠습니까?",
     "downloadsClearTitle": "동기화된 데이터 삭제",
     "downloadsPath": "경로",
     "downloadsSyncedData": "동기화된 데이터",
     "downloadsTitle": "다운로드",
-    "dynamicText": "자동",
     "editMetadata": "메타데이터 수정",
     "empty": "비어있음",
     "enabled": "켜짐",
@@ -190,11 +156,8 @@
             }
         }
     },
-    "goTo": "이동하기",
     "group": "그룹",
-    "groupBy": "그룹화",
     "heightOffset": "높이 오프셋",
-    "hide": "숨기기",
     "home": "홈",
     "identify": "식별",
     "immediately": "즉시",
@@ -307,14 +270,10 @@
             }
         }
     },
-    "dashboardContinueWatching": "이어서 보기",
     "delete": "삭제",
     "favorites": "즐겨찾기",
-    "homeBannerSlideshow": "슬라이드쇼",
     "grid": "그리드",
     "mediaTypeFolder": "{count, plural, one{폴더} other{폴더}}",
-    "libraryPageSizeDesc": "한 번에 불러올 양을 설정해요. 0으로 하면 페이징 없이 불러와요.",
-    "mode": "모드",
     "mediaTypeEpisode": "{count, plural, one{에피소드} other{에피소드}}",
     "logout": "로그아웃",
     "openParent": "상위 폴더 열기",
@@ -325,10 +284,8 @@
     "outlineSize": "윤곽선 크기",
     "replaceAllImages": "모든 이미지 교체",
     "hideEmpty": "빈 항목 숨기기",
-    "homeBannerCarousel": "캐러셀",
     "masonry": "격자형",
     "normal": "보통",
-    "notPartOfAlbum": "앨범에 포함되지 않음",
     "other": "기타",
     "overview": "개요",
     "page": "{index} 페이지",
@@ -355,15 +312,6 @@
         }
     },
     "playCount": "조회수",
-    "playFrom": "{name}에서 재생",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playFromStart": "{name}을 처음부터 재생",
     "@playFromStart": {
         "description": "speel vanaf het begin",
@@ -376,7 +324,6 @@
     "playLabel": "재생",
     "playVideos": "영상 재생",
     "played": "시청 완료",
-    "quickConnectAction": "Quick Connect 코드 입력",
     "quickConnectInputACode": "코드 입력",
     "quickConnectTitle": "Quick Connect",
     "quickConnectWrongCode": "코드가 틀린 것 같아요",
@@ -391,7 +338,6 @@
             }
         }
     },
-    "reWatch": "다시 보기",
     "read": "{item} 읽기",
     "@read": {
         "description": "read",
@@ -431,7 +377,6 @@
             }
         }
     },
-    "retrievePublicListOfUsers": "공개 사용자 목록 가져오기",
     "retry": "재시도",
     "runTime": "재생 시간",
     "save": "저장",
@@ -446,15 +391,6 @@
             }
         }
     },
-    "refreshPopup": "새로 고침 - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
-    "combined": "통합",
     "parentalRating": "시청 등급",
     "scanningName": "{name} 스캔 중…",
     "@scanningName": {
@@ -464,7 +400,6 @@
             }
         }
     },
-    "scrollToTop": "맨 위로",
     "search": "검색",
     "season": "{count, plural, other{시즌} one{시즌}}",
     "@season": {
@@ -490,16 +425,6 @@
     "selectTime": "시간 선택",
     "selectViewType": "보기 유형 선택",
     "selected": "선택됨",
-    "selectedWith": "{info} 선택됨",
-    "@selectedWith": {
-        "description": "selected",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "separate": "따로",
     "server": "서버",
     "set": "설정",
     "@set": {
@@ -511,23 +436,13 @@
     "settings": "설정",
     "settingsBlurEpisodesDesc": "다음 에피소드를 모두 흐리게 보여줘요",
     "settingsBlurEpisodesTitle": "다음 에피소드 블러 처리",
-    "settingsBlurredPlaceholderDesc": "포스터를 로딩할 때 흐린 배경을 표시해요",
-    "settingsClientDesc": "일반, 타임아웃, 레이아웃, 테마",
-    "settingsClientTitle": "Kinos",
-    "settingsContinue": "이어보기",
     "settingsEnableOsMediaControls": "시스템 미디어 컨트롤 사용",
-    "settingsEnableOsMediaControlsDesc": "미디어 키를 사용하여 재생 제어를 가능하게 하고 시스템에 현재 재생 중인 미디어를 표시해요",
     "similarToRecentlyPlayed": "최근 시청한 것과 유사한 콘텐츠",
     "recommended": "추천",
-    "settingsPlayerNativeLibassAccelDesc": "비디오 플레이어의 libass 자막 렌더러 사용",
     "settingsPlayerBufferSizeTitle": "비디오 버퍼 크기",
-    "settingsPlayerBufferSizeDesc": "동영상 재생 시 버퍼 크기를 설정하여 캐시에 불러올 데이터의 양을 결정합니다.",
-    "settingsPlayerVideoHWAccelDesc": "GPU로 비디오 렌더링 하기 (권장)",
     "settingsPlayerVideoHWAccelTitle": "하드웨어 가속",
-    "shuffleVideos": "무작위 영상 재생",
     "syncRemoveDataDesc": "동기화된 비디오 데이터를 할까요? 이 작업은 되돌릴 수 없고, 파일을 다시 동기화해야 해요",
     "video": "{count, plural, one{비디오} other{비디오}}",
-    "blurred": "블러 처리",
     "exit": "종료",
     "skipMediaSegment": "구간 건너뛰기",
     "fullScreen": "전체 화면",
@@ -543,10 +458,7 @@
     "playPause": "재생 / 일시정지",
     "skipBackLength": "뒤로 건너뛰기 간격",
     "skipForwardLength": "앞으로 건너뛰기 간격",
-    "shortCuts": "단축키",
     "offline": "오프라인",
-    "usePostersForLibraryIconsDesc": "라이브러리 아이콘 대신 포스터 표시하기",
-    "usePostersForLibraryIconsTitle": "라이브러리 아이콘 대신 포스터 표시",
     "syncAllFiles": "모든 파일 동기화",
     "syncDeleteAll": "모든 파일 삭제",
     "syncStopAll": "모두 중지",
@@ -598,9 +510,6 @@
     "notificationDownloadingFinished": "다운로드 완료",
     "notificationDownloadingPaused": "다운로드 일시중지",
     "notificationDownloadingDownloading": "다운로드 중",
-    "enableBackgroundPostersDesc": "화면에서 랜덤 포스터 표시하기",
-    "enableBackgroundPostersTitle": "배경 포스터 활성화",
-    "newUpdateFoundOnGithub": "GitHub에서 새 업데이트를 찾았어요",
     "newReleaseFoundTitle": "업데이트 {newRelease} 사용 가능!",
     "@newReleaseFoundTitle": {
         "placeholders": {
@@ -609,7 +518,6 @@
             }
         }
     },
-    "autoCheckForUpdates": "주기적으로 업데이트 확인",
     "latestReleases": "최신 릴리스",
     "playbackTypeOffline": "오프라인",
     "playbackTypeTranscode": "트랜스코딩",
@@ -625,23 +533,16 @@
     "rememberSubtitleSelectionsDesc": "마지막으로 시청한 영상과 가장 유사한 자막으로 설정해요.",
     "rememberAudioSelections": "이전 항목을 기준으로 오디오 트랙을 설정해요",
     "rememberSubtitleSelections": "이전 항목을 기준으로 자막 트랙을 설정해요",
-    "playbackTrackSelection": "재생 트랙 설정",
-    "maxConcurrentDownloadsDesc": "동시에 실행할 수 있는 최대 다운로드 개수를 지정해요. 0으로 설정하면 제한 없이 다운로드할 수 있어요.",
     "maxConcurrentDownloadsTitle": "최대 동시 다운로드 수",
     "castAndCrew": "출연진 및 제작진",
     "exitKinosTitle": "Kinos 종료",
     "loading": "로딩 중",
-    "segmentActionSkip": "건너뛰기",
-    "segmentActionAskToSkip": "건너뛰기 여부 묻기",
-    "segmentActionNone": "없음",
     "mediaSegmentActions": "미디어 세그먼트 동작",
     "version": "버전",
     "qualityOptionsAuto": "자동",
     "qualityOptionsOriginal": "원본",
     "qualityOptionsTitle": "품질 옵션",
-    "homeStreamingQualityDesc": "홈 네트워크 연결 시 최대 스트리밍 화질",
     "homeStreamingQualityTitle": "홈 화질",
-    "internetStreamingQualityDesc": "일반 네트워크 사용 시 최대 스트리밍 화질 (모바일)",
     "internetStreamingQualityTitle": "인터넷 화질",
     "episodeMissing": "누락됨",
     "episodeUnaired": "미방영",
@@ -652,9 +553,7 @@
     "desktop": "데스크톱",
     "tablet": "태블릿",
     "phone": "휴대폰",
-    "settingsLayoutModesDesc": "앱에서 단일 패널 또는 이중 패널 레이아웃을 사용할 수 있는지 제어해요",
     "settingsLayoutModesTitle": "레이아웃 모드",
-    "settingsLayoutSizesDesc": "창 크기에 따라 앱에서 사용할 레이아웃 크기를 선택해요",
     "settingsLayoutSizesTitle": "레이아웃 크기",
     "copyStreamUrl": "스트림 URL 복사",
     "downloadFile": "{type} 다운로드",
@@ -681,43 +580,23 @@
             }
         }
     },
-    "mdkExperimental": "MDK는 아직 실험 단계에 있어요",
-    "noVideoPlayerOptions": "선택한 백엔드에는 옵션이 없어요",
     "defaultLabel": "기본값",
     "@defaultLabel": {
         "description": "To indicate a default value, default video player backend"
     },
-    "playerSettingsBackendDesc": "최적의 재생 환경을 위해 선호하는 미디어 플레이어를 선택해 주세요",
     "playerSettingsBackendTitle": "미디어 플레이어 백엔드",
-    "playNextVideo": "다음 영상",
-    "closeVideo": "닫기",
-    "resumeVideo": "이어보기",
     "stop": "정",
-    "clientSettingsShowAllCollectionsDesc": "이 옵션을 활성화하면 Kinos에서 지원하지 않는 유형을 포함해 모든 컬렉션 유형을 표시해요",
     "clientSettingsShowAllCollectionsTitle": "모든 컬렉션 유형 표시",
     "libraryPlayItems": "항목 재생",
     "libraryShuffleAndPlayItems": "무작위 재생",
     "clientSettingsRequireWifiDesc": "Wi-Fi 네트워크에 연결된 경우에만 다운로드해요",
     "clientSettingsRequireWifiTitle": "Wi-Fi 필요",
-    "schemeSettingsFruitSalad": "과일 샐러드",
-    "schemeSettingsRainbow": "무지개",
-    "schemeSettingsContent": "콘텐츠에 알맞게",
-    "schemeSettingsExpressive": "다채롭게",
-    "schemeSettingsVibrant": "선명하게",
-    "schemeSettingsNeutral": "차분하게",
-    "schemeSettingsMonochrome": "흑백",
-    "schemeSettingsFidelity": "색 강조",
-    "schemeSettingsTonalSpot": "강조색 위주",
-    "clientSettingsSchemeVariantTitle": "테마",
     "deviceOrientationLandscapeRight": "가로 모드 (오른쪽)",
     "deviceOrientationLandscapeLeft": "가로 모드 (왼쪽)",
     "deviceOrientationPortraitDown": "세로 모드 (아래쪽)",
     "deviceOrientationPortraitUp": "세로 모드 (위쪽)",
     "playerSettingsOrientationDesc": "비디오 플레이어를 특정 화면 방향으로 강제 고정해요",
     "playerSettingsOrientationTitle": "플레이어 방향",
-    "libraryFiltersRemoveAllConfirm": "이 작업을 실행하면 모든 라이브러리에 저장된 필터가 삭제돼요",
-    "libraryFiltersRemoveAll": "모든 필터 제거",
-    "libraryFiltersLimitReached": "필터 한도(10개)에 도달했습니다. 일부 필터를 제거하세요",
     "deleteFilterConfirmation": "이 필터를 삭제하시겠습니까?",
     "removeFilterForLibrary": "{filter}를 제거하시겠습니까?",
     "@removeFilterForLibrary": {
@@ -744,18 +623,6 @@
     },
     "popularity": "인기도",
     "contentRating": "심의",
-    "runtimeMinutesTitle": "상영 시간 (분)",
-    "runtimeRangeMinutes": "{min} ~ {max} 분",
-    "@runtimeRangeMinutes": {
-        "placeholders": {
-            "min": {
-                "type": "int"
-            },
-            "max": {
-                "type": "int"
-            }
-        }
-    },
     "setIdentityTo": "{name}로 식별했어요",
     "@setIdentityTo": {
         "description": "setIdentityTo",
@@ -766,15 +633,6 @@
         }
     },
     "settingsBlurredPlaceholderTitle": "로딩시 블러 표시",
-    "minutesShort": "{count} 분",
-    "@minutesShort": {
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "5"
-            }
-        }
-    },
     "streamingServices": "공급자 ({count})",
     "@streamingServices": {
         "description": "Streaming providers (Netflix,HBO, etc.)",
@@ -794,27 +652,18 @@
             }
         }
     },
-    "audioPlayerPlaybackOptionsTitle": "재생 옵션",
     "audioPlayerRepeatAll": "전체 반복",
     "controlPanel": "제어판",
-    "controlPanelDesc": "서버, 활동, 사용자, 라이브러리",
-    "controlPanelServerDesc": "서버 이름, 퀵 커넥트, 성능",
     "audioPlayerRepeatOff": "반복 끄기",
     "audioPlayerRepeatOne": "한 곡 반복",
     "audioPlayerShuffle": "셔플",
-    "settingsPlayerCustomSubtitlesDesc": "크기, 색상, 위치, 외곽선 사용자 지정",
-    "settingsPlayerCustomSubtitlesTitle": "자막 사용자 지정",
-    "settingsPlayerDesc": "화면 비율, 고급 설정",
-    "settingsPlayerMobileWarning": "Android에서 하드웨어 가속과 네이티브 libass 자막을 활성화하면 일부 자막이 표시되지 않을 수 있습니다.",
     "settingsPlayerNativeLibassAccelTitle": "네이티브 libass 자막",
     "settingsPlayerPlayPauseFadeTitle": "재생/일시정지 시 음량 페이드",
     "settingsPlayerPlayPauseFadeDesc": "재생하거나 일시정지할 때 음량을 서서히 높이거나 낮춥니다",
-    "settingsPlayerTitle": "플레이어",
     "pictureInPictureSubtitle": "플레이어를 나가면 자동으로 PIP(화면 속 화면) 모드로 전환합니다. 컨트롤의 PIP 버튼은 이 설정과 관계없이 항상 작동합니다.",
     "@pictureInPictureSubtitle": {
         "description": "Subtitle of the auto-enter Picture-in-Picture setting toggle"
     },
-    "playerSettingsReplayGainTitle": "ReplayGain",
     "instantMix": "인스턴트 믹스",
     "showArtist": "아티스트 표시",
     "track": "{count, plural, one{트랙} other{트랙}}",
@@ -838,10 +687,7 @@
     },
     "shareLoginLink": "로그인 링크 공유",
     "shareQRCode": "QR 코드 공유",
-    "copyLoginLink": "링크 복사",
-    "includePassword": "비밀번호 포함",
     "invalidAuthLink": "유효하지 않은 로그인 링크",
-    "gestures": "제스처",
     "dashboardRecentlyAddedItems": "최근 추가된 {name}",
     "@dashboardRecentlyAddedItems": {
         "description": "Recently added items on home screen",
@@ -851,8 +697,6 @@
             }
         }
     },
-    "homeBannerDetailed": "상세 정보",
-    "homeBannerTV": "TV",
     "mediaTypeArtists": "{count, plural, one{아티스트} other{아티스트}}",
     "@mediaTypeArtists": {
         "description": "Artist (plural)",
@@ -894,17 +738,9 @@
             }
         }
     },
-    "settingsHomeBannerDescription": "슬라이드쇼 또는 캐러셀로 표시하거나 배너 숨기기",
-    "settingsHomeBannerTitle": "홈 배너",
-    "settingsHomeBannerInformationDesc": "홈 배너에 표시할 정보",
-    "settingsHomeBannerInformationTitle": "배너 정보",
-    "settingsHomeNextUpDesc": "대시보드 화면에 표시할 포스터 유형",
-    "settingsHomeNextUpTitle": "다음에 볼 포스터",
     "settingsNextUpCutoffDays": "다음에 볼 항목의 기준 일수",
     "settingsPosterPinch": "핀치 줌으로 포스터 크기 조절",
     "settingsPosterSize": "포스터 크기",
-    "settingsProfileDesc": "잠금 화면, 로컬 URL, Seerr",
-    "settingsProfileTitle": "프로필",
     "settingsProfileSubtitleLanguage": "선호하는 자막 언어",
     "anyLanguage": "모든 언어",
     "settingsProfileSubtitleMode": "자막 모드",
@@ -918,15 +754,11 @@
     "quickConnectLoginUsingCode": "퀵 커넥트 사용 중",
     "quickConnectEnterCodeDescription": "로그인하려면 아래 코드를 입력하세요",
     "openJellyfinQuickConnect": "Jellyfin 퀵 커넥트 열기",
-    "settingsSecurity": "보안",
-    "settingsShowScaleSlider": "포스터 크기 슬라이더 표시",
-    "settingsVisual": "시각 효과",
     "shadow": "그림자",
     "backgroundColor": "배경색",
     "showAlbum": "앨범 표시",
     "perfectSubtitleMatchDescription": "완벽히 일치하는 자막만 허용하면 사용 중인 동영상 파일과 정확히 일치하는 것으로 테스트 및 검증된 자막만 표시됩니다. 이 옵션을 해제하면 자막을 다운로드할 가능성은 높아지지만, 자막의 싱크가 맞지 않거나 내용이 잘못될 가능성도 커집니다.",
     "maxConcurrentLibraryScanDesc": "라이브러리 스캔 중 동시에 실행할 수 있는 최대 작업 수입니다. 비워 두면 시스템의 코어 수에 따라 제한값이 자동으로 설정됩니다. 경고: 이 값을 너무 높게 설정하면 네트워크 파일 시스템에 문제가 발생할 수 있습니다. 문제가 발생하면 값을 낮추세요.",
-    "autoNextOffSmartDesc": "크레딧 이후 남은 시간이 10초 이하이면 크레딧이 시작될 때 다음에 볼 화면을 표시합니다. 그렇지 않으면 재생 시간이 30초 남았을 때 표시합니다.",
     "maxImageDecodingThreadsDesc": "동시에 실행할 수 있는 이미지 인코딩 작업의 최대 개수입니다. 비워 두면 시스템의 코어 수에 따라 제한값이 자동으로 설정됩니다.",
     "deleteSeerrDataConfirm": "Seerr에서 모든 파일을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.\n데이터가 {service}에 남아 있으면 다시 가져올 수 있습니다.",
     "@deleteSeerrDataConfirm": {
@@ -938,16 +770,11 @@
             }
         }
     },
-    "playerSettingsReplayGainLevelDesc": "ReplayGain 정규화에 사용할 목표 음량 수준을 설정합니다. 일반적으로 -14dB를 사용하지만 원하는 대로 조정할 수 있습니다.",
-    "playerSettingsReplayGainDesc": "ReplayGain 태그를 사용하여 음악의 음량을 정규화합니다.",
-    "playerSettingsReplayGainLevelTitle": "ReplayGain 수준",
     "batteryOptimizationDesc": "배터리 최적화로 인해 Kinos의 백그라운드 알림이 지연될 수 있습니다.\n알림을 안정적으로 받으려면 탭하여 시스템 설정을 열고 Kinos의 배터리 최적화를 사용 중지하세요.",
     "authLinkDesc": "서버 관리자에게 인증 링크를 제공해 달라고 요청하세요. 링크에는 인증 정보가 포함되어 있으므로 안전하게 보관하세요.",
-    "sponsorMessage": "Kinos를 즐겨 사용하고 계시다면 지속적인 개발과 개선을 위해 프로젝트 후원을 고려해 주세요. 후원해 주셔서 감사합니다!",
     "settingsLocalUrlSetDesc": "로컬 Jellyfin 주소를 지정하세요. 기기가 동일한 네트워크에 연결되어 있으면 Kinos가 이 URL을 자동으로 사용합니다.",
     "leanBackModeInfo": "Android TV 기기에서는 린백 모드가 기본적으로 다시 활성화됩니다. Android TV가 아닌 기기에서 이 옵션을 켜거나 끄면 예기치 않은 동작이 발생할 수 있습니다.",
     "moviePrefixSubLabel": "영화 제목에 접두사가 적용되어 있다면 서버에서 올바르게 처리할 수 있도록 여기에 입력하세요.",
-    "enableNewTVLayoutDesc": "대시보드에 더 큰 TV 스타일 배너를 표시합니다. 향후 릴리스에서는 이 레이아웃이 기본값으로 적용됩니다.",
     "quitMultipleWindowsDesc": "현재 {count}개의 창이 열려 있습니다. Kinos를 종료하면 모든 창이 닫힙니다. 계속하시겠습니까?",
     "@quitMultipleWindowsDesc": {
         "placeholders": {
@@ -958,14 +785,12 @@
         }
     },
     "saveArtWorkNextToMediaDesc": "아트워크를 미디어 폴더에 저장하면 쉽게 편집할 수 있습니다.",
-    "playerSettingsAmbientBlurDesc": "플레이어에서 앰비언트 블러를 활성화합니다. 플레이어 뒤의 배경을 흐리게 처리하여 시각적 방해를 줄입니다.",
     "seerrUrlSchemeWarning": "URL 스킴을 자동으로 감지하지 못했습니다. 기본값인 [https://를](https://를) 사용합니다. 서버에서 HTTPS를 사용하지 않는 경우 [http://를](http://를) 앞에 입력하세요.",
     "notificationTimerIOSWarning": " 업데이트의 실제 실행 여부와 시점은 iOS에서 결정하므로 알림이 지연되거나 전혀 표시되지 않을 수 있습니다.",
     "libraryOrderDescription": "홈 화면에서 라이브러리를 드래그하여 순서를 변경하세요. 선택 해제한 라이브러리의 최근 추가 항목은 표시되지 않습니다.",
     "enableEdgeGesturesDesc": "화면 가장자리를 위아래로 밀어 밝기와 음량을 조절합니다",
     "groupedFoldersDescription": "다음 라이브러리의 콘텐츠를 ‘영화’, ‘음악’, ‘TV’ 등의 보기로 자동 분류합니다.",
     "leanBackModeDesc": "기기에서 지원하지 않는 것으로 보고되더라도 Android 기기에서 린백 모드를 활성화합니다.",
-    "settingsBlurEffectsDesc": "UI에서 흐림 효과를 활성화합니다. 이 기능을 비활성화하면 저사양 기기에서 성능이 향상될 수 있습니다.",
     "deleteLibraryConfirmMessage": "{libraryName}을(를) 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.",
     "@deleteLibraryConfirmMessage": {
         "placeholders": {
@@ -980,19 +805,7 @@
     "advancedVideoOptionsDesc": "HDR, 톤 매핑 및 고급 색상 처리를 활성화합니다. 일부 기기에서는 불안정할 수 있습니다.",
     "syncPlaylistDeleteContent": "이 재생목록에서 동기화된 트랙도 삭제하시겠습니까?",
     "removeMovieFromRadarrConfirm": "Radarr에서 이 영화를 삭제하시겠습니까? 파일을 포함한 모든 데이터가 삭제됩니다.",
-    "pendingRequests": "{count, plural, other{대기 중인 요청 없음} one{대기 중인 요청 {count}건} two{대기 중인 요청 {count}건}}",
-    "@pendingRequests": {
-        "description": "pendingRequests",
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "1"
-            }
-        }
-    },
     "enableAndRankMetadataFetchers": "선호하는 메타데이터 제공자를 활성화하고 우선순위에 따라 순서를 지정하세요.",
-    "settingsPlayerCrossfadeDesc": "같은 앨범에서 연속되지 않은 트랙 사이에 페이드 효과를 적용합니다",
-    "posterColorsDesc": "기본 색상 대신 포스터에서 생성된 색상을 사용",
     "passwordNotRequired": "필수 항목이 아닙니다. 링크에 비밀번호를 포함하지 않으려면 비워 두세요.",
     "unableToReverseAction": "이 작업은 되돌릴 수 없습니다. 모든 설정이 삭제됩니다.",
     "deleteUserDesc": "사용자 {user}와 관련된 모든 설정이 영구적으로 삭제됩니다.",
@@ -1011,8 +824,6 @@
     "enableAndRankMediaSegmentProviders": "선호하는 미디어 세그먼트 제공자를 활성화하고 우선순위에 따라 순서를 지정하세요.",
     "skipSubtitlesIfAudioMatches": "기본 오디오 트랙이 다운로드 언어와 일치하면 건너뜁니다",
     "seerrPermissionDenied": "이 미디어 유형을 요청할 권한이 없습니다.",
-    "autoNextOffStaticDesc": "재생 시간이 30초 남았을 때 다음에 볼 화면을 표시합니다",
-    "playerSettingsAmbientBlurDescWarning": "앰비언트 블러는 저사양 기기에서 성능 문제를 일으킬 수 있습니다.",
     "incognitoModeDesc": "시크릿 모드를 사용하면 재생 상태가 서버로 전송되지 않습니다",
     "sportsCategoriesSubLabel": "스포츠 접두사와 일치하는 채널에 할당할 카테고리",
     "newsCategoriesSubLabel": "뉴스 접두사와 일치하는 채널에 할당할 카테고리",
@@ -1028,10 +839,6 @@
     "showDetails": "상세 정보 표시",
     "showEmpty": "빈 항목 표시",
     "somethingWentWrong": "문제가 발생했습니다",
-    "somethingWentWrongPasswordCheck": "문제가 발생했습니다. 비밀번호를 확인하세요.",
-    "sortBy": "정렬 기준",
-    "sortName": "이름",
-    "sortOrder": "정렬 순서",
     "start": "시작",
     "studio": "{count, plural, other{스튜디오} one{스튜디오}}",
     "@studio": {
@@ -1043,7 +850,6 @@
             }
         }
     },
-    "subtitleConfigurator": "자막 설정 도구",
     "subtitleConfiguratorPlaceHolder": "자리 표시자 텍스트입니다. 여기에 표시할 내용은 없습니다.",
     "subtitles": "자막",
     "switchUser": "사용자 전환",
@@ -1072,23 +878,6 @@
             "count": {
                 "type": "int",
                 "example": "1"
-            }
-        }
-    },
-    "theme": "테마",
-    "themeColor": "테마 색상",
-    "themeModeDark": "다크",
-    "themeModeLight": "라이트",
-    "themeModeSystem": "시스템",
-    "timeAndAnnotation": "{minutes}분 {seconds}초",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
             }
         }
     },
@@ -1246,24 +1035,6 @@
             }
         }
     },
-    "aboutVersion": "버전: {version}",
-    "@aboutVersion": {
-        "placeholders": {
-            "version": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutBuild": "빌드: {buildNumber}",
-    "@aboutBuild": {
-        "placeholders": {
-            "buildNumber": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutCreatedBy": "DonutWare에서 제작함",
-    "aboutSocials": "소셜 미디어",
     "aboutLicenses": "라이선스",
     "subtitle": "자막",
     "subtitleConfiguration": "자막 설정",
@@ -1279,13 +1050,8 @@
     "autoNextOffStaticTitle": "고정",
     "playbackRate": "재생 속도",
     "speed": "속도",
-    "deleteRequestConfirmation": "이 요청을 삭제하시겠습니까?",
-    "settingsPlayerCrossfadeTitle": "크로스페이드",
-    "settingsPlayerCrossfadeDurationTitle": "크로스페이드 재생 시간",
-    "settingsPlayerCrossfadeDurationDesc": "크로스페이드 시간",
     "television": "텔레비전",
     "advancedVideoOptionsTitle": "고급 비디오 설정",
-    "segmentActionSkipOnce": "한 번 건너뛰기",
     "exitKinosDesc": "Kinos를 종료하시겠습니까?",
     "closeWindow": "창 닫기",
     "guestActor": "{count, plural, other{출연 게스트} one{출연 게스트}}",
@@ -1330,17 +1096,7 @@
             }
         }
     },
-    "speedIndicator": "재생 속도: {speed}",
-    "@speedIndicator": {
-        "placeholders": {
-            "speed": {
-                "type": "double"
-            }
-        }
-    },
     "enableSpeedBoostTitle": "속도 향상 활성화",
-    "showInSideBarDesc": "빠른 접근을 위해 이 필터를 사이드바에 표시",
-    "itemColorsDesc": "항목의 기본 색상을 상세 페이지 테마로 사용",
     "deleteEpgProviderConfirm": "이 제공업체를 삭제하시겠습니까?",
     "switchChannelDesc": "{channelName}에서 \"{programName}\"을(를) 시청하시겠습니까?",
     "@switchChannelDesc": {
@@ -1375,12 +1131,9 @@
     },
     "autoRefreshIntervalNote": "이 옵션을 활성화하면 라이브러리 새로고침 시간이 오래 걸릴 수 있습니다.",
     "speedBoostRateTitle": "배속 증가율",
-    "speedBoostRateDesc": "배속 부스트 활성화 시 재생 속도",
     "enableDoubleTapSeekTitle": "화면 더블탭으로 탐색/재생/일시정지",
     "showMore": "더보기",
     "showLess": "접기",
-    "itemColorsTitle": "항목 색상",
-    "posterColorsTitle": "생성된 포스터 색상",
     "mediaTunnelingTitle": "미디어 터널링",
     "mediaTunnelingDesc": "네이티브 플레이어의 미디어 터널링 사용",
     "clientSettingsUseSystemIMETitle": "시스템 키보드 사용",
@@ -1412,7 +1165,6 @@
     "settingsLocalUrlTitle": "로컬 Jellyfin URL",
     "settingsLocalUrlSetTitle": "로컬 Jellyfin URL 설정",
     "regenerateTrickplayImages": "트릭플레이 이미지 재생성",
-    "controlDashboard": "제어 대시보드",
     "serverName": "서버 이름",
     "serverVersion": "서버 버전",
     "webVersion": "웹 버전",
@@ -1428,7 +1180,6 @@
     "scanAllLibraries": "모든 라이브러리 스캔",
     "restartServer": "서버 다시 시작",
     "shutDownServer": "서버 종료",
-    "dashboardDesc": "서버, 개수, 장치, 저장소",
     "lastActivity": "최근 활동",
     "activeTasks": "실행 중인 작업",
     "hours": "{count, plural, one{시간} other{시간}}",

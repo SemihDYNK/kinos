@@ -1,12 +1,8 @@
 {
-    "amoledBlack": "Nattsvart",
-    "@amoledBlack": {},
     "addAsFavorite": "Legg til som favoritt",
     "@addAsFavorite": {},
     "appLockAutoLogin": "Automatisk innlogging",
     "@appLockAutoLogin": {},
-    "about": "Om",
-    "@about": {},
     "accept": "Godta",
     "@accept": {},
     "active": "Aktiv",
@@ -49,23 +45,8 @@
     "@dashboard": {},
     "dashboardContinue": "Fortsett",
     "@dashboardContinue": {},
-    "dashboardContinueListening": "Fortsett lytting",
-    "@dashboardContinueListening": {},
-    "dashboardContinueReading": "Fortsett lesing",
-    "@dashboardContinueReading": {},
-    "dashboardContinueWatching": "Fortsett visning",
-    "@dashboardContinueWatching": {},
     "dashboardNextUp": "Neste",
     "@dashboardNextUp": {},
-    "appLockTitle": "Velg innloggingsmetode for {userName}",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "descending": "Synkende",
     "@descending": {},
     "advanced": "Avansert",
@@ -76,8 +57,6 @@
     "@editMetadata": {},
     "empty": "Tom",
     "@empty": {},
-    "combined": "Kombinert",
-    "@combined": {},
     "dateAdded": "Dato tillagt",
     "@dateAdded": {},
     "days": "Dager",
@@ -93,10 +72,6 @@
             }
         }
     },
-    "discovered": "Oppdaget",
-    "@discovered": {},
-    "dynamicText": "Dynamisk",
-    "@dynamicText": {},
     "error": "Feil",
     "@error": {},
     "folders": "Mapper",
@@ -105,10 +80,6 @@
     "@fontColor": {},
     "fontSize": "Skriftstørrelse",
     "@fontSize": {},
-    "goTo": "Gå til",
-    "@goTo": {},
-    "mode": "Modus",
-    "@mode": {},
     "nextUp": "Neste",
     "@nextUp": {},
     "noServersFound": "Fant ikke noen nye tjenere",
@@ -119,8 +90,6 @@
     "@none": {},
     "normal": "Normal",
     "@normal": {},
-    "notPartOfAlbum": "Ikke på et album",
-    "@notPartOfAlbum": {},
     "openShow": "Åpne visning",
     "@openShow": {},
     "options": "Alternativer",
@@ -195,10 +164,6 @@
     },
     "played": "Avspilt",
     "@played": {},
-    "quickConnectAction": "Skriv inn hurtigtilkoblingskode for",
-    "@quickConnectAction": {},
-    "reWatch": "Se igjen",
-    "@reWatch": {},
     "read": "Les {item}",
     "@read": {
         "description": "read",
@@ -216,17 +181,6 @@
     "@collectionFolder": {},
     "communityRating": "Gemenskapsvurdering",
     "@communityRating": {},
-    "controls": "Kontroller",
-    "@controls": {},
-    "dashboardRecentlyAdded": "Nylig lagt til i {name}",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "actor": "{count, plural, other{Skuespillere} one{Skuespiller}}",
     "@actor": {
         "description": "actor",
@@ -259,46 +213,24 @@
     "@showDetails": {},
     "shuffleGallery": "Omstokking av galleri",
     "@shuffleGallery": {},
-    "shuffleVideos": "Omstokking av videoer",
-    "@shuffleVideos": {},
     "somethingWentWrong": "Noe gikk galt",
     "@somethingWentWrong": {},
-    "sortName": "Navn",
-    "@sortName": {},
     "start": "Start",
     "@start": {},
     "switchUser": "Bytt bruker",
     "@switchUser": {},
-    "theme": "Drakt",
-    "@theme": {},
     "settingsPosterSize": "Plakatstørrelse",
     "@settingsPosterSize": {},
-    "settingsProfileTitle": "Profil",
-    "@settingsProfileTitle": {},
     "saved": "Lagret",
     "@saved": {},
-    "settingsSecurity": "Sikkerhet",
-    "@settingsSecurity": {},
     "scanBiometricHint": "Bekreft identitet",
     "@scanBiometricHint": {},
-    "settingsProfileDesc": "Låseskjerm",
-    "@settingsProfileDesc": {},
     "settingsQuickConnectTitle": "Hurtigtilkobling",
     "@settingsQuickConnectTitle": {},
-    "sortBy": "Sorter etter",
-    "@sortBy": {},
-    "sortOrder": "Sorteringsrekkefølge",
-    "@sortOrder": {},
     "subtitles": "Undertekster",
     "@subtitles": {},
-    "themeModeDark": "Mørk",
-    "@themeModeDark": {},
-    "themeModeSystem": "System",
-    "@themeModeSystem": {},
     "videoScalingCover": "Omslag",
     "@videoScalingCover": {},
-    "themeModeLight": "Lys",
-    "@themeModeLight": {},
     "totalSize": "Total størrelse: {size}",
     "@totalSize": {
         "placeholders": {
@@ -309,8 +241,6 @@
     },
     "unknown": "Ukjent",
     "@unknown": {},
-    "themeColor": "Draktfarge",
-    "@themeColor": {},
     "useDefaults": "Bruk forvalg",
     "@useDefaults": {},
     "userName": "Brukernavn",
@@ -319,18 +249,6 @@
     "@video": {},
     "videoScalingFill": "Fyll",
     "@videoScalingFill": {},
-    "timeAndAnnotation": "{minutes} og {seconds}",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
-            }
-        }
-    },
     "videoScalingFillScreenTitle": "Fyll skjerm",
     "@videoScalingFillScreenTitle": {},
     "videoScalingFillScreenDesc": "Fyll navigasjon og statusfelt",
@@ -427,15 +345,6 @@
     "@openParent": {},
     "openWebLink": "Åpne vev-lenke",
     "@openWebLink": {},
-    "playFrom": "Spill fra {name}",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playCount": "Antall avspillinger",
     "@playCount": {},
     "playLabel": "Spill",
@@ -487,8 +396,6 @@
     "@selectAll": {},
     "search": "Søk",
     "@search": {},
-    "scrollToTop": "Rull til toppen",
-    "@scrollToTop": {},
     "removeFromCollection": "Fjern fra samling",
     "@removeFromCollection": {},
     "restart": "Start på ny",
@@ -497,8 +404,6 @@
     "@downloadsTitle": {},
     "enabled": "Påskrudd",
     "@enabled": {},
-    "groupBy": "Grupper etter",
-    "@groupBy": {},
     "identify": "Identifiser",
     "@identify": {},
     "heightOffset": "Høydeavvik",
@@ -513,8 +418,6 @@
             }
         }
     },
-    "hide": "Skjul",
-    "@hide": {},
     "home": "Hjem",
     "@home": {},
     "immediately": "Umiddelbart",
@@ -552,8 +455,6 @@
     "@incorrectPinTryAgain": {},
     "invalidUrlDesc": "Nettadressen må starte med http(s)://",
     "@invalidUrlDesc": {},
-    "libraryPageSizeDesc": "Sett mengden å laste inn samtidig. «0» skrur av sideinndeling.",
-    "@libraryPageSizeDesc": {},
     "logout": "Logg ut",
     "@logout": {},
     "resumable": "Kan fortsettes",
@@ -600,15 +501,6 @@
             "count": {
                 "type": "int",
                 "example": "1"
-            }
-        }
-    },
-    "deleteFileFromSystem": "Sletting av elementet «{item}» sletter det både fra filsystemet og ditt mediabibliotek.\nEr du sikker på at du vil fortsette?",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
             }
         }
     },
@@ -673,8 +565,6 @@
     "@parentalRating": {},
     "pathEditDesc": "Dette målet er satt for alle brukere, og all synkronisert data vil bli utilgjengelig.\nDen vil forbli på lagringen din.",
     "@pathEditDesc": {},
-    "separate": "For seg selv",
-    "@separate": {},
     "server": "Tjener",
     "@server": {},
     "set": "Sett",
@@ -718,14 +608,6 @@
     },
     "recursive": "Rekursivt",
     "@recursive": {},
-    "refreshPopup": "Gjenoppfrisk — {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "resume": "Fortsett {item}",
     "@resume": {
         "description": "resume",
@@ -735,8 +617,6 @@
             }
         }
     },
-    "retrievePublicListOfUsers": "Hent offentlig liste over brukere",
-    "@retrievePublicListOfUsers": {},
     "seconds": "{count, plural, other{Sekunder} one{Sekund}}",
     "@seconds": {
         "description": "second",
@@ -749,8 +629,6 @@
     },
     "settingsBlurEpisodesTitle": "Tilslør kommende episoder",
     "@settingsBlurEpisodesTitle": {},
-    "settingsBlurredPlaceholderDesc": "Vis tilslørt bakgrunn ved innlasting av plakater",
-    "@settingsBlurredPlaceholderDesc": {},
     "refreshPopupContentMetadata": "Metadata gjenoppfriskes basert på innstillinger og Internett-tjenester som er påskrudd i oversikten.",
     "@refreshPopupContentMetadata": {},
     "scanYourFingerprintToAuthenticate": "Skann fingeravtrykket ditt for å identitetsbekrefte {user}",
@@ -763,48 +641,22 @@
     },
     "settingsBlurredPlaceholderTitle": "Tilslørt plassholder",
     "@settingsBlurredPlaceholderTitle": {},
-    "settingsClientDesc": "Generelt, tidsavbrudd, oppsett, drakt",
-    "@settingsClientDesc": {},
-    "settingsClientTitle": "Kinos",
-    "@settingsClientTitle": {},
-    "settingsContinue": "Fortsett",
-    "@settingsContinue": {},
     "settingsEnableOsMediaControls": "Skru på mediakontroll fra operativsystemet",
     "@settingsEnableOsMediaControls": {},
     "settingsHomeCarouselDesc": "Viser en karusell i oversikten",
     "@settingsHomeCarouselDesc": {},
     "settingsHomeCarouselTitle": "Oversiktskarusell",
     "@settingsHomeCarouselTitle": {},
-    "settingsHomeNextUpDesc": "Plakattype i oversikten",
-    "@settingsHomeNextUpDesc": {},
-    "settingsHomeNextUpTitle": "Plakater for kommende materiale",
-    "@settingsHomeNextUpTitle": {},
     "settingsNextUpCutoffDays": "Grense for kommende",
     "@settingsNextUpCutoffDays": {},
-    "settingsPlayerCustomSubtitlesDesc": "Tilpass — størrelse, farge, posisjon, omriss",
-    "@settingsPlayerCustomSubtitlesDesc": {},
-    "settingsPlayerCustomSubtitlesTitle": "Tilpass undertekster",
-    "@settingsPlayerCustomSubtitlesTitle": {},
-    "settingsPlayerDesc": "Sideretningsforhold, avansert",
-    "@settingsPlayerDesc": {},
     "settingsPlayerNativeLibassAccelTitle": "Systemspesifikke libass-undertekster",
     "@settingsPlayerNativeLibassAccelTitle": {},
-    "settingsPlayerTitle": "Avspiller",
-    "@settingsPlayerTitle": {},
     "settingsPlayerVideoHWAccelTitle": "Maskinvareakselerasjon",
     "@settingsPlayerVideoHWAccelTitle": {},
-    "settingsShowScaleSlider": "Vis størrelsesglidebryter for plakater",
-    "@settingsShowScaleSlider": {},
-    "settingsVisual": "Visuell",
-    "@settingsVisual": {},
     "showEmpty": "Vis tom",
     "@showEmpty": {},
-    "subtitleConfigurator": "Undertekst-tilpasning",
-    "@subtitleConfigurator": {},
     "subtitleConfiguratorPlaceHolder": "Dette er en plassholdertekst,\n kun ufisk her.",
     "@subtitleConfiguratorPlaceHolder": {},
-    "settingsPlayerVideoHWAccelDesc": "Bruk grafikkortet til opptegning av video (anbefalt)",
-    "@settingsPlayerVideoHWAccelDesc": {},
     "studio": "{count, plural, other{Studio} one{Studio}}",
     "@studio": {
         "description": "studio",
@@ -815,8 +667,6 @@
             }
         }
     },
-    "settingsPlayerNativeLibassAccelDesc": "Bruk videospilleren libass som undertekstopptegner",
-    "@settingsPlayerNativeLibassAccelDesc": {},
     "sync": "Synkroniser",
     "@sync": {},
     "syncDeleteItemDesc": "Slett all synkronisert data for?\n{item}",
@@ -922,23 +772,10 @@
             }
         }
     },
-    "selectedWith": "Valgte {info}",
-    "@selectedWith": {
-        "description": "selected",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
     "settingsPosterPinch": "Knip-forstørrelse for oppblåsing av plakater",
     "@settingsPosterPinch": {},
     "settingsPosterSlider": "Vis skala-glidebryter",
     "@settingsPosterSlider": {},
-    "somethingWentWrongPasswordCheck": "Noe gikk galt. Sjekk passordet ditt.",
-    "@somethingWentWrongPasswordCheck": {},
-    "settingsPlayerMobileWarning": "Å skru på maskinvareaskelerasjon og systemspesifikke libass-undertekster på Android kan føre til at noen undertekster ikke vises.",
-    "@settingsPlayerMobileWarning": {},
     "nativeName": "Norsk bokmål",
     "@nativeName": {}
 }

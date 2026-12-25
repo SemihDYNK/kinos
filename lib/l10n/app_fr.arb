@@ -1,7 +1,6 @@
 {
     "@@locale": "fr",
     "nativeName": "Français",
-    "about": "À propos",
     "accept": "Accepter",
     "active": "Actif",
     "actor": "{count, plural, other{Acteurs} one{Acteur}}",
@@ -19,19 +18,9 @@
     "addToPlaylist": "Ajouter à la liste de lecture",
     "advanced": "Avancé",
     "all": "Tout",
-    "amoledBlack": "Noir AMOLED",
     "appLockAutoLogin": "Connexion automatique",
     "appLockBiometrics": "Biométrie",
     "appLockPasscode": "Code secret",
-    "appLockTitle": "Définir la méthode de connexion pour {userName}",
-    "@appLockTitle": {
-        "description": "Pop-up pour choisir une méthode de connexion",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
     "ascending": "Croissant",
     "audio": "{count, plural, one{Audio} other{Audio}}",
     "autoPlay": "Lecture automatique",
@@ -60,7 +49,6 @@
     "code": "Code",
     "collectionFolder": "{count, plural, one{Dossier de collection} other{Dossiers de collection}}",
     "color": "Couleur",
-    "combined": "Combiné",
     "communityRating": "Note de la communauté",
     "continuePage": "Continuer - page {page}",
     "@continuePage": {
@@ -71,36 +59,14 @@
             }
         }
     },
-    "controls": "Contrôles",
     "dashboard": "Tableau de bord",
     "dashboardContinue": "Continuer",
-    "dashboardContinueListening": "Continuer l'écoute",
-    "dashboardContinueReading": "Continuer la lecture",
-    "dashboardContinueWatching": "Continuer à regarder",
     "dashboardNextUp": "Suivant",
-    "dashboardRecentlyAdded": "Récemment ajouté dans {name}",
-    "@dashboardRecentlyAdded": {
-        "description": "Récemment ajouté sur l'écran d'accueil",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "dateAdded": "Date d'ajout",
     "dateLastContentAdded": "Date du dernier contenu ajouté",
     "datePlayed": "Date de lecture",
     "days": "{count, plural, one{Jour} other{Jours}}",
     "delete": "Supprimer",
-    "deleteFileFromSystem": "Supprimer l'élément {item} le supprimera du système de fichiers et de votre médiathèque. Voulez-vous vraiment continuer ?",
-    "@deleteFileFromSystem": {
-        "description": "Supprimer le fichier du système",
-        "placeholders": {
-            "item": {
-                "type": "String"
-            }
-        }
-    },
     "deleteItem": "Supprimer {item} ?",
     "@deleteItem": {
         "description": "deleteItem",
@@ -123,14 +89,12 @@
     },
     "disableFilters": "Désactiver les filtres",
     "disabled": "Désactivé",
-    "discovered": "Découvert",
     "displayLanguage": "Langue d'affichage",
     "downloadsClearDesc": "Supprimer toutes les données synchronisées pour chaque utilisateur synchronisé ?",
     "downloadsClearTitle": "Effacer les données synchronisées",
     "downloadsPath": "Chemin",
     "downloadsSyncedData": "Données synchronisées",
     "downloadsTitle": "Téléchargements",
-    "dynamicText": "Dynamique",
     "editMetadata": "Modifier les métadonnées",
     "empty": "Vide",
     "enabled": "Activé",
@@ -174,12 +138,9 @@
             }
         }
     },
-    "goTo": "Aller à",
     "grid": "Grille",
     "group": "Groupe",
-    "groupBy": "Grouper par",
     "heightOffset": "Décalage en hauteur",
-    "hide": "Masquer",
     "hideEmpty": "Masquer les vides",
     "home": "Accueil",
     "identify": "Identifier",
@@ -218,7 +179,6 @@
         }
     },
     "libraryFetchNoItemsFound": "Aucun élément trouvé. Essayez d'autres paramètres.",
-    "libraryPageSizeDesc": "Définir le nombre d'éléments à charger à la fois. 0 désactive la pagination.",
     "libraryPageSizeTitle": "Taille de page de la bibliothèque",
     "light": "Clair",
     "list": "Liste",
@@ -251,7 +211,7 @@
     "noServersFoundDescription": "Vérifiez que le serveur est allumé et connecté au même réseau.",
     "retryDiscovery": "Relancer la recherche",
     "savedServers": "Serveurs enregistrés",
-    "selectProfile": "Choisissez un profil",
+    "selectProfile": "Sélectionner un profil",
     "serverAddress": "Adresse du serveur",
     "serverAddressHint": "https://jellyfin.example.com",
     "serverAddressRequired": "Saisissez une adresse de serveur.",
@@ -316,7 +276,6 @@
             }
         }
     },
-    "mode": "Mode",
     "moreFrom": "Plus de {info}",
     "@moreFrom": {
         "description": "Plus de",
@@ -344,7 +303,6 @@
     "noSuggestionsFound": "Aucune suggestion trouvée",
     "none": "Aucun",
     "normal": "Normal",
-    "notPartOfAlbum": "Ne fait pas partie d'un album",
     "openParent": "Ouvrir le parent",
     "openShow": "Ouvrir la série",
     "openWebLink": "Ouvrir le lien web",
@@ -378,15 +336,6 @@
         }
     },
     "playCount": "Nombre de lectures",
-    "playFrom": "Lire depuis {name}",
-    "@playFrom": {
-        "description": "jouer de",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playFromStart": "Lire {name} depuis le début",
     "@playFromStart": {
         "description": "jouer depuis le début",
@@ -399,7 +348,6 @@
     "playLabel": "Lire",
     "playVideos": "Lire les vidéos",
     "played": "Lu",
-    "quickConnectAction": "Entrer le code de connexion rapide pour",
     "quickConnectInputACode": "Saisir un code",
     "quickConnectTitle": "Connexion rapide",
     "quickConnectWrongCode": "Code incorrect",
@@ -414,7 +362,6 @@
             }
         }
     },
-    "reWatch": "Revoir",
     "read": "Lire {item}",
     "@read": {
         "description": "lire",
@@ -436,14 +383,6 @@
     "recursive": "Récursif",
     "refresh": "Actualiser",
     "refreshMetadata": "Actualiser les métadonnées",
-    "refreshPopup": "Actualiser - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "refreshPopupContentMetadata": "Les métadonnées sont actualisées selon les paramètres et les services Internet activés dans le tableau de bord.",
     "related": "Similaires",
     "releaseDate": "Date de sortie",
@@ -464,7 +403,6 @@
             }
         }
     },
-    "retrievePublicListOfUsers": "Récupérer la liste publique des utilisateurs",
     "retry": "Réessayer",
     "runTime": "Durée",
     "save": "Enregistrer",
@@ -487,7 +425,6 @@
             }
         }
     },
-    "scrollToTop": "Remonter en haut",
     "search": "Rechercher",
     "season": "{count, plural, other{Saisons} one{Saison} }",
     "@season": {
@@ -513,16 +450,6 @@
     "selectTime": "Sélectionner l'heure",
     "selectViewType": "Sélectionner le type d'affichage",
     "selected": "Sélectionné",
-    "selectedWith": "Sélectionné {info}",
-    "@selectedWith": {
-        "description": "sélectionné",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "separate": "Séparé",
     "server": "Serveur",
     "set": "Définir",
     "@set": {
@@ -542,46 +469,23 @@
     "settings": "Paramètres",
     "settingsBlurEpisodesDesc": "Flouter tous les épisodes à venir",
     "settingsBlurEpisodesTitle": "Flouter les épisodes suivants",
-    "settingsBlurredPlaceholderDesc": "Afficher un fond flouté lors du chargement des affiches",
     "settingsBlurredPlaceholderTitle": "Placeholder flouté",
-    "settingsClientDesc": "Général, Délai d'attente, Mise en page, Thème",
-    "settingsClientTitle": "Kinos",
-    "settingsContinue": "Continuer",
     "settingsEnableOsMediaControls": "Activer les contrôles médias du système",
     "settingsHomeCarouselDesc": "Affiche un carrousel sur l'écran du tableau de bord",
     "settingsHomeCarouselTitle": "Carrousel du tableau de bord",
-    "settingsHomeNextUpDesc": "Type d'affiches affichées sur l'écran d'accueil",
-    "settingsHomeNextUpTitle": "Affiches suivantes",
     "settingsNextUpCutoffDays": "Jours limite pour le suivant",
-    "settingsPlayerCustomSubtitlesDesc": "Personnaliser la taille, couleur, position, contour",
-    "settingsPlayerCustomSubtitlesTitle": "Personnaliser les sous-titres",
-    "settingsPlayerDesc": "Ratio d'aspect, Avancé",
-    "settingsPlayerMobileWarning": "Activer l'accélération matérielle et les sous-titres libass natifs sur Android peut entraîner un rendu incorrect de certains sous-titres.",
-    "settingsPlayerNativeLibassAccelDesc": "Utiliser le moteur de sous-titres libass du lecteur vidéo",
     "settingsPlayerNativeLibassAccelTitle": "Sous-titres libass natifs",
-    "settingsPlayerTitle": "Lecteur",
-    "settingsPlayerVideoHWAccelDesc": "Utiliser le GPU pour afficher la vidéo (recommandé)",
     "settingsPlayerVideoHWAccelTitle": "Accélération matérielle",
     "settingsPosterPinch": "Pincer pour redimensionner les affiches",
     "settingsPosterSize": "Taille des affiches",
     "settingsPosterSlider": "Afficher le curseur de mise à l'échelle",
-    "settingsProfileDesc": "Écran de verrouillage, URL locale, Seerr",
-    "settingsProfileTitle": "Profil",
     "settingsQuickConnectTitle": "Connexion rapide",
-    "settingsSecurity": "Sécurité",
-    "settingsShowScaleSlider": "Afficher le curseur de taille des affiches",
-    "settingsVisual": "Visuel",
     "shadow": "Ombre",
     "showAlbum": "Afficher l'album",
     "showDetails": "Afficher les détails",
     "showEmpty": "Afficher les vides",
     "shuffleGallery": "Mélanger la galerie",
-    "shuffleVideos": "Lecture aléatoire des vidéos",
     "somethingWentWrong": "Une erreur s'est produite",
-    "somethingWentWrongPasswordCheck": "Une erreur s'est produite. Vérifiez votre mot de passe.",
-    "sortBy": "Trier par",
-    "sortName": "Nom",
-    "sortOrder": "Ordre de tri",
     "start": "Démarrer",
     "studio": "{count, plural, other{Studios} one{Studio}}",
     "@studio": {
@@ -593,7 +497,6 @@
             }
         }
     },
-    "subtitleConfigurator": "Configurateur de sous-titres",
     "subtitleConfiguratorPlaceHolder": "Ceci est un texte de démonstration, rien à voir ici.",
     "subtitles": "Sous-titres",
     "switchUser": "Changer de profil",
@@ -621,23 +524,6 @@
             "count": {
                 "type": "int",
                 "example": "1"
-            }
-        }
-    },
-    "theme": "Thème",
-    "themeColor": "Couleur du thème",
-    "themeModeDark": "Sombre",
-    "themeModeLight": "Clair",
-    "themeModeSystem": "Système",
-    "timeAndAnnotation": "{minutes} et {seconds}",
-    "@timeAndAnnotation": {
-        "description": "timeAndAnnotation",
-        "placeholders": {
-            "minutes": {
-                "type": "String"
-            },
-            "seconds": {
-                "type": "String"
             }
         }
     },
@@ -712,17 +598,7 @@
     },
     "aboutLicenses": "Licences",
     "addToNewCollection": "Nouvelle collection",
-    "aboutBuild": "Build : {buildNumber}",
-    "@aboutBuild": {
-        "placeholders": {
-            "buildNumber": {
-                "type": "String"
-            }
-        }
-    },
     "syncStatusNotFound": "Introuvable",
-    "settingsHomeBannerTitle": "Bannière d'accueil",
-    "aboutCreatedBy": "Créé par DonutWare",
     "unableToSyncItem": "Impossible de synchroniser {item}, une erreur s'est produite",
     "@unableToSyncItem": {
         "placeholders": {
@@ -731,9 +607,6 @@
             }
         }
     },
-    "settingsHomeBannerInformationDesc": "Informations à afficher dans la bannière d'accueil",
-    "settingsHomeBannerInformationTitle": "Informations de la bannière",
-    "homeBannerSlideshow": "Diaporama",
     "addItemsToCollection": "Ajouter {itemLength} élément(s) à la collection",
     "@addItemsToCollection": {
         "placeholders": {
@@ -769,23 +642,12 @@
             }
         }
     },
-    "aboutVersion": "Version : {version}",
-    "@aboutVersion": {
-        "placeholders": {
-            "version": {
-                "type": "String"
-            }
-        }
-    },
-    "aboutSocials": "Réseaux sociaux",
     "subtitle": "Sous-titre",
     "subtitleConfiguration": "Configuration des sous-titres",
     "off": "Désactivé",
     "screenBrightness": "Luminosité de l'écran",
     "scale": "Échelle",
     "playBackSettings": "Paramètres de lecture",
-    "homeBannerCarousel": "Carrousel",
-    "settingsHomeBannerDescription": "Afficher sous forme de diaporama, carrousel ou masquer la bannière",
     "removedFromCollection": "Retiré de la collection {collectionName}",
     "@removedFromCollection": {
         "placeholders": {
@@ -813,7 +675,6 @@
     "defaultFilterForLibrary": "Définir le filtre par défaut pour la bibliothèque",
     "updateFilterForLibrary": "Mettre à jour le filtre",
     "deleteFilterConfirmation": "Voulez-vous vraiment supprimer ce filtre ?",
-    "libraryFiltersLimitReached": "Limite de filtres atteinte (10), supprimez-en quelques-uns",
     "removeFilterForLibrary": "Supprimer {filter} ?",
     "@removeFilterForLibrary": {
         "description": "removeFilterForLibrary",
@@ -824,31 +685,17 @@
         }
     },
     "syncStatusRunning": "En cours",
-    "libraryFiltersRemoveAll": "Supprimer tous les filtres",
-    "schemeSettingsFidelity": "Fidélité",
-    "schemeSettingsContent": "Contenu",
-    "autoNextOffSmartDesc": "Affiche l'écran suivant quand les génériques commencent s'il reste moins de 10 secondes après. Sinon, affiche l'écran suivant avec 30 secondes restantes",
     "deviceOrientationLandscapeLeft": "Paysage gauche",
     "deviceOrientationLandscapeRight": "Paysage droit",
     "playerSettingsOrientationTitle": "Orientation du lecteur",
     "settingsAutoNextDesc": "Affiche un aperçu du prochain épisode vers la fin si un autre élément est en file d'attente",
     "errorOpeningMedia": "Une erreur s'est produite lors de la lecture de ce média",
-    "libraryFiltersRemoveAllConfirm": "Cela supprimera tous les filtres enregistrés pour chaque bibliothèque",
-    "clientSettingsSchemeVariantTitle": "Variante de schéma",
     "deviceOrientationPortraitUp": "Portrait normal",
     "deviceOrientationPortraitDown": "Portrait inversé",
     "playerSettingsOrientationDesc": "Forcer le lecteur vidéo dans certaines orientations",
-    "schemeSettingsNeutral": "Neutre",
-    "schemeSettingsMonochrome": "Monochrome",
-    "schemeSettingsTonalSpot": "Spot tonal",
-    "schemeSettingsRainbow": "Arc-en-ciel",
-    "schemeSettingsFruitSalad": "Salade de fruits",
-    "schemeSettingsVibrant": "Vibrant",
-    "schemeSettingsExpressive": "Expressif",
     "libraryShuffleAndPlayItems": "Lecture aléatoire des éléments",
     "libraryPlayItems": "Lire les éléments",
     "autoNextOffStaticTitle": "Statique",
-    "autoNextOffStaticDesc": "Afficher l'écran suivant quand il reste 30 secondes de lecture",
     "settingsAutoNextTitle": "Aperçu du suivant",
     "autoNextOffSmartTitle": "Intelligent",
     "speed": "Vitesse",
@@ -858,7 +705,6 @@
     "clientSettingsRequireWifiTitle": "Exiger le Wi-Fi",
     "clientSettingsRequireWifiDesc": "Télécharger uniquement lors d'une connexion Wi-Fi",
     "settingsPlayerBufferSizeTitle": "Taille du tampon vidéo",
-    "settingsPlayerBufferSizeDesc": "Configurer la taille du tampon pour la lecture vidéo, déterminant la quantité de données chargée en cache.",
     "clientSettingsShowAllCollectionsTitle": "Afficher tous les types de collection",
     "errorLogs": "Journaux d'erreurs",
     "settingsLayoutSizesTitle": "Tailles de mise en page",
@@ -873,29 +719,19 @@
     },
     "mediaSegmentRecap": "Récap",
     "settingsLayoutModesTitle": "Modes de mise en page",
-    "settingsLayoutModesDesc": "Contrôler si l'application peut utiliser des mises en page simple ou double panneau",
-    "settingsLayoutSizesDesc": "Choisissez les tailles de mise en page que l'application peut utiliser selon la taille de la fenêtre",
     "tablet": "Tablette",
     "desktop": "Bureau",
     "layoutModeSingle": "Simple",
     "layoutModeDual": "Double",
-    "noVideoPlayerOptions": "Le moteur sélectionné n'a pas d'options",
-    "playerSettingsBackendDesc": "Choisissez votre lecteur multimédia préféré pour une expérience de lecture optimale",
     "defaultLabel": "Par défaut",
     "@defaultLabel": {
         "description": "To indicate a default value, default video player backend"
     },
-    "mdkExperimental": "MDK est encore en phase expérimentale",
     "playerSettingsBackendTitle": "Moteur du lecteur vidéo",
     "copiedToClipboard": "Copié dans le presse-papiers",
-    "internetStreamingQualityDesc": "Qualité de streaming maximale sur Internet (mobile)",
     "internetStreamingQualityTitle": "Qualité Internet",
-    "playNextVideo": "Lire la vidéo suivante",
     "stop": "Arrêter",
-    "resumeVideo": "Reprendre la vidéo",
-    "closeVideo": "Fermer la vidéo",
     "phone": "Téléphone",
-    "clientSettingsShowAllCollectionsDesc": "Quand activé, affiche tous les types de collection, y compris ceux non pris en charge par Kinos",
     "episodeUnaired": "Non diffusé",
     "episodeMissing": "Manquant",
     "external": "Externe",
@@ -918,24 +754,17 @@
     "qualityOptionsOriginal": "Original",
     "qualityOptionsAuto": "Auto",
     "version": "Version",
-    "segmentActionAskToSkip": "Demander de passer",
     "loading": "Chargement",
-    "homeStreamingQualityDesc": "Qualité de streaming maximale sur le réseau local",
-    "segmentActionNone": "Aucune",
-    "segmentActionSkip": "Passer",
     "mediaSegmentActions": "Actions sur les segments médias",
-    "maxConcurrentDownloadsDesc": "Définit le nombre maximum de téléchargements pouvant s'exécuter simultanément. Mettre 0 pour désactiver la limite.",
     "rememberAudioSelections": "Définir la piste audio selon l'élément précédent",
     "rememberSubtitleSelectionsDesc": "Essayer de définir la piste de sous-titres la plus proche de la dernière vidéo.",
     "exitKinosTitle": "Quitter Kinos",
     "recommended": "Recommandés",
     "playbackTypeOffline": "Hors ligne",
     "latestReleases": "Dernières versions",
-    "newUpdateFoundOnGithub": "Nouvelle mise à jour trouvée sur Github",
     "rememberAudioSelectionsDesc": "Essayer de définir la piste audio la plus proche de la dernière vidéo.",
     "playbackTypeDirect": "Direct",
     "playbackTypeTranscode": "Transcodage",
-    "autoCheckForUpdates": "Vérifier périodiquement les mises à jour",
     "newReleaseFoundTitle": "Mise à jour {newRelease} disponible !",
     "@newReleaseFoundTitle": {
         "placeholders": {
@@ -944,7 +773,6 @@
             }
         }
     },
-    "settingsEnableOsMediaControlsDesc": "Permettre le contrôle de la lecture via les touches médias et afficher le média en cours dans le système",
     "castAndCrew": "Casting & équipe",
     "guestActor": "{count, plural, other{Acteurs invités} one{Acteur invité}}",
     "@guestActor": {
@@ -957,7 +785,6 @@
         }
     },
     "maxConcurrentDownloadsTitle": "Téléchargements simultanés max",
-    "playbackTrackSelection": "Sélection des pistes de lecture",
     "rememberSubtitleSelections": "Définir la piste de sous-titres selon l'élément précédent",
     "similarToRecentlyPlayed": "Similaire à ce qui a été récemment lu",
     "similarToLikedItem": "Similaire à un élément aimé",
@@ -967,8 +794,6 @@
     "hasLikedActor": "Acteur apprécié",
     "latest": "Derniers",
     "playbackType": "Type de lecture",
-    "enableBackgroundPostersTitle": "Activer les affiches d'arrière-plan",
-    "enableBackgroundPostersDesc": "Afficher des affiches aléatoires sur les écrans applicables",
     "notificationDownloadingDownloading": "Téléchargement en cours",
     "notificationDownloadingPaused": "Téléchargement en pause",
     "notificationDownloadingFinished": "Téléchargement terminé",
@@ -1020,10 +845,7 @@
     "syncStopAll": "Tout arrêter",
     "syncDeleteAll": "Supprimer tous les fichiers",
     "syncAllFiles": "Synchroniser tous les fichiers",
-    "usePostersForLibraryIconsTitle": "Afficher les affiches pour les icônes de bibliothèque",
-    "usePostersForLibraryIconsDesc": "Afficher les affiches au lieu des icônes pour les bibliothèques",
     "offline": "Hors ligne",
-    "shortCuts": "Raccourcis",
     "skipForwardLength": "Durée d'avance rapide",
     "skipBackLength": "Durée de retour rapide",
     "playPause": "Lecture/Pause",
@@ -1045,7 +867,6 @@
     "settingsStartupStyleDesc": "Le décor de l'animation complète. Galaxie joue une vidéo précalculée ; les lancements rapides gardent la galerie",
     "startupStyleAurora": "Aurore",
     "startupStyleGalaxy": "Galaxie",
-    "settingsStartupSoundTitle": "Son au démarrage",
     "settingsStartupSoundDesc": "Le projecteur et le souffle de l'animation d'ouverture",
     "exit": "Quitter",
     "shortCutAlreadyAssigned": "Raccourci '{hotKey}' déjà attribué",
@@ -1056,7 +877,6 @@
             }
         }
     },
-    "blurred": "Flouté",
     "volumeIndicator": "Volume : {volume}",
     "@volumeIndicator": {
         "placeholders": {
@@ -1073,14 +893,6 @@
     "keyboardShortCuts": "Raccourcis clavier",
     "speedUp": "Accélérer",
     "speedDown": "Ralentir",
-    "speedIndicator": "Vitesse de lecture : {speed}",
-    "@speedIndicator": {
-        "placeholders": {
-            "speed": {
-                "type": "double"
-            }
-        }
-    },
     "quickConnectPostFailed": "Échec de l'obtention du code de connexion rapide",
     "quickConnectLoginUsingCode": "Via la connexion rapide",
     "quickConnectEnterCodeDescription": "Entrez le code ci-dessous pour vous connecter",
@@ -1097,8 +909,6 @@
             }
         }
     },
-    "itemColorsDesc": "Utiliser la couleur principale de l'élément pour thématiser la page de détails",
-    "itemColorsTitle": "Couleurs de l'élément",
     "formattedTime": "{time}",
     "@formattedTime": {
         "description": "Formatted time",
@@ -1126,8 +936,6 @@
     "screenshotCleanTaken": "Capture d'écran sans sous-titres enregistrée !",
     "errorTakingScreenshot": "Une erreur s'est produite lors de la capture d'écran",
     "regenerateTrickplayImages": "Régénérer les images de navigation",
-    "controlPanelDesc": "Serveur, Activité, Utilisateurs, Bibliothèque",
-    "controlDashboard": "Tableau de bord de contrôle",
     "serverName": "Nom du serveur",
     "serverVersion": "Version du serveur",
     "webVersion": "Version web",
@@ -1142,7 +950,6 @@
     "scanAllLibraries": "Scanner toutes les bibliothèques",
     "restartServer": "Redémarrer le serveur",
     "shutDownServer": "Arrêter le serveur",
-    "dashboardDesc": "Serveur, Nombre, Appareils, Stockage",
     "lastActivity": "Dernière activité",
     "activeTasks": "Tâches actives",
     "timeAgo": "il y a {time}",
@@ -1215,7 +1022,6 @@
     "maxConcurrentLibraryScanDesc": "Nombre maximum de tâches parallèles lors des scans de bibliothèque. Laisser vide pour choisir une limite selon le nombre de cœurs du système. ATTENTION : Un nombre trop élevé peut causer des problèmes avec les systèmes de fichiers réseau ; en cas de problème, réduisez ce nombre.",
     "maxImageDecodingThreadsLabel": "Threads de décodage d'image max",
     "maxImageDecodingThreadsDesc": "Nombre maximum d'encodages d'image pouvant s'exécuter en parallèle. Laisser vide pour choisir une limite selon le nombre de cœurs du système.",
-    "controlPanelServerDesc": "Nom du serveur, Connexion rapide, Performance",
     "deleteUserTitle": "Supprimer l'utilisateur {user} ?",
     "@deleteUserTitle": {
         "description": "deleteUserTitle",
@@ -1362,15 +1168,6 @@
     },
     "selectFolderToAdd": "Sélectionner un dossier à ajouter",
     "systemRootFolder": "Dossier racine système",
-    "selectedPath": "Chemin sélectionné : {path}",
-    "@selectedPath": {
-        "placeholders": {
-            "path": {
-                "type": "String"
-            }
-        }
-    },
-    "segmentActionSkipOnce": "Passer une fois",
     "controlPanel": "Panneau de contrôle",
     "transcodingTemp": "Temp de transcodage",
     "hours": "{count, plural, one{Heure} other{Heures}}",
@@ -1438,27 +1235,6 @@
     },
     "popularity": "Popularité",
     "contentRating": "Classification du contenu",
-    "runtimeMinutesTitle": "Durée (minutes)",
-    "runtimeRangeMinutes": "{min} - {max} minutes",
-    "@runtimeRangeMinutes": {
-        "placeholders": {
-            "min": {
-                "type": "int"
-            },
-            "max": {
-                "type": "int"
-            }
-        }
-    },
-    "minutesShort": "{count} min",
-    "@minutesShort": {
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "5"
-            }
-        }
-    },
     "streamingServices": "Fournisseurs ({count})",
     "@streamingServices": {
         "description": "Streaming providers (Netflix,HBO, etc.)",
@@ -1476,25 +1252,18 @@
     "subtitlePlaybackModeOnlyForced": "Forcés uniquement",
     "subtitlePlaybackModeNone": "Aucun",
     "subtitlePlaybackModeSmart": "Intelligent",
-    "deleteRequestConfirmation": "Voulez-vous vraiment supprimer cette demande ?",
     "syncplayAccessCreateAndJoinGroups": "Créer et rejoindre des groupes",
     "syncplayAccessJoinGroups": "Rejoindre des groupes",
     "syncplayAccessNone": "Aucun",
     "recentlyAdded": "Récemment ajouté",
-    "recentRequests": "Demandes récentes",
     "trending": "Tendances",
     "popularMovies": "Films populaires",
     "popularSeries": "Séries populaires",
     "expectedMovies": "Films attendus",
     "expectedSeries": "Séries attendues",
-    "requestConfiguration": "Configuration des demandes",
-    "qualityProfile": "Profil de qualité",
-    "selectProfile": "Sélectionner un profil",
-    "rootFolder": "Dossier racine",
     "selectFolder": "Sélectionner un dossier",
     "tags": "Étiquettes",
     "noTags": "Aucune étiquette",
-    "requestAs": "Demander en tant que",
     "requestQuotaStatus": "{remaining} sur {limit} restants (réinitialisation tous les {days} jours)",
     "@requestQuotaStatus": {
         "placeholders": {
@@ -1517,11 +1286,9 @@
             }
         }
     },
-    "submitRequest": "Soumettre la demande",
     "noOverviewAvailable": "Aucun résumé disponible.",
     "downloading": "Téléchargement",
     "request": "Demander",
-    "viewRequest": "Voir la demande",
     "email": "E-mail",
     "username": "Nom d'utilisateur",
     "ok": "OK",
@@ -1529,14 +1296,6 @@
     "seerrNotConfigured": "Non configuré",
     "seerrLoadingUser": "Chargement de l'utilisateur",
     "seerrUnknownUser": "Utilisateur inconnu",
-    "loggedInAs": "Connecté en tant que {displayName}",
-    "@loggedInAs": {
-        "placeholders": {
-            "displayName": {
-                "type": "String"
-            }
-        }
-    },
     "seerrServer": "Serveur Seerr",
     "seerrAuthenticateLocal": "Authentification Seerr (locale)",
     "rootFolderDefaultLabel": "{folder} (Par défaut)",
@@ -1548,7 +1307,6 @@
         }
     },
     "seerrAnimeSeriesNote": "* Cette série est un anime.",
-    "seerrAutoApproveNotice": "Les demandes que vous soumettez sont approuvées automatiquement.",
     "seerrPermissionDenied": "Vous n'avez pas la permission de demander ce type de média.",
     "seerrRequestStatusPending": "En attente",
     "seerrRequestStatusApproved": "Approuvé",
@@ -1575,12 +1333,7 @@
             }
         }
     },
-    "emailUsername": "E-mail/Nom d'utilisateur",
     "discover": "Découvrir",
-    "sponsor": "Sponsoriser",
-    "sponsorMessage": "Si vous appréciez Kinos, envisagez de sponsoriser le projet pour soutenir son développement et ses améliorations. Merci de votre soutien !",
-    "min": "min",
-    "max": "max",
     "manageRequest": "Gérer la demande",
     "requestAll": "Tout demander",
     "openInSeerr": "Ouvrir dans Seerr",
@@ -1611,30 +1364,8 @@
     "dataDeleted": "Données supprimées",
     "approve": "Approuver",
     "decline": "Refuser",
-    "pendingRequests": "{count, plural, other{Aucune demande en attente} one{{count} demande en attente} two{{count} demandes en attente}}",
-    "@pendingRequests": {
-        "description": "pendingRequests",
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "1"
-            }
-        }
-    },
     "processing": "Traitement en cours",
     "seerrDetails": "Détails Seerr",
-    "specialFeature": "{count, plural, other{Suppléments} one{Supplément} }",
-    "@specialFeature": {
-        "description": "special feature",
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "1"
-            }
-        }
-    },
-    "enableNewTVLayoutDesc": "Afficher des bannières TV plus grandes sur le tableau de bord. Cette mise en page deviendra la disposition par défaut dans une prochaine version.",
-    "homeBannerDetailed": "Détaillé",
     "mediaTypeTV": "{count, plural, one{Chaîne TV} other{Chaînes TV}}",
     "@mediaTypeTV": {
         "description": "TV Channel (plural)",
@@ -1657,9 +1388,6 @@
         }
     },
     "switchChannel": "Changer de chaîne",
-    "activeTvChannels": "Chaînes TV actives",
-    "enableNewTVLayout": "Activer la nouvelle mise en page TV",
-    "homeBannerTV": "TV",
     "playbackTypeTV": "TV",
     "seerrCustomHeaders": "En-têtes personnalisés",
     "seerrHeaderValue": "Valeur",
@@ -1680,12 +1408,10 @@
     "enableSpeedBoostTitle": "Activer l'accélération de vitesse",
     "speedBoostRateTitle": "Taux d'accélération",
     "enableSpeedBoostDesc": "Maintenir l'écran (mobile) ou la barre d'espace (bureau) pour augmenter temporairement la vitesse de lecture",
-    "speedBoostRateDesc": "Vitesse de lecture lors de l'activation de l'accélération",
     "enableDoubleTapSeekTitle": "Double-appui pour avancer/lire/mettre en pause",
     "enableDoubleTapSeekDesc": "Double-appui à gauche/droite pour reculer/avancer. Double-appui au centre pour lecture/pause",
     "requestMore": "Demander plus",
     "liveTV": "TV en direct",
-    "liveTvManageTunersEpg": "Gérer les tuners et les fournisseurs EPG",
     "tunerDevices": "Appareils tuner",
     "epgGuideProviders": "Fournisseurs de guide EPG",
     "noTunerDevicesConfigured": "Aucun appareil tuner configuré",
@@ -1760,15 +1486,12 @@
     "editTunerDevice": "Modifier l'appareil tuner",
     "friendlyName": "Nom convivial",
     "url": "URL",
-    "userAgent": "Agent utilisateur",
     "userAgentOptional": "Agent utilisateur (facultatif)",
-    "maxConcurrentStreams": "Flux simultanés max",
     "addEpgProvider": "Ajouter un fournisseur EPG",
     "editEpgProvider": "Modifier le fournisseur EPG",
     "xmltvPathUrl": "Chemin/URL XMLTV",
     "enableAllTuners": "Activer pour tous les tuners",
     "enabledTuners": "Tuners activés",
-    "selectTuners": "Sélectionner les tuners",
     "moviePrefix": "Préfixe de film",
     "movieCategories": "Catégories de films",
     "newsCategories": "Catégories d'actualités",
@@ -1789,16 +1512,6 @@
     "detectDevices": "Détecter les appareils",
     "discoveredDevices": "Appareils détectés",
     "noDevicesFound": "Aucun appareil trouvé",
-    "failedToDiscoverDevices": "Échec de la détection des appareils : {error}",
-    "@failedToDiscoverDevices": {
-        "placeholders": {
-            "error": {
-                "type": "String"
-            }
-        }
-    },
-    "path": "Chemin",
-    "maxConcurrentStreamsLabel": "Flux simultanés max",
     "noCategories": "Aucune catégorie",
     "moviePrefixSubLabel": "Si un préfixe est appliqué aux titres de films, saisissez-le ici pour que le serveur puisse le traiter correctement.",
     "movieCategoriesSubLabel": "Catégories à attribuer aux chaînes correspondant au préfixe de film",
@@ -1807,7 +1520,6 @@
     "kidsCategoriesSubLabel": "Catégories à attribuer aux chaînes correspondant au préfixe enfants",
     "notifications": "Notifications",
     "showNewItemNotificationTitle": "Notifications pour les éléments de bibliothèque",
-    "notificationChannelDescription": "Notifications pour les nouveaux éléments ajoutés",
     "seerrRequestNotifications": "Notifications pour les demandes Seerr",
     "notificationNewEpisodes": "Nouveaux épisodes ajoutés",
     "notificationNewItems": "{count, plural, one{{count} nouvel élément} other{{count} nouveaux éléments}}",
@@ -1849,8 +1561,6 @@
     },
     "includeHiddenItems": "Inclure les bibliothèques masquées",
     "includeHiddenItemsDesc": "Inclure les bibliothèques masquées du tableau de bord",
-    "settingsBlurEffectsTitle": "Activer les effets de flou",
-    "settingsBlurEffectsDesc": "Activer les effets de flou dans l'interface. Les désactiver peut améliorer les performances sur les appareils moins puissants.",
     "profileSettingsOpenAuthAtLaunch": "Afficher la méthode d'authentification au verrouillage",
     "toggleSidebar": "Basculer la barre latérale",
     "requestedSuccessForItem": "{itemName} demandé avec succès",
@@ -1873,8 +1583,6 @@
     },
     "shareLoginLink": "Partager le lien de connexion",
     "shareQRCode": "Partager le code QR",
-    "copyLoginLink": "Copier le lien",
-    "includePassword": "Inclure le mot de passe",
     "invalidAuthLink": "Lien de connexion invalide",
     "pasteKinosAuthLink": "Collez le lien d’authentification Kinos kinos:///login?authLink=...",
     "connect": "Connexion",
@@ -1892,14 +1600,12 @@
     "connectWithAuthLink": "Se connecter avec un lien d’authentification",
     "libraryOrderDescription": "Faites glisser pour réorganiser les bibliothèques sur l’écran d’accueil. Les bibliothèques non cochées n’afficheront pas les éléments récemment ajoutés.",
     "hidePlayedInLatestTitle": "Masquer le contenu regardé",
-    "hidePlayedInLatestDescription": "Masquer le contenu regardé dans 'Médias récemment ajoutés'",
     "groupedFoldersTitle": "Bibliothèques groupées",
     "groupedFoldersDescription": "Regrouper automatiquement le contenu des bibliothèques suivantes dans des vues comme 'Films', 'Musique' et 'Séries TV'.",
     "advancedVideoOptionsTitle": "Options vidéo avancées",
     "advancedVideoOptionsDesc": "Activer le HDR, le tone mapping et la gestion avancée des couleurs (instable sur certains appareils)",
     "linkData": "Données du lien",
     "passwordNotRequired": "Non requis, laissez vide pour ne pas inclure le mot de passe dans le lien",
-    "authLinkButtonToolTip": "Ouvrir la fenêtre du lien d’authentification",
     "today": "Aujourd'hui",
     "airsIn": "Diffusé dans {count} {duration}",
     "@airsIn": {
@@ -1927,7 +1633,6 @@
     "transcodeInfoNoMetadata": "Aucune métadonnées de transcodage n ' est disponible.",
     "kbps": "kbps",
     "containerLabel": "Conteneur",
-    "gestures": "Gestes",
     "anyLanguage": "Toutes les langues",
     "enableEdgeGesturesTitle": "Activer les gestes sur les bords",
     "enableEdgeGesturesDesc": "Ajustez la luminosité et le volume en glissant verticalement sur les bords de l’écran",
@@ -1981,7 +1686,6 @@
             }
         }
     },
-    "audioPlayerPlaybackOptionsTitle": "Options de lecture",
     "audioPlayerRepeatAll": "Tout répéter",
     "audioPlayerRepeatOff": "Répétition désactivée",
     "audioPlayerRepeatOne": "Répéter (1)",
@@ -2031,14 +1735,6 @@
             }
         }
     },
-    "playerSettingsReplayGainTitle": "ReplayGain",
-    "playerSettingsReplayGainDesc": "Normaliser le volume de la musique à l'aide des balises ReplayGain.",
-    "playerSettingsReplayGainLevelTitle": "Niveau ReplayGain",
-    "playerSettingsReplayGainLevelDesc": "Définir le niveau sonore cible pour la normalisation ReplayGain. Une norme courante est -14 dB, mais vous pouvez l'ajuster selon vos préférences.",
-    "settingsPlayerCrossfadeTitle": "Fondu enchaîné",
-    "settingsPlayerCrossfadeDesc": "Appliquer un fondu entre les pistes qui ne sont pas consécutives dans le même album",
-    "settingsPlayerCrossfadeDurationTitle": "Durée du fondu enchaîné",
-    "settingsPlayerCrossfadeDurationDesc": "Durée du fondu enchaîné",
     "seekForwardInstant": "Avancer (Instantané)",
     "seekBackInstant": "Reculer (Instantané)",
     "stepForward": "Saut en avant",
@@ -2060,11 +1756,8 @@
     },
     "removeFromQueue": "Retirer de la file d'attente",
     "musicDashboard": "Tableau de bord musical",
-    "quiet": "Faible",
-    "loud": "Fort",
     "toggleSubtitles": "Afficher/Masquer les sous-titres",
     "openJellyfinQuickConnect": "Ouvrir Jellyfin QuickConnect",
-    "posterColorsDesc": "Utilisez des couleurs générées pour les affiches à la place de la couleur par défaut",
     "share": "Partager",
     "disc": "Disque {number}",
     "@disc": {
@@ -2078,9 +1771,7 @@
     "incognito": "Incognito",
     "showInSideBar": "Afficher dans la barre latérale",
     "hideInSideBar": "Cacher de la barre latérale",
-    "showInSideBarDesc": "Afficher ce filtre dans la barre latérale pour un accès rapide",
     "playerSettingsAmbientBlurTitle": "Activer le flou ambiant",
-    "posterColorsTitle": "Couleurs d'affiche générées",
     "setAs": "Définir comme",
     "mediaTypeMusicVideo": "{count, plural, one{Vidéoclip} other{Vidéoclips}}",
     "@mediaTypeMusicVideo": {
@@ -2138,12 +1829,7 @@
         }
     },
     "selectRandom": "Sélection aléatoire",
-    "playItems": "Jouer la sélection",
-    "shuffleItems": "Mélanger la sélection",
-    "incognitoModeLocal": "Mode Incognito (Profil)",
     "incognitoModeDesc": "Le mode Incognito désactive l'envoi du statut de lecture au serveur",
-    "playerSettingsAmbientBlurDesc": "Activer le flou ambiant dans le lecteur. Cela floutera le fond derrière le lecteur pour réduire les distractions.",
-    "playerSettingsAmbientBlurDescWarning": "Le flou ambiant peut causer des problèmes de performance sur les appareils moins puissants.",
     "openSelected": "Ouvrir la sélection",
     "youLiked": "Vous avez apprécié",
     "instantMixBy": "Instant Mix de {artist}",
@@ -2179,8 +1865,6 @@
     },
     "leanBackModeTitle": "Mode Lean-back",
     "leanBackModeInfo": "Le mode Lean-back est réactivé par défaut sur les appareils AndroidTV. Activer cette option sur les appareils non-AndroidTV peut entraîner un comportement inattendu.",
-    "discoveryRowTitle": "À découvrir",
-    "discoveryRowSubtitle": "Hors de votre bibliothèque · À demander sur Seerr",
     "discoveryToRequest": "À demander",
     "discoveryCacheDays": "Cache découverte : {days} jours",
     "discoveryShortcuts": "← → : défiler · Entrée : ouvrir · Maj+F10 : menu",
@@ -2192,7 +1876,6 @@
     "managementRequestsSubtitle": "Suivez les demandes récentes de votre serveur",
     "managementRequestedBy": "Demandé par",
     "managementSearchRequests": "Rechercher une demande…",
-    "managementApplication": "Application",
     "managementSearchLibrary": "Rechercher dans la bibliothèque…",
     "managementStatus": "Statut",
     "anilistTitle": "AniList",
@@ -2209,7 +1892,6 @@
     "anilistSearchHint": "Titre de l’anime",
     "anilistConfirm": "Confirmer le lien",
     "anilistRemove": "Supprimer le lien",
-    "anilistOpen": "Ouvrir sur AniList",
     "anilistRetry": "Réessayer",
     "anilistSaved": "Lien enregistré localement",
     "anilistNoResults": "Aucun résultat",
@@ -2332,7 +2014,6 @@
         }
     },
     "leanBackModeDesc": "Activer le mode Lean-back sur les appareils Android, même si l’appareil indique ne pas le prendre en charge.",
-    "localNetworkPermissionRequest": "Autorisez l’accès au réseau local pour détecter les serveurs.",
     "requestPermission": "Demander l’autorisation",
     "localNetworkPermissionDenied": "L’accès au réseau local est requis. Activez l’autorisation des appareils à proximité dans les réglages système.",
     "openSettings": "Ouvrir les réglages",

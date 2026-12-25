@@ -55,8 +55,6 @@
     },
     "clear": "Εκκαθάριση",
     "@clear": {},
-    "amoledBlack": "Μαύρο Amoled",
-    "@amoledBlack": {},
     "clearAllSettings": "Εκκαθάριση ρυθμίσεων",
     "@clearAllSettings": {},
     "clearAllSettingsQuestion": "Να γίνει εκκαθάριση ρυθμίσεων;",
@@ -75,10 +73,6 @@
     "@communityRating": {},
     "dashboardContinue": "Συνέχεια",
     "@dashboardContinue": {},
-    "dashboardContinueReading": "Συνέχιση Ανάγνωσης",
-    "@dashboardContinueReading": {},
-    "dashboardContinueWatching": "Συνέχιση Παρακολούθησης",
-    "@dashboardContinueWatching": {},
     "nextUp": "Προσεχώς",
     "@nextUp": {},
     "dateAdded": "Ημερομηνία προσθήκης",
@@ -119,12 +113,8 @@
     "@grid": {},
     "group": "Ομαδοποίηση",
     "@group": {},
-    "hide": "Απόκρυψη",
-    "@hide": {},
     "home": "Σπίτι",
     "@home": {},
-    "homeBannerCarousel": "Καρουζέλ",
-    "@homeBannerCarousel": {},
     "identify": "Αναγνώριση",
     "@identify": {},
     "immediately": "Άμεσα",
@@ -137,47 +127,12 @@
     "@invalidUrlDesc": {},
     "libraryFetchNoItemsFound": "Δεν βρέθηκε κανένα στοιχείο. Δοκιμάστε διαφορετικές ρυθμίσεις",
     "@libraryFetchNoItemsFound": {},
-    "appLockTitle": "Επιλογή τρόπου εισόδου για {userName}",
-    "@appLockTitle": {
-        "description": "Pop-up to pick a login method",
-        "placeholders": {
-            "userName": {
-                "type": "String"
-            }
-        }
-    },
-    "about": "Σχετικά",
-    "@about": {},
     "bold": "Bold",
     "@bold": {},
     "collectionFolder": "Φάκελος συλλογών",
     "@collectionFolder": {},
-    "combined": "Συνδιαστικά",
-    "@combined": {},
-    "controls": "Στοιχεία ελέγχου",
-    "@controls": {},
     "dashboard": "Πίνακας ελέγχου",
     "@dashboard": {},
-    "dashboardContinueListening": "Συνέχεια ακρόασης",
-    "@dashboardContinueListening": {},
-    "dashboardRecentlyAdded": "Προστέθηκαν πρόσφατα σε {name}",
-    "@dashboardRecentlyAdded": {
-        "description": "Recently added on home screen",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
-    "deleteFileFromSystem": "Διαγράφοντας το {item} θα διαγραφεί και απο τη βιβλιοθήκη σας ΚΑΙ απο τα αρχεία σας. Θελετε σίγουρα να συνεχίσετε;",
-    "@deleteFileFromSystem": {
-        "description": "Delete file from system",
-        "placeholders": {
-            "item": {
-                "type": "String"
-            }
-        }
-    },
     "deleteItem": "Διαγραφή {item};",
     "@deleteItem": {
         "description": "deleteItem",
@@ -201,8 +156,6 @@
     },
     "disabled": "Κλειστό",
     "@disabled": {},
-    "discovered": "Ανακαλύφθηκαν",
-    "@discovered": {},
     "downloadsPath": "Διαδρομή",
     "@downloadsPath": {},
     "empty": "Άδειο",
@@ -253,8 +206,6 @@
             }
         }
     },
-    "goTo": "Μετάβαση σε",
-    "@goTo": {},
     "backgroundBlur": "Θόλωμα φόντου",
     "@backgroundBlur": {},
     "downloadsClearDesc": "Αφαίρεση όλων των συγχρονισμένων δεδομένων, διαγράφοντας όλα τα δεδομένα για κάθε συγχρονισμένο χρήστη?",
@@ -270,18 +221,12 @@
             }
         }
     },
-    "dynamicText": "Δυναμικό",
-    "@dynamicText": {},
-    "groupBy": "Ομαδοποίηση με",
-    "@groupBy": {},
     "dateLastContentAdded": "Ημερομηνία τελευταίας προσθήκης",
     "@dateLastContentAdded": {},
     "heightOffset": "Αντιστάθμιση ύψους",
     "@heightOffset": {},
     "hideEmpty": "Απόκρυψη κενών",
     "@hideEmpty": {},
-    "homeBannerSlideshow": "Παρουσίαση",
-    "@homeBannerSlideshow": {},
     "invalidUrl": "Μη έγκυρη διεύθυνση URL",
     "@invalidUrl": {},
     "itemCount": "Πλήθος αντικειμένων: {count}",
@@ -313,8 +258,6 @@
             }
         }
     },
-    "libraryPageSizeDesc": "Ορίστε το πλήθος που θα φορτώνεται κάθε φορά. Το 0 απενεργοποιεί τη σελιδοποίηση.",
-    "@libraryPageSizeDesc": {},
     "libraryPageSizeTitle": "Μέγεθος σελίδας βιβλιοθήκης",
     "@libraryPageSizeTitle": {},
     "light": "Φωτεινό",
@@ -493,8 +436,6 @@
             }
         }
     },
-    "mode": "Λειτουργία",
-    "@mode": {},
     "moreFrom": "Περισσότερα από {info}",
     "@moreFrom": {
         "description": "More from",
@@ -546,8 +487,6 @@
     "@none": {},
     "normal": "Κανονικό",
     "@normal": {},
-    "notPartOfAlbum": "Δεν αποτελεί μέρος κάποιου άλμπουμ",
-    "@notPartOfAlbum": {},
     "openParent": "Προβολή γονέα",
     "@openParent": {},
     "openShow": "Προβολή σειράς",
@@ -594,15 +533,6 @@
     },
     "playCount": "Αριθμός αναπαραγωγών",
     "@playCount": {},
-    "playFrom": "Αναπαραγωγή από {name}",
-    "@playFrom": {
-        "description": "playFrom",
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "playFromStart": "Αναπαραγωγή {name} από την αρχή",
     "@playFromStart": {
         "description": "speel vanaf het begin",
@@ -618,8 +548,6 @@
     "@playVideos": {},
     "played": "Προβλήθηκε",
     "@played": {},
-    "quickConnectAction": "Εισαγάγετε τον κωδικό γρήγορης σύνδεσης για",
-    "@quickConnectAction": {},
     "quickConnectInputACode": "Εισάγετε έναν κωδικό",
     "@quickConnectInputACode": {},
     "quickConnectTitle": "Γρήγορη σύνδεση",
@@ -640,8 +568,6 @@
     },
     "popularity": "Δημοτικότητα",
     "@popularity": {},
-    "reWatch": "Επαναπροβολή",
-    "@reWatch": {},
     "read": "Ανάγνωση {item}",
     "@read": {
         "description": "read",
@@ -666,14 +592,6 @@
     "@refresh": {},
     "refreshMetadata": "Ανανέωση μεταδεδομένων",
     "@refreshMetadata": {},
-    "refreshPopup": "Ανανέωση - {name}",
-    "@refreshPopup": {
-        "placeholders": {
-            "name": {
-                "type": "String"
-            }
-        }
-    },
     "refreshPopupContentMetadata": "Τα μεταδεδομένα ανανεώνονται με βάση τις ρυθμίσεις και τις υπηρεσίες διαδικτύου που είναι ενεργοποιημένες στον πίνακα ελέγχου.",
     "@refreshPopupContentMetadata": {},
     "related": "Σχετικά",
@@ -707,34 +625,10 @@
             }
         }
     },
-    "retrievePublicListOfUsers": "Ανάκτηση δημόσιας λίστας χρηστών",
-    "@retrievePublicListOfUsers": {},
     "retry": "Επανάληψη",
     "@retry": {},
     "runTime": "Διάρκεια",
     "@runTime": {},
-    "runtimeMinutesTitle": "Διάρκεια (minutes)",
-    "@runtimeMinutesTitle": {},
-    "runtimeRangeMinutes": "{min} - {max} λεπτά",
-    "@runtimeRangeMinutes": {
-        "placeholders": {
-            "min": {
-                "type": "int"
-            },
-            "max": {
-                "type": "int"
-            }
-        }
-    },
-    "minutesShort": "{count} λεπτά",
-    "@minutesShort": {
-        "placeholders": {
-            "count": {
-                "type": "int",
-                "example": "5"
-            }
-        }
-    },
     "streamingServices": "Πάροχοι ({count})",
     "@streamingServices": {
         "description": "Streaming providers (Netflix,HBO, etc.)",
@@ -769,8 +663,6 @@
             }
         }
     },
-    "scrollToTop": "Κύλιση στην κορυφή",
-    "@scrollToTop": {},
     "search": "Αναζήτηση",
     "@search": {},
     "season": "{count, plural, other{Κύκλοι} one{Κύκλος} }",
@@ -801,17 +693,6 @@
     "@selectViewType": {},
     "selected": "Επιλεγμένα",
     "@selected": {},
-    "selectedWith": "Επιλεγμένα {info}",
-    "@selectedWith": {
-        "description": "selected",
-        "placeholders": {
-            "info": {
-                "type": "String"
-            }
-        }
-    },
-    "separate": "Διαχωρισμός",
-    "@separate": {},
     "server": "Διακομιστής",
     "@server": {},
     "set": "Ορισμός",
