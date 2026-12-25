@@ -1,8 +1,6 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:convert';
 
-import 'package:flutter/widgets.dart';
-
 import 'package:collection/collection.dart';
 import 'package:dart_mappable/dart_mappable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -234,14 +232,6 @@ class Person {
     this.type,
   });
 
-  static Person fromBaseDto(dto.BaseItemDto item, Ref ref) {
-    return Person(
-      id: item.id ?? "",
-      name: item.name ?? "",
-      image: ImagesData.fromBaseItem(item, ref)?.primary,
-    );
-  }
-
   static Person fromBasePerson(dto.BaseItemPerson person, Ref ref) {
     return Person(
         id: person.id ?? "",
@@ -282,17 +272,6 @@ class Studio {
     required this.id,
     required this.name,
   });
-
-  Studio copyWith({
-    String? id,
-    String? name,
-    ValueGetter<String?>? image,
-  }) {
-    return Studio(
-      id: id ?? this.id,
-      name: name ?? this.name,
-    );
-  }
 
   @override
   String toString() => 'Studio(name: $name, id: $id)';

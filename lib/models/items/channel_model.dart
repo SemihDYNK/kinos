@@ -64,14 +64,6 @@ class ChannelModel extends ItemBaseModel {
   @override
   bool get playAble => true;
 
-  int get currentPage => userData.playbackPositionTicks ~/ 10000;
-
-  @override
-  String playText(AppLocalizations l10n) => l10n.read(name);
-
-  @override
-  ImageData? get bannerImage => getPosters?.backDrop?.lastOrNull ?? images?.primary ?? getPosters?.primary;
-
   @override
   ImageData? get tvPosterLarge => getPosters?.primary ?? getPosters?.backDrop?.lastOrNull;
 

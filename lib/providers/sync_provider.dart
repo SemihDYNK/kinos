@@ -222,34 +222,6 @@ class SyncNotifier extends StateNotifier<SyncSettingsModel> {
     }
   }
 
-  Future<List<String>> getTempFiles() async {
-    final tempFiles = <String>[];
-
-    // List of directories to check
-    final directories = [
-      //Desktop directory
-      await getTemporaryDirectory(),
-      //Mobile directory
-      await getApplicationSupportDirectory(),
-    ];
-
-    for (final dir in directories) {
-      final List<FileSystemEntity> files = dir.listSync();
-
-      for (var file in files) {
-        if (file is File) {
-          final fileName = file.path.split(Platform.pathSeparator).last;
-          final fileSize = await file.length();
-          if (fileName.startsWith('com.bbflight.background_downloader') && fileSize != 0) {
-            tempFiles.add(file.path);
-          }
-        }
-      }
-    }
-
-    return tempFiles;
-  }
-
   late final JellyService api = ref.read(jellyApiProvider);
 
   String? get _savePath => !kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)
@@ -278,8 +250,6 @@ class SyncNotifier extends StateNotifier<SyncSettingsModel> {
       return null;
     }
   }
-
-  String? get syncPath => saveDirectory?.path;
 
   Future<int> get directorySize async {
     if (saveDirectory == null) return 0;

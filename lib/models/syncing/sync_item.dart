@@ -120,7 +120,6 @@ abstract class SyncedItem with _$SyncedItem {
     );
   }
 
-  Directory get trickPlayDirectory => Directory(joinAll(["$path", trickPlayPath]));
   File get videoFile => File(joinAll(["$path", "$videoFileName"]));
   Directory get directory => Directory(path ?? "");
 
@@ -129,13 +128,7 @@ abstract class SyncedItem with _$SyncedItem {
         _ => TaskStatus.notFound,
       };
 
-  double get totalProgress => 0.0;
-
   bool get hasVideoFile => videoFileName?.isNotEmpty == true && (fileSize ?? 0) > 0;
-
-  TaskStatus get anyStatus {
-    return TaskStatus.notFound;
-  }
 
   Future<bool> deleteDatFiles(Ref ref) async {
     bool success = true;
@@ -158,12 +151,6 @@ abstract class SyncedItem with _$SyncedItem {
       }
     }
     return success;
-  }
-
-  Future<int> get getDirSize async {
-    var files = await directory.list(recursive: true).toList();
-    var dirSize = files.fold(0, (int sum, file) => sum + file.statSync().size);
-    return dirSize;
   }
 
   ItemBaseModel? createItemModel(Ref ref) {

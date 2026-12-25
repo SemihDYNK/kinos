@@ -25,15 +25,6 @@ class ImagesData {
     this.logo,
   });
 
-  bool get isEmpty {
-    if (primary == null && thumb == null && backDrop == null) return true;
-    return false;
-  }
-
-  ImageData? get firstOrNull {
-    return primary ?? thumb ?? backDrop?.firstOrNull;
-  }
-
   ImageData? get randomBackDrop => (backDrop?..shuffle())?.firstOrNull ?? primary;
 
   static ImagesData? fromBaseItem(

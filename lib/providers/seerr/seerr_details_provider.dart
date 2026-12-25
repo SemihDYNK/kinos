@@ -275,17 +275,6 @@ abstract class SeerrDetailsModel with _$SeerrDetailsModel {
 
   bool get isTv => mediaType == SeerrMediaType.tvshow;
 
-  bool? get hasRequestPermission {
-    final user = currentUser;
-    if (user == null) return null;
-
-    final baseRequest = user.hasPermission(SeerrPermission.request);
-    if (isTv) {
-      return baseRequest || user.hasPermission(SeerrPermission.requestTv);
-    }
-    return baseRequest || user.hasPermission(SeerrPermission.requestMovie);
-  }
-
   List<ExternalUrls> buildExternalUrls() {
     final poster = this.poster;
     final state = this;
@@ -341,27 +330,4 @@ abstract class SeerrDetailsModel with _$SeerrDetailsModel {
   }
 
   bool get hasTrailerAction => (officialTrailerUrl ?? '').isNotEmpty;
-
-  List<ExternalUrls> buildRelatedVideoUrls() {
-    final urls = <ExternalUrls>[];
-
-    for (var i = 0; i < relatedVideos.length; i++) {
-      final video = relatedVideos[i];
-      final url = video.url;
-      if (url == null || url.isEmpty) continue;
-
-      final videoName = video.name?.trim() ?? '';
-      final videoType = video.type?.trim() ?? '';
-      final label = videoName.isNotEmpty ? videoName : (videoType.isNotEmpty ? videoType : 'Video ${i + 1}');
-
-      urls.add(ExternalUrls(name: label, url: url));
-    }
-
-    return urls;
-  }
-
-  bool isRequestedAlready(int seasonNumber) {
-    final status = seasonStatuses[seasonNumber];
-    return status != null && status.isKnown && status != SeerrMediaStatus.deleted;
-  }
 }

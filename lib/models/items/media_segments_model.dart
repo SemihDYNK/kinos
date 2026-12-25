@@ -22,7 +22,6 @@ abstract class MediaSegmentsModel with _$MediaSegmentsModel {
 
   MediaSegment? atPosition(Duration position) => segments.firstWhereOrNull((element) => element.inRange(position));
 
-  MediaSegment? get intro => segments.firstWhereOrNull((element) => element.type == MediaSegmentType.intro);
   MediaSegment? get outro => segments.firstWhereOrNull((element) => element.type == MediaSegmentType.outro);
 }
 
@@ -70,13 +69,6 @@ enum SegmentSkip {
   skip;
 
   const SegmentSkip();
-
-  String label(BuildContext context) => switch (this) {
-        SegmentSkip.none => context.localized.segmentActionNone,
-        SegmentSkip.askToSkip => context.localized.segmentActionAskToSkip,
-        SegmentSkip.skipOnce => context.localized.segmentActionSkipOnce,
-        SegmentSkip.skip => context.localized.segmentActionSkip,
-      };
 }
 
 enum MediaSegmentType {
@@ -97,15 +89,6 @@ enum MediaSegmentType {
       MediaSegmentType.intro => context.localized.mediaSegmentIntro,
     };
   }
-
-  Color get color => switch (this) {
-        MediaSegmentType.unknown => Colors.black,
-        MediaSegmentType.commercial => Colors.purpleAccent,
-        MediaSegmentType.preview => Colors.deepOrangeAccent,
-        MediaSegmentType.recap => Colors.lightBlueAccent,
-        MediaSegmentType.outro => Colors.yellowAccent,
-        MediaSegmentType.intro => Colors.greenAccent,
-      };
 
   static MediaSegmentType fromDto(dto.MediaSegmentType? value) {
     return switch (value) {

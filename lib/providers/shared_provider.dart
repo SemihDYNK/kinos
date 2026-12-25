@@ -44,9 +44,6 @@ final sharedUtilityProvider = Provider<SharedUtility>((ref) {
 bool hasSavedAccounts(SharedPreferences preferences) =>
     preferences.getStringList(SharedKeys._loginCredentialsKey)?.isNotEmpty ?? false;
 
-SharedHelper get sharedHelper => SharedHelper(
-    sharedPreferences: SharedPreferences.getInstance() as SharedPreferences);
-
 class SharedUtility extends SharedHelper {
   SharedUtility({
     required Ref super.ref,

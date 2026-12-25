@@ -168,8 +168,4 @@ class SeriesDetailViewNotifier extends StateNotifier<SeriesModel?> {
       );
     }
   }
-
-  void setCurrentEpisode(EpisodeModel? episodeModel) {
-    state = state?.copyWith(selectedEpisode: episodeModel);
-  }
 }

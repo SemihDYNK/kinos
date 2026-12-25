@@ -1,8 +1,6 @@
-import 'package:kinos/models/items/images_models.dart';
 import 'package:kinos/providers/api_provider.dart';
 
 const _tmdbPosterBaseUrl = 'https://image.tmdb.org/t/p/w500';
-const _tmdbBackdropBaseUrl = 'https://image.tmdb.org/t/p/w780';
 
 String? tmdbUrl(String base, String? path) {
   if (path == null) return null;
@@ -43,16 +41,4 @@ String? resolveServerUrl({required String? path, required String? serverUrl}) {
 
   final needsSlash = !cleanServerUrl.endsWith('/') && !trimmed.startsWith('/');
   return '$cleanServerUrl${needsSlash ? '/' : ''}$trimmed';
-}
-
-ImageData? tmdbPrimaryImage({required String keyPrefix, required String? posterPath}) {
-  final url = tmdbUrl(_tmdbPosterBaseUrl, posterPath);
-  if (url == null) return null;
-  return ImageData(path: url, key: '${keyPrefix}_primary');
-}
-
-List<ImageData>? tmdbBackdropImages({required String keyPrefix, required String? backdropPath}) {
-  final url = tmdbUrl(_tmdbBackdropBaseUrl, backdropPath);
-  if (url == null) return null;
-  return [ImageData(path: url, key: '${keyPrefix}_backdrop')];
 }

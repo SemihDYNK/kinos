@@ -87,10 +87,6 @@ class ItemBaseModel with ItemBaseModelMappable {
   /// localisé, ou l'inverse.
   String? get originalTitle => null;
 
-  ItemBaseModel? setProgress(double progress) {
-    return copyWith(userData: userData.copyWith(progress: progress));
-  }
-
   Widget? subTitle(SortingOptions options) => switch (options) {
         SortingOptions.parentalRating => Row(
             children: [
@@ -126,15 +122,7 @@ class ItemBaseModel with ItemBaseModelMappable {
 
   ItemBaseModel get parentBaseModel => copyWith(id: parentId);
 
-  bool get emptyShow => false;
-
   bool get identifiable => false;
-
-  int? get unPlayedItemCount => userData.unPlayedItemCount;
-
-  bool get unWatched => !userData.played && userData.progress <= 0 && userData.unPlayedItemCount == 0;
-
-  bool get watched => userData.played;
 
   WatchedState watchedState(AppLocalizations l10n) => userData.played ? const Played() : const Unplayed();
 
@@ -146,8 +134,6 @@ class ItemBaseModel with ItemBaseModelMappable {
   String? label(AppLocalizations l10n) => null;
 
   ImagesData? get getPosters => images;
-
-  ImageData? get bannerImage => images?.primary ?? getPosters?.randomBackDrop ?? getPosters?.primary;
 
   ImageData? get tvPosterLarge => getPosters?.backDrop?.lastOrNull ?? images?.primary ?? getPosters?.primary;
   ImageData? get tvPosterSmall => getPosters?.primary ?? getPosters?.backDrop?.lastOrNull;
@@ -162,8 +148,6 @@ class ItemBaseModel with ItemBaseModelMappable {
   bool get galleryItem => false;
 
   MediaStreamsModel? get streamModel => null;
-
-  String playText(AppLocalizations l10n) => l10n.play(name);
 
   double get progress => userData.progress;
 

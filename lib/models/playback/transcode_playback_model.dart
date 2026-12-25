@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart' hide RepeatMode;
 
-import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
@@ -34,9 +33,6 @@ class TranscodePlaybackModel extends PlaybackModel {
 
   @override
   List<SubStreamModel> get subStreams => [SubStreamModel.no(), ...mediaStreams?.subStreams ?? []];
-
-  List<QueueItem> get itemsInQueue =>
-      queue.mapIndexed((index, element) => QueueItem(id: element.id, playlistItemId: "playlistItem$index")).toList();
 
   @override
   Future<TranscodePlaybackModel> setSubtitle(SubStreamModel? model, MediaControlsWrapper player) async {

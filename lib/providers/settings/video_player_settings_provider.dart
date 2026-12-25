@@ -210,17 +210,7 @@ class VideoPlayerSettingsProviderNotifier extends StateNotifier<VideoPlayerSetti
 
   void setEnablePictureInPicture(bool value) => state = state.copyWith(enablePictureInPicture: value);
 
-  void setEnableReplayGain(bool value) => state = state.copyWith(enableReplayGain: value);
-
   void setEnablePlayPauseFade(bool value) => state = state.copyWith(enablePlayPauseFade: value);
-
-  void setReplayGainVolumeLevel(ReplayGainVolumeLevel value) => state = state.copyWith(replayGainVolumeLevel: value);
-
-  void setEnableCrossfade(bool value) {
-    state = state.copyWith(enableCrossfade: value && state.canUseCrossfade);
-  }
-
-  void setCrossfadeDurationMs(int value) => state = state.copyWith(crossfadeDurationMs: value);
 
   static VideoPlayerSettingsModel _sanitizeCrossfade(VideoPlayerSettingsModel value) {
     if (!value.canUseCrossfade && value.enableCrossfade) {

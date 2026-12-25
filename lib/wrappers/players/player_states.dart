@@ -40,35 +40,3 @@ class PlayerState {
     return this;
   }
 }
-
-class PlayerStream {
-  final Stream<bool> playing;
-  final Stream<bool> completed;
-  final Stream<Duration> position;
-  final Stream<Duration> duration;
-  final Stream<double> volume;
-  final Stream<double> rate;
-  final Stream<bool> buffering;
-  final Stream<Duration> buffer;
-
-  const PlayerStream(
-    this.playing,
-    this.completed,
-    this.position,
-    this.duration,
-    this.volume,
-    this.rate,
-    this.buffering,
-    this.buffer,
-  );
-
-  void bindToState(PlayerState state) {
-    playing.listen((value) => state.update(playing: value));
-    buffering.listen((value) => state.update(buffering: value));
-    position.listen((value) => state.update(position: value));
-    duration.listen((value) => state.update(duration: value));
-    volume.listen((value) => state.update(volume: value));
-    rate.listen((value) => state.update(rate: value));
-    buffer.listen((value) => state.update(buffer: value));
-  }
-}

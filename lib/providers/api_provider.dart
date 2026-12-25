@@ -254,8 +254,6 @@ Uri? tryParseServerBaseUri(String? url) {
   return parsed;
 }
 
-Uri? serverBaseUri(Ref ref) => tryParseServerBaseUri(ref.read(serverUrlProvider));
-
 Uri? buildServerUriFromBase(
   String baseUrl, {
   List<String> pathSegments = const [],

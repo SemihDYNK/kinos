@@ -62,18 +62,6 @@ class RecommendedModel {
     this.type,
   });
 
-  RecommendedModel copyWith({
-    NameSwitch? name,
-    List<ItemBaseModel>? posters,
-    RecommendationType? type,
-  }) {
-    return RecommendedModel(
-      name: name ?? this.name,
-      posters: posters ?? this.posters,
-      type: type ?? this.type,
-    );
-  }
-
   factory RecommendedModel.fromBaseDto(RecommendationDto e, Ref ref) {
     return RecommendedModel(
       name: Other(e.baselineItemName ?? ""),

@@ -81,9 +81,6 @@ class MovieModel extends ItemStreamModel with MovieModelMappable {
   bool get identifiable => true;
 
   @override
-  ImageData? get bannerImage => images?.backDrop?.firstOrNull ?? images?.primary ?? getPosters?.primary;
-
-  @override
   MediaStreamsModel? get streamModel => mediaStreams;
 
   @override

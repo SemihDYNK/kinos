@@ -2,7 +2,6 @@
 
 import 'package:flutter/material.dart';
 
-import 'package:collection/collection.dart';
 import 'package:dart_mappable/dart_mappable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -71,11 +70,6 @@ class SeasonModel extends ItemBaseModel with SeasonModelMappable {
       canDownload: item.canDownload,
       seriesName: item.seriesName ?? "",
     );
-  }
-
-  EpisodeModel? get nextUp {
-    return episodes.lastWhereOrNull((element) => element.userData.progress > 0) ??
-        episodes.firstWhereOrNull((element) => element.userData.played == false);
   }
 
   @override

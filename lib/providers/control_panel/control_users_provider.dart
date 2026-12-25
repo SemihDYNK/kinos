@@ -38,10 +38,6 @@ class ControlUsers extends _$ControlUsers {
     return response.isSuccessful ? null : "${response.statusCode}: ${response.body}";
   }
 
-  Future<void> startEditingUser(AccountModel user) async {
-    state = state.copyWith(selectedUser: user);
-  }
-
   Future<void> fetchSpecificUser(String? userId) async {
     if (userId == null) return;
     final user = (await api.getAllUsers()).body;

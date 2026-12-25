@@ -39,7 +39,6 @@ abstract class KeyCombination with _$KeyCombination {
   int get hashCode => key.hashCode ^ modifier.hashCode ^ altKey.hashCode ^ altModifier.hashCode;
 
   String get label => [modifier?.label, key?.label].nonNulls.join(" + ");
-  String get altLabel => [altModifier?.label, altKey?.label].nonNulls.join(" + ");
 
   KeyCombination? get altSet => altKey != null
       ? copyWith(

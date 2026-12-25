@@ -212,30 +212,6 @@ class SeerrRequest extends _$SeerrRequest {
     }
   }
 
-  void toggle4k(bool enabled) {
-    final poster = state.poster;
-    if (poster == null) return;
-
-    final nextState = state.copyWith(use4k: enabled && state.has4k);
-
-    if (poster.type == SeerrMediaType.tvshow) {
-      final selectedServer = nextState.activeSonarr;
-      state = nextState.copyWith(
-        selectedSonarrServer: selectedServer,
-        selectedProfile: nextState.pickProfileForServer(selectedServer),
-        selectedRootFolder: nextState.pickRootFolderForServer(selectedServer),
-      );
-      _syncLanguages(selectedServer);
-    } else {
-      final selectedServer = nextState.activeRadarr;
-      state = nextState.copyWith(
-        selectedRadarrServer: selectedServer,
-        selectedProfile: nextState.pickProfileForServer(selectedServer),
-        selectedRootFolder: nextState.pickRootFolderForServer(selectedServer),
-      );
-    }
-  }
-
   Future<ApiResult<SeerrMediaRequest?>?> submitRequest() async {
     final poster = state.poster;
     if (poster == null) return null;
@@ -283,14 +259,6 @@ class SeerrRequest extends _$SeerrRequest {
       requested.update((ids) => {...ids, 'tmdb:${isTv ? 'tv' : 'movie'}:${poster.tmdbId}'});
     }
     return result;
-  }
-
-  Future<void> deleteRequest() async {
-    final poster = state.poster;
-    final requestId = state.activeRequestId;
-    if (poster == null || requestId == null) return;
-
-    await api.deleteRequest(requestId: requestId);
   }
 
   void _initializeSeasonSelection(SeerrDashboardPosterModel poster) {
@@ -367,16 +335,6 @@ abstract class SeerrRequestModel with _$SeerrRequestModel {
       ).toList(growable: false);
 
   bool get hasExistingRequest => _activeRequests.isNotEmpty;
-
-  int? get activeRequestId {
-    final requests = _activeRequests;
-    if (requests.isEmpty) return null;
-
-    final preferred = requests.firstWhereOrNull((request) => (request.is4k ?? false) == use4k);
-    return preferred?.id ?? requests.first.id;
-  }
-
-  bool get canDeleteRequest => (currentUser?.canManageRequests ?? false) && activeRequestId != null;
 
   bool? get hasRequestPermission {
     final user = currentUser;

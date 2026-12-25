@@ -1,9 +1,7 @@
-import 'package:flutter/material.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/util/bitrate_helper.dart';
-import 'package:kinos/util/localization_helper.dart';
 
 class TranscodeMusicDownloadModel {
   final bool enabled;
@@ -84,13 +82,6 @@ class TranscodeMusicDownloadModel {
         containerProfiles: const [],
         subtitleProfiles: const [],
       );
-
-  String label(BuildContext context) {
-    if (!enabled) {
-      return context.localized.qualityOptionsOriginal;
-    }
-    return '${context.localized.playbackTypeTranscode}: ${audioCodec.label} | ~${maxBitrate.label(context)} | ${container.label}';
-  }
 }
 
 enum MusicAudioCodec {

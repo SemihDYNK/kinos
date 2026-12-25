@@ -381,24 +381,6 @@ class HomeRowsNotifier extends StateNotifier<List<HomeRowModel>> {
     await _persist();
   }
 
-  Future<void> rename(String id, String title) async {
-    state = [
-      for (final r in state)
-        if (r.id == id) r.copyWith(title: title) else r,
-    ];
-    await _persist();
-  }
-
-  /// Glisser-déposer (souris) — `newIndex` suit la convention
-  /// [ReorderableListView] (index cible *avant* retrait de l'élément).
-  Future<void> reorder(int oldIndex, int newIndex) async {
-    final list = [...state];
-    if (newIndex > oldIndex) newIndex -= 1;
-    final row = list.removeAt(oldIndex);
-    list.insert(newIndex, row);
-    await _reindexAndPersist(list);
-  }
-
   /// Équivalent clavier du glisser-déposer.
   Future<void> moveUp(String id) => _moveBy(id, -1);
   Future<void> moveDown(String id) => _moveBy(id, 1);

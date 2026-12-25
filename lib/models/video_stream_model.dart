@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
 
 // ignore_for_file: public_member_api_docs, sort_constructors_first
-import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/items/chapters_model.dart';
-import 'package:kinos/models/items/item_stream_model.dart';
 import 'package:kinos/models/items/media_segments_model.dart';
 import 'package:kinos/models/items/media_streams_model.dart';
-import 'package:kinos/models/syncing/sync_item.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/util/localization_helper.dart';
@@ -36,60 +33,6 @@ enum PlaybackType {
       };
 }
 
-class VideoPlayback {
-  final List<ItemStreamModel> queue;
-  final ItemStreamModel? currentItem;
-  final SyncedItem? currentSyncedItem;
-  final VideoStream? currentStream;
-  VideoPlayback({
-    required this.queue,
-    this.currentItem,
-    this.currentSyncedItem,
-    this.currentStream,
-  });
-
-  List<SubStreamModel> get subStreams => currentStream?.mediaStreamsModel?.subStreams ?? [];
-  List<AudioStreamModel> get audioStreams => currentStream?.mediaStreamsModel?.audioStreams ?? [];
-
-  ItemStreamModel? get previousVideo {
-    final int currentIndex = queue.indexWhere((element) => element.id == currentItem?.id);
-    if (currentIndex > 0) {
-      return queue[currentIndex - 1];
-    }
-    return null;
-  }
-
-  ItemStreamModel? get nextVideo {
-    final int currentIndex = queue.indexWhere((element) => element.id == currentItem?.id);
-    if ((currentIndex + 1) < queue.length) {
-      return queue[currentIndex + 1];
-    }
-    return null;
-  }
-
-  VideoPlayback copyWith({
-    List<ItemStreamModel>? queue,
-    ItemStreamModel? currentItem,
-    SyncedItem? currentSyncedItem,
-    VideoStream? currentStream,
-  }) {
-    return VideoPlayback(
-      queue: queue ?? this.queue,
-      currentItem: currentItem ?? this.currentItem,
-      currentSyncedItem: currentSyncedItem ?? this.currentSyncedItem,
-      currentStream: currentStream ?? this.currentStream,
-    );
-  }
-
-  VideoPlayback clear() {
-    return VideoPlayback(
-      queue: queue,
-      currentItem: null,
-      currentStream: null,
-    );
-  }
-}
-
 class VideoStream {
   final String id;
   final Duration? currentPosition;
@@ -102,22 +45,6 @@ class VideoStream {
   final int? audioStreamIndex;
   final int? subtitleStreamIndex;
   final MediaStreamsModel? mediaStreamsModel;
-
-  AudioStreamModel? get currentAudioStream {
-    if (audioStreamIndex == -1 || audioStreamIndex == null) {
-      return null;
-    }
-    return mediaStreamsModel?.audioStreams.firstWhereOrNull(
-        (element) => element.index == (audioStreamIndex ?? mediaStreamsModel?.currentAudioStream ?? 0));
-  }
-
-  SubStreamModel? get currentSubStream {
-    if (subtitleStreamIndex == -1 || subtitleStreamIndex == null) {
-      return null;
-    }
-    return mediaStreamsModel?.subStreams.firstWhereOrNull(
-        (element) => element.index == (subtitleStreamIndex ?? mediaStreamsModel?.currentSubStream ?? 0));
-  }
 
   VideoStream({
     required this.id,

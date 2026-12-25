@@ -136,16 +136,4 @@ extension CollectionTypeExtension on CollectionType? {
         types: {for (var item in itemKinds) item: true},
         isDefault: true,
       );
-
-  double? get aspectRatio => switch (this) {
-        CollectionType.music ||
-        CollectionType.homevideos ||
-        CollectionType.boxsets ||
-        CollectionType.photos ||
-        CollectionType.livetv ||
-        CollectionType.playlists =>
-          0.8,
-        CollectionType.folders => 1.3,
-        _ => null,
-      };
 }

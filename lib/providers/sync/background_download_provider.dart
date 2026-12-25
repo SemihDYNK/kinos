@@ -13,8 +13,6 @@ import 'package:kinos/util/localization_helper.dart';
 
 part 'background_download_provider.g.dart';
 
-final itemDownloadGroup = "ITEM_DOWNLOAD_GROUP";
-
 @Riverpod(keepAlive: true)
 class BackgroundDownloader extends _$BackgroundDownloader {
   late StreamSubscription<TaskUpdate> updateListener;

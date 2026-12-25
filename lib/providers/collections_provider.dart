@@ -88,18 +88,6 @@ class BoxSetNotifier extends StateNotifier<_CollectionSetModel> {
     state = state.copyWith(isLoading: false);
   }
 
-  Future<Response> toggleCollection(
-      {required BoxSetModel boxSet, required bool value, required ItemBaseModel item}) async {
-    final Response response = value
-        ? await api.collectionsCollectionIdItemsPost(collectionId: boxSet.id, ids: [item.id])
-        : await api.collectionsCollectionIdItemsDelete(collectionId: boxSet.id, ids: [item.id]);
-
-    if (response.isSuccessful) {
-      state = state.copyWith(collections: state.collections.setKey(boxSet, response.isSuccessful ? value : !value));
-    }
-    return response;
-  }
-
   Future<Response> addToCollection({required BoxSetModel boxSet, required bool add}) async {
     final response = add
         ? await api.collectionsCollectionIdItemsPost(

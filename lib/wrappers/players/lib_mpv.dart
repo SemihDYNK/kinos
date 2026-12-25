@@ -421,10 +421,8 @@ class LibMPV extends BasePlayer {
       );
 
   List<mpv.SubtitleTrack> get subTracks => _player?.state.tracks.subtitle ?? [];
-  mpv.SubtitleTrack get subtitleTrack => _player?.state.track.subtitle ?? mpv.SubtitleTrack.no();
 
   List<mpv.AudioTrack> get audioTracks => _player?.state.tracks.audio ?? [];
-  mpv.AudioTrack get audioTrack => _player?.state.track.audio ?? mpv.AudioTrack.no();
 
   void _startPlaybackFade(bool fadingIn) {
     final player = _player;

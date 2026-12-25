@@ -1,4 +1,3 @@
-import 'dart:collection';
 
 import 'package:flutter/material.dart';
 
@@ -151,13 +150,6 @@ class EpisodeModel extends ItemStreamModel with EpisodeModelMappable {
     return "${seasonAnnotation(l10n)}$seasonStr - ${episodeAnnotation(l10n)}$episodeRangeStr";
   }
 
-  int get episodeCount {
-    if (episodeEnd != null && episodeEnd! > episode) {
-      return episodeEnd! - episode + 1;
-    }
-    return 1;
-  }
-
   String get episodeRange {
     if (episodeEnd != null && episodeEnd! > episode) {
       return "$episode-${episodeEnd!}";
@@ -165,16 +157,8 @@ class EpisodeModel extends ItemStreamModel with EpisodeModelMappable {
     return episode.toString();
   }
 
-  String seasonEpisodeLabelFull(AppLocalizations l10n) {
-    return "${l10n.season(1)} $season - ${l10n.episode(episodeCount)} $episodeRange";
-  }
-
   String episodeLabel(AppLocalizations l10n) {
     return "${seasonEpisodeLabel(l10n)} - $subText";
-  }
-
-  String get fullName {
-    return "$episodeRange. $subText";
   }
 
   @override
@@ -244,21 +228,6 @@ class EpisodeModel extends ItemStreamModel with EpisodeModelMappable {
 }
 
 extension EpisodeListExtensions on List<EpisodeModel> {
-  Map<int, List<EpisodeModel>> get episodesBySeason {
-    final Map<int, List<EpisodeModel>> groupedItems = {};
-    for (int i = 0; i < length; i++) {
-      final int seasonIndex = this[i].season;
-      groupedItems.putIfAbsent(seasonIndex, () => []).add(this[i]);
-    }
-
-    String addPadding(int value) => value.toString().padLeft(6, '0');
-
-    return SplayTreeMap<int, List<EpisodeModel>>.from(
-      groupedItems,
-      (a, b) => addPadding(a).compareTo(addPadding(b)),
-    );
-  }
-
   EpisodeModel? get nextUp {
     final episodes = where((e) => e.season > 0 && e.status == EpisodeStatus.available).toList();
     if (episodes.isEmpty) return null;
@@ -288,14 +257,5 @@ extension EpisodeListExtensions on List<EpisodeModel> {
     }
 
     return episodes.firstOrNull;
-  }
-
-  bool get allPlayed {
-    for (var element in this) {
-      if (!element.userData.played) {
-        return false;
-      }
-    }
-    return true;
   }
 }

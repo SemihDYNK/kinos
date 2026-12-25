@@ -75,10 +75,6 @@ abstract class ChannelProgram with _$ChannelProgram {
       ? "$episodeTitle - ${seasonAnnotation(l10n)}$parentIndexNumber: ${episodeAnnotation(l10n)}$indexNumber"
       : name;
 
-  String seasonEpisodeLabel(AppLocalizations l10n) {
-    return "${seasonAnnotation(l10n)}$parentIndexNumber - ${episodeAnnotation(l10n)}$indexNumber";
-  }
-
   String seasonAnnotation(AppLocalizations l10n) => l10n.season(1)[0];
   String episodeAnnotation(AppLocalizations l10n) => l10n.episode(1)[0];
 

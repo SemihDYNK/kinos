@@ -213,8 +213,6 @@ class User extends _$User {
 
   void clear() => userState = null;
   void updateUser(AccountModel? user) => userState = user;
-  void loginUser(AccountModel? user) => state = user;
-  void setAuthMethod(Authentication method) => userState = state?.copyWith(authMethod: method);
   void setLocalURL(String? value) {
     final user = state;
     if (user == null) return;
@@ -296,18 +294,6 @@ class User extends _$User {
     userState = state?.copyWith(searchQueryHistory: newList);
   }
 
-  void removeSearchQuery(String value) {
-    userState = state?.copyWith(
-      searchQueryHistory: state?.searchQueryHistory ?? []
-        ..remove(value)
-        ..take(50),
-    );
-  }
-
-  void clearSearchQuery() {
-    userState = state?.copyWith(searchQueryHistory: []);
-  }
-
   Future<void> logoutUser() async {
     await ref.read(videoPlayerProvider).stop();
     await ref.read(viewingRecorderProvider).settled();
@@ -346,8 +332,6 @@ class User extends _$User {
       userState = state?.copyWith(libraryFilters: currentList);
     }
   }
-
-  void deleteAllFilters() => userState = state?.copyWith(libraryFilters: []);
 
   String? createDownloadUrl(ItemBaseModel item) =>
       Uri.encodeFull("${state?.credentials.url}/Items/${item.id}/Download?api_key=${state?.credentials.token}");

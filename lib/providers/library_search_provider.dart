@@ -12,7 +12,6 @@ import 'package:iconsax_plus/iconsax_plus.dart';
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/collection_types.dart';
 import 'package:kinos/models/item_base_model.dart';
-import 'package:kinos/models/items/folder_model.dart';
 import 'package:kinos/models/items/item_shared_models.dart';
 import 'package:kinos/models/items/photo_queue_source.dart';
 import 'package:kinos/models/items/photos_model.dart';
@@ -575,29 +574,6 @@ class LibrarySearchNotifier extends StateNotifier<LibrarySearchModel> {
   void toggleRecursive() => state = state.copyWith(
       filters:
           state.filters.copyWith(recursive: state.filters.recursive == false));
-  void toggleType(KinosItemType type) => state = state.copyWith(
-      filters:
-          state.filters.copyWith(types: state.filters.types.toggleKey(type)));
-  void toggleView(ViewModel view) =>
-      state = state.copyWith(views: state.views.toggleKey(view));
-  void toggleGenre(String genre) => state = state.copyWith(
-      filters: state.filters
-          .copyWith(genres: state.filters.genres.toggleKey(genre)));
-  void toggleStudio(Studio studio) => state = state.copyWith(
-      filters: state.filters
-          .copyWith(studios: state.filters.studios.toggleKey(studio)));
-  void toggleTag(String tag) => state = state.copyWith(
-      filters: state.filters.copyWith(tags: state.filters.tags.toggleKey(tag)));
-  void toggleRatings(String officialRatings) => state = state.copyWith(
-      filters: state.filters.copyWith(
-          officialRatings:
-              state.filters.officialRatings.toggleKey(officialRatings)));
-  void toggleYears(int year) => state = state.copyWith(
-      filters:
-          state.filters.copyWith(years: state.filters.years.toggleKey(year)));
-  void toggleFilters(ItemFilter filter) => state = state.copyWith(
-      filters: state.filters
-          .copyWith(itemFilters: state.filters.itemFilters.toggleKey(filter)));
 
   void setViews(Map<ViewModel, bool> views) {
     loadedFilters = false;
@@ -788,8 +764,6 @@ class LibrarySearchNotifier extends StateNotifier<LibrarySearchModel> {
         posters: newPosters
           ..removeWhere((element) => ids.contains(element.id)));
   }
-
-  void updateItems(List<ItemBaseModel> items) {}
 
   void updateItem(ItemBaseModel item) {
     state = state.copyWith(posters: state.posters.replace(item));
@@ -1061,72 +1035,6 @@ class LibrarySearchNotifier extends StateNotifier<LibrarySearchModel> {
     return true;
   }
 
-  Future<List<PhotoModel>> fetchGallery({bool shuffle = false}) async {
-    try {
-      List<ItemBaseModel> itemsToPlay = [];
-
-      if (state.selectedPosters.isNotEmpty) {
-        itemsToPlay =
-            shuffle ? state.selectedPosters.random() : state.selectedPosters;
-      } else {
-        itemsToPlay = await _loadAllItems(shuffle: shuffle);
-      }
-
-      List<PhotoModel> albumItems = [];
-
-      if (!state.filters.types.included
-              .containsAny([KinosItemType.video, KinosItemType.photo]) &&
-          state.filters.recursive == true) {
-        for (var album in itemsToPlay.where(
-          (element) => element is PhotoAlbumModel || element is FolderModel,
-        )) {
-          try {
-            final fetchedAlbumContent = await api.itemsGet(
-              parentId: album.id,
-              includeItemTypes: state.filters.types.included
-                  .map((e) => e.dtoKind)
-                  .expand((e) => e)
-                  .toList(),
-              recursive: true,
-              fields: {
-                ItemFields.genres,
-                ItemFields.parentid,
-                ItemFields.tags,
-                ItemFields.datecreated,
-                ItemFields.datelastmediaadded,
-                ItemFields.overview,
-                ItemFields.originaltitle,
-                ItemFields.customrating,
-                ItemFields.primaryimageaspectratio,
-              }.toList(),
-              isFavorite: state.filters.favourites,
-              filters: state.filters.itemFilters.included,
-              sortBy: shuffle ? [ItemSortBy.random] : null,
-            );
-            albumItems.addAll(
-                fetchedAlbumContent.body?.items.whereType<PhotoModel>() ?? []);
-          } catch (e) {
-            log("Error fetching ${e.toString()}");
-          }
-        }
-      }
-
-      final galleryItems = itemsToPlay.whereType<PhotoModel>().toList();
-
-      if (shuffle) {
-        albumItems = albumItems.random();
-      }
-
-      final allItems =
-          {...albumItems.whereType<PhotoModel>(), ...galleryItems}.toList();
-
-      return allItems;
-    } catch (e) {
-      log(e.toString());
-    } finally {}
-    return [];
-  }
-
   Future<void> viewGallery(BuildContext context, WidgetRef ref,
       {PhotoModel? selected, bool shuffle = false}) async {
     List<PhotoModel> allItems =
@@ -1211,10 +1119,6 @@ class LibrarySearchNotifier extends StateNotifier<LibrarySearchModel> {
     }
   }
 
-  void updateEverything() {
-    state = state.copyWith();
-  }
-
   void loadModel(LibraryFiltersModel model) {
     state = state.copyWith(
       filters: state.filters.loadModel(model.filter),
@@ -1255,16 +1159,6 @@ class LibrarySearchNotifier extends StateNotifier<LibrarySearchModel> {
                 : state.views.included.map((e) => e.name).toList(),
           ),
         );
-  }
-
-  void setYearsRange(int? first, int? last) {
-    state = state.copyWith(
-      filters: state.filters.copyWith(
-        years: state.filters.years.replaceMap(
-          {for (var i = first ?? 0; i <= (last ?? 0); i++) i: true},
-        ),
-      ),
-    );
   }
 
   void setFolderOverwrite(Map<ItemBaseModel, bool> value) async {

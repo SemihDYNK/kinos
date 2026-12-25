@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 
 import 'package:collection/collection.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -8,7 +7,6 @@ import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/models/library_filter_model.dart';
 import 'package:kinos/models/view_model.dart';
 import 'package:kinos/util/list_extensions.dart';
-import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/map_bool_helper.dart';
 
 part 'library_search_model.freezed.dart';
@@ -53,15 +51,6 @@ extension LibrarySearchModelX on LibrarySearchModel {
       }
     }
     return true;
-  }
-
-  String searchBarTitle(BuildContext context) {
-    if (folderOverwrite.isNotEmpty) {
-      return "${context.localized.search} ${folderOverwrite.included.map((e) => e.name).join(",")}...";
-    }
-    return views.included.length == 1
-        ? "${context.localized.search} ${views.included.first.name}..."
-        : "${context.localized.search} ${context.localized.library(2)}...";
   }
 
   List<ItemBaseModel> get activePosters => selectedPosters.isNotEmpty ? selectedPosters : posters;
@@ -131,33 +120,9 @@ extension LibrarySearchModelX on LibrarySearchModel {
     );
   }
 
-  LibrarySearchModel fullReset() {
-    return copyWith(
-      posters: [],
-      selectedPosters: [],
-      lastIndices: const {},
-      libraryItemCounts: const {},
-    );
-  }
-
-  LibrarySearchModel setFiltersToDefault() {
-    return copyWith(
-      filters: const LibraryFilterModel(),
-    );
-  }
-
   (int? min, int? max) get yearRange {
     final years = filters.years.included;
     if (years.isEmpty) return (null, null);
-    return (
-      years.reduce((value, element) => value < element ? value : element),
-      years.reduce((value, element) => value > element ? value : element)
-    );
-  }
-
-  (int min, int max) get availableYearRange {
-    final years = filters.years.keys;
-    if (years.isEmpty) return (DateTime.now().year - 100, DateTime.now().year + 10);
     return (
       years.reduce((value, element) => value < element ? value : element),
       years.reduce((value, element) => value > element ? value : element)

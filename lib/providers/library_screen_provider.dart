@@ -101,8 +101,6 @@ class LibraryScreen extends _$LibraryScreen {
     return null;
   }
 
-  Future<void> loadResume(ViewModel viewModel) async {}
-
   Future<void> loadRecommendations(ViewModel viewModel) async {
     RecommendedModel continueRecommendations = RecommendedModel(name: const Continue(), posters: []);
     RecommendedModel nextUpRecommendations = RecommendedModel(name: const NextUp(), posters: []);

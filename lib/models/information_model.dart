@@ -78,20 +78,6 @@ class InformationModel {
     );
   }
 
-  InformationModel copyWith({
-    Map<String, dynamic>? baseInformation,
-    List<Map<String, dynamic>>? videoStreams,
-    List<Map<String, dynamic>>? audioStreams,
-    List<Map<String, dynamic>>? subStreams,
-  }) {
-    return InformationModel(
-      baseInformation: baseInformation ?? this.baseInformation,
-      videoStreams: videoStreams ?? this.videoStreams,
-      audioStreams: audioStreams ?? this.audioStreams,
-      subStreams: subStreams ?? this.subStreams,
-    );
-  }
-
   static String mapToString(Map<String, dynamic> map) {
     return map.entries.map((e) => "${e.key}: ${e.value}").join("\n");
   }

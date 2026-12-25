@@ -219,16 +219,6 @@ class EditingImageModel {
     this.ratingType = jelly.RatingType.likes,
   });
 
-  double get ratio {
-    if (width == 0 && height == 0) return 1;
-    final ratio = (width.toDouble() / height.toDouble()).clamp(0.1, 5).toDouble();
-    if (ratio < 0) {
-      return 1;
-    } else {
-      return ratio;
-    }
-  }
-
   factory EditingImageModel.fromDto(jelly.RemoteImageInfo info) {
     return EditingImageModel(
       providerName: info.providerName ?? "",

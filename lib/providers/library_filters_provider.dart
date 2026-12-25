@@ -17,8 +17,6 @@ class LibraryFilters extends _$LibraryFilters {
   void removeFilter(LibraryFiltersModel model) => ref.read(userProvider.notifier).removeFilter(model);
 
   void saveFilter(LibraryFiltersModel model) => ref.read(userProvider.notifier).saveFilter(model);
-
-  void deleteAllFilters() => ref.read(userProvider.notifier).deleteAllFilters();
 }
 
 final userLibraryFilters = StateProvider.autoDispose<List<LibraryFiltersModel>>((ref) {

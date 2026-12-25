@@ -1,10 +1,8 @@
-import 'package:flutter/material.dart';
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'package:kinos/models/settings/arguments_model.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
-import 'package:kinos/util/localization_helper.dart';
 
 part 'home_settings_model.freezed.dart';
 part 'home_settings_model.g.dart';
@@ -54,14 +52,6 @@ enum HomeBanner {
   tvSliderBanner;
 
   const HomeBanner();
-
-  String label(BuildContext context) => switch (this) {
-        HomeBanner.hide => context.localized.hide,
-        HomeBanner.carousel => context.localized.homeBannerCarousel,
-        HomeBanner.banner => context.localized.homeBannerSlideshow,
-        HomeBanner.detailedBanner => context.localized.homeBannerDetailed,
-        HomeBanner.tvSliderBanner => context.localized.homeBannerTV,
-      };
 }
 
 enum HomeCarouselSettings {
@@ -71,12 +61,6 @@ enum HomeCarouselSettings {
   ;
 
   const HomeCarouselSettings();
-
-  String label(BuildContext context) => switch (this) {
-        HomeCarouselSettings.nextUp => context.localized.nextUp,
-        HomeCarouselSettings.cont => context.localized.settingsContinue,
-        HomeCarouselSettings.combined => context.localized.combined,
-      };
 }
 
 enum HomeNextUp {
@@ -88,12 +72,4 @@ enum HomeNextUp {
   ;
 
   const HomeNextUp();
-
-  String label(BuildContext context) => switch (this) {
-        HomeNextUp.off => context.localized.hide,
-        HomeNextUp.nextUp => context.localized.nextUp,
-        HomeNextUp.cont => context.localized.settingsContinue,
-        HomeNextUp.combined => context.localized.combined,
-        HomeNextUp.separate => context.localized.separate,
-      };
 }

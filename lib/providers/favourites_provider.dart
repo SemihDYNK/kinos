@@ -95,10 +95,6 @@ class FavouritesNotifier extends StateNotifier<FavouritesModel> {
     return response;
   }
 
-  void setSearch(String value) {
-    state = state.copyWith(searchQuery: value);
-  }
-
   void clear() {
     state = FavouritesModel();
   }

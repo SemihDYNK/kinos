@@ -104,16 +104,6 @@ enum SeerrMediaStatus {
   }
 }
 
-class SeerrDashboardRequestMeta {
-  final SeerrRequestStatus status;
-  final bool is4k;
-
-  const SeerrDashboardRequestMeta({
-    required this.status,
-    required this.is4k,
-  });
-}
-
 class SeerrDashboardPosterModel {
   final String id;
   final SeerrMediaType type;
@@ -239,16 +229,6 @@ class SeerrDashboardPosterModel {
         return null;
     }
   }
-}
-
-class SeerrDashboardRequestItem {
-  final SeerrDashboardPosterModel poster;
-  final SeerrDashboardRequestMeta meta;
-
-  const SeerrDashboardRequestItem({
-    required this.poster,
-    required this.meta,
-  });
 }
 
 class SeerrDashboardModel {

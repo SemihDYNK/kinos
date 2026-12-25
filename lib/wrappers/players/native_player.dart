@@ -123,10 +123,6 @@ class NativePlayer extends BasePlayer implements VideoPlayerListenerCallback {
   @override
   Stream<PlayerState> get stateStream => _stateController.stream;
 
-  Future<void> sendTVGuideModel(TVGuideModel guide) async {
-    await player.sendTVGuideModel(guide);
-  }
-
   Future<void> sendPlaybackDataToNative(
     BuildContext? context,
     PlaybackModel model,

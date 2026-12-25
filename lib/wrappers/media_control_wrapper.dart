@@ -308,12 +308,6 @@ class MediaControlsWrapper extends BaseAudioHandler implements VideoPlayerContro
     }
   }
 
-  Future<void> updateTVGuide(TVGuideModel guide) async {
-    if (_player is NativePlayer) {
-      (_player as NativePlayer).sendTVGuideModel(guide);
-    }
-  }
-
   Future<void> _restorePreviousPlayer() async {
     if (_previousPlayer == null) return;
     await setup(_previousPlayer!);

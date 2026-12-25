@@ -182,8 +182,4 @@ class BookViewerNotifier extends StateNotifier<BookViewerModel> {
   }
 
   void setPage(double value) => state = state.copyWith(currentPage: value.toInt());
-
-  void setBook(BookModel book) => state = state.copyWith(
-        book: () => book,
-      );
 }

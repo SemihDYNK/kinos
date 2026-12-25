@@ -1,11 +1,9 @@
-import 'package:flutter/material.dart';
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'package:kinos/jellyfin/jellyfin_open_api.swagger.dart';
 import 'package:kinos/models/item_base_model.dart';
 import 'package:kinos/util/bitrate_helper.dart';
-import 'package:kinos/util/localization_helper.dart';
 
 part 'transcode_download_model.freezed.dart';
 part 'transcode_download_model.g.dart';
@@ -79,13 +77,6 @@ abstract class TranscodeDownloadModel with _$TranscodeDownloadModel {
           SubtitleProfile(format: 'pgssub', method: SubtitleDeliveryMethod.$external),
         ],
       );
-
-  String label(BuildContext context) {
-    if (!enabled) {
-      return context.localized.qualityOptionsOriginal;
-    }
-    return "${context.localized.playbackTypeTranscode}: ${videoCodec.name.toUpperCase()} - ${audioCodec.name.toUpperCase()} | ${maxHeight.label}p | ~${maxBitrate.label(context)}";
-  }
 }
 
 enum VideoCodec {

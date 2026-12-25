@@ -34,8 +34,4 @@ class SeerrUser extends _$SeerrUser {
     }
     return null;
   }
-
-  void clearUser() {
-    state = null;
-  }
 }

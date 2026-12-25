@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:developer';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -12,8 +11,6 @@ import 'package:kinos/models/settings/arguments_model.dart';
 import 'package:kinos/models/settings/key_combinations.dart';
 import 'package:kinos/models/syncing/transcode_download_model.dart';
 import 'package:kinos/models/syncing/transcode_music_download_model.dart';
-import 'package:kinos/providers/sync_provider.dart';
-import 'package:kinos/src/directory_bookmark.g.dart';
 import 'package:kinos/util/custom_color_themes.dart';
 import 'package:kinos/util/localization_helper.dart';
 
@@ -52,14 +49,6 @@ enum BackgroundType {
         BackgroundType.enabled => 0.75,
         BackgroundType.blurred => 0.75,
       };
-
-  String label(BuildContext context) {
-    return switch (this) {
-      BackgroundType.disabled => context.localized.off,
-      BackgroundType.enabled => context.localized.enabled,
-      BackgroundType.blurred => context.localized.blurred,
-    };
-  }
 }
 
 @Freezed(copyWith: true)
@@ -113,14 +102,6 @@ abstract class ClientSettingsModel with _$ClientSettingsModel {
       useTVExpandedLayout: false,
       dynamicPosterColors: leanBackMode ? false : true,
     );
-  }
-
-  Future<String?> getSavePath() async {
-    if (kIsWeb && syncPath == null) return null;
-    if (Platform.isMacOS) {
-      return await DirectoryBookmark().resolveDirectory(syncPathKey);
-    }
-    return syncPath;
   }
 
   factory ClientSettingsModel.fromJson(Map<String, dynamic> json) => _$ClientSettingsModelFromJson(json);
@@ -193,16 +174,6 @@ class Vector2 {
     required this.x,
     required this.y,
   });
-
-  Vector2 copyWith({
-    double? x,
-    double? y,
-  }) {
-    return Vector2(
-      x: x ?? this.x,
-      y: y ?? this.y,
-    );
-  }
 
   Map<String, dynamic> toMap() {
     return <String, dynamic>{

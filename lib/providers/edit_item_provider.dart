@@ -110,12 +110,6 @@ class EditItemNotifier extends StateNotifier<ItemEditingModel> {
     );
   }
 
-  Future<void> resetChanged() async {
-    state = state.copyWith(
-      editedJson: () => state.json,
-    );
-  }
-
   Future<ApiResult<ItemBaseModel>?> saveInformation(Set<MetaEditOptions> options) async {
     final currentItem = state.item;
     if (currentItem == null) return null;

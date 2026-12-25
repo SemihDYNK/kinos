@@ -123,10 +123,6 @@ extension AudioQueueHandler on MediaControlsWrapper {
     _updateQueueState((qs) => qs.reorderSection(section, oldIndex, newIndex));
   }
 
-  List<ItemBaseModel> fullAudioQueue() {
-    return ref.read(playBackModel)?.playbackQueue.queue ?? const <ItemBaseModel>[];
-  }
-
   Future<void> addToTemporaryQueue(List<ItemBaseModel> items) async {
     if (items.isEmpty) return;
     if (ref.read(playBackModel) == null) {

@@ -287,10 +287,6 @@ class SeerrSearch extends _$SeerrSearch {
     );
   }
 
-  Future<void> setWatchRegion(String? watchRegion) async {
-    await _setWatchRegionInternal(watchRegion, withSubmit: true);
-  }
-
   Future<void> setWatchRegionWithoutSubmit(String? watchRegion) async {
     await _setWatchRegionInternal(watchRegion, withSubmit: false);
   }

@@ -224,12 +224,6 @@ enum ReplayGainVolumeLevel {
 
   const ReplayGainVolumeLevel();
 
-  String label(BuildContext context) => switch (this) {
-        ReplayGainVolumeLevel.quiet => context.localized.quiet,
-        ReplayGainVolumeLevel.normal => context.localized.normal,
-        ReplayGainVolumeLevel.loud => context.localized.loud,
-      };
-
   double get replayGainOffsetDb => switch (this) {
         ReplayGainVolumeLevel.quiet => 0.0,
         ReplayGainVolumeLevel.normal => 6.0,
@@ -270,12 +264,6 @@ enum AutoNextType {
         AutoNextType.off => context.localized.off,
         AutoNextType.smart => context.localized.autoNextOffSmartTitle,
         AutoNextType.static => context.localized.autoNextOffStaticTitle,
-      };
-
-  String desc(BuildContext context) => switch (this) {
-        AutoNextType.off => context.localized.off,
-        AutoNextType.smart => context.localized.autoNextOffSmartDesc,
-        AutoNextType.static => context.localized.autoNextOffStaticDesc,
       };
 }
 

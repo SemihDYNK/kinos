@@ -30,17 +30,6 @@ enum InitZoomState {
   }
 }
 
-enum GestureCache {
-  contained,
-  covered;
-
-  String toMap() => name;
-
-  static InitZoomState fromMap(String? map) {
-    return InitZoomState.values.firstWhereOrNull((element) => element.name == map) ?? InitZoomState.contained;
-  }
-}
-
 class BookViewerSettingsModel {
   final double? screenBrightness;
   final ReadDirection readDirection;

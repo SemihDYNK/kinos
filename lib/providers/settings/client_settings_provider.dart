@@ -15,7 +15,6 @@ import 'package:kinos/providers/shared_provider.dart';
 import 'package:kinos/providers/sync_provider.dart';
 import 'package:kinos/providers/update_notifications_provider.dart';
 import 'package:kinos/src/directory_bookmark.g.dart';
-import 'package:kinos/util/custom_color_themes.dart';
 import 'package:kinos/util/debouncer.dart';
 
 final clientSettingsProvider = StateNotifierProvider<ClientSettingsNotifier, ClientSettingsModel>((ref) {
@@ -54,17 +53,6 @@ class ClientSettingsNotifier extends StateNotifier<ClientSettingsModel> {
 
   void setWindowSize(Size windowSize) => state = state.copyWith(size: Vector2.fromSize(windowSize));
 
-  void setThemeMode(ThemeMode? themeMode) {
-    if (themeMode == null) return;
-    state = state.copyWith(themeMode: themeMode);
-  }
-
-  void setThemeColor(ColorThemes? themeColor) => state = state.copyWith(themeColor: themeColor);
-
-  void setAmoledBlack(bool? value) => state = state.copyWith(amoledBlack: value ?? false);
-
-  void setDynamicPosterColors(bool? value) => state = state.copyWith(dynamicPosterColors: value ?? false);
-
   void useSystemIME(bool? value) => state = state.copyWith(useSystemIME: value ?? false);
 
   void setBlurPlaceholders(bool value) => state = state.copyWith(blurPlaceHolders: value);
@@ -79,8 +67,6 @@ class ClientSettingsNotifier extends StateNotifier<ClientSettingsModel> {
   void setBlurEpisodes(bool value) => state = state.copyWith(blurUpcomingEpisodes: value);
 
   void setMediaKeys(bool value) => state = state.copyWith(enableMediaKeys: value);
-
-  void setPosterSize(double value) => state = state.copyWith(posterSize: value.clamp(0.5, 1.5));
 
   void addPosterSize(double value) => state = state.copyWith(posterSize: (state.posterSize + value).clamp(0.5, 1.5));
 
@@ -101,9 +87,6 @@ class ClientSettingsNotifier extends StateNotifier<ClientSettingsModel> {
 
   void update(Function(ClientSettingsModel current) value) => state = value(state);
 
-  void setSchemeVariant(DynamicSchemeVariant? type) =>
-      state = state.copyWith(schemeVariant: type ?? state.schemeVariant);
-
   void setRequireWifi(bool value) => state = state.copyWith(requireWifi: value);
 
   void setShortcuts(MapEntry<GlobalHotKeys, KeyCombination> newEntry) =>
@@ -115,10 +98,6 @@ class ClientSettingsNotifier extends StateNotifier<ClientSettingsModel> {
     if (kIsWeb || !Platform.isMacOS) return;
     await DirectoryBookmark().closeDirectory(syncPathKey);
   }
-
-  void setExpandedTVLayout(bool value) => state = state.copyWith(useTVExpandedLayout: value);
-
-  void setBlurEffects(bool value) => state = state.copyWith(enableBlurEffects: value);
 
   void toggleSideBar() => state = state.copyWith(expandSideBar: !state.expandSideBar);
 

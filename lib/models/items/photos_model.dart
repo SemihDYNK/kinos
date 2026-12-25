@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 
 import 'package:dart_mappable/dart_mappable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,9 +11,6 @@ import 'package:kinos/models/items/item_shared_models.dart';
 import 'package:kinos/models/items/overview_model.dart';
 import 'package:kinos/providers/api_provider.dart';
 import 'package:kinos/providers/user_provider.dart';
-import 'package:kinos/screens/shared/kinos_notification_overlay.dart';
-import 'package:kinos/util/localization_helper.dart';
-import 'package:kinos/util/refresh_state.dart';
 
 part 'photos_model.mapper.dart';
 
@@ -37,8 +33,6 @@ class PhotoAlbumModel extends ItemBaseModel with PhotoAlbumModelMappable {
     super.canDownload,
     super.jellyType,
   });
-  @override
-  bool get unWatched => userData.unPlayedItemCount != 0;
 
   @override
   bool get playAble => true;
@@ -114,9 +108,6 @@ class PhotoModel extends ItemBaseModel with PhotoModelMappable {
         _ => false,
       };
 
-  @override
-  bool get unWatched => false;
-
   factory PhotoModel.fromBaseDto(dto.BaseItemDto item, Ref? ref) {
     return PhotoModel(
       name: item.name ?? "",
@@ -149,14 +140,5 @@ class PhotoModel extends ItemBaseModel with PhotoModelMappable {
           queryParameters: {'api_key': ref.read(userProvider)?.credentials.token},
         )?.toString() ??
         '';
-  }
-
-  Future<void> navigateToAlbum(BuildContext context) async {
-    if ((albumId ?? parentId) == null) {
-      KinosSnack.show(context.localized.notPartOfAlbum, context: context);
-      return;
-    }
-    await parentBaseModel.navigateTo(context);
-    if (context.mounted) context.refreshData();
   }
 }

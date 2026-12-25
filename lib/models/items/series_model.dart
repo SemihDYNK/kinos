@@ -70,24 +70,13 @@ class SeriesModel extends ItemBaseModel with SeriesModelMappable {
   Widget get detailScreenWidget => SeriesDetailScreen(item: this);
 
   @override
-  bool get emptyShow => childCount == 0;
-
-  @override
   bool get playAble => userData.unPlayedItemCount != 0;
 
   @override
   bool get identifiable => true;
 
   @override
-  bool get unWatched =>
-      !userData.played && userData.progress <= 0 && userData.unPlayedItemCount == 0 && childCount != 0;
-
-  @override
   String get subText => overview.yearAired?.toString() ?? "";
-
-  List<ItemBaseModel> fetchAllShows() {
-    return availableEpisodes?.map((e) => e).toList() ?? [];
-  }
 
   @override
   WatchedState watchedState(AppLocalizations l10n) => userData.played

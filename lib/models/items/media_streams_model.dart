@@ -32,17 +32,6 @@ class MediaStreamsModel {
       currentVersionStream?.audioStreams ?? [];
   List<SubStreamModel> get subStreams => currentVersionStream?.subStreams ?? [];
 
-  bool get isNull {
-    return defaultAudioStreamIndex == null ||
-        defaultSubStreamIndex == null ||
-        audioStreams.isEmpty ||
-        subStreams.isEmpty;
-  }
-
-  bool get isNotEmpty {
-    return audioStreams.isNotEmpty && subStreams.isNotEmpty;
-  }
-
   AudioStreamModel? get currentAudioStream {
     if (defaultAudioStreamIndex == -1 || defaultAudioStreamIndex == null) {
       return AudioStreamModel.no();
@@ -76,36 +65,6 @@ class MediaStreamsModel {
   }
 
   String? get mediaInfoTag => '${displayProfile?.value} ${resolution?.value}';
-
-  Widget? audioIcon(
-    BuildContext context,
-    Function()? onTap,
-  ) {
-    final audioStream =
-        audioStreams.firstWhereOrNull((element) => element.isDefault) ??
-            audioStreams.firstOrNull;
-    if (audioStream == null) return null;
-    return DefaultVideoInformationBox(
-      onTap: onTap,
-      child: Text(
-        audioStream.title,
-      ),
-    );
-  }
-
-  Widget subtitleIcon(
-    BuildContext context,
-    Function()? onTap,
-  ) {
-    return DefaultVideoInformationBox(
-      onTap: onTap,
-      child: Icon(
-        subStreams.isNotEmpty
-            ? Icons.subtitles_rounded
-            : Icons.subtitles_off_outlined,
-      ),
-    );
-  }
 
   static MediaStreamsModel fromMediaStreamsList(
     List<dto.MediaSourceInfo>? mediaSource,
@@ -289,9 +248,6 @@ class VideoStreamModel extends StreamModel {
       index: stream.index ?? -1,
     );
   }
-  String get prettyName {
-    return "${Resolution.fromVideoStream(this)?.value} - ${DisplayProfile.fromVideoStream(this).value} - (${codec.toUpperCase()})";
-  }
 
   @override
   String toString() {
@@ -361,11 +317,6 @@ class AudioStreamModel extends AudioAndSubStreamModel {
       return displayTitle;
     }
   }
-
-  String get title => [name, language, codec, channelLayout]
-      .nonNulls
-      .where((element) => element.isNotEmpty)
-      .join(' - ');
 
   String get shortTitle {
     final parts = [language, channelLayout]

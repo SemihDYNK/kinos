@@ -42,9 +42,6 @@ class BookModel extends ItemBaseModel {
   int get currentPage => userData.playbackPositionTicks ~/ 10000;
 
   @override
-  String playText(AppLocalizations l10n) => l10n.read(name);
-
-  @override
   double get progress => userData.progress != 0 ? 100 : 0;
 
   @override

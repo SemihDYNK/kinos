@@ -121,11 +121,6 @@ class AppDatabase extends _$AppDatabase {
       (select(databaseItems)..where((tbl) => tbl.parentId.equals(id) & tbl.userId.equals(userId)))
           .map(databaseConverter);
 
-  Selectable<SyncedItem> get getParentItems =>
-      ((select(databaseItems)..where((tbl) => (tbl.parentId.isNull() & tbl.userId.equals(userId))))
-            ..orderBy([(t) => OrderingTerm(expression: t.sortName)]))
-          .map(databaseConverter);
-
   Selectable<SyncedItem> get getAllItems => ((select(databaseItems)..where((tbl) => tbl.userId.equals(userId)))
         ..orderBy([(t) => OrderingTerm(expression: t.sortName)]))
       .map(databaseConverter);
@@ -286,8 +281,6 @@ class AppDatabase extends _$AppDatabase {
   Future<void> savePalette(String itemId, int argb) => into(paletteCache).insertOnConflictUpdate(
         PaletteCacheCompanion.insert(itemId: itemId, argb: argb),
       );
-
-  Future<void> deletePalette(String itemId) => (delete(paletteCache)..where((tbl) => tbl.itemId.equals(itemId))).go();
 
   // --- settings: key/value preferences scoped per screen output ---
 

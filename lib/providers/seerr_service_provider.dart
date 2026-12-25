@@ -14,7 +14,6 @@ import 'package:kinos/providers/user_provider.dart';
 import 'package:kinos/seerr/seerr_chopper_service.dart';
 import 'package:kinos/seerr/seerr_models.dart';
 
-const tmbdUrl = 'https://image.tmdb.org/t/p/original';
 const kBrowserManagedCookie = '__browser_managed__';
 
 class SeerrService {
@@ -484,30 +483,6 @@ class SeerrService {
     final response = await _api.getTvRecommendations(tmdbId, language: language);
     final results = response.body?.results ?? const <SeerrDiscoverItem>[];
     return results.map(_posterFromDiscoverItem).whereType<SeerrDashboardPosterModel>().toList(growable: false);
-  }
-
-  Future<Response<SeerrRequestsResponse>> myRequests({
-    int? take,
-    int? skip,
-  }) async {
-    final meResponse = await me();
-    if (!meResponse.isSuccessful) {
-      return Response(
-        meResponse.base,
-        null,
-        error: meResponse.error ?? 'Failed to fetch Seerr user',
-      );
-    }
-    final userId = meResponse.body?.id;
-    if (userId == null) {
-      return Response(
-        meResponse.base,
-        null,
-        error: 'No user id returned by Seerr',
-      );
-    }
-
-    return _api.getUserRequests(userId, take: take, skip: skip);
   }
 
   Future<Response<SeerrMediaRequest>> requestMovie({
