@@ -84,6 +84,9 @@ class LetterboxdImportController extends StateNotifier<LetterboxdImportState> {
   DiscoveryClient? _client;
   int _generation = 0;
 
+  /// Les films choisis à la main dans l'aperçu, et leur fiche d'avant.
+  final Map<String, LetterboxdWork?> _chosen = {};
+
   // La fenêtre d'import est ouverte : elle montre l'aperçu à valider.
   // Fermée, l'import continue et s'enregistre seul à la fin.
   int _views = 0;
@@ -105,6 +108,7 @@ class LetterboxdImportController extends StateNotifier<LetterboxdImportState> {
     _generation++;
     _client?.close();
     _client = null;
+    _chosen.clear();
     if (mounted) state = const LetterboxdImportState();
   }
 
@@ -278,6 +282,7 @@ class LetterboxdImportController extends StateNotifier<LetterboxdImportState> {
             .details(work.tmdbId!, mediaType: work.mediaType);
       }
       if (!_active(generation)) return;
+      _chosen.putIfAbsent(record.film.uri, () => record.work);
       final records = [...preview.records];
       records[index] = LetterboxdRecord(record.film, work: work, choices: [
         if (work != null) work,
@@ -351,6 +356,9 @@ class LetterboxdImportController extends StateNotifier<LetterboxdImportState> {
             ...record.choices.where((c) => c.identity != chosen?.identity)
           ]);
     if (state.ready) {
+      for (final r in state.records) {
+        if (r.film.uri == uri) _chosen.putIfAbsent(uri, () => r.work);
+      }
       state = LetterboxdImportState(
           ready: true,
           records: [for (final r in state.records) update(r)],
@@ -381,7 +389,8 @@ class LetterboxdImportController extends StateNotifier<LetterboxdImportState> {
       await store.update(
           (saved) => LetterboxdSnapshot(
               updatedAt: DateTime.now().toUtc(),
-              records: withSyncedDiary(preview.records, saved.records)),
+              records: withSyncedDiary(preview.records, saved.records,
+                  chosen: _chosen)),
           isCurrent: () => _active(generation),
           orEmpty: true);
       try {

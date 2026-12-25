@@ -238,7 +238,10 @@ abstract class LetterboxdDiaryLibrary {
 
 /// Le serveur refuse de marquer un film, pas les autres.
 class LetterboxdFilmRefused implements Exception {
-  const LetterboxdFilmRefused();
+  const LetterboxdFilmRefused({this.again = false});
+
+  /// Peut-être un raté passager : à retenter à la prochaine lecture.
+  final bool again;
 }
 
 /// Reprend les films vus depuis la dernière fois (au cinéma, ailleurs) :
@@ -315,30 +318,43 @@ class LetterboxdDiarySync {
     freshEntries = fresh.length;
     if (cancelled()) return 0;
     var marked = 0;
-    if (added.isNotEmpty) {
-      final ids = {
-        for (final e in added)
-          if (e.tmdbId != null) e.tmdbId!
-      };
-      final movies = ids.isEmpty
+    // Les nouvelles, et celles que le serveur n'a pas pu marquer la dernière
+    // fois. Une entrée sortie du flux n'est plus retentée.
+    final toMark = [
+      for (final e in entries.reversed)
+        if (!known.seen.contains(e.id) || known.unmarked.contains(e.id)) e
+    ];
+    final unmarked = <String>{};
+    if (added.isNotEmpty || toMark.isNotEmpty) {
+      Set<int> tmdbIds(List<LetterboxdDiaryEntry> of) => {
+            for (final e in of)
+              if (e.tmdbId != null) e.tmdbId!
+          };
+      final ids = tmdbIds(added);
+      final asked = {...ids, ...tmdbIds(toMark)};
+      final movies = asked.isEmpty
           ? const <int, LetterboxdLibraryMovie>{}
-          : await library.movies(ids);
+          : await library.movies(asked);
       final done = <String>{};
-      for (final entry in fresh) {
+      for (final entry in toMark) {
         if (cancelled()) return marked;
         final movie = movies[entry.tmdbId];
         if (movie == null || movie.played || !done.add(movie.id)) continue;
         try {
           await library.markPlayed(movie.id, entry.watchedOn);
           marked++;
-        } on LetterboxdFilmRefused {
+        } on LetterboxdFilmRefused catch (refusal) {
+          if (refusal.again) unmarked.add(entry.id);
           // Sa séance compte quand même, et les films suivants aussi.
         }
       }
       final works = <int, LetterboxdWork>{};
-      if (movies.isNotEmpty) {
-        for (final work
-            in await library.works([for (final m in movies.values) m.id])) {
+      final wanted = [
+        for (final MapEntry(key: id, value: movie) in movies.entries)
+          if (ids.contains(id)) movie.id
+      ];
+      if (wanted.isNotEmpty) {
+        for (final work in await library.works(wanted)) {
           if (work.tmdbId != null) works[work.tmdbId!] = work;
         }
       }
@@ -352,8 +368,10 @@ class LetterboxdDiarySync {
         }
       }
       if (cancelled()) return marked;
-      await snapshots.update(
-          (saved) => mergeLetterboxdDiary(saved, added, works, now: at));
+      if (added.isNotEmpty) {
+        await snapshots.update(
+            (saved) => mergeLetterboxdDiary(saved, added, works, now: at));
+      }
     }
     if (cancelled()) return marked;
     await _keepReviews(username, entries);
@@ -366,7 +384,8 @@ class LetterboxdDiarySync {
           ...known.seen.where((g) => !current.contains(g)),
         ].take(_keep),
         at,
-        reread: again);
+        reread: again,
+        unmarked: unmarked);
     return marked;
   }
 }

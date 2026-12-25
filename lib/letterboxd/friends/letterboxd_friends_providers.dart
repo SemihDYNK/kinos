@@ -620,7 +620,8 @@ class _JellyfinDiaryLibrary implements LetterboxdDiaryLibrary {
         .read(jellyApiProvider)
         .usersUserIdPlayedItemsItemIdPost(itemId: id, datePlayed: watchedOn);
     if (refusesOnlyThisItem(response.statusCode)) {
-      throw const LetterboxdFilmRefused();
+      // 500 : ce titre lui pose problème, ou un raté d'un instant.
+      throw LetterboxdFilmRefused(again: response.statusCode >= 500);
     }
     if (!response.isSuccessful) throw StateError('Jellyfin');
   }

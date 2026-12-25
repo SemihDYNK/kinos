@@ -7,6 +7,7 @@ import 'package:kinos/letterboxd/friends/letterboxd_diary.dart';
 import 'package:kinos/letterboxd/letterboxd_model.dart';
 import 'package:kinos/letterboxd/letterboxd_store.dart';
 import 'package:kinos/letterboxd/letterboxd_import_controller.dart';
+import 'package:kinos/recommendations/models/trait.dart';
 import 'parser_test.dart' show exportZip;
 
 void main() {
@@ -184,6 +185,64 @@ void main() {
           (await store.read()).records.firstWhere((r) => r.film.uri == uri).work,
           isNull);
       expect(await seen(), everything);
+    });
+
+    group('le film choisi dans l\'aperçu vaut pour sa séance synchronisée', () {
+      const uri = 'https://boxd.it/a';
+      const found = LetterboxdWork(title: 'A', tmdbId: 7, traits: []);
+      List<int?> works(List<LetterboxdRecord> records) =>
+          [for (final r in records) r.work?.tmdbId];
+
+      setUp(() async {
+        // Le film du ZIP est reconnu, et sa séance d'après, synchronisée.
+        await store.update((saved) => LetterboxdSnapshot(records: [
+              for (final r in saved.records) LetterboxdRecord(r.film, work: found)
+            ]));
+        await store.save(mergeLetterboxdDiary(
+            await store.read(),
+            [
+              LetterboxdDiaryEntry(
+                  id: 'letterboxd-watch-1',
+                  slug: 'a',
+                  title: 'A',
+                  year: 2000,
+                  tmdbId: 7,
+                  watchedOn: DateTime(2026, 3, 1))
+            ],
+            const {7: found},
+            now: DateTime(2026, 3, 3)));
+        await c.prepare(oldExport);
+        expect(works(c.state.records), [7]);
+      });
+      tearDown(() async {
+        expect(await seen(),
+            [('A', DateTime(2026, 1, 1)), ('A', DateTime(2026, 3, 1))]);
+      });
+
+      test('sans choix, chacun garde sa fiche', () async {
+        await c.commit();
+        expect(works((await store.read()).records), [7, 7]);
+      });
+
+      test('« ne pas utiliser »', () async {
+        expect(await c.identify(uri, null), isTrue);
+        await c.commit();
+        expect(works((await store.read()).records), [null, null]);
+      });
+
+      test('un autre film, puis encore un autre', () async {
+        for (final id in [8, 9]) {
+          expect(
+              await c.identify(
+                  uri,
+                  LetterboxdWork(title: 'Autre', tmdbId: id, traits: const [
+                    (kind: TraitKind.genre, value: 'x')
+                  ])),
+              isTrue);
+        }
+        await c.commit();
+        expect(works((await store.read()).records), [9, 9]);
+      });
     });
 
     test('un import enregistré fait relire le journal, même si cela échoue',

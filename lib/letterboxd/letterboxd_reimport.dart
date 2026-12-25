@@ -14,12 +14,28 @@ const _maxRecords = 20000;
 ///
 /// Une séance que le ZIP a déjà ne compte pas deux fois. Une entrée retirée
 /// de Letterboxd reste tant que l'import n'a pas été effacé. Le film choisi
-/// dans l'aperçu l'emporte, « ne pas utiliser » compris.
+/// dans l'aperçu l'emporte, « ne pas utiliser » compris : [chosen] donne, par
+/// adresse, la fiche que le film avait avant ce choix, à laquelle ses séances
+/// synchronisées se reconnaissent.
 List<LetterboxdRecord> withSyncedDiary(
-    List<LetterboxdRecord> imported, List<LetterboxdRecord> saved) {
+    List<LetterboxdRecord> imported, List<LetterboxdRecord> saved,
+    {Map<String, LetterboxdWork?> chosen = const {}}) {
   final records = [...imported];
-  for (final record in saved) {
+  for (var record in saved) {
     if (!record.film.uri.startsWith(_filmPage)) continue;
+    final synced = record;
+    final choice = imported
+        .where((r) =>
+            chosen.containsKey(r.film.uri) &&
+            sameLetterboxdFilm(
+                LetterboxdRecord(r.film, work: chosen[r.film.uri]), synced))
+        .firstOrNull;
+    if (choice != null) {
+      record = LetterboxdRecord(synced.film,
+          work: choice.work, choices: choice.choices);
+    }
+    bool isFilm(LetterboxdRecord r) =>
+        identical(r, choice) || sameLetterboxdFilm(r, record);
     final same =
         records.indexWhere((r) => r.film.uri == record.film.uri);
     if (same >= 0) {
@@ -31,13 +47,11 @@ List<LetterboxdRecord> withSyncedDiary(
     if (records.length >= _maxRecords) break;
     final seen = {
       for (final r in imported)
-        if (sameLetterboxdFilm(r, record)) ...letterboxdDays(r.film)
+        if (isFilm(r)) ...letterboxdDays(r.film)
     };
     final days = letterboxdDays(record.film);
     final missing = days.where((day) => !seen.contains(day)).toList();
-    if (missing.isEmpty && imported.any((r) => sameLetterboxdFilm(r, record))) {
-      continue;
-    }
+    if (missing.isEmpty && imported.any(isFilm)) continue;
     records.add(missing.length == days.length
         ? record
         : LetterboxdRecord(_only(record.film, missing),

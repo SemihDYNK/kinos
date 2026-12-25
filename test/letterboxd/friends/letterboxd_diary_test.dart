@@ -42,6 +42,10 @@ class FakeLibrary implements LetterboxdDiaryLibrary {
   /// Les films que le serveur refuse de marquer.
   final refused = <String>{};
 
+  /// Ceux qu'il n'arrive pas à marquer pour l'instant.
+  final failing = <String>{};
+  final asked = <String>[];
+
   @override
   Future<Map<int, LetterboxdLibraryMovie>> movies(Set<int> tmdbIds) async => {
         for (final e in library.entries)
@@ -61,7 +65,9 @@ class FakeLibrary implements LetterboxdDiaryLibrary {
 
   @override
   Future<void> markPlayed(String id, DateTime watchedOn) async {
+    asked.add(id);
     if (refused.contains(id)) throw const LetterboxdFilmRefused();
+    if (failing.contains(id)) throw const LetterboxdFilmRefused(again: true);
     marked.add((id, watchedOn));
   }
 }
@@ -250,6 +256,51 @@ void main() {
       expect((await snapshots.read()).records.map((r) => r.film.title),
           ['Refused', 'Next']);
       expect((await friends.diary()).seen, {'g1', 'g2'});
+    });
+
+    test('a film the server failed to mark is tried again at the next sync',
+        () async {
+      final friends = LetterboxdFriendsStore(db, 'P');
+      final snapshots = LetterboxdStore(db, 'P');
+      final library = FakeLibrary({
+        1: (id: 'failing', played: false),
+        2: (id: 'next', played: false),
+        3: (id: 'refused', played: false),
+      })
+        ..failing.add('failing')
+        ..refused.add('refused');
+      LetterboxdDiarySync sync() => LetterboxdDiarySync(
+          fetch: (_) async => feed([
+                item('g3', 'refused', 'Refused', '2026-11-16', tmdb: 3),
+                item('g2', 'next', 'Next', '2026-11-15', tmdb: 2),
+                item('g1', 'failing', 'Failing', '2026-11-14', tmdb: 1),
+              ]),
+          friends: friends,
+          snapshots: snapshots,
+          library: library);
+      expect(await sync().run('me', cancelled: () => false), 1);
+      expect((await friends.diary()).unmarked, {'g1'});
+      // Toujours en panne : il attend encore, sans rien ajouter au journal.
+      expect(await sync().run('me', cancelled: () => false), 0);
+      expect((await friends.diary()).unmarked, {'g1'});
+      // Un import demande une relecture : l'attente reste.
+      await friends.rereadDiary();
+      expect((await friends.diary()).unmarked, {'g1'});
+
+      library.failing.clear();
+      library.asked.clear();
+      final last = sync();
+      expect(await last.run('me', cancelled: () => false), 1);
+      expect(last.freshEntries, 0);
+      expect(library.asked, ['failing']);
+      expect(library.marked.last, ('failing', DateTime(2026, 11, 14)));
+      expect((await friends.diary()).unmarked, isEmpty);
+      final records = (await snapshots.read()).records;
+      expect(records, hasLength(3));
+      expect(records.every((r) => r.film.watches == 1), isTrue);
+      library.asked.clear();
+      await sync().run('me', cancelled: () => false);
+      expect(library.asked, isEmpty);
     });
 
     test('after a new import, viewings already read come back, unmarked',
