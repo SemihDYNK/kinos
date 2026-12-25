@@ -1,5 +1,6 @@
 import 'package:kinos/widgets/shared/kinos_error_view.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, kReleaseMode;
+import 'dart:async' show Timer;
 import 'dart:io' show Platform;
 import 'package:kinos/util/frame_log.dart';
 import 'package:kinos/util/motion_input.dart';
@@ -23,6 +24,7 @@ import 'package:kinos/routes/auto_router.dart';
 import 'package:kinos/theme/app_theme.dart';
 import 'package:kinos/util/adaptive_layout/adaptive_layout.dart';
 import 'package:kinos/util/application_info.dart';
+import 'package:kinos/util/custom_cache_manager.dart';
 import 'package:kinos/util/deep_link_helper.dart';
 import 'package:kinos/util/localization_helper.dart';
 import 'package:kinos/util/themes_data.dart';
@@ -60,6 +62,8 @@ void main(List<String> args) async {
       ),
     ),
   );
+  // Une fois l'accueil chargé : le ménage ne retarde pas ses images.
+  Timer(const Duration(minutes: 1), CustomCacheManager.sweep);
 }
 
 class Main extends ConsumerWidget {
